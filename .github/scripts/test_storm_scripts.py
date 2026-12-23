@@ -896,7 +896,7 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     log = tmp_path / "stages.log"
     log.write_text(STAGES)
     assert storm_stages.main([str(log)]) == 0
-    out = [line for line in capsys.readouterr().out.splitlines() if " unended " not in line and "STORM-SPLIT" not in line]
+    out = [line for line in capsys.readouterr().out.splitlines() if not re.search(" unended |STORM-SPLIT|STORM-PRIME", line)]
     assert out[0].startswith('STORM-STAGES turn=1 at=01:00:05 path=mind marks=5 last="turn-done t=7.100" end=mind-done')
     assert 'end-detail="tokens=31"' in out[0] and "gap-max=0.120" in out[0]
     assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
@@ -1221,6 +1221,17 @@ def test_setup_voice_and_watch_times_are_judged_beside_their_macs_speed():
     assert wrong.startswith("first run did not end on Home; Say hi took")
 
 
+def test_both_of_a_macs_speeds_are_told_with_what_each_allows():
+    """Run 51317085668's first-run Mac. The bar still takes the best; the record can say what the slow start would have allowed."""
+    log = ("STORM-MACHINE when=before threads=2 prompt-tps=83.2 reply-tps=16.3\n"
+           "STORM-MACHINE when=after threads=2 prompt-tps=392.8 reply-tps=73.9\n")
+    before, after = storm_bar.speeds(log)
+    assert before == "before: reads 83.2 and writes 16.3 tokens a second, allows 30000 ms a reply and 63745 ms for the first after a launch"
+    assert after.startswith("after: reads 392.8 ") and after.endswith("allows 30000 ms a reply and 30000 ms for the first after a launch")
+    assert storm_bar.allowed(storm_bar.machine(log), cold=True) == 30_000  # the limit is as it was: the best speed's
+    assert storm_bar.speeds("STORM-NOT-MEASURED machine: x\n") == []
+
+
 def test_every_bar_mac_measures_its_speed_first_and_last_and_without_it_nothing_passes(tmp_path, capsys):
     steps = re.findall(r"- name: ([^\n]+)", bar_job())
     before, after = (next(i for i, s in enumerate(steps) if f"speed, {w}" in s) for w in ("before", "after"))
@@ -1237,6 +1248,7 @@ def test_every_bar_mac_measures_its_speed_first_and_last_and_without_it_nothing_
     assert "BAR-download fail NOT-MEASURED: this Mac's own speed was not measured" in out
     assert "BAR-watch fail NOT-MEASURED: slow Mac (4.5 times slower than build 51's, over 4): run it again" in out
     assert "STORM-MAC watch seed=9: slow Mac" in out and "STORM-MAC texting-1 seed=9: 0.6 times build 51's Mac's time" in out
+    assert "STORM-MAC texting-1 seed=9 measured " in out and "allows 30000 ms a reply" in out
 
 
 import storm_machine  # noqa: E402
@@ -1555,6 +1567,31 @@ def test_a_turns_seconds_are_split_into_what_she_waited_for(tmp_path, capsys):
     assert lines[0].startswith("STORM-SPLIT turn=1 screen=0.9 prepare=0.5 wait=5.0 load=0.0 read=10.0 write=4.0 after=1.5 "
                                'prompt="compute=cpu attempt=1 prompt=2900 cached=100 read=2800 prefillMs=9900" ')
     assert 'waited-for="busy=true resigning=false learn=true"' in lines[0] and 'other-call-read="compute=cpu attempt=1 prompt=700' in lines[0]
+
+
+def stage_log(*rows: tuple[str, str]) -> str:
+    return "".join(f"2026-12-22 01:00:{at} Df Amika[1:2] [amika.phone:stage] STAGE {what}\n" for at, what in rows)
+
+
+def test_her_prefix_read_ahead_is_told_with_what_the_first_message_still_reads(tmp_path, capsys):
+    log = tmp_path / "stages.log"
+    whole = stage_log(
+        ("00.500", "launch case=? mind=false"), ("02.500", "prime-in t=? compute=cpu"), ("11.000", "main-gap max=0.1"),
+        ("22.750", "prime-read t=? compute=cpu attempt=1 prompt=2300 cached=0 read=2300 prefix=built side=false"),
+        ("30.000", "turn t=0.000"), ("30.100", "mind-request t=0.100"), ("30.200", "engine-in t=0.200"), ("31.000", "first-token t=1.000"),
+        ("31.100", "prompt-read t=1.100 compute=cpu attempt=1 prompt=2400 cached=2300 read=100"), ("32.000", "turn-done t=2.000"),
+        ("40.000", "prime-in t=12.000 compute=cpu"))
+    log.write_text(whole)
+    storm_stages.main([str(log)])
+    out = capsys.readouterr().out.splitlines()
+    told = [x for x in out if x.startswith("STORM-PRIME")]
+    assert told[0].startswith('STORM-PRIME n=1 at=01:00:02 after-launch-s=2.0 took-s=20.2 read="compute=cpu attempt=1 prompt=2300 cached=0 read=2300')
+    assert ' next-turn=1 next-turn-after-s=27.5 next-turn-read="compute=cpu attempt=1 prompt=2400 cached=2300 read=100"' in told[0]
+    assert told[1].endswith('took-s=none read="none" next-turn=none') and len(told) == 2
+    assert 'last="turn-done t=2.000"' in out[0] and "prime" not in out[0]  # never a turn's own mark
+    log.write_text(stage_log(("30.000", "turn t=0.000")))
+    storm_stages.main([str(log)])
+    assert "STORM-PRIME none:" in capsys.readouterr().out
 
 
 def test_a_run_has_the_same_morning_whatever_hour_it_starts():

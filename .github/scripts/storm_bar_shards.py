@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
             mac = storm_bar.machine(storm_bar.read(str(folder / "machine.log")))
             print(f"STORM-MAC {shard['shard']} seed={a.seed}: " + (storm_bar.slow_mac(mac) or
                   f"{mac[0] / storm_bar.REFERENCE_MS:.1f} times build 51's Mac's time; {mac[1]}"))
+            for said in storm_bar.speeds(storm_bar.read(str(folder / "machine.log"))):
+                print(f"STORM-MAC {shard['shard']} seed={a.seed} measured {said}")
             for part in mine:
                 # The crisis row is the iPhone's lines and the Watch's: both Macs count.
                 for journey in JOURNEYS.get(part, (part,)) + (("crisis",) if part == "watch" else ()):

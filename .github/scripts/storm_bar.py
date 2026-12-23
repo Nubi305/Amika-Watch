@@ -103,6 +103,19 @@ def machine(log: str) -> tuple[int, str, int] | None:
                 f"{PROMPT_TOKENS}-token message and a {REPLY_TOKENS}-token reply"), int(round(PERSONA_TOKENS / prompt * 1000))
 
 
+def speeds(log: str) -> list[str]:
+    """Each speed measured on this Mac, with what a turn may take under it alone; the bar takes the best of them. A Mac can
+    be busy with its own work when it starts: run 51317085668's read 83 tokens a second before its cases and 393 after."""
+    out = []
+    for m in re.finditer(r"STORM-MACHINE when=(\S+) [^\n]*", log):
+        mac = machine(m[0])
+        if mac:
+            p, r = re.search(r"prompt-tps=(\S+) reply-tps=(\S+)", m[0]).groups()
+            out.append(f"{m[1]}: reads {p} and writes {r} tokens a second, allows {allowed(mac)} ms a reply and "
+                       f"{allowed(mac, cold=True)} ms for the first after a launch")
+    return out
+
+
 def allowed(mac: tuple[int, str, int] | None, replies: int = 1, cold: bool = False) -> int:
     """The most ms a turn may take on this Mac: 30 s, or the Mac's own ms for the same replies with the room 30 s left on
     build 51's Mac (30,000 / 20,318, about 1.5 times), whichever is more."""

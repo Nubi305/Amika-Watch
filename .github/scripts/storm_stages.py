@@ -22,6 +22,12 @@ Then where the turn's seconds went, one after the other, from Send (her app's cl
 her mind (mostly what she learns after the turn before, whose own reading is `other-call-read`); `load` her mind's load;
 `read` her prompt, to her first token; `write` her words; `after` the rest, her voice included. A `-` was not marked.
 `prompt` is the engine's own count: `cached` the tokens it still had, `read` the ones it had to read again. Words are never in these lines (TurnStages writes none).
+
+Her fixed prefix read ahead of the first message (MindGovernor.prime, D-27836), one line each time:
+    STORM-PRIME n=N at=HH:MM:SS after-launch-s=<s> took-s=<s> read="compute=cpu ... read=N ..." next-turn=N next-turn-after-s=<s>
+        next-turn-read="prompt=N cached=N read=N ..."
+`took-s` and `read` are `none` when it never ended (cut, or the app gone); `next-turn` is the first turn begun after it, whose
+`read=` is then their own words only. `STORM-PRIME none` for a build or a run without it.
 """
 from __future__ import annotations
 
@@ -38,6 +44,7 @@ TIMES = ("first-token", "shown", "turn-done")  # when she had a word, when it wa
 HOLE_S = 60  # the heartbeat writes every 5 s: a longer silence is a lost log, a stopped app or a frozen one
 STEPS = ("streamed", "producer-done", "settled", "turn-steps-done")  # PhoneModel, in this order, before turn-done
 HEARTBEAT = ("main-gap", "main-beat", "launch")
+PRIME = ("prime-in", "prime-read")  # before a turn or between two: never a turn's own mark
 
 
 def turns(text: str) -> list[dict]:
@@ -62,7 +69,7 @@ def turns(text: str) -> list[dict]:
             continue
         if not out:
             continue
-        if stage in HEARTBEAT:
+        if stage in HEARTBEAT + PRIME:
             continue
         out[-1]["marks"].append((stage, t, detail))
         if stage in MIND_ENDS:
@@ -141,6 +148,45 @@ def unended(turn: dict, n: int) -> str | None:
             f'log-goes-on-s={(turn["wrote"] - turn["ended"]) % 86400} after="{", ".join(told) or "nothing"}"')
 
 
+def second(raw: str) -> float | None:
+    """The time of day a stage line was written, in seconds."""
+    m = re.match(r"^\S+ (\d\d):(\d\d):(\d\d(?:\.\d+)?)\S*\s.*?STAGE ", raw)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else None
+
+
+def primes(text: str, found: list[dict]) -> list[str]:
+    """Each time her prefix was read ahead, with what the first turn after it still had to read."""
+    out: list[dict] = []
+    launched, turn = None, 0
+    for raw in text.splitlines():
+        at, stage = second(raw), re.search(r"STAGE (\S+)(?: t=(\S+))?(?: (.*))?$", raw)
+        if at is None or not stage:
+            continue
+        if stage[1] == "launch":
+            launched = at
+        elif stage[1] == "prime-in":
+            out.append({"at": at, "clock": raw.split()[1][:8], "launched": launched, "end": None, "read": "none", "turn": None})
+        elif stage[1] == "prime-read" and out and out[-1]["end"] is None:
+            out[-1].update(end=at, read=stage[3] or "none")
+        elif stage[1] == "turn" and stage[2] == "0.000":
+            turn += 1
+            if out and out[-1]["turn"] is None:
+                out[-1].update(turn=turn, begun=at)
+
+    def after(start: float | None, stop: float | None) -> str:
+        return "none" if start is None or stop is None else f"{(stop - start) % 86400:.1f}"
+
+    lines = []
+    for n, one in enumerate(out, 1):
+        said = f'STORM-PRIME n={n} at={one["clock"]} after-launch-s={after(one["launched"], one["at"])} took-s={after(one["at"], one["end"])} read="{one["read"][:140]}"'
+        if one["turn"] is None:
+            lines.append(said + " next-turn=none")
+            continue
+        told = re.search(r' prompt="([^"]*)"', split(found[one["turn"] - 1], one["turn"]) or "")
+        lines.append(said + f' next-turn={one["turn"]} next-turn-after-s={after(one["at"], one["begun"])} next-turn-read="{told[1] if told else "none"}"')
+    return lines or ["STORM-PRIME none: no prime-in mark (the build does not read her prefix ahead, or it never could)"]
+
+
 def holes(text: str) -> list[tuple[str, str, int, bool]]:
     """Silences over HOLE_S in the stage log: from, to, seconds, and whether an app launch ended it."""
     out, last = [], None
@@ -164,6 +210,8 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print("STORM-NOT-MEASURED stages: no \"STAGE turn\" line in the app's log (not launched with -AmikaProbeRealTurn, "
               "or the build has no TurnStages)")
+        for line in primes(text, found):
+            print(line)
         return 0
     for n, turn in enumerate(found, 1):
         print(summary(turn, n))
@@ -171,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
             print(seconds)
         if stuck := unended(turn, n):
             print(stuck)
+    for line in primes(text, found):
+        print(line)
     for start, end, silent, launch in holes(text):
         print(f"STORM-STAGES hole from={start} to={end} s={silent} ended-by-launch={str(launch).lower()}")
     print(f"STORM-STAGES turns={len(found)}")
