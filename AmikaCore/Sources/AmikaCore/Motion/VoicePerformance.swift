@@ -54,6 +54,8 @@ struct VoicePerformance: Sendable, Equatable {
     static let dipFall: TimeInterval = 0.32
     /// Thinned dips (`thinDips`): the least time between two, how many phrases have none, how many a second, small one.
     static let dipGap: TimeInterval = 0.8
+    /// The least time a dip takes for each degree it goes down.
+    static let dipPace: TimeInterval = 0.13
     static let barePhrase = 0.3
     static let smallDip = 0.35
     /// The most a raised brow adds to `surprised`, and a lifted cheek to `happy`: VRM has no brow or cheek of its own.
@@ -112,6 +114,8 @@ struct VoicePerformance: Sendable, Equatable {
         var pair = 0.0
         /// The way there is no straight line: this is added at its middle.
         var by: MotionPose?
+        /// How fast she was still moving at the key before, a second: she slows down from there.
+        var speed: MotionPose?
 
         var atRest: Bool { right == 0 && left == 0 }
 
@@ -128,12 +132,21 @@ struct VoicePerformance: Sendable, Equatable {
         var hold: TimeInterval = 0
         var fall: TimeInterval
         var size: Double
+        /// How fast it was still going when it began to fall, a second: a movement cut short slows down, it does not stop dead.
+        var speed = 0.0
         var end: TimeInterval { at + hold + fall }
 
         func value(_ t: TimeInterval) -> Double {
             guard t > at - rise, t < end else { return 0 }
             if t < at { return size * motionEase((t - at + rise) / rise) }
-            return t <= at + hold ? size : size * (1 - motionEase((t - at - hold) / fall))
+            let u = (t - at - hold) / fall
+            return t <= at + hold ? size : size * (1 - motionEase(u)) + (speed == 0 ? 0 : speed * fall * motionCarry(u))
+        }
+
+        /// This one going down from where it is at `t`, or nil when nothing of it shows.
+        func ending(at t: TimeInterval, over fall: TimeInterval) -> Bump? {
+            let v = value(t)
+            return v > 0 ? Bump(at: t, rise: 1e-3, fall: fall, size: v, speed: (v - value(t - motionInstant)) / motionInstant) : nil
         }
     }
 
@@ -173,7 +186,7 @@ struct VoicePerformance: Sendable, Equatable {
     /// Takes a new line at `now`, going on from wherever the last one left her hands and body. `busy`: when a gesture
     /// from her words has the arms.
     mutating func set(_ plan: SpeechPlan, now: TimeInterval, busy: [ClosedRange<TimeInterval>]) {
-        let handsNow = Self.key(hands, at: now), bodyNow = Self.read(body, at: now)
+        let handsNow = Self.key(hands, at: now), bodyNow = Self.slowing(body, at: now)
         settle(at: now)
         let phrases = Self.phrases(of: plan)
         let voice = plan.voice.flatMap { $0.voiced > 0.05 ? $0 : nil }
@@ -209,13 +222,22 @@ struct VoicePerformance: Sendable, Equatable {
             let bare = random.unit() < Self.barePhrase && main.strength < strongest
             // Short phrases come quickly after each other: not a dip for each.
             if bare || dips.contains(where: { main.bump.at - $0.bump.at < Self.dipGap }) { continue }
-            main.bump = Bump(at: main.bump.at, rise: random.uniform(0.2...0.3), fall: random.uniform(0.32...0.55),
-                             size: (0.9 + 1.5 * main.strength) * random.uniform(0.4...1.45))
+            let (rise, fall) = (random.uniform(0.2...0.3), random.uniform(0.32...0.55))
+            // A deep one takes longer, still on its word; with no time left for that it is a lighter one.
+            func paced(_ b: Bump) -> Bump {
+                var b = b
+                b.rise = min(b.at - now, max(b.rise, Self.dipPace * b.size))
+                b.size = min(b.size, b.rise / Self.dipPace)
+                b.fall = max(b.fall, Self.dipPace * b.size)
+                return b
+            }
+            main.bump = paced(Bump(at: main.bump.at, rise: rise, fall: fall, size: (0.9 + 1.5 * main.strength) * random.uniform(0.4...1.45)))
             var kept = [main]
             let others = here.filter { abs($0.bump.at - main.bump.at) >= Self.dipGap }
             if random.unit() < Self.smallDip, var small = others.max(by: { $0.strength < $1.strength }),
                !dips.contains(where: { small.bump.at - $0.bump.at < Self.dipGap }) {
                 small.bump.size = main.bump.size * random.uniform(0.25...0.5)
+                small.bump = paced(small.bump)
                 kept.append(small)
             }
             dips += kept.sorted { $0.bump.at < $1.bump.at }
@@ -229,7 +251,7 @@ struct VoicePerformance: Sendable, Equatable {
         pauses = []
         blinks = []
         hands = Self.down(Self.key(hands, at: t), from: t, over: 0.6)
-        body = [Key(at: t, pose: Self.read(body, at: t)), Key(at: t + 0.9, pose: .zero)]
+        body = Self.slowing(body, at: t) + [Key(at: t + Self.slowTime + 0.9, pose: .zero)]
         settle(at: t)
     }
 
@@ -247,12 +269,22 @@ struct VoicePerformance: Sendable, Equatable {
         blinks = blinks.map { $0 + d }
     }
 
+    /// Where her body is at `t`, and the moment she takes to slow down there.
+    private static func slowing(_ keys: [Key], at t: TimeInterval) -> [Key] {
+        let pose = read(keys, at: t)
+        var speed = MotionPose()
+        speed.add(pose, weight: 1 / motionInstant)
+        speed.add(read(keys, at: t - motionInstant), weight: -1 / motionInstant)
+        return [Key(at: t, pose: pose), Key(at: t + slowTime, pose: pose, speed: speed)]
+    }
+
+    static let slowTime: TimeInterval = 0.3
+    /// The fastest she turns her head from one hold to the next, degrees a second.
+    static let turnSpeed = 15.0
+
     /// The last line's dips, brows and cheeks go down from where they are; what had not begun never does.
     private mutating func settle(at t: TimeInterval) {
-        func ending(_ b: Bump) -> Bump? {
-            let v = b.value(t)
-            return v > 0 ? Bump(at: t, rise: 1e-3, fall: 0.35, size: v) : nil
-        }
+        func ending(_ b: Bump) -> Bump? { b.ending(at: t, over: 0.35) }
         dips = dips.compactMap { d in ending(d.bump).map { Dip(bump: $0, yaw: d.yaw, roll: d.roll) } }
         brows = brows.compactMap(ending)
         cheeks = cheeks.compactMap(ending)
@@ -440,7 +472,8 @@ struct VoicePerformance: Sendable, Equatable {
         case .question: [(.offer, 3), (.open, 2.5), (.small, 2), (.you, 1.5)]
         case .list: [(.count, 5), (.offer, 1.5), (.small, 1.5), (.open, 1)]
         case .dontKnow: [(.shrug, 5), (.open, 2), (.small, 2), (.offer, 1)]
-        case .goodNews: [(.open, 4), (.offer, 2), (.herself, 1), (.small, 1)]
+        case .goodNews, .joke: [(.open, 4), (.offer, 2), (.herself, 1), (.small, 1)]
+        case .fond: [(.herself, 3), (.offer, 2), (.small, 2), (.open, 1)]
         case .sad, .soft: [(.small, 3), (.herself, 1)]
         }
     }
@@ -464,13 +497,16 @@ struct VoicePerformance: Sendable, Equatable {
 
     /// Each phrase she holds herself a little differently: her head turned and tilted, her chest with it, leaning in
     /// when she is lively. Level again after the line.
-    private mutating func planBody(_ phrases: [SpeechPhrase], lively: [Double], now: TimeInterval, from: MotionPose, lineEnd: TimeInterval) {
-        body = [Key(at: now, pose: from)]
+    private mutating func planBody(_ phrases: [SpeechPhrase], lively: [Double], now: TimeInterval, from: [Key], lineEnd: TimeInterval) {
+        body = from
         func reach(_ pose: MotionPose, at t: TimeInterval, over length: TimeInterval) {
             let last = body[body.count - 1]
-            let start = max(last.at, t - length)
+            // A far turn takes longer, so none is a snap: it starts sooner, and where it cannot it is there later.
+            func roll(_ p: MotionPose) -> Double { p[.neck].roll + p[.head].roll }
+            let need = max(0.45, 1.875 * abs(roll(pose) - roll(last.pose)) / Self.turnSpeed)
+            let start = max(last.at, t - max(length, need))
             if start > last.at { body.append(Key(at: start, pose: last.pose)) }
-            body.append(Key(at: max(start + 0.45, t), pose: pose))
+            body.append(Key(at: max(start + need, t), pose: pose))
         }
         var tilt: Double = random.unit() < 0.5 ? -1 : 1
         for (p, energy) in zip(phrases, lively) where p.end > now {
@@ -533,11 +569,12 @@ struct VoicePerformance: Sendable, Equatable {
             if keys[mid].at <= t { lo = mid } else { hi = mid }
         }
         let a = keys[lo], b = keys[hi]
-        if a.pose == b.pose, b.by == nil { return a }
+        if a.pose == b.pose, b.by == nil, b.speed == nil { return a }
         let u = (t - a.at) / max(1e-9, b.at - a.at), w = motionEase2(u)
         var pose = MotionPose.mix(a.pose, b.pose, w)
         // The bend is over a little before the end, so the last stretch is the stroke itself.
         if let by = b.by { pose.add(by, weight: motionBump(u)) }
+        if let speed = b.speed { pose.add(speed, weight: (b.at - a.at) * motionCarry(u)) }
         return Key(at: t, pose: pose, right: a.right + (b.right - a.right) * w, left: a.left + (b.left - a.left) * w,
                    pair: a.pair + (b.pair - a.pair) * w)
     }

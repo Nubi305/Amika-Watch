@@ -282,12 +282,16 @@ targets:
       - Shared/AmikaComponents.swift
       # The alive runtime that moves her art (D-27): the same as on the Watch and the iPhone.
       - Shared/AliveAvatar.swift
+      - Shared/AliveVoice.swift  # what her voice tells her body; the Mac's voice does not tell it
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
       # Her video clips' frames (step 7b), drawn through AliveBodyView's clip cache.
       - Shared/ClipVideoDecoder.swift
       # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
       - AmikaPhone/Pet/ArmSkin.metal
+      # Her whole figure's bend (HerBend in Shared/HerLook.swift).
+      - AmikaPhone/Pet/BodyBend.metal
+      - Shared/AmikaLog.swift  # os.Logger only; ArtPackDisplay names the clips it leaves out
       - Shared/ArtPackDisplay.swift
       - Shared/PetStore.swift
       - Shared/CrisisCardView.swift

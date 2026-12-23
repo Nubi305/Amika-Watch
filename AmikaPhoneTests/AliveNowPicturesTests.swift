@@ -127,4 +127,141 @@ final class AliveNowPicturesTests: XCTestCase {
         XCTAssertGreaterThan(abs(try whole().manifest.figureLean(leaning)), 0.9)
         XCTAssertGreaterThan(try share(Self.green, leaning, "leaning"), 0.05)
     }
+
+    // MARK: bent (HerBend, BodyBend.metal)
+
+    /// What is drawn for `frame`, as bytes (RGBA, 300 wide), kept with the test.
+    private func pixels(_ frame: AliveFrame, _ name: String) throws -> (width: Int, height: Int, data: [UInt8]) {
+        let renderer = ImageRenderer(content: AliveLayers(art: try whole(), frame: frame, size: 300))
+        renderer.scale = 1
+        let image = try XCTUnwrap(renderer.cgImage, "not drawn")
+        let shot = XCTAttachment(image: UIImage(cgImage: image))
+        shot.name = "bend-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let (w, h) = (image.width, image.height)
+        var data = [UInt8](repeating: 0, count: w * h * 4)
+        try data.withUnsafeMutableBytes { raw in
+            let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try XCTUnwrap(CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        return (w, h, data)
+    }
+
+    /// The middle of every pixel of this colour.
+    private func middle(_ colour: (Int, Int, Int), _ p: (width: Int, height: Int, data: [UInt8])) throws -> CGPoint {
+        var (x, y, n) = (0.0, 0.0, 0.0)
+        for i in 0..<(p.width * p.height) where p.data[i * 4 + 3] > 200 && abs(Int(p.data[i * 4]) - colour.0) < 40
+            && abs(Int(p.data[i * 4 + 1]) - colour.1) < 40 && abs(Int(p.data[i * 4 + 2]) - colour.2) < 40 {
+            x += Double(i % p.width); y += Double(i / p.width); n += 1
+        }
+        XCTAssertGreaterThan(n, 20, "colour \(colour) is not in the picture")
+        return CGPoint(x: x / max(n, 1), y: y / max(n, 1))
+    }
+
+    private func bent(_ edit: (inout BodyBend.Pose) -> Void) -> AliveFrame {
+        var frame = AliveDirector.still(.idle), pose = BodyBend.Pose()
+        edit(&pose)
+        frame.still = false
+        frame.bend = pose
+        return frame
+    }
+
+    /// The poses side by side in the log, as the other CI pictures (screens_from_log.py reads them): at rest, turned
+    /// left and right, nodded, tilted, her weight moved, all at once. The painted test figure, never her art.
+    private func printSheet(_ frames: [AliveFrame], _ art: AliveArtSet) {
+        let renderer = ImageRenderer(content: HStack(spacing: 0) {
+            ForEach(Array(frames.enumerated()), id: \.offset) { _, frame in AliveLayers(art: art, frame: frame, size: 300) }
+        }.background(Color.white))
+        renderer.scale = 0.5
+        guard let jpeg = renderer.uiImage?.jpegData(compressionQuality: 0.6) else { return XCTFail("no sheet") }
+        print("SCREENSHOT-BEGIN bend-sheet.png")
+        print(jpeg.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]))
+        print("SCREENSHOT-END")
+    }
+
+    /// The shader is in the app and her finished figure goes through it: her eyes move with a turn as far as the field
+    /// says, her feet not at all, a pose of zeros is the picture itself, and on a gesture her head turns too.
+    func testHerHeadTurnsOnHerDrawing() throws {
+        XCTAssertTrue(HerBend.isOn, "the app has no \(HerBend.shader): she would be drawn as before")
+        let art = try whole()
+        let measures = try XCTUnwrap(HerBend.measures(art), "she cannot be bent")
+        let rest = try pixels(AliveDirector.still(.idle), "still")
+        let zero = try pixels(bent { _ in }, "zero")
+        XCTAssertEqual(rest.data.count, zero.data.count)
+        let apart = zip(rest.data, zero.data).filter { abs(Int($0) - Int($1)) > 8 }.count
+        print("MEASURE BEND identity_bytes_apart \(apart) of \(rest.data.count)")
+        XCTAssertLessThan(Double(apart), 0.002 * Double(rest.data.count), "a bend of nothing changes the picture")
+        let eyes = try middle(Self.open, rest)
+        for turn in [-12.0, 12] {
+            let shown = try pixels(bent { $0.turn = turn }, "turn\(Int(turn))")
+            let now = try middle(Self.open, shown)
+            var pose = BodyBend.Pose()
+            pose.turn = turn
+            let want = BodyBend.Field(measures: measures, pose: pose).drawn(VPoint(Double(eyes.x), Double(eyes.y)))
+            print("MEASURE BEND turn \(turn) eyes \(eyes) -> \(now), the field's middle \(want)")
+            XCTAssertEqual(Double(now.x), want.x, accuracy: 4)
+            XCTAssertGreaterThan(abs(now.x - eyes.x), 5)
+            // Below her shoulders not a pixel of a head turn.
+            let from = Int(measures.shoulderY + 3) * rest.width * 4
+            let low = zip(zero.data[from...], shown.data[from...]).filter { abs(Int($0) - Int($1)) > 8 }.count
+            XCTAssertLessThan(low, 40, "her body moved with her head's turn")
+        }
+        var sheet: [AliveFrame] = [AliveDirector.still(.idle), bent { $0.turn = -12 }, bent { $0.turn = 12 }]
+        for (name, frame) in [("nod", bent { $0.nod = 9 }), ("roll", bent { $0.roll = -5 }), ("hips", bent { $0.hipShift = 20; $0.lean = -8 }),
+                              ("all", bent { $0.turn = 12; $0.nod = -9; $0.roll = 5; $0.hipShift = -20; $0.breath = 1; $0.hair = 10 })] {
+            _ = try pixels(frame, name)
+            sheet.append(frame)
+        }
+        printSheet(sheet, art)
+        // Over a gesture: her live head on it turns as well.
+        var waving = bent { $0.turn = 12 }
+        waving.body.clip = ClipNow(name: .wave, elapsed: 1)
+        XCTAssertGreaterThan(try middle(Self.open, pixels(waving, "turn-in-a-wave")).x, eyes.x + 5)
+        XCTAssertGreaterThan(try share(HerLookTestPack.violet, waving, "bend-wave"), 0.05)
+    }
+
+    /// The player's own frames carry the bend, she looks round by herself, and in care her head stays with them.
+    func testThePlayerBendsHer() throws {
+        let art = try whole()
+        let measures = try XCTUnwrap(HerBend.measures(art))
+        let box = AliveDirectorBox(), start = Date()
+        var most = 0.0, bends = 0
+        for i in 0..<(60 * 20) {
+            let frame = box.frame(at: start.addingTimeInterval(Double(i) / 60), state: .idle, conditions: AliveConditions(hour: 14),
+                                  turnLimit: art.manifest.headTurnLimit, bends: measures)
+            if let bend = frame.bend { bends += 1; most = max(most, abs(bend.turn)) }
+        }
+        XCTAssertEqual(bends, 60 * 20)
+        XCTAssertGreaterThan(most, 5, "twenty idle seconds and she never looked round")
+        // Shut: in care she faces them, and only breathes.
+        var care = 0.0
+        for i in 0..<120 {
+            let frame = box.frame(at: start.addingTimeInterval(21 + Double(i) / 60), state: .idle, conditions: AliveConditions(care: true),
+                                  bends: measures)
+            if i > 60 { care = max(care, abs(frame.bend?.turn ?? 0)) }
+        }
+        XCTAssertEqual(care, 0)
+    }
+
+    /// One bent frame drawn and read back, on this Mac's simulator (a phone: not measured).
+    func testWhatABentFrameCosts() throws {
+        let art = try whole()
+        func time(_ frame: AliveFrame) -> Double {
+            var least = Double.infinity
+            for _ in 0..<20 {
+                let from = DispatchTime.now().uptimeNanoseconds
+                let renderer = ImageRenderer(content: AliveLayers(art: art, frame: frame, size: 300))
+                renderer.scale = 2
+                XCTAssertNotNil(renderer.cgImage)
+                least = min(least, Double(DispatchTime.now().uptimeNanoseconds - from) / 1e6)
+            }
+            return least
+        }
+        let plain = time(AliveDirector.still(.idle)), bent = time(bent { $0.turn = 9; $0.hipShift = 12 })
+        print("MEASURE BEND frame_ms plain \(String(format: "%.2f", plain)) bent \(String(format: "%.2f", bent)) (picture made and read back, simulator; device: not measured)")
+        XCTAssertLessThan(bent - plain, 16, "the bend alone costs a whole frame at 60 a second")
+    }
 }

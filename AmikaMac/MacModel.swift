@@ -577,6 +577,8 @@ final class MacModel {
             AliveCareSource.refresh()
             let heard = chat.dropLast().last { !$0.fromAmika }?.text
             AliveCue.chatLine(heard: heard, reply: text, care: care != nil, at: Date())
+        } else {
+            AliveCue.asked(text)  // their question: her head tilts as she takes it in (MoveReason.theyAsk)
         }
         if chat.count > 200 { chat.removeFirst(chat.count - 200) }
     }

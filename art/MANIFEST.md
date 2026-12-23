@@ -310,15 +310,20 @@ an app with the "Show her full body" switch on shows her bust or the placeholder
   clip; her idle head and face fade out with the idle body as the clip fades in. `neck_track` is still one point per
   frame. Home on the iPhone mirrors the walk for a walk to the left, and she stops walking before she speaks: nothing moves a
   mouth on a clip with its own head.
-- `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
-  underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `fade_in` / `fade_out` (0–24 frames; more than 2 plays as 2): the clip fades in over the idle body at its start (the
+  idle body stays whole underneath) and out at its end. The frames play once.
+- The first and last frames show her rest pose: upright, both feet under her, arms hanging, as `joints` has her. She
+  eases to it over the 0.25 s before a clip and back over the 0.25 s after it, so the two bodies meet there.
 - `stroke_frame` (optional): the index in `frames` (for a video, its frame) where the move reaches its far point. As she
   talks, the clip starts early enough that this frame falls on a stressed word. Absent: the middle frame. An index
   outside the clip is refused.
 - `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
   `clasped` (hands clasped: shy). As she talks: `talk_both_hands`, `talk_left_lifts`, `talk_right_presses` (any
-  sentence), and `laugh` (good news). At most one clip every 20–40 s for what happens, and as she talks one every few
+  sentence), and `laugh` (a joke). By herself, when nothing happens: `hair`,
+  `clasped`, `hips`, `chin` and `stand_shift` (her weight to the other foot), one every 12–30 s. As she listens: `listen_nod`,
+  after one of their pauses. A clip with any other name is left out, with a line in the log, and the rest of the pack is used. A pack without the three
+  `talk_*` clips talks with `chest`, `chin`, `hips` and `clasped`. At most one clip every 8–16 s for what happens, and as she talks one every few
   seconds, never the same twice running, none in a short, sad or soft reply; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.
 - `front` (optional, per frame): a plain PNG name, the clip's canvas size, mostly transparent, holding only what
@@ -333,7 +338,7 @@ an app with the "Show her full body" switch on shows her bust or the placeholder
 - `video` (iPhone and Mac only, in place of `frames`): the clip as one HEVC-with-alpha `.mov` (a plain lower-case
   name), for real motion made by a video model from her drawings. It plays one video frame per 24 fps frame with
   one `neck_track` point per video frame, so the track's length is the frame count. It must start and end on her
-  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3). At most 6 s and
+  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3; played as 2). At most 6 s and
   8 MB. Her live head is drawn on top at each frame's neck point, as with PNG frames. No `front` (draw a hand over
   her head in a PNG clip). Its size in pixels is its clip's `canvas`, at most 4096 on a side. Import Her Art checks
   the file's boxes (HEVC, frame count, length, size) and refuses the

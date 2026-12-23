@@ -12,6 +12,9 @@
 //   HerFigureView.
 import SwiftUI
 import AmikaCore
+#if !os(watchOS)
+import Metal
+#endif
 
 extension HerSurface {
     /// The app this code runs in, for the views every target shares.
@@ -182,6 +185,70 @@ struct HerFigureView: View {
     }
 }
 
+/// Her whole drawn figure, bent live (AmikaCore BodyBend; docs/ALIVE.md "Her body, bent"): her head turns, her weight
+/// moves, her chest breathes, all on the picture she already has. Only where this process has the shader
+/// (AmikaPhone/Pet/BodyBend.metal: the iPhone's and the Mac's app). Without it (the Watch, widgets, the Live Activity, a
+/// build that lost it), in a square, and in the float window's own frames she is drawn as before.
+@MainActor
+enum HerBend {
+    static let shader = "amikaBodyBend"
+
+    #if os(watchOS)
+    static let isOn = false
+    #else
+    static let isOn = MTLCreateSystemDefaultDevice()?.makeDefaultLibrary()?.makeFunction(name: shader) != nil
+    #endif
+
+    private static var known: (version: String, target: String, measures: BodyBend.Measures?)?
+
+    /// Where her parts are, read once for each pack; nil: she cannot be bent here.
+    static func measures(_ art: AliveArtSet) -> BodyBend.Measures? {
+        guard isOn, art.resting == nil, art.manifest.isFullBody else { return nil }
+        guard let version = art.version else { return BodyBend.Measures(manifest: art.manifest) }
+        let target = art.manifest.target ?? ""
+        if let known, known.version == version, known.target == target { return known.measures }
+        let measures = BodyBend.Measures(manifest: art.manifest)
+        known = (version, target, measures)
+        return measures
+    }
+
+    /// The field that bends this frame; nil: it is drawn as before.
+    static func field(_ art: AliveArtSet, _ frame: AliveFrame) -> BodyBend.Field? {
+        guard let pose = frame.bend, let measures = measures(art) else { return nil }
+        // Her head on a gesture's frame is where that frame has it.
+        return BodyBend.Field(measures: measures.headMoved(by: art.manifest.clipHeadShift(for: frame)), pose: pose)
+    }
+}
+
+/// The finished figure through the bend's field, else leaned about her feet as a whole.
+private struct HerMoving: ViewModifier {
+    let field: BodyBend.Field?
+    let width: CGFloat
+    let height: CGFloat
+    /// Canvas pixels to points.
+    let scale: Double
+    let bounce: Double
+    let lean: Double
+    let about: UnitPoint
+
+    func body(content: Content) -> some View {
+        #if os(watchOS)
+        content.rotationEffect(.degrees(lean), anchor: about)
+        #else
+        if let field, let uniforms = field.uniforms(view: .scale(scale)) {
+            let reach = CGFloat(field.reach * scale)
+            content
+                .frame(width: width, height: height, alignment: .topLeading)
+                .distortionEffect(ShaderLibrary.amikaBodyBend(.floatArray(uniforms)),
+                                  maxSampleOffset: CGSize(width: reach, height: reach))
+                .offset(y: CGFloat(bounce) * width / 100)
+        } else {
+            content.rotationEffect(.degrees(lean), anchor: about)
+        }
+        #endif
+    }
+}
+
 /// One frame of the art with the look being left under the new one while it fades in (AliveFrame.outgoing).
 /// `square`: a whole body cut to her head and shoulders, `size` on each side.
 struct AliveLayers: View {
@@ -204,6 +271,9 @@ struct AliveLayers: View {
     }
 
     private func layers(_ width: CGFloat) -> some View {
+        // Bent, the picture is drawn at rest (her face and her gesture live) and the field moves all of it at once.
+        let field = square ? nil : HerBend.field(art, self.frame)
+        let frame = field == nil ? self.frame : self.frame.flat
         // Her gesture over her painted whole body (BodyClip.swift): never in a square (her head and shoulders), whose
         // small faces must not take the clip's frames from her whole figure.
         let clip = square ? nil : BodySprites.overPainted(art: art, frame: frame, ownsClipCache: ownsClipCache)
@@ -228,7 +298,9 @@ struct AliveLayers: View {
                 .offset(y: CGFloat(frame.bobY) * width / 100)  // as her painted body under it (AliveComposite)
             }
         }
-        .rotationEffect(.degrees(lean), anchor: UnitPoint(x: art.manifest.leanAnchor.x, y: art.manifest.leanAnchor.y))
+        .modifier(HerMoving(field: field, width: width, height: height, scale: Double(width) / max(canvas.width, 1),
+                            bounce: self.frame.bounce, lean: lean,
+                            about: UnitPoint(x: art.manifest.leanAnchor.x, y: art.manifest.leanAnchor.y)))
     }
 }
 

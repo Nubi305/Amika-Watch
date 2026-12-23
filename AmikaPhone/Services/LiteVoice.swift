@@ -343,6 +343,7 @@ final class LiteVoice {
                 publishLab?(.timings(.kokoroSynthesisMs, synthesisMs, at: Date().timeIntervalSince1970))
                 // The 3D look plans its mouth from the same tokens when this audio plays on the iPhone (Live3DSpeech).
                 Live3DSpeech.shared.prepared(text: text, tokens: speech.tokens, durations: speech.durations, seconds: speech.seconds)
+                AliveVoice.shared.made(text, tokens: speech.tokens, durations: speech.durations, pcm: speech.pcm16)
             }
             return (speech.pcm16, LipSync(tokens: speech.tokens, durations: speech.durations, audioSeconds: speech.seconds))
         } catch {

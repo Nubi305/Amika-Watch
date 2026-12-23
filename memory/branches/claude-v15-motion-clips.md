@@ -296,3 +296,24 @@ The new talking motion (strokes on the stressed word, clasp, feet, weight shifts
 Removing each care and Reduce Motion guard in MotionDirector one at a time (in a copy) showed two that broke no test: a gesture her words name under Reduce Motion (mutant 8) and a fidget during care (mutant 13). Added `underReduceMotionNoneOfItShows` (VoicePerformanceTests.swift) and `inCareSheDoesNotFidget` (MotionBeatsTests.swift). After that every guard removal fails at least one test; six suites, 127 tests pass with none removed.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3052 agent","27b22fcf:L3085 agent","27b22fcf:L3096 agent","27b22fcf:L3114 tool","27b22fcf:L3122 agent"],"by":["claude-code"]} -->
+
+## D-18215 Keep voice-wire's head-roll limits; fix the movement, not the bound
+Decision: keep the 0.35 head-roll limit a frame and the torso limit as voice-wire has them; fix the movement that breaks them, and do not change the 0.35 number to 0.4.
+Why: the lead said to take voice-wire's bounds and change the number only if the clips truly need 0.4 with a measurement. The ManySeeds measurement shows voice-wire's own code already breaks its limits on up to 30 of 60 seeds.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3209 tool","27b22fcf:L3384 agent"],"by":["claude-code"]} -->
+
+## F-apps-18200 Real iPhone: Home shows only the skirt hem with the keyboard up
+Reported by the lead (2026-12-23): on the person's real iPhone, Home showed only the hem of her skirt whenever the keyboard was up, and her face left the screen as soon as a message was sent. The app-pro branch (claude/v15-app-pro) is rebuilding Home so her figure stays in view.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3209 tool"],"by":["claude-code"]} -->
+
+## F-build-18208 Merging voice-wire 05034f00a: LineMeaning switch must be exhaustive
+After merging 05034f00a into the lead, `swift build` failed at AmikaCore/Sources/AmikaCore/Motion/VoicePerformance.swift:438:9 with `error: switch must be exhaustive`, because LineMeaning now has joke and fond cases. Fixed by adding `.goodNews, .joke` and `.fond` cases to the switch. Merge conflicts were in AliveBody.swift, MotionLipSync.swift, MotionSpeech.swift, DrawnSpeechTests.swift and memory/branches/claude-v15-batch52.md.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3251 tool","27b22fcf:L3261 tool","27b22fcf:L3285 agent"],"by":["claude-code"]} -->
+
+## F-motion-18203 Voice-wire's own head-roll bounds fail on 60 seeds
+On voice-wire 05034f00a, DrawnSpeechTests' head-roll step bound (0.35 a frame, :407) is passed on 22 to 30 of 60 seeds (worst 0.406); the change-of-step bound (:411) fails on 14 to 16 of 60 (worst 0.136 to 0.141); the torso bound fails on 15 to 19 of 60 (worst 1.06). Measured with a ManySeeds run (scratchpad many.sh) in /home/user/vw-wt. The clips do not need 0.4 on this evidence.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3329 tool","27b22fcf:L3377 tool","27b22fcf:L3384 agent"],"by":["claude-code"]} -->

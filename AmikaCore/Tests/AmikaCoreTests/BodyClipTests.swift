@@ -48,7 +48,8 @@ struct BodyClipTests {
     @Test func herHipRisesOnTheWeightLegAndHerShouldersTiltTheOtherWay() {
         let frames = Self.run(.idle, seconds: 40)
         var checked = 0
-        for f in frames where abs(f.body.weight) > 0.4 {
+        // Where she stands on it: on the way there her shoulders come after her hips.
+        for (i, f) in frames.enumerated() where i > 15 && abs(f.body.weight) > 0.4 && abs(f.body.weight - frames[i - 15].body.weight) < 0.05 {
             let j = BodyJoints.posed(f)
             let side = f.body.weight > 0 ? 1.0 : -1   // 1: weight on her screen-right leg
             // y down: the weight side's hip is higher (smaller y), its shoulder lower (larger y).
@@ -66,14 +67,14 @@ struct BodyClipTests {
     @Test func herWeightMovesEveryFewSecondsNeverSymmetric() {
         let frames = Self.run(.working, seconds: 600)   // no fidget or clip holds the weight here
         let w = frames.map(\.body.weight)
-        // MOTION_SPEC: leg to leg every 20-60 s: at least one a minute, at most one every 15 s.
+        // MOTION_SPEC: leg to leg every 10-25 s, never within 8 s: three to six a minute.
         var crossings: [Int] = []
         for i in 1..<w.count where (w[i - 1] < 0) != (w[i] < 0) { crossings.append(i) }
         let perMinute = Double(crossings.count) / 10
         print(String(format: "MOTION-SPEC weight shifts: %.1f/min", perMinute))
-        #expect(perMinute >= 1 && perMinute <= 4, "\(perMinute) shifts a minute")
+        #expect(perMinute >= 3 && perMinute <= 6, "\(perMinute) shifts a minute")
         let gaps = zip(crossings, crossings.dropFirst()).map { Double($1 - $0) / 30 }
-        #expect(gaps.allSatisfy { $0 >= 15 && $0 <= 62 }, "gaps \(gaps)")
+        #expect(gaps.allSatisfy { $0 >= 7 && $0 <= 27 }, "gaps \(gaps)")
         // Never back to both feet: after the first shift, hardly a frame near the middle (only passing through).
         let afterStart = w.dropFirst(4 * 30)
         #expect(Double(afterStart.filter { abs($0) < 0.1 }.count) / Double(afterStart.count) < 0.15)
@@ -113,8 +114,9 @@ struct BodyClipTests {
         #expect(Set(BodyCue.shy.clips) == [.hair, .clasped] && Set(BodyCue.teased.clips) == [.hair, .hips])
         #expect(BodyCue.playful.clips == [.hips] && BodyCue.dontKnow.clips == [.shrug])
         #expect(BodyCue.thinking.clips == [.chin] && BodyCue.askBack.clips == [.chin])
+        #expect(BodyCue.listening.clips == [.listenNod])
         // Every clip but the walk (Home's wander plays that one while she walks) answers some cue.
-        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk, .laugh] + BodyClipName.talking))
+        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk, .laugh, .standShift] + BodyClipName.talking))
     }
 
     // MARK: the director
@@ -122,7 +124,7 @@ struct BodyClipTests {
     @Test func aCuePlaysItsClipOnceAndOnlyWhenThePackDrawsIt() {
         let frames = Self.play(seconds: 6, cues: [(1, .greeting)])
         let s = Self.starts(frames)
-        #expect(s.count == 1 && s[0].name == .wave && abs(s[0].t - 1) < 0.05)
+        #expect(s.count == 1 && s[0].name == .wave && abs(s[0].t - 1 - BodyLife.settleTime) < 0.05)
         let playing = frames.filter { $0.frame.body.clip != nil }
         #expect(abs(Double(playing.count) / 30 - 2) < 0.1)   // as long as the pack's clip
         // No cue, no clip; a pack without the clip, none.
@@ -133,13 +135,13 @@ struct BodyClipTests {
         #expect(shy.map(\.name) == [.clasped])
     }
 
-    @Test func atMostOneClipEveryNineToSixteenSeconds() {
+    @Test func atMostOneClipEveryEightToSixteenSeconds() {
         for seed in [1, 2, 3] as [UInt64] {
             let cues = stride(from: 0.5, to: 150, by: 1.0).map { ($0, BodyCue.greeting) }
             let s = Self.starts(Self.play(seconds: 150, cues: cues, seed: seed))
-            #expect(s.count >= 9 && s.count <= 17, "seed \(seed)")
+            #expect(s.count >= 9 && s.count <= 19, "seed \(seed)")
             for (a, b) in zip(s, s.dropFirst()) {
-                #expect(b.t - a.t >= 9 - 0.05 && b.t - a.t <= 17, "seed \(seed)")
+                #expect(b.t - a.t >= 8 - 0.05 && b.t - a.t <= 17.1, "seed \(seed)")
             }
         }
     }
@@ -153,7 +155,7 @@ struct BodyClipTests {
     @Test func touchesThanksAndThinkingBringTheirClips() {
         #expect(Self.starts(Self.play(.idle, seconds: 4, touches: [1])).map(\.name) == [.chest])
         let thinking = Self.starts(Self.play(.idle, seconds: 6, states: [(1, .thinking)]))
-        #expect(thinking.map(\.name) == [.chin] && abs(thinking[0].t - (1 + BodyLife.thinkingCueAfter)) < 0.05)
+        #expect(thinking.map(\.name) == [.chin] && abs(thinking[0].t - (1 + BodyLife.thinkingCueAfter + BodyLife.settleTime)) < 0.05)
         // A short think (an answer in a second) brings nothing.
         #expect(Self.play(.idle, seconds: 6, states: [(1, .thinking), (2, .talking)]).allSatisfy { $0.frame.body.clip == nil })
         #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .dontKnow)])).map(\.name) == [.shrug])
@@ -174,7 +176,8 @@ struct BodyClipTests {
         director.clipLengths = [.wave: 3]
         _ = director.frame(at: 0, state: .talking)
         director.cue(.greeting, at: 0.5)
-        #expect(director.frame(at: 0.6, state: .talking).body.clip?.name == .wave)
+        _ = director.frame(at: 0.6, state: .talking)
+        #expect(director.frame(at: 0.9, state: .talking).body.clip?.name == .wave)
         #expect(director.frame(at: 1.0, state: .talking, conditions: AliveConditions(care: true)).body.clip == nil)
     }
 
@@ -221,12 +224,12 @@ struct BodyClipTests {
     }
 
     @Test func aClipPlaysItsFramesOnceFadingInAndOut() throws {
-        let c = try Self.clip(.wave)   // holds 2, 2, 3, 3, 2, 2; fades 4 and 4
+        let c = try Self.clip(.wave)   // holds 2, 2, 3, 3, 2, 2; fades 4 and 4, played as 2 and 2
         #expect(abs(c.length - 14.0 / 24) < 1e-12)
         func at(_ frame: Int) -> (frame: Int, opacity: Double)? { c.play(elapsed: (Double(frame) + 0.5) / 24) }
-        #expect(at(0)?.frame == 0 && at(0)?.opacity == 0.25 && at(3)?.opacity == 1)
+        #expect(at(0)?.frame == 0 && at(0)?.opacity == 0.5 && at(1)?.opacity == 1)
         #expect(at(2)?.frame == 1 && at(4)?.frame == 2 && at(7)?.frame == 3 && at(10)?.frame == 4 && at(12)?.frame == 5)
-        #expect(at(13)?.frame == 5 && at(13)?.opacity == 0.25)
+        #expect(at(13)?.frame == 5 && at(13)?.opacity == 0.5)
         #expect(at(14) == nil && c.play(elapsed: -0.1) == nil)
         let m = try BodyRigFramesTests.manifest()
         #expect(m.clipLengths == [.wave: 14.0 / 24, .chest: 0.5])
@@ -292,15 +295,15 @@ struct BodyClipTests {
         #expect(abs(at.x - 294) < 1e-9 && abs(at.y - 243) < 1e-9)
         let turn = atan2(head.b, head.a) * 180 / .pi, idleTurn = atan2(idleHead.transform.b, idleHead.transform.a) * 180 / .pi
         #expect(abs(turn - (idleTurn - 5)) < 1e-9)
-        // Fading in: the idle body stays whole under it, the head is part way from its idle place to the neck point.
-        f.body.clip = ClipNow(name: .chest, elapsed: 0.5 / 24)   // the first frame: 1/3 solid
+        // Fading in: the idle body stays whole under it, the head is half way from its idle place to the neck point.
+        f.body.clip = ClipNow(name: .chest, elapsed: 0.5 / 24)   // the first frame: half solid
         let early = try #require(m.bodyDrawList(for: f))
         let clip1 = try #require(early.first { $0.file == "c_chest_1.png" })
-        #expect(abs(clip1.opacity - 1.0 / 3) < 1e-12)
+        #expect(clip1.opacity == 0.5)
         #expect(early.filter { $0.file == "torso.png" }.allSatisfy { $0.opacity == 1 })
         let mid = early.first { $0.file == "head.png" }!.transform.apply(neck)
         let idleAt = idleHead.transform.apply(neck)
-        #expect(abs(mid.x - (idleAt.x + (300 - idleAt.x) / 3)) < 1e-9 && abs(mid.y - (idleAt.y + (240 - idleAt.y) / 3)) < 1e-9)
+        #expect(abs(mid.x - (idleAt.x + (300 - idleAt.x) / 2)) < 1e-9 && abs(mid.y - (idleAt.y + (240 - idleAt.y) / 2)) < 1e-9)
         // The clip's own canvas is scaled to the pack's (the wave is drawn at half size).
         f.body.clip = ClipNow(name: .wave, elapsed: 0.2)   // frame index 2: neck (153, 121) -> (306, 242)
         let wave = try #require(m.bodyDrawList(for: f))

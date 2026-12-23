@@ -189,13 +189,17 @@ public struct SpeechPlan: Sendable, Equatable {
     public var sentences: [SpokenSentence]
     /// The words her hands may take up, in order.
     public var cues: [WordCue]
+    /// The words of it her head goes with (HeadWords), in order: a nod on her yes, a shake on her no.
+    public var headWords: [HeadWord]
     /// How her voice moves over it, when its audio was measured (`voiced(by:)`); nil: from the words' timing alone.
     public private(set) var voice: VoiceProsody?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
                 gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = [],
-                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = [], cues: [WordCue] = []) {
+                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = [], cues: [WordCue] = [],
+                headWords: [HeadWord] = []) {
         self.cues = cues.sorted { $0.time < $1.time }
+        self.headWords = headWords.sorted { $0.at < $1.at }
         self.sentences = sentences.sorted { $0.start < $1.start }
         self.phrases = phrases.sorted { $0.start < $1.start }
         self.start = start
@@ -224,7 +228,8 @@ public struct SpeechPlan: Sendable, Equatable {
                           face: face, lips: lips.map { $0.lowerBound + d...$0.upperBound + d },
                           phrases: phrases.map { SpeechPhrase(start: $0.start + d, end: $0.end + d, asks: $0.asks) },
                           sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) },
-                          cues: cues.map { WordCue(time: $0.time + d, word: $0.word) })
+                          cues: cues.map { WordCue(time: $0.time + d, word: $0.word) },
+                          headWords: headWords.map { HeadWord(at: $0.at + d, reason: $0.reason) })
             .voiced(by: voice)
     }
 }

@@ -34,15 +34,23 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case talkRight = "talk_right_presses"
     /// A laugh behind her fingers, for good news.
     case laugh
+    /// Her weight goes to the other foot, drawn (docs/reports/pose-sheets): an idle move.
+    case standShift = "stand_shift"
+    /// She nods as she listens, drawn: after one of their pauses.
+    case listenNod = "listen_nod"
 
     /// The clips any sentence can carry.
     public static let talking: [BodyClipName] = [.talkBoth, .talkLeft, .talkRight]
+    /// What a plain sentence uses while a pack draws none of those.
+    static let insteadOfTalking: [BodyClipName] = [.chest, .chin, .hips, .clasped]
+    /// What she does by herself when nothing happens. A wave and a shrug say something: never here.
+    static let idle: [BodyClipName] = [.hair, .clasped, .hips, .chin, .standShift]
 
     /// Whether it may start while she says a line. A hair tuck, her hands on her hips or clasped in front are ways to
     /// stand and listen: they say nothing on a word, so they wait until she is quiet.
     public var playsWhileTalking: Bool {
         switch self {
-        case .hair, .hips, .clasped, .walk: false
+        case .hair, .hips, .clasped, .walk, .standShift, .listenNod: false
         case .wave, .chest, .chin, .shrug, .talkBoth, .talkLeft, .talkRight, .laugh: true
         }
     }
@@ -50,7 +58,7 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
 
 /// What just happened that a gesture can answer.
 public enum BodyCue: String, Sendable, CaseIterable, Codable {
-    case greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow
+    case greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow, listening
 
     /// The clips that suit it (one is picked among those the pack has).
     public var clips: [BodyClipName] {
@@ -62,6 +70,7 @@ public enum BodyCue: String, Sendable, CaseIterable, Codable {
         case .playful: [.hips]
         case .thinking, .askBack: [.chin]
         case .dontKnow: [.shrug]
+        case .listening: [.listenNod]
         }
     }
 
@@ -176,10 +185,15 @@ extension AliveManifest {
         public static let videoFade: ClosedRange<Int> = 2...4
         public static let defaultVideoFade = 3
 
-        /// The crossfades it plays with: a video clip's default to 3 frames.
+        /// The crossfades it plays with.
+        /// Never over `longestFade`, whatever the pack asks for: a longer one shows two bodies at once.
         var fades: (in: Int?, out: Int?) {
-            video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            let own = video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            return (own.0.map { min($0, Self.longestFade) }, own.1.map { min($0, Self.longestFade) })
         }
+
+        /// She already stands as the clip's first frame draws her (BodyLife.settleTime), so one half-solid frame is enough.
+        public static let longestFade = 2
 
         /// How long it plays, seconds.
         public var length: TimeInterval { Double(frames.reduce(0) { $0 + max(1, $1.hold) }) / Self.fps }
@@ -187,7 +201,8 @@ extension AliveManifest {
         /// How long it plays, and when its stroke frame shows.
         public var timing: ClipTiming {
             let at = min(frames.count, max(0, strokeFrame ?? frames.count / 2))
-            return ClipTiming(length: length, stroke: Double(frames.prefix(at).reduce(0) { $0 + max(1, $1.hold) }) / Self.fps)
+            return ClipTiming(length: length, stroke: Double(frames.prefix(at).reduce(0) { $0 + max(1, $1.hold) }) / Self.fps,
+                              rewinds: video == nil)
         }
 
         /// The frame shown `elapsed` seconds in and how solid the clip is over the idle body (0...1); nil once over.

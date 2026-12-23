@@ -103,7 +103,8 @@ final class FloatRenderer {
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
                               turnLimit: drawn?.headTurnLimit,
-                              clips: still || !floating ? nil : drawn?.playerClips(square: false))
+                              clips: still || !floating ? nil : drawn?.playerClips(square: false),
+                              speech: still || !floating ? nil : drawn?.speechArt)
         // A hot phone gets one still picture: an equal frame is not drawn again (`lastShown`).
         if resting || conditions.heat >= .serious { alive = AliveDirector.still(shown, care: conditions.care) }
         if walk.walking {

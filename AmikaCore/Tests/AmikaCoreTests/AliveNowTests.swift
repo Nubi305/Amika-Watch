@@ -62,10 +62,9 @@ struct PaintedClipTests {
         let head = try #require(m.paintedClip(for: turned)?.draws.first { d in m.body?.parts.contains { $0.bone == "head" && $0.file == d.file } == true })
         let about = VPoint(place.about.x, place.about.y)
         let there = head.transform.apply(about)
-        // Her own head's place, given up only as far as the clip has faded in.
-        let left = 1 - start.draws[0].opacity
+        // Her head's own shift goes on in a clip (headOnClip), so it is all there: nothing of it is given up.
         #expect(place.dx != 0 && place.roll != 0)
-        #expect(abs(there.x - (about.x + place.dx * left)) < 1e-6 && abs(there.y - (about.y + place.dy * left)) < 1e-6)
+        #expect(abs(there.x - (about.x + place.dx)) < 1e-6 && abs(there.y - (about.y + place.dy)) < 1e-6)
         #expect(abs(head.transform.b - VTransform.rotation(place.roll).b) < 1e-9)
     }
 
@@ -149,8 +148,8 @@ struct IdleGestureTests {
             let all = starts(.idle, minutes: 10, seed: seed)
             #expect((all.first?.t ?? 999) <= 19, "seed \(seed)")
             #expect((10...26).contains(all.count), "seed \(seed): \(all.count) in ten minutes")
-            #expect(all.allSatisfy { BodyLife.idleClips.contains($0.name) })
-            #expect(Set(all.map(\.name)).count == 3, "seed \(seed)")
+            #expect(all.allSatisfy { BodyClipName.idle.contains($0.name) })
+            #expect(Set(all.map(\.name)) == Set(BodyClipName.idle).intersection(PaintedBodyPack.clips.keys), "seed \(seed)")
             for (a, b) in zip(all, all.dropFirst()) {
                 #expect(b.name != a.name && b.t - a.t >= 20, "seed \(seed) at \(b.t)")
             }

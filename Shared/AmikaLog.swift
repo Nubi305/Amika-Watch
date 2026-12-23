@@ -11,6 +11,8 @@ enum AmikaLog {
     static let link = Logger(subsystem: subsystem, category: "watchconnectivity")
     /// NWPathMonitor and the public Wi-Fi check.
     static let network = Logger(subsystem: subsystem, category: "network")
+    /// Her art pack: what a pack holds that this app leaves out.
+    static let art = Logger(subsystem: subsystem, category: "art")
     /// Bridge health checks and their backoff.
     static let bridge = Logger(subsystem: subsystem, category: "bridge")
     /// Launch, crash marker, storage.

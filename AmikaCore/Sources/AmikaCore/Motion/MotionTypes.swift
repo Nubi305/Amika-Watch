@@ -309,6 +309,15 @@ public struct MotionFrame: Sendable, Equatable {
     return x * x * x * (x * (x * 6 - 15) + 10)
 }
 
+/// What is left of a speed: 0 at u = 0 and 1, leaves 0 at slope 1 and comes back to it at rest.
+@inline(__always) func motionCarry(_ u: Double) -> Double {
+    guard u > 0, u < 1 else { return 0 }
+    return u * (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u)
+}
+
+/// Two readings this far apart give a speed.
+let motionInstant: TimeInterval = 1e-3
+
 /// Out and back: 0 at u = 0 and 1, 1 at u = 0.5, eased both ways.
 @inline(__always) func motionBump(_ u: Double) -> Double {
     guard u > 0, u < 1 else { return 0 }

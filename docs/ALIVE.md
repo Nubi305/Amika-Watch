@@ -30,8 +30,8 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   in; thinking, chin up and turned the other way; waiting, a tilt; sad, head down. The head follows her eyes, a few
   frames late, and settles without overshoot. While she speaks the head dips with the voice's emphasis and sways with
   its loudness, and gives a small settling nod when a sentence ends (0.8 s of voice, then 0.25 s quiet). `nod`: one
-  nod, 1.6 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
-  limits 8 degrees, 3 % across, 2.5 % up or down. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
+  nod, 3.5 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
+  limits 8 degrees, 3 % across, 4.5 % down and 1 % up. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
   degrees when absent; more only for hair bands whose seam check, `head.seam_turn_deg`, allows it;
   art/MANIFEST.md): the whole turn (tilt, sway, speech, nod) is scaled to fit under it, and the
   shifts stay as they are. Without one, 8. Calm stills keep the head at rest and ease out of it afterwards.
@@ -116,7 +116,7 @@ keeps each bone's turn from rest inside these ranges (constants on `AliveManifes
 | Skinned arm (`arm_left`, `arm_right`): shoulder | −45° to +20° (negative lifts it away from her) | the painting |
 | Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
 | Thighs, shins | not limited | the skeleton barely bends them |
-| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
+| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±6) | the waist |
 | Torso | not limited (a lean of a few degrees) | |
 
 Only the painted parts are limited, not the skeleton. A pose past a limit keeps the part at the limit, so the
@@ -127,22 +127,47 @@ hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverT
 
 Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBody.swift):
 
-- Her weight moves to the other leg every 20–60 s (MOTION_SPEC, step 7; it was every 2–4 s), each time a different
+- Her weight moves to the other leg every 10–25 s (the motion critic, 2026-12-22: at MOTION_SPEC's 20–60 s and half the
+  size she stood stiff; 3–6 shifts a minute is tested), each time a different
   share (0.55–1), and never back to both feet: never symmetric. Each shift starts with an anticipation (she unweights
   the old leg first, 0.5 s), then eases over. Between shifts her hips and torso sway on noise. A fidget or clip that
-  moves her weight counts as a shift (at least 15 s apart).
-- The hip rises on the weight leg: the relaxed hip drops (up to 3 body units) and its knee bends. Her shoulders tilt
-  the other way (up to 1.6°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
+  moves her weight counts as a shift (at least 8 s apart). A shift goes up her: her torso about 0.2 s after her hips, her
+  head's counter-tilt about 0.14 s after her torso (LivingIdleTests measures both).
+- The hip rises on the weight leg: the relaxed hip drops (up to 5 body units) and its knee bends. Her shoulders tilt
+  the other way (up to 3°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
   as the hips; the sign is flipped.)
 - Not done: her torso does not lean toward the relaxed side, beyond the shoulder tilt; with a rigid painted torso
-  the waist must meet the skirt.
-- Each arm fidget moves her weight to a leg and holds it there until it ends. A clip holds her weight where it was,
-  so it ends on the idle body as it began.
+  the waist must meet the skirt (at most one body unit opens between them).
+- Each arm fidget moves her weight to a leg and holds it there until it ends. Through a clip her weight goes on as it was.
+- By herself, in a quiet state, she makes an idle move every 12–30 s, the same one never twice in a minute: the pack's
+  `hair`, `clasped`, `hips`, `chin` and `stand_shift` clips where it has them, else her rig's own fidgets. Never `wave` or
+  `shrug`, which say something; none in a care turn or a calm still.
 
 Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
 gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
 
-- A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
+- A clip's frames take the place of her body while it plays.
+- She goes on living through a clip: its picture (and a `front`) is drawn in bands across, each moved and leaned as far as
+  her own hips, waist, shoulders and skirt are at that height (`AliveManifest.clipShifts`, `inBands`), nothing at her
+  ankles, so her weight, breath and skirt never stop. Between a clip's ends her neck, shoulders, waist, hips and hem travel
+  0.82–1.11 of what they travel without clips (LivingLineTests allows 0.8); at its ends the picture is at most 1.6 body
+  units (0.4 % of her height) off her body, her feet 0. The hair in the picture moves with her head and shoulders only.
+  The table below was measured before this, when she came fully upright first; her pixels have not been measured again.
+- One body at a time: a clip is drawn with her arms hanging at both ends, while she sways and may have
+  a hand up. She eases to that stance over the 0.25 s before a clip and back over the 0.25 s after it
+  (`BodyLife.settleTime`); a talking clip is told that much sooner, so its stroke stays on its word, and a cue's clip
+  starts 0.25 s after the cue. Then the clip takes over with a fade of 2 frames at most, one of them half solid,
+  whatever the pack asks for. Off by, at her shoulders, hips and feet, in % of her height (ClipSeamTests allows 1):
+
+  | 40 seeds, two lines and two cues each | Before | Now |
+  |---|---|---|
+  | Skeleton, lengths of the v8 clips (120 clips), worst (middle) | 1.77 (1.23) | 0.02 (0.01) |
+  | Skeleton, four talking clips (442 clips), worst (middle) | 1.77 (1.22) | 0.02 (0.01) |
+  | Drawn outline of a made-up figure (66 clips), worst (middle) | 1.40 (0.98) | 0.14 (0.14) |
+
+  Not measured: her own art, whose first frame may itself differ from her rest pose. The walk does not wait for her to
+  ease (she is moving already), and a care turn cuts a clip at once.
+- Her head keeps its small turns and nods on a clip: it sits as far off the frame's neck point as it does off her own neck.
 - Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
   the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
 - A frame can carry a `front`: what lies over her head in that pose (a hand at her hair or chin), drawn after her
@@ -190,8 +215,8 @@ BodyClipTests, VoiceFeedTests) over simulated minutes, seeded, never the real cl
 | Idle gaze shift every 2–5 s; listening on the person 70–80 % | 2–5 s; 77 %, longest look 4.9 s |
 | Breath 12–20/min | 15.0/min |
 | Sway 0.05–0.5 Hz noise, not a sine | 93 % of its power in that band |
-| Weight shift every 20–60 s, with anticipation | 1.5/min (tested: gaps 15–62 s) |
-| Variants (hair touch, look around, hand rub) every 1–4 min, never twice in 5 min | 0.37–0.40/min, at least 65 s apart; the same one never within 300 s |
+| Weight shift every 10–25 s, with anticipation (the spec says 20–60 s; the critic's pace since 2026-12-22) | tested: 3–6/min, gaps 8–25 s |
+| Variants (hair touch, look around, hand rub) every 12–30 s, never twice in a minute (the spec says 1–4 min, 5 min) | tested: 1.5–5/min |
 | Listening nod ~700 ms after a pause | 0.7 s after a loudness dip (no pitch on the listen path) |
 | A visible reaction within 250 ms of them finishing | 133–163 ms |
 | The head follows her voice; the mouth leads the audio by 100–300 ms | head and loudness r = 0.52; lead 150 ms |
@@ -210,7 +235,7 @@ A clip can be one HEVC-with-alpha `.mov` (art/MANIFEST.md "Clips", `video`) in p
 by a video model from her drawings. AmikaCore's `ClipVideo` reads the file's QuickTime boxes (codec, size, frames,
 length) in plain Swift, so Import Her Art checks it before staging: HEVC, at most 6 s and 8 MB, one frame per
 `neck_track` point. On the iPhone and the Mac, `ClipVideoDecoder` (Shared) reads it in order with AVAssetReader
-(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3)
+(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3, played as 2)
 at her rest pose. The Watch keeps PNG clips and drops video clips as the pack loads: whether watchOS decodes HEVC with
 alpha was not checked, because the Watch draws the bust and never plays a clip. Tests: ClipVideoTests (a made-up
 8-frame hvc1 file of ffmpeg's test pattern, no alpha: the Linux ffmpeg cannot encode HEVC alpha) and
@@ -243,6 +268,94 @@ at the shoulder and elbow once they turn, so a pack may carry each arm as one im
   `Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes both. `render` bends skinned arms the same way.
 - Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
   body and no art).
+
+### Her whole body bends live (docs/briefs/live-bend.md)
+
+One picture, no new art, no 3D (R-27808). `AmikaCore/Sources/AmikaCore/BodyBend.swift` is one field over her canvas:
+for each point drawn, which point of the finished picture is shown there. Three steps, each a closed form (so a
+shader does it in one pass): her body (hips, sink, lean, breath, shrug, pelvis, shoulders, leaning in), what hangs
+from it (her head's roll and own shift, hair at her sides, her hem), and her face (D-27825's dome, bent last).
+The iPhone's and the Mac's app draw with it ("Her head turns" below).
+
+- **Her measures** (`BodyBend.Measures`) are read from her manifest (canvas, head top, waist, feet, head pivot, rig
+  joints) and every size is the film's scaled by her own neck-to-feet length (`scale`); `amika-bend measures` prints
+  them and `--measures name=value,...` corrects one.
+- **Her pose** (`BodyBend.Pose`) is 15 numbers with limits (`Pose.limits`): turn 12, nod 9, roll 5 degrees, pelvis
+  and shoulders 3 degrees, the lengths in px at the film's size.
+- **The director's numbers as her pose** (`BodyBend.Driver`): her hips lead and her pelvis tips with them
+  (0.1 degrees a px); her chest follows on a spring, passes its place and settles; her shoulders answer the other
+  way; her head trails her chest; her hair and hem come late from BodyLife's springs. Between moves she is never
+  held: her upper body wanders, and where her other moves would cancel the wander it is carried on until each
+  shoulder and the middle of her face is 1.25 px from where it was 0.15 s before (`keepMoving`). A calm still is the
+  picture itself; a care turn, Reduce Motion and Low Power keep her breath and nothing else.
+- **The shader's arithmetic** is `BodyBend.shaderSource` on `Field.uniforms` (49 floats); `AmikaPhone/Pet/BodyBend.metal` is
+  held to it.
+
+Bars, on a made-up figure (900 x 1800, no art, D-009), AmikaBendTests, 2026-12-23, Linux, with her head's turns:
+
+| Bar | Measured |
+|---|---|
+| No fold: determinant > 0.35, every combination of the limits (32768) at 396 points | least 0.429 |
+| No fold over 10 min of a conversation, 3 seeds | least 0.60 |
+| Continuity: at most 2.5 px a frame at 60 fps, 4 px while her head turns | most 2.1 px, 3.9 px in a turn (her face) |
+| Feet: under 0.5 px | 0.0000 px |
+| Alive, 30 s idle, 6 seeds: shoulders and head each travel at least 1.2 % of her height | 19.7 to 36 % (before: 10.1 to 15.3 %) |
+| Alive: never within 1 px for over 200 ms | longest 183 ms, both (before: 767 to 1217 ms) |
+| Shader's arithmetic against Swift's (the Metal file's text compiled as C++) | 0.00006 px apart at most |
+
+Not measured: her own picture (the lead bends it with the field files), the shader on a GPU, frame time on a Mac or a
+phone, battery, the pictures on a Mac (AliveNowPicturesTests prints `MEASURE BEND` lines there). BodyBendTests (AmikaBendTests) hold each bar.
+
+The field for a list of poses, as raw float grids (`index.json` says the layout):
+
+```
+cd AmikaCore && swift run -c release amika-bend field --manifest <manifest.json> --out <folder> \
+    [--measures name=value,...] [--poses poses.json | --director idle:30 --fps 30 --seed 7] [--step 4]
+```
+
+### Her head turns, and every turn has a reason
+
+One drawing, no new art. `BodyBend`'s dome turns her face (woora's rounded volume, docs/THIRD_PARTY.md); `HeadLook`
+(AmikaCore) says when and why; `BodyBend.Driver` adds the two and what follows them.
+
+- **How far.** At most 12 degrees of turn, 9 of nod, 5 of roll (`HeadTurn.limits`). The dome's size comes from the head
+  group's own box (0.46 of its width, 0.49 of its height, 0.42 of its width deep); her head goes 0.62 px a degree with it.
+- **Order.** Eyes first, her head 80-150 ms after them on a spring, her chest after her head (0.62 px a degree), her long
+  hair last, swinging past. A turn of 6 degrees or more starts with a blink.
+- **Her small living movement** (HeadMotion: drift, voice) is at most 2.5 degrees of turn. Anything larger is a
+  `MoveReason`, and `AliveDirector.moves` lists each with its time and size.
+- **Care, Reduce Motion, Low Power, Always On, asleep:** she faces them and nothing turns. A care turn that begins while she looks
+  away eases her back in 0.6 s; it does not cut.
+- **Drawing** (`HerBend`, `AliveLayers` in Shared/HerLook.swift): the figure is drawn at rest with her live face and
+  gesture (`AliveFrame.flat`), then `AmikaPhone/Pet/BodyBend.metal` moves all of it in one pass, so no seam can open.
+  A gesture's frame takes the turn where that frame has her head (`clipHeadShift`). `figureLean` is off then.
+- **Where not:** the Watch, widgets, the Live Activity, her head and shoulders in a square, a process without the shader, and
+  the float window (it draws its own frames into a video layer in the background, where the GPU may be refused; the cost there is not measured):
+  drawn as before, head turned a little on her neck and the whole leaned about her feet.
+
+### Every move has a reason
+
+Any turn of her head past her small living movement is a `MoveReason`; `AliveDirector.moves` keeps the last 128 with their
+time and size, and HeadReasonTests prints a 60 s talk as a script (`SCRIPT` lines).
+
+| Reason | What she does | Told by |
+|---|---|---|
+| `theyTalk` | eyes and head come to them, then a small tilt; she leans in | she listens |
+| `theyPause` | one or two nods | ListenCues: quiet after 0.6 s of voice |
+| `theyAsk` | a tilt for 0.9 s while she takes it in | `AliveCue.asked`: their line in Chat ends in "?" |
+| `thinking` | eyes up and to one side, head 80-150 ms after; another spot every 2.6-4.2 s, not to one side three thoughts running; hand to chin past 1.5 s | she thinks |
+| `answering` | back to them half a second before her voice (eyes, then head), a breath in, then the first word | her line's start, or she starts to talk |
+| `agree`, `disagree` | a nod on her yes; two small swings on her no, under 0.9 s | HeadWords, from the text she says |
+| `unsure`, `goodNews` | a tilt (a shrug where the pack draws one); head up (open hands where it draws them) | the same |
+| `stress` | 2-5 degrees with her shoulders on a phrase | DrawnSpeech's moves |
+| `newOnScreen` | looks where it is for 0.6-1.2 s, then back at them | `AliveCue.show`: a line of hers that rings on Home |
+| `touched`, `cameBack` | looks at the touch; turns to them, nods, waves | `attend`, a greeting |
+| `idle` | a look round of 7-11 degrees every 6-10 s, left and right about equally | nothing asked of her |
+
+One pose at a time, by weight: a touch, then something new, then a question or their coming back, then her own words. Nods and shakes
+lie on top, and the sum is held inside 12, 9 and 5 degrees. `HeadWords` gives at most one word a sentence and none in a sad or soft
+one; "no problem", "no one came" and "is there no milk?" are no no. In care none of it runs. The crisis card is not in the
+table for that reason: with it up she faces them and only breathes.
 
 ### Previewing a pack as the apps draw it (step 3)
 
@@ -378,8 +491,7 @@ long they were away (`OpenGreeting.absenceRule`), and a line of hers that does g
 `DayPose` (AmikaCore) maps the local hour to what she is doing: waking (5-7), morning (7-11), midday (11-14), afternoon
 (14-18), evening (18-23) and asleep. Each has a pool of idle moves (the morning stretches, the afternoon rubs her
 hands, asleep has none: she dozes), and `BodyLife` draws its next fidget at random from the hour's pool, never the same
-one twice within 5 minutes, at MOTION_SPEC's pace (one every 1-4 minutes; the source's 8 s rotation would read as
-restless). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
+one twice within a minute, one every 12-30 s (it was 1-4 minutes; the person found her still and stiff). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
 the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). Tests: `DayPoseTests` (made-up hours).
 
 ## One list of states every pack fills (steal sweep #18)
@@ -498,6 +610,40 @@ Measured (synthetic audio, Linux container, `swift test`):
 **Not measured**: on a real Watch or iPhone (Watch per-frame CPU of the MFCC is not measured); with her real voice
 or the Kokoro stand-in; the real `outputLatency` of the Watch speaker or AirPods. The 50 ms target is met on
 synthetic audio only.
+
+## Her body on her words
+
+Her standing body goes with every line, whatever the pack draws: every 2.4–4.3 s, on the start of a phrase, her weight goes to
+the other leg or her shoulders turn after her head (`DrawnSpeech.Move`), with her feet planted. A pack without the three
+`talk_*` clips uses `chest`, `chin`, `hips` and `clasped` on her stresses instead; `AliveManifest.missingTalkingClips` names what it
+lacks. She looks up before the first words of a reply. In a 16–18 s plain reply with only the seven older clips the longest she
+goes without some part of her body moving 6 points (standing 700 points tall) is 2.6 s. None of it in a sad line, a care turn,
+Reduce Motion or Low Power (LivingLineTests).
+
+Her head, brows, blinks, lean and talking clips follow the line she says (AmikaCore `DrawnSpeech`; the brief is
+docs/briefs/voice-motion.md). The iPhone's two players (`PhoneStreamVoice`, `PhoneVoice`) make one call at each point to
+`AliveVoice` (Shared/AliveVoice.swift): a sentence waits, starts, is over, Stop, pause, resume. `LiteVoice` adds Kokoro's own
+timings. Every face reads it once a frame in `AliveDirectorBox.frame`. The rules are AmikaCore's `VoiceLines` and
+`LineFollower`. Measuring a line runs off the main thread and never holds the audio.
+
+- **Stop** (and a sentence stuck past its bound): the next frame tells her nothing more, drops the sentences that waited, and
+  takes a clip she is in back at four times its speed, to its start before its stroke and to its end after it (a video
+  always to its end), so it is over within half a second and nothing fades. Her head eases back in about a second. A reply that ends by itself lets its clip end.
+- **A crisis flag**: in the next frame the line, its queue and any clip are gone; only breath, blinks, mouth and the slow idle
+  drift stay, and her voice no longer dips her head. Lines that come later in the episode do not move her.
+- **A pause** (a call, Siri) hushes her; Resume goes on from the same word.
+
+| Where | What happens |
+| --- | --- |
+| Reduce Motion | breath, blinks and mouth; the line moves nothing (tested) |
+| Low Power Mode | her mouth only (tested) |
+| Always On | a still (tested) |
+| Safe Mode | one still picture; no director is asked (source test) |
+| Floating window | as in the app, at 15 frames a second; in care, Low Power or a hot phone 5 a second and no clips |
+| Watch, Mac | nobody tells `AliveVoice` there: she moves with the loudness of her voice as before (source test) |
+
+Not covered: the opening greeting, a line of the floating window's own voice, a finished job's line and the presence clip
+do not tell her body; she moves with their loudness as before. Tests: VoiceLinesTests (Linux), VoiceBodyUITests (simulator, by state).
 
 ## The players
 

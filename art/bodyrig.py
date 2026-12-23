@@ -498,6 +498,7 @@ CLIP_FEATHER = 12.0
 
 
 CLIP_VIDEO_FADE = 3
+CLIP_LONGEST_FADE = 2
 
 
 def clip_frames(clip: dict) -> list[dict]:
@@ -509,10 +510,10 @@ def clip_frames(clip: dict) -> list[dict]:
 
 
 def clip_fades(clip: dict):
-    """Its crossfades in and out, frames: a video clip's default to 3 (BodyClip.fades)."""
-    if clip.get("video"):
-        return clip.get("fade_in", CLIP_VIDEO_FADE), clip.get("fade_out", CLIP_VIDEO_FADE)
-    return clip.get("fade_in"), clip.get("fade_out")
+    """Its crossfades in and out, frames, never over CLIP_LONGEST_FADE: a video clip's default to 3 (BodyClip.fades)."""
+    default = CLIP_VIDEO_FADE if clip.get("video") else None
+    return tuple(None if n is None else min(n, CLIP_LONGEST_FADE)
+                 for n in (clip.get("fade_in", default), clip.get("fade_out", default)))
 
 
 def play_clip(clip: dict, elapsed: float):
@@ -537,8 +538,8 @@ def play_clip(clip: dict, elapsed: float):
 
 
 def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
-    """Her live head on a clip frame (AliveManifest.headOnClip): its neck moved toward the frame's neck point and
-    turned toward its angle, both by how solid the clip is."""
+    """Her live head on a clip frame (AliveManifest.headOnClip): its neck moved by as much as the frame's neck point
+    is off her standing neck, and turned toward its angle, both by how solid the clip is."""
     neck = _pt(rig["joints"], "neck")
     if neck is None or shown[0] >= len(clip["neck_track"]):
         return tuple(idle)
@@ -546,9 +547,45 @@ def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
     at = (n["x"] * canvas["width"] / clip["canvas"]["width"], n["y"] * canvas["height"] / clip["canvas"]["height"])
     live = apply(idle, neck)
     k = shown[1]
-    to = (live[0] + (at[0] - live[0]) * k, live[1] + (at[1] - live[1]) * k)
+    to = (live[0] + (at[0] - neck[0]) * k, live[1] + (at[1] - neck[1]) * k)
     # An angle and a point mixed, never the matrix entries: her head keeps its size all the way.
     return then(then(then(tuple(idle), translation(-live[0], -live[1])), rotation(n["angle"] * k)), translation(*to))
+
+
+BAND_OVERLAP = 1.0
+
+
+def clip_shift(shifts, y: float) -> tuple[float, float]:
+    """How far a clip's picture is moved at height `y` (AliveManifest.shift): `shifts` are [y, dx, dy], top to bottom."""
+    if not shifts:
+        return 0.0, 0.0
+    if y <= shifts[0][0]:
+        return shifts[0][1], shifts[0][2]
+    for a, b in zip(shifts, shifts[1:]):
+        if y <= b[0]:
+            k = (y - a[0]) / (b[0] - a[0])
+            return a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k
+    return shifts[-1][1], shifts[-1][2]
+
+
+def in_bands(draw: dict, shifts) -> list[dict]:
+    """A clip's picture in bands, each moved so that it meets the next (AliveManifest.inBands): she leans from the feet up."""
+    if not shifts:
+        return [draw]
+    top, bottom = draw["y"], draw["y"] + draw["height"]
+    out = []
+
+    def add(start, end, t):
+        a, b = max(top, start), min(bottom, end + BAND_OVERLAP)
+        if b > a:
+            out.append({**draw, "band": [a, b], "transform": list(t)})
+    add(-math.inf, shifts[0][0], translation(shifts[0][1], shifts[0][2]))
+    for a, b in zip(shifts, shifts[1:]):
+        h = b[0] - a[0]
+        sx, sy = (b[1] - a[1]) / h, (b[2] - a[2]) / h
+        add(a[0], b[0], (1.0, 0.0, sx, 1 + sy, a[1] - sx * a[0], a[2] - sy * a[0]))
+    add(shifts[-1][0], math.inf, translation(shifts[-1][1], shifts[-1][2]))
+    return out
 
 
 def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
@@ -569,6 +606,8 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
     idle_opacity = 1.0 if playing is None or playing[1][1] < 1 else 0.0
     # `own_head`: the clip's frames carry her whole figure; her head and face stay with the idle body and go with it.
     live_head = playing is not None and not playing[0].get("own_head", False)
+    # How her living pose moves the clip's picture (AliveManifest.clipShifts; the frame record carries them).
+    shifts = c.get("shifts") if playing is not None else None
     out, head = [], []
     for i, part in enumerate(rig["parts"]):
         t = part_transform(rig, part, posed, rest, skeleton_waist)
@@ -608,12 +647,12 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
         if "video_frame" in frame:
             # A video clip's frame (this preview does not decode .mov: render_frame skips it; the apps draw it).
             drawn["video_frame"] = frame["video_frame"]
-        out.append(drawn)
+        out.extend(in_bands(drawn, shifts))
         out.extend(head)
         # What lies over her head in this frame (a hand, fingers): last, where the frame is, as solid as it.
         if frame.get("front"):
-            out.append({"file": frame["front"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
-                        "transform": list(IDENTITY), "opacity": playing[1][1]})
+            out.extend(in_bands({"file": frame["front"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
+                                 "transform": list(IDENTITY), "opacity": playing[1][1]}, shifts))
     return out
 
 
@@ -634,6 +673,12 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
         if inverse is None:
             continue
         a, b, c, dd, tx, ty = inverse
+        if d.get("band"):
+            # Only these rows of the image.
+            rows = [round((y - d["y"]) * im.height / d["height"]) for y in d["band"]]
+            cut = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            cut.paste(im.convert("RGBA").crop((0, rows[0], im.width, rows[1])), (0, rows[0]))
+            im = cut
         layer = im.transform(size, Image.Transform.AFFINE, (a, c, tx, b, dd, ty), resample=Image.Resampling.BILINEAR)
         if d["opacity"] < 1:
             alpha = np.array(layer.getchannel("A"), np.float32) * max(0.0, d["opacity"])

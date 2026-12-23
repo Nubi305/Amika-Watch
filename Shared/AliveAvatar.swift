@@ -99,6 +99,7 @@ final class VoiceMouth {
     func wordsStarted(text: String, rate: Double, owner who: ObjectIdentifier? = nil) {
         if who != owner { position = nil; owner = who }
         feed.startWords(at: Self.now, text: text, rate: rate)
+        AliveVoice.shared.heard(text)
         cueNods()
     }
 
@@ -216,6 +217,39 @@ enum AliveCue {
         return knew
     }
 
+    /// They asked her something: her head tilts a little while she takes it in (MoveReason.theyAsk). Only a face whose
+    /// drawing can turn its head, never in care; a cue older than a second is not acted on later.
+    private(set) static var askedSerial = 0
+    private(set) static var askedDate = Date.distantPast
+
+    static func asked(_ words: String, at date: Date = Date()) {
+        guard HeadWords.asks(words) else { return }
+        askedSerial += 1
+        askedDate = date
+    }
+
+    /// Something new of hers or theirs shows on the screen (MoveReason.newOnScreen): from `date` on she looks where it
+    /// is, then back at them. Where: `spot`, kept by the view that draws it, against `face`, kept by hers (global
+    /// points); nothing is asked of her while either is unknown.
+    private(set) static var showSerial = 0
+    private(set) static var showDate = Date.distantPast
+    static var spot: CGRect?
+    static var face: CGRect?
+
+    static func show(at date: Date = Date()) {
+        showSerial += 1
+        showDate = date
+    }
+
+    /// Where `spot` is from her, -1...1 each way across what she can look over.
+    static var direction: (x: Double, y: Double)? {
+        guard let spot, let face, spot.width > 0, spot.height > 0, face.width > 0, face.height > 0 else { return nil }
+        // Her eyes: the top part of her frame. A frame's width away is as far as she looks.
+        let eyes = CGPoint(x: face.midX, y: face.minY + 0.15 * face.height)
+        func far(_ d: CGFloat) -> Double { min(1, max(-1, Double(d / face.width))) }
+        return (far(spot.midX - eyes.x), far(spot.midY - eyes.y))
+    }
+
     /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
     private(set) static var fingerSerial = 0
     private(set) static var finger: (x: Double, y: Double) = (0, 0)
@@ -287,6 +321,8 @@ final class AliveDirectorBox {
     var director = AliveDirector(start: Date().timeIntervalSinceReferenceDate)
     /// Set by the Lab while it measures; every drawn frame is recorded.
     var onFrame: (@MainActor (TimeInterval) -> Void)?
+    /// What it has read of her voice's lines (AliveVoice).
+    private var follower = LineFollower(VoiceLines())
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
@@ -295,22 +331,32 @@ final class AliveDirectorBox {
     private var letGoSeen = AliveCue.letGoSerial
     private var fingerSeen = AliveCue.fingerSerial
     private var feltSeen = AliveCue.feltSerial
+    private var askedSeen = AliveCue.askedSerial
+    private var showSeen = AliveCue.showSerial
     /// What she feels about the sentence she is saying (FeltFace), until it lets go.
     private(set) var felt: FeltFace?
+    /// What bends her drawing (BodyBend.Driver), while she is on a surface that can.
+    private var bend: BodyBend.Driver?
+    private let bendSeed = UInt64.random(in: 0...UInt64.max)
     /// The touch she is answering (TouchReply), until it is over.
     private(set) var touch: TouchReply?
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `speech`: what the art gives her to speak with (AliveManifest.speechArt); nil: her head and body alone.
+    /// `bends`: her drawing can be bent on this surface (HerBend.measures): her head turns to things and the frame
+    /// carries the whole figure's pose (AliveFrame.bend); nil: she is drawn as before.
     /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else its
     /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, speech art: SpeechArt? = nil, walk: WanderFrame? = nil,
+               bends: BodyBend.Measures? = nil) -> AliveFrame {
         // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
         // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
         var conditions = conditions
         if !conditions.care, AliveCareSource.now { conditions.care = true }
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        if director.turnsHead != (bends != nil) { director.turnsHead = bends != nil }
         let walking = walk?.walking ?? false
         if director.walking != walking { director.walking = walking }
         if let look = walk?.look, !conditions.care {   // the way she goes; back in at them on a peek (#20)
@@ -324,10 +370,25 @@ final class AliveDirectorBox {
             }
         }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
+        let speechArt = art ?? SpeechArt()
+        if director.clipTimings != speechArt.clips { director.clipTimings = speechArt.clips }
+        if director.speechFace != speechArt.face { director.speechFace = speechArt.face }
+        follower.follow(AliveVoice.shared.lines, &director, at: date.timeIntervalSinceReferenceDate)
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
             if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
                 director.cue(cue, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
+        if askedSeen != AliveCue.askedSerial {
+            askedSeen = AliveCue.askedSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.askedDate) < 1 { director.asked(at: date.timeIntervalSinceReferenceDate) }
+        }
+        // Something new on the screen: when its time comes (she greets them first), where it is by then.
+        if showSeen != AliveCue.showSerial, date >= AliveCue.showDate {
+            showSeen = AliveCue.showSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.showDate) < 1, let to = AliveCue.direction {
+                director.show(x: to.x, y: to.y, at: date.timeIntervalSinceReferenceDate)
             }
         }
         if heardSeen != AliveCue.heardSerial {
@@ -350,6 +411,7 @@ final class AliveDirectorBox {
         let speech = shown == .talking ? voice.shape(at: date) : nil
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: shown, speech: speech, conditions: conditions)
         #if DEBUG
+        AliveVoiceProbe.saw(follower, director, at: date.timeIntervalSinceReferenceDate)
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
@@ -359,6 +421,18 @@ final class AliveDirectorBox {
         }
         frame = feel(frame, at: date, conditions: conditions)
         frame = answerTouch(frame, at: date, conditions: conditions)
+        // Last, over all of it: how her drawing is bent for this frame. A calm still is the picture itself.
+        if let bends {
+            var now = bend ?? BodyBend.Driver(measures: bends, headTurnLimit: director.headTurnLimit, seed: bendSeed)
+            if now.measures != bends { now.measures = bends }
+            now.headTurnLimit = director.headTurnLimit
+            let pose = now.pose(for: frame, at: date.timeIntervalSinceReferenceDate,
+                                breathOnly: BodyBend.Driver.breathOnly(conditions))
+            bend = now
+            frame.bend = frame.still ? nil : pose
+        } else if bend != nil {
+            bend = nil
+        }
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
     }
@@ -560,7 +634,10 @@ struct AliveSpritePlayer: View {
             let alive = resting ? AliveDirector.still(state)
                 : (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
                                         turnLimit: art.manifest.headTurnLimit,
-                                        clips: art.manifest.playerClips(square: square), walk: square ? nil : walk)
+                                        clips: art.manifest.playerClips(square: square),
+                                        speech: square ? SpeechArt(face: art.manifest.speechFace) : art.manifest.speechArt,
+                                        walk: square ? nil : walk,
+                                        bends: square ? nil : HerBend.measures(art))
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             // The pack's walk clip faces right: mirrored while she walks left (only the clip, never her standing).
             AliveLayers(art: art, frame: alive, size: size, square: square)

@@ -106,7 +106,7 @@ struct AliveBodyView: View {
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions, clips: art.manifest.clipLengths,
-                                  walk: walk)
+                                  speech: art.manifest.speechArt, walk: walk)
             // The pack's walk clip faces right: drawn mirrored while she walks left (only the clip; her front-facing
             // idle body never is).
             let mirror = (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk
@@ -263,6 +263,11 @@ enum BodySprites {
                                                     endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
                 }
             } else {
+                // A band of a clip's picture, leaning with her (AliveManifest.inBands).
+                if let band = item.draw.band {
+                    layer.clip(to: Path(CGRect(x: rect.minX, y: CGFloat(band.lowerBound), width: rect.width,
+                                               height: CGFloat(band.upperBound - band.lowerBound))))
+                }
                 layer.draw(item.image, in: rect)
             }
         }

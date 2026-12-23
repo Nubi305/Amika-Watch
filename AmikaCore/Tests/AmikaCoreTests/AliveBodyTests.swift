@@ -63,7 +63,7 @@ struct AliveBodyTests {
         #expect(weights.contains { abs($0) > 0.5 })
         #expect(frames.prefix(15 * 30).contains { abs($0.body.weight) > 0.5 })
         #expect(frames.contains { abs($0.body.skirtSwing) > 0.05 })   // the hips moved: the skirt swung
-        #expect(frames.allSatisfy { abs($0.body.skirtSwing) <= 10 && abs($0.body.hairSwing) <= 14 })
+        #expect(frames.allSatisfy { abs($0.body.skirtSwing) <= 6 && abs($0.body.hairSwing) <= 14 })
     }
 
     @Test func theSameSeedGivesTheSameBody() {

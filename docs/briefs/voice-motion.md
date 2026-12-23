@@ -57,3 +57,30 @@ Full gate exit 0 for anything committed.
   Reduce Motion and Low Power are honoured as today.
 - docs/research/MOTION_SPEC.md is the measure of "moves like a real person". R-002 (say "not measured"), R-003, R-024,
   R-97200, R-28900. Push your own branch with [skip ci] any time. Your FINAL message is your report.
+
+## Parked 2026-12-22 (the lead's word; starts again only when the lead writes)
+
+- `claude/v15-voice-motion` at f18a0a7fa: done, full gate exit 0.
+- `claude/v15-voice-wire`: eafddb3bf (the wiring) has full gate exit 0. The merge of f18a0a7fa on top, where Stop takes a
+  clip back at four times its speed instead of fading it, has 250 focused tests passed; its full gate was stopped in
+  AmikaCore's swift test, every step before that passed. First thing next: that gate.
+- A trial merge with batch67 at c0f9843cd (thrown away, nothing of it pushed): 297 focused tests passed. Files in conflict:
+  - `AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift`: batch67 wins, for the conflicting lines only (`mirror` and its
+    `mirrors` table; both sides made the same speed-up). Never take the whole file: voice-motion's other changes in it are needed.
+  - `memory/branches/claude-v15-batch52.md`: keep both sides.
+  - `StreamingRelay.swift` merges by itself; Stop still drops the queued sentences.
+- Not run: any Compile, `VoiceBodyUITests`, a phone, her own art. The app files are parse-checked only.
+
+### Done since (2026-12-22, on claude/v15-voice-wire with batch67 merged)
+
+1. She lives through a clip; a plain reply moves her standing body with the pack people have; the critic's five changes to her
+   idle and talking body. How it works and its numbers: docs/ALIVE.md "Her weight and her gestures". Tests: LivingLineTests,
+   LivingIdleTests, ClipSeamTests.
+2. Changed from the values asked for: the torso's spring runs at 6.5 a second, not 2.2 (2.2 put her shoulders 0.6 s behind her hips; the
+   bar was 0.10-0.25 s); her upper body takes 0.9 of her hips' shift, not 0.85, so the waist opens by at most a unit.
+   Her skirt swings 1.5 degrees for a unit of her hips' path and 6 at most (2.6 and 10 before): with the bigger shifts it stood at its
+   stop, and in a clip, one flat picture, that broke her legs under the hem (seen in a strip; now a test).
+3. Still to come: the talking drawings (`talk_right_presses`, then `talk_left_lifts`, `talk_both_hands`), `laugh` and `stand_shift`. A pack
+   names its stroke frame. Not measured: her own art, a phone, the cost of the bands per frame, the drawn outline at a clip's ends.
+4. (2026-12-23) Her head turns, nods and tilts on her drawing (docs/ALIVE.md "Her head turns"), and every such move has a reason that
+   a test reads back ("Every move has a reason"). Tests: HeadTurnTests, HeadReasonTests.

@@ -254,7 +254,8 @@ public enum SpeechPlanner {
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
                           face: tags.face ?? nil, lips: lips, phrases: phrases,
                           sentences: sentences(tags.spoken, wordTimes: wordTimes, phrases: phrases, end: max(end, start)),
-                          cues: cues(tags.spoken, wordTimes: wordTimes))
+                          cues: cues(tags.spoken, wordTimes: wordTimes),
+                          headWords: HeadWords.of(tags.spoken, wordTimes: wordTimes))
     }
 }
 
@@ -304,6 +305,7 @@ extension SpeechPlan {
                           lips: lips.map { at($0.lowerBound)...at($0.upperBound) },
                           phrases: phrases.map { SpeechPhrase(start: at($0.start), end: at($0.end), asks: $0.asks) },
                           sentences: sentences.map { SpokenSentence(start: at($0.start), end: at($0.end), meaning: $0.meaning) },
-                          cues: cues.map { WordCue(time: at($0.time), word: $0.word) })
+                          cues: cues.map { WordCue(time: at($0.time), word: $0.word) },
+                          headWords: headWords.map { HeadWord(at: at($0.at), reason: $0.reason) })
     }
 }

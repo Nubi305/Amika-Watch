@@ -30,7 +30,7 @@ public struct BodyJoints: Sendable, Equatable {
         let pose = frame.body
         let sk = BodySkeleton.self
         let upper = VTransform.rotation(pose.torsoRoll, about: sk.waist)
-            .then(.translation(pose.hipX * 0.85, -1.4 * pose.breath + 1.5 * pose.leanIn))
+            .then(.translation(pose.hipX * sk.waistFollows, -1.4 * pose.breath + 1.5 * pose.leanIn))
         let lower = VTransform.translation(pose.hipX, 0)
         let head = VTransform.rotation(PetLook.of(frame.state).headTilt + frame.headRoll, about: headPivot)
             .then(.translation(frame.headX + sk.headOrigin.x, frame.headY + frame.bobY + 1.2 * pose.leanIn + sk.headOrigin.y))
@@ -306,6 +306,9 @@ extension AliveManifest {
         /// How far up from the rect's bottom edge the image fades to clear (canvas pixels; 0: no fade). Her live
         /// head on a clip, so it melts into the clip's hair and neck.
         public var feather: Double = 0
+        /// Only this part of the image, top to bottom, canvas pixels: a clip frame is drawn in bands that lean with her
+        /// (clipShifts). nil: all of it.
+        public var band: ClosedRange<Double>? = nil
 
         public struct Skin: Sendable, Equatable {
             public var arm: ArmSkin
@@ -334,6 +337,7 @@ extension AliveManifest {
         // of the idle body, whole under the clip while it fades in and gone with it.
         let liveHead = playing.map { !$0.clip.ownHead } ?? false
         let idle = playing.map { $0.shown.opacity < 1 ? 1.0 : 0 } ?? 1
+        let shifts = playing == nil ? [] : clipShifts(frame.body)
         for (i, part) in rig.parts.enumerated() {
             var t = rig.transform(for: part, joints: joints)
             let skin = rig.armSkin(for: part).flatMap { arm in
@@ -361,13 +365,97 @@ extension AliveManifest {
         if let playing {
             let f = playing.clip.frames[playing.shown.frame]
             let whole = VRect(x: 0, y: 0, width: canvas.width, height: canvas.height)
-            out.append(BodyDraw(file: f.file, rect: whole, transform: .identity, opacity: playing.shown.opacity))
+            out += Self.inBands(BodyDraw(file: f.file, rect: whole, transform: .identity, opacity: playing.shown.opacity), shifts)
             out += head
             // What lies over her head in this frame (a hand, fingers): last, where the frame is, as solid as it.
             if let front = f.front {
-                out.append(BodyDraw(file: front, rect: whole, transform: .identity, opacity: playing.shown.opacity))
+                out += Self.inBands(BodyDraw(file: front, rect: whole, transform: .identity, opacity: playing.shown.opacity), shifts)
             }
         }
+        return out
+    }
+
+    /// How far a clip's picture is moved at a height (canvas pixels).
+    struct ClipShift: Sendable, Equatable {
+        var y: Double
+        var by: VPoint
+    }
+
+    /// Bands overlap by this many canvas pixels, so no line shows between two.
+    static let bandOverlap = 1.0
+    /// How far down her thigh the skirt's hem hangs, for its swing in a clip (0 her hip, 1 her knee).
+    static let hemShare = 0.6
+
+    /// How far a clip's picture is moved, from her head's top to her feet: as far as her living pose would have moved her
+    /// there. Nothing at her ankles and below: her feet stay planted. Empty: the picture as it is drawn.
+    func clipShifts(_ pose: BodyPose) -> [ClipShift] {
+        guard let rig = body else { return [] }
+        var frame = AliveDirector.still(.idle)
+        let rest = BodyJoints.rest
+        frame.body = pose
+        let now = BodyJoints.posed(frame), k = rig.scale
+        func middle(_ joint: String) -> (y: Double, by: VPoint)? {
+            guard let l = rig.joint(joint + "_left"), let r = rig.joint(joint + "_right"),
+                  let l0 = rest.point(joint + "_left"), let r0 = rest.point(joint + "_right"),
+                  let l1 = now.point(joint + "_left"), let r1 = now.point(joint + "_right") else { return nil }
+            return ((l.y + r.y) / 2, (l1.mix(r1, 0.5) - l0.mix(r0, 0.5)))
+        }
+        guard let neck = rig.joint("neck"), let waist = rig.joint("waist"), let shoulder = middle("shoulder"), let hip = middle("hip"),
+              let knee = middle("knee"), let ankle = middle("ankle") else { return [] }
+        let sk = BodySkeleton.self
+        let top = VPoint(sk.neck.x, sk.neck.y - 100), hem = sk.hipLeft.mix(sk.hipRight, 0.5) + VPoint(0, Self.hemShare * sk.thigh)
+        let swung = VTransform.rotation(pose.skirtSwing, about: sk.waist).then(now.lower)
+        // The hem's swing past the line of her legs, and her knees' part of it: her legs are in the same picture, so from
+        // the hem to her feet they lean evenly (moved at the hem alone, they broke below it).
+        let hemY = hip.y + Self.hemShare * (knee.y - hip.y)
+        let legs = hip.by.mix(knee.by, Self.hemShare)
+        let swing = rig.parts.contains { $0.bone == "skirt" } ? swung.apply(hem) - hem - legs : VPoint(0, 0)
+        let kneeShare = ankle.y > hemY ? max(0, (ankle.y - knee.y) / (ankle.y - hemY)) : 0
+        let points: [(y: Double, by: VPoint)] = [
+            (neck.y - 100 * k, now.upper.apply(top) - top),
+            (neck.y, now.neck - rest.neck),
+            shoulder,
+            (waist.y, now.waist - rest.waist),
+            hip,
+            (hemY, legs + swing),
+            (knee.y, knee.by + swing * kneeShare),
+            (ankle.y, VPoint(0, 0)),
+        ]
+        guard points.contains(where: { $0.by.length > 1e-6 }) else { return [] }
+        // Heights in order, each apart from the last: a rig may draw two of them level.
+        var out: [ClipShift] = []
+        for p in points where out.last.map({ p.y > $0.y + 2 * Self.bandOverlap }) ?? true {
+            out.append(ClipShift(y: p.y, by: VPoint(p.by.x * k, p.by.y * k)))
+        }
+        return out
+    }
+
+    /// The shift at height `y`: between two heights a mix, past the ends the nearest.
+    static func shift(_ shifts: [ClipShift], at y: Double) -> VPoint {
+        guard let first = shifts.first, let last = shifts.last else { return VPoint(0, 0) }
+        if y <= first.y { return first.by }
+        for (a, b) in zip(shifts, shifts.dropFirst()) where y <= b.y { return a.by.mix(b.by, (y - a.y) / (b.y - a.y)) }
+        return last.by
+    }
+
+    /// A clip's picture in bands, each moved so that it meets the next: a lean from the feet up, with no picture bent.
+    static func inBands(_ draw: BodyDraw, _ shifts: [ClipShift]) -> [BodyDraw] {
+        guard let first = shifts.first, let last = shifts.last else { return [draw] }
+        let whole = draw.rect.y...draw.rect.y + draw.rect.height
+        var out: [BodyDraw] = []
+        func add(_ from: Double, _ to: Double, _ t: VTransform) {
+            let a = max(whole.lowerBound, from), b = min(whole.upperBound, to + bandOverlap)
+            guard b > a else { return }
+            var d = draw
+            (d.band, d.transform) = (a...b, t)
+            out.append(d)
+        }
+        add(-.infinity, first.y, .translation(first.by.x, first.by.y))
+        for (a, b) in zip(shifts, shifts.dropFirst()) {
+            let h = b.y - a.y, sx = (b.by.x - a.by.x) / h, sy = (b.by.y - a.by.y) / h
+            add(a.y, b.y, VTransform(a: 1, b: 0, c: sx, d: 1 + sy, tx: a.by.x - sx * a.y, ty: a.by.y - sy * a.y))
+        }
+        add(last.y, .infinity, .translation(last.by.x, last.by.y))
         return out
     }
 
@@ -410,8 +498,17 @@ extension AliveManifest {
         return PaintedClip(draws: draws, covers: shown.opacity >= 1)
     }
 
+    /// How far a gesture's frame has her neck from where she stands, canvas pixels (by how solid the gesture is).
+    public func clipHeadShift(for frame: AliveFrame) -> VPoint {
+        guard let rig = body, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed),
+              let neck = rig.joint("neck"), c.neckTrack.indices.contains(shown.frame) else { return VPoint(0, 0) }
+        let n = c.neckTrack[shown.frame]
+        return VPoint(n.x * canvas.width / c.canvas.width - neck.x, n.y * canvas.height / c.canvas.height - neck.y) * shown.opacity
+    }
+
     /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),
-    /// its neck moved toward the frame's neck point and turned toward its angle, both by how solid the clip is (an
+    /// its neck moved by as much as the frame's neck point is off her standing neck (so her nods go on in a clip, and
+    /// nothing jumps where it starts) and turned toward its angle, both by how solid the clip is (an
     /// angle and a point mixed, never the matrix's entries, so she never shrinks part way).
     static func headOnClip(_ idle: VTransform, rig: BodyRig, _ clip: BodyClip, shown: (frame: Int, opacity: Double),
                            canvas: Canvas) -> VTransform {
@@ -420,7 +517,7 @@ extension AliveManifest {
         let at = VPoint(n.x * canvas.width / clip.canvas.width, n.y * canvas.height / clip.canvas.height)
         let liveNeck = idle.apply(neck)
         let k = shown.opacity
-        let to = liveNeck.mix(at, k)
+        let to = liveNeck + VPoint((at.x - neck.x) * k, (at.y - neck.y) * k)
         return idle.then(.translation(-liveNeck.x, -liveNeck.y)).then(.rotation(n.angle * k)).then(.translation(to.x, to.y))
     }
 }
@@ -446,6 +543,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         public var skin: [[Double]]?
         /// Her head on a clip: the feathered band at the rect's bottom, canvas pixels; nil for none.
         public var feather: Double?
+        /// The part of the image drawn, top and bottom, canvas pixels; nil for all of it.
+        public var band: [Double]? = nil
     }
 
     /// The face this frame asks for (AliveFrame's eyes, brows, mouth and its cross-fade, blush; raw values).
@@ -471,6 +570,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
     public struct Clip: Codable, Sendable, Equatable {
         public var name: String
         public var elapsed: Double
+        /// How her living pose moves its picture: at each height (canvas pixels) how far ([y, x, y]). Empty: as drawn.
+        public var shifts: [[Double]]? = nil
     }
 
     public var joints: [String: AliveManifest.Point]
@@ -515,7 +616,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         self.draws = draws.map {
             Draw(file: $0.file, x: $0.rect.x, y: $0.rect.y, width: $0.rect.width, height: $0.rect.height,
                  transform: Self.numbers($0.transform), opacity: $0.opacity,
-                 skin: $0.skin.map { $0.bones.all.map(Self.numbers) }, feather: $0.feather > 0 ? $0.feather : nil)
+                 skin: $0.skin.map { $0.bones.all.map(Self.numbers) }, feather: $0.feather > 0 ? $0.feather : nil,
+                 band: $0.band.map { [$0.lowerBound, $0.upperBound] })
         }
     }
 }
@@ -548,8 +650,10 @@ public struct BodyRigFrames: Codable, Sendable, Equatable {
         canvas = manifest.canvas
         clips = manifest.clips
         self.frames = frames.map { frame in
-            BodyRigFrameRecord(joints: BodyJoints.posed(frame), frame: frame, face: manifest.drawnPatches(for: frame),
-                               draws: manifest.bodyDrawList(for: frame) ?? [])
+            var r = BodyRigFrameRecord(joints: BodyJoints.posed(frame), frame: frame, face: manifest.drawnPatches(for: frame),
+                                       draws: manifest.bodyDrawList(for: frame) ?? [])
+            if r.clip != nil { r.clip?.shifts = manifest.clipShifts(frame.body).map { [$0.y, $0.by.x, $0.by.y] } }
+            return r
         }
     }
 }

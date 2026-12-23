@@ -72,7 +72,7 @@ struct HomeWanderModifier: ViewModifier {
                     content
                         .environment(\.homeWalk, walk)
                         .offset(x: CGFloat(walk.x) * lane)
-                    HomeWanderProbe(walk: walk, touch: HomeWanderProbe.touchLine)
+                    HomeWanderProbe(walk: walk, touch: HomeWanderProbe.touchLine, voice: HomeWanderProbe.voiceLine)
                 }
                 .onChange(of: walk.phase == .idle, initial: true) { _, idle in settled = idle }
             }
@@ -88,6 +88,16 @@ private struct HomeWanderProbe: View {
     /// Her last answer to a touch, read each tick and passed in: a static read inside `body` is skipped while `walk`
     /// stays the same (in care she is held home, so it always does: Compile 50782303153 read "none 0" there).
     let touch: String
+    /// Whether her body follows her voice (AliveVoiceProbe), read the same way.
+    let voice: String
+
+    static var voiceLine: String {
+        #if DEBUG
+        AliveVoiceProbe.line
+        #else
+        ""
+        #endif
+    }
 
     static var touchLine: String {
         #if DEBUG
@@ -106,6 +116,9 @@ private struct HomeWanderProbe: View {
                 // Her last answer to a touch, and how many she has made (TouchReply, HomeTouchUITests).
                 Text(touch)
                     .accessibilityIdentifier("homeTouchProbe")
+                // Her body on her words (VoiceBodyUITests).
+                Text(voice)
+                    .accessibilityIdentifier("homeVoiceProbe")
             }
             .font(.caption2)
         }

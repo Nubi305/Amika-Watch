@@ -248,13 +248,18 @@ public enum ArtPackImport {
         }
         // Step 2: every manifest before any file is staged.
         var videoClips: [String: [String: AliveManifest.BodyClip]] = [:]   // target: video file: its clip
+        var skipped: [String: Set<String>] = [:]   // target: files only a clip this build does not know plays: not kept
         for (target, list) in plan.sorted(by: { $0.key < $1.key }) {
             let has = Set(list.map { String($0.name.split(separator: "/").last ?? "") })
             let data = try read(list[0], target)
             if let why = manifestProblem(data, target: target, has: has) {
                 throw Problem.target(target, why)
             }
-            for clip in (try? AliveManifest.decode(data))?.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
+            guard let m = try? AliveManifest.decode(data) else { continue }
+            for clip in m.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
+            let drawn = drawnFiles(m)
+            skipped[target] = Set(m.skippedClips.flatMap { $0.frames.flatMap { [$0.file, $0.front].compactMap { $0 } } })
+                .subtracting(drawn.files).subtracting(drawn.clipFrames).subtracting([ArtPackIndex.manifestFile])
         }
         // Step 3: each file read, checked and staged at once (one file in memory at a time), under a version made
         // from the zip's listing (each file's name, size and CRC-32).
@@ -268,6 +273,7 @@ public enum ArtPackImport {
                 var files: [ArtPackIndex.File] = []
                 for entry in list {
                     let name = String(entry.name.split(separator: "/").last ?? "")
+                    if skipped[target]?.contains(name) == true { continue }
                     let bytes = try read(entry, target)
                     if name.hasSuffix(".png") {
                         guard let size = pngSize(bytes) else { throw Problem.target(target, .notPNG) }

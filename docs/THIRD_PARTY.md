@@ -47,3 +47,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Ideas taken, no code
+
+- **woora** (https://github.com/zaffre001/woora, MIT): a head in one drawing treated as a rounded volume, so it turns
+  without a drawing for each angle. Her head turn (`AmikaCore/Sources/AmikaCore/BodyBend.swift`, the face's dome) is
+  that idea with our own arithmetic, written from scratch; none of its code, art or files is here.

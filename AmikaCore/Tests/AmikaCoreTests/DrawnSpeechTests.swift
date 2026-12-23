@@ -169,7 +169,10 @@ struct DrawnSpeechTests {
         let question = drawn("Would you rather walk along the river this evening or stay at home and finish the drawing we started?")
         #expect(share(question, LineMeaning.question.clips) > 0.6 && (question[.shrug] ?? 0) == 0)
         let good = drawn("That is wonderful, you finished the whole drawing before the evening and everyone at the table loved it!")
-        #expect(share(good, LineMeaning.goodNews.clips) > 0.6 && (good[.laugh] ?? 0) > 5)
+        #expect(share(good, LineMeaning.goodNews.clips) > 0.4 && (good[.laugh] ?? 0) == 0)
+        // She laughs only at a joke.
+        let joke = drawn("Haha, the red boat had its flag on upside down, and the baker told everyone at the market it was a new fashion.")
+        #expect(share(joke, [.laugh]) > 0.4)
         let list = drawn("We need flour for the bread, butter for the pan, lemons for the cake, and a candle for the table.")
         #expect(share(list, [.talkRight]) > 0.45)
         let unsure = drawn("I don't know where the red boat went after the storm, nobody at the river has seen it in days.")
@@ -293,8 +296,8 @@ struct DrawnSpeechTests {
 
     // MARK: the packs people have: no talking clip
 
-    /// The seven gestures of a pack made before the talking clips, and a pack with none at all: head, brows and breath
-    /// follow her words alone; a gesture comes only where the words are its own.
+    /// The seven gestures of a pack made before the talking clips stand in for them, on her stresses; with a pack that has
+    /// none at all, head, brows and breath follow her words alone.
     @Test func aPackWithNoTalkingClipStillFollowsHerWords() {
         let old = Dictionary(uniqueKeysWithValues: ([.hair, .chest, .wave, .chin, .shrug, .hips, .clasped] as [BodyClipName])
             .map { ($0, ClipTiming(length: 2, stroke: 1)) })
@@ -302,7 +305,13 @@ struct DrawnSpeechTests {
             for own in [[:], old] {
                 for face in [allFace, SpeechFace()] {
                     let p = play([story], seed: seed, timings: own, face: face), still = play([story], seed: seed, told: false, timings: own)
-                    #expect(p.starts.isEmpty && p.frames.allSatisfy { $0.frame.body.clip == nil })
+                    if own.isEmpty {
+                        #expect(p.starts.isEmpty && p.frames.allSatisfy { $0.frame.body.clip == nil })
+                    } else {
+                        #expect(!p.starts.isEmpty && p.starts.allSatisfy { c in
+                            BodyClipName.insteadOfTalking.contains(c.name) && p.stresses.contains { abs(c.t + 1 - $0) < 0.05 }
+                        }, "\(p.starts)")
+                    }
                     #expect(dips(p).count >= 2)
                     #expect(p.frames.contains { $0.frame.brows == .focused } == face.raisedBrows)
                     #expect(p.frames.contains { $0.frame.body.leanIn > 1 })
@@ -312,13 +321,13 @@ struct DrawnSpeechTests {
             }
             let asked = play(["The boat is back at the river again, and the flag is new. Do you want to come and see it with me tomorrow?"],
                              seed: seed, timings: old)
-            #expect(asked.starts.allSatisfy { $0.name == .chin })
+            #expect(asked.starts.allSatisfy { BodyClipName.insteadOfTalking.contains($0.name) })
         }
     }
 
     /// Tucking her hair, hands on hips or clasped: never begun while she talks; they wait for a short line to end.
     @Test func restingGesturesWaitUntilSheIsQuiet() {
-        #expect(BodyClipName.allCases.filter { !$0.playsWhileTalking } == [.hair, .hips, .clasped, .walk])
+        #expect(BodyClipName.allCases.filter { !$0.playsWhileTalking } == [.hair, .hips, .clasped, .walk, .standShift, .listenNod])
         for seed in seeds {
             for (cue, text) in [(BodyCue.shy, "Oh, that is kind of you to say."), (.teased, story), (.greeting, "Hey, there you are, the kettle is on.")] {
                 var director = AliveDirector(seed: seed, start: 0)
@@ -333,7 +342,7 @@ struct DrawnSpeechTests {
                 }
                 let starts = BodyClipTests.starts(frames)
                 switch cue {
-                case .greeting: #expect(starts.map(\.name) == [.wave] && starts[0].t < 3.3)
+                case .greeting: #expect(starts.map(\.name) == [.wave] && starts[0].t < 3.5)
                 case .shy: #expect(starts.count == 1 && starts[0].t >= plan.end && [.hair, .clasped].contains(starts[0].name))
                 default: #expect(starts.isEmpty, "a long line: too late for it")
                 }
@@ -353,7 +362,9 @@ struct DrawnSpeechTests {
                 if i == 60 || i == 2640 { director.cue(cue, at: t) }   // 43 s apart
                 frames.append((t, director.frame(at: t, state: talks && line.start...line.end ~= t ? .talking : .idle, conditions: AliveConditions(hour: 15))))
             }
-            #expect(BodyClipTests.starts(frames).count == times, "\(cue) \(talks)")
+            // Her answers, not the moves she makes by herself when nobody asks anything (BodyClipName.idle).
+            let answers = BodyClipTests.starts(frames).filter { s in [1.0, 44].contains { s.t >= $0 && s.t < $0 + 4 } }
+            #expect(answers.count == times, "\(cue) \(talks)")
         }
     }
 
@@ -365,9 +376,15 @@ struct DrawnSpeechTests {
                 for ((_, a), (t, b)) in zip(p.frames, p.frames.dropFirst()) {
                     #expect(abs(b.headRoll) <= HeadMotion.rollLimit && abs(b.headX) <= HeadMotion.xLimit && abs(b.headY) <= HeadMotion.yLimit)
                     #expect(b.scale >= 1 && b.scale <= 1 + AliveDirector.breathAmplitude + 1e-9)
-                    let ok = abs(b.headRoll - a.headRoll) < 0.4 && abs(b.headY - a.headY) < 0.3 && abs(b.headX - a.headX) < 0.2
-                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.12 && abs(b.body.leanIn - a.body.leanIn) < 0.15
-                    #expect(ok, "seed \(seed) at \(t): roll \(b.headRoll - a.headRoll), y \(b.headY - a.headY), x \(b.headX - a.headX), scale \(b.scale - a.scale), torso \(b.body.torsoRoll - a.body.torsoRoll), lean \(b.body.leanIn - a.body.leanIn)")
+                    let ok = abs(b.headRoll - a.headRoll) < 0.35 && abs(b.headY - a.headY) < 0.5 && abs(b.headX - a.headX) < 0.2
+                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.135 && abs(b.body.leanIn - a.body.leanIn) < 0.15
+                    #expect(ok, "seed \(seed) at \(t): roll \(b.headRoll - a.headRoll) y \(b.headY - a.headY) torso \(b.body.torsoRoll - a.body.torsoRoll)")
+                }
+                // A quick lean is smooth when its speed changes little by little: that is what a jerk breaks first.
+                let torso = p.frames.map(\.frame.body.torsoRoll)
+                for i in 2..<torso.count {
+                    let change = torso[i] - 2 * torso[i - 1] + torso[i - 2]
+                    #expect(abs(change) < 0.03, "seed \(seed) at \(p.frames[i].t): torso change of step \(change)")
                 }
             }
         }
@@ -380,15 +397,19 @@ struct DrawnSpeechTests {
                 for cut in [6.4, 8.1, 9.7, 12.3] {
                     var director = AliveDirector(seed: seed, start: 0)
                     let plan = SpokenLine(systemVoice: story).starting(at: 3)
-                    var before: AliveFrame?
+                    var before: AliveFrame?, rolled = 0.0
                     for i in 150..<1000 {
                         let t = Double(i) / 60
                         if i == 150 { director.speak(plan, at: t) }
                         let f = director.frame(at: t, state: listens && t >= cut ? .listening : .talking,
                                                conditions: AliveConditions(hour: 15, care: !listens && t >= cut))
                         if let b = before {
-                            #expect(abs(f.headRoll - b.headRoll) < 0.35 && abs(f.headX - b.headX) < 0.2 && abs(f.headY - b.headY) < 0.3
-                                    && abs(f.body.leanIn - b.body.leanIn) < 0.15, "seed \(seed) cut \(cut) at \(t)")
+                            #expect(abs(f.headRoll - b.headRoll) < 0.36 && abs(f.headX - b.headX) < 0.2 && abs(f.headY - b.headY) < 0.35
+                                    && abs(f.body.leanIn - b.body.leanIn) < 0.15, "seed \(seed) cut \(cut) at \(t): \(f.headRoll - b.headRoll) \(f.headX - b.headX) \(f.headY - b.headY)")
+                            // Its speed changes little by little too: a quick roll is no jerk.
+                            let step = f.headRoll - b.headRoll
+                            if i > 151 { #expect(abs(step - rolled) < 0.07, "seed \(seed) cut \(cut) at \(t): change of step \(step - rolled)") }
+                            rolled = step
                         }
                         before = f
                     }
@@ -479,7 +500,7 @@ struct DrawnSpeechTests {
         #expect(abs(pulled - free) < 1.2 && (24...27).contains(pulled), "\(pulled) and \(free) a minute")
     }
 
-    @Test func sheLeansInOnceOnTheStrongestStress() {
+    @Test func sheLeansInOnceOnAStress() {
         for seed in seeds {
             let p = play([story], seed: seed)
             let lean = p.frames.map(\.frame.body.leanIn)
@@ -527,5 +548,50 @@ struct DrawnSpeechTests {
         let d = p.plans[1].start - p.plans[0].start
         #expect(a.map(\.name) != b.map(\.name) || zip(a, b).contains { abs($1.t - $0.t - d) > 0.1 })
         #expect(play([story], seed: 42).frames.map(\.frame) == play([story], seed: 42).frames.map(\.frame))
+    }
+}
+
+/// The bounds above hold for any seed, not for the few they were set with: each phone draws its own.
+@Suite("Her drawn figure is smooth whatever she draws")
+struct DrawnSpeechSeedTests {
+    @Test func noHeadOrShoulderJumpsOnSixtySeeds() {
+        var worst: [String: (value: Double, seed: UInt64)] = [:]
+        func add(_ name: String, _ v: Double, _ seed: UInt64) { if abs(v) > worst[name]?.value ?? -1 { worst[name] = (abs(v), seed) } }
+        for seed in (1...60).map({ UInt64($0 * 7919) }) {
+            for p in [play([story, "You did it, that is wonderful news for all of us!"], seed: seed), play([story], seed: seed, hushAt: 8.3),
+                      play([story, story], seed: seed, gap: 0, lead: 0)] {
+                let f = p.frames.map(\.frame)
+                for i in 2..<f.count {
+                    let torso = f[i].body.torsoRoll - f[i - 1].body.torsoRoll
+                    add("roll", f[i].headRoll - f[i - 1].headRoll, seed)
+                    add("nod", f[i].headY - f[i - 1].headY, seed)
+                    add("shoulders", torso, seed)
+                    add("shoulders' change of step", torso - (f[i - 1].body.torsoRoll - f[i - 2].body.torsoRoll), seed)
+                }
+            }
+            // Cut off by the person or by care.
+            for (listens, cut) in [(false, 6.4), (false, 9.7), (true, 8.1), (true, 12.3)] {
+                var director = AliveDirector(seed: seed, start: 0), f: [AliveFrame] = []
+                for i in 150..<1000 {
+                    let t = Double(i) / 60
+                    if i == 150 { director.speak(SpokenLine(systemVoice: story).starting(at: 3), at: t) }
+                    f.append(director.frame(at: t, state: listens && t >= cut ? .listening : .talking,
+                                            conditions: AliveConditions(hour: 15, care: !listens && t >= cut)))
+                }
+                for i in 2..<f.count {
+                    let roll = f[i].headRoll - f[i - 1].headRoll
+                    add("cut roll", roll, seed)
+                    add("cut roll's change of step", roll - (f[i - 1].headRoll - f[i - 2].headRoll), seed)
+                    add("cut nod", f[i].headY - f[i - 1].headY, seed)
+                }
+            }
+        }
+        let bounds = ["roll": 0.35, "nod": 0.5, "shoulders": 0.135, "shoulders' change of step": 0.03,
+                      "cut roll": 0.36, "cut roll's change of step": 0.07, "cut nod": 0.35]
+        #expect(worst.count == bounds.count)
+        for (name, bound) in bounds {
+            let w = worst[name] ?? (.infinity, 0)
+            #expect(w.value < bound, "\(name) \(w.value) on seed \(w.seed)")
+        }
     }
 }

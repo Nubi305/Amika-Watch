@@ -172,6 +172,7 @@ struct AliveDirectorTests {
         var looks = Set<String>()
         for i in 0..<(60 * 20) {
             let f = idleDirector.frame(at: Double(i) / 20, state: .idle)
+            if f.body.fidget == .lookAround { continue }   // it looks further round
             #expect(abs(f.gazeX) <= 0.45 + 1e-9 && f.gazeY >= -0.2 - 1e-9 && f.gazeY <= 0.25 + 1e-9)
             looks.insert(String(format: "%.2f,%.2f", f.gazeX, f.gazeY))
         }
