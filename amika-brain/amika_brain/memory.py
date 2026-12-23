@@ -1134,6 +1134,12 @@ _MEASURES = stems("quid pound pounds euro euros dollar dollars penny pence half 
 _GOT_ONE = _Rule(r"^\W*(?!(?:I|We|You|And|So|Just|Finally|Oh|Then|Also)\b)([A-Z][\w-]+)(?:'s)?\s+(?:got|bought|found|has|picked\s+up)\s+(?:a|an|another|some)\b")
 
 
+def _differ(was: set[str], now: set[str]) -> bool:
+    """Whether two notes give another day, or another number: "thursdays" and "25 metres" are two kinds of thing."""
+    days, later = ({v for v in of if not v.isdigit()} for of in (was, now))
+    return bool((days and later and days != later) or (was - days and now - later and was - days != now - later))
+
+
 def _another(new: str, old: Fact, known: Iterable[str] = ()) -> bool:
     """Whether `new` speaks of someone else's thing, and `old` is not that someone's: "Mum's dentist is not Saturday" is
     not "The dentist is on Saturday.", nor "My haircut" Dad's; or of what someone else did about their own life
@@ -1291,6 +1297,20 @@ def _same_thing(done: list[str], doing: str) -> bool:
     return any(a[-1] == b[-1] and (set(a) <= held or set(b) <= set(a)) for a in mine for b in short)
 
 
+# "New number for the gate, 9042, who are they keeping out?" tells and then asks: what it tells is kept
+_THEN_ASKS = _Rule(r",\s+(?:(?:and|but|so)\s+)?(?:who|what|why|how|when|where|which|whose|is|are|do|does|did|can|could|should|shall|will|would|isn't|aren't|eh|right|innit|you know)\b[^,]*(?:,[^,]*)?\?+$", re.I)
+_ASKS_FIRST = _Rule(r"^\W*(?:(?:and|but|so|ok|okay|hey|oh|well|amika)\W+)*(?:who|what|why|how|when|where|which|whose|is|are|am|was|were|do|does|did|can|could|should|shall|will|would|have|has|had|if|unless|remind|tell|any)\b", re.I)
+# "Back's gone again. Only thing that fixes it is ...", "Why a middle name? Mine's Isla": of the sentence just before
+_OF_THE_LAST = _Rule(r"^\W*(?:(?:and|but|so)\s+)?(?:(?:the\s+)?only\s+thing|mine(?:'s|\s+is)|ours\s+(?:is|are))\b", re.I)
+
+
+def _told_of(sentence: str) -> str:
+    """The part of a sentence that tells, when it ends by asking; "" for one that only asks."""
+    m = _THEN_ASKS.search(sentence)
+    told = sentence[:m.start()] if m and not _ASKS_FIRST.search(straight(sentence)) else ""
+    return told if len(stems(told) - _SMALL_TALK) >= 2 else ""
+
+
 def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:
     """What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`
     characters, at sentence ends): questions and small talk are left out ("Night, Amika.", "How are you?"), and so is
@@ -1299,8 +1319,14 @@ def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> l
     out: list[str] = []
     current: list[str] = []
     skip = set(skip)
+    last = ""
     for sentence in _sentences(user_text):
-        if sentence.endswith("?") or (len(stems(sentence) - _SMALL_TALK) == 0 and not _feels(sentence)):
+        if _OF_THE_LAST.search(straight(sentence)) and last and last not in current and len(last) + 1 + len(sentence) <= limit:
+            sentence = f"{last} {sentence}"
+        last = sentence
+        if sentence.endswith("?"):
+            sentence = _told_of(sentence)
+        if not sentence or (len(stems(sentence) - _SMALL_TALK) == 0 and not _feels(sentence)):
             continue
         if current and len(" ".join(current)) + 1 + len(sentence) > limit:
             out.append(" ".join(current))
@@ -2216,12 +2242,15 @@ _CAPITALS = _Rule(r"\b[A-Z]{2,5}s?\b")
 _ROLE_OF = _Rule(rf"\b(?!(?i:what|who|where|when|how|it|that|there|here)'s)([A-Z][\w-]+)'s\s+(?:(?i:new|old)\s+)?(?i:({_ROLE}))\b(?!')")
 _TITLE_STEMS = frozenset(stem(w) for w in ("mr", "mrs", "ms", "dr"))  # "Mrs Bell" is not Mrs Hale
 # "Who's Pim?": the note that says what someone is to them; "Where does my gran live?": the one that names a place
-_WHO_IS = _Rule(r"^\W*(?i:(?:(?:hey|ok|okay|so|remind\s+me|amika)\W+)*who(?:'s|\s+is|\s+was))\s+[A-Z]")
+_WHO_IS = _Rule(r"^\W*(?i:(?:(?:hey|ok|okay|so|remind\s+me|amika)\W+)*who(?:'s|\s+is|\s+was)?)\s+[A-Z][\w-]+(?i:\s+is|\s+was|\W*$|\s+to\s+me)")
 _WHERE_ASKED = _Rule(r"\bwhere\b|\bwhich\s+(?:town|city|village|place|street)\b", re.I)
 _PLACE_NAMED = _Rule(r"\b(?:in|at|on|to|into|from|near|of|by)\s+(?:the\s+)?(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:January|February|March|April|May|June|July|August|September|October|November|December|Christmas|Easter)\b)[A-Z][a-z]")
 _ONE = frozenset({"#bedroom", "#commute", "#hours"})  # on these one thing is true at a time: the later note is how it is now
 # "The baths are shut till winter, so the bike it is": what a later note ends is what the older one says they do there
 _ENDED = _Rule(r"\b(?:shut|shuts|closed|closing|shutting|folded|gone\s+bust|cancelled|canceled|scrapped|packed\s+(?:it\s+)?in|disbanded|no\s+longer|stopped)\b", re.I)
+_MONEY = _Rule(r"[£$€]\s?\d|\b\d[\d,.]*\s*(?:quid|pounds?|euros?|dollars?|grand|k)\b", re.I)
+_HOW_MUCH = _Rule(r"\bhow\s+much\b|\b(?:cost|costs|costing|price)\b", re.I)
+_NO_TRACE = _Rule(r"\b(?:not\s+a\s+(?:trace|sign)\s+of|no\s+(?:sign|trace)\s+of|no\s+more|cured\s+of|rid\s+of|over)\s+(?:that|the|her|his|my|their)\s+([\w-]+)", re.I)
 _AN_HOUR = _Rule(r"\b(?:at|to|till|until|for)\s+(?:about\s+)?(?:\d|half|quarter|noon|midday)", re.I)
 _THE_THING = _Rule(r"\bthe\s+([\w-]+)", re.I)
 _PUT_THERE = _Rule(r"\b(?:in|at|on|under|behind|inside|by|with|borrowed|lent|moved|took)\b", re.I)
@@ -2241,6 +2270,8 @@ _FOR_GOOD = _Rule(r"\b(?:for\s+good|no\s+\w+ing\b(?=\s+(?:for|until|till|this))|
 _PUTS_RIGHT = _Rule(r"^\W*(?:(?:oh|no|ah)\W+)*(?:wait|sorry|oops|scratch\s+that|i\s+meant?)\b|\bnot\s+(?:at\s+)?\d", re.I)
 _NEW_NOW = _Rule(r"\b(?:gave|given|left)\b[^.?!]*\b(?:my|the|our)\b|\b(?:i'm|we're|i\s+am|we\s+are|im)\s+(?:going|off|staying|flying|driving)\s+to\b|"
                  r"\b(?:got|bought|picked\s+up|found|chose|booked)\s+(?:a|an|myself|ourselves|another)\b|\ba\s+new\b|\b(?:sold|scrap(?:ped)?)\b", re.I)
+_LEFT_NOW = _Rule(r"\b(?:chucked|ditched|binned|jacked\s+in|packed\s+in|quit|left)\b", re.I)
+_A_NEW = _Rule(r"^\W*new\b", re.I)
 _OF_THEM = _Rule(r"\W*(?:(?:and|oh|so|btw|by\s+the\s+way)\W+)?(?:he|she|they|his|her|their)(?:'s|'re|'ve|'ll|'d)?\b", re.I)
 _HOLIDAYS = frozenset(stem(w) for w in "easter christmas xmas halloween diwali eid ramadan hanukkah passover hogmanay thanksgiving valentine valentines".split())
 _SLOT_ASKED = _Rule(r"\b(?:what|which)\s+(?:night|day|days|nights|evening|morning|afternoon|time|date|month|weekday)s?\b", re.I)
@@ -2265,7 +2296,7 @@ def _on_a_day(text: str, days: tuple[date, date]) -> bool:
 
 
 # "What's the latest with Sal?", "How's my aunt doing?", "What did I last say about Des?": the newest word on someone
-_LATEST = _Rule(r"\b(?:latest|last|lately|recent(?:ly)?|any\s+news|news|new\s+with|how(?:'s|\s+is|\s+are|\s+has|\s+did)|heard\s+(?:from|about)|(?<!get\s)(?<!getting\s)up\s+to|getting\s+on|"
+_LATEST = _Rule(r"\b(?:latest|the\s+state\s+of|last|lately|recent(?:ly)?|any\s+news|news|new\s+with|how(?:'s|\s+is|\s+are|\s+has|\s+did)|heard\s+(?:from|about)|(?<!get\s)(?<!getting\s)up\s+to|getting\s+on|"
                 r"(?:going\s+on|happen(?:ing|ed)|the\s+story)\s+(?:with|to)|did\s+i\s+(?:say|tell|mention))\b", re.I)
 _TELL_ME = _Rule(r"^\W*(?:(?:hey|ok|okay|so|amika|please)\W+)*(?:tell|remind)\s+me\s+(?:again\s+)?(?:what|who|when|where|which|how|about|everything|all)\b", re.I)
 _LATEST_WORDS = stems("latest last lately recent recently news heard hear happening happened happen doing get getting story mention "
@@ -3648,7 +3679,7 @@ class MemoryStore:
             strong = [g for f in strong for g in ((new, f) if f.key == old and new not in strong else (f,))]
             fitting += [new] if new not in fitting else []
         earlier = self._earlier(query, [*strong, *(f for f in fitting if f not in strong)][:COMPARED], fact_stems, scores, latest, who, core,
-                                bool(_WHERE_ASKED.search(message)), newest_on) \
+                                bool(_WHERE_ASKED.search(message)), newest_on, bool(_HOW_MUCH.search(message))) \
             if asking and not told_when and not _BEFORE.search(message) and not _WAS_ASKED.search(message) else {}
         earlier.update({old: True for old in ended})
         strong = [*(f for f in strong if f.key not in earlier), *(f for f in strong if f.key in earlier)]
@@ -3852,7 +3883,8 @@ class MemoryStore:
         return out
 
     def _earlier(self, query: dict[str, float], facts: list[Fact], fact_stems: dict[str, frozenset[str]],
-                 scores: dict[str, float], latest: bool, who: frozenset[str], core: list[Fact], where: bool = False, newest_on: frozenset[str] = frozenset()) -> dict[str, bool]:
+                 scores: dict[str, float], latest: bool, who: frozenset[str], core: list[Fact], where: bool = False, newest_on: frozenset[str] = frozenset(),
+                 how_much: bool = False) -> dict[str, bool]:
         """The notes of theirs a later one on the same thing follows: it answers the question about as well, and they have
         two words or topics in common ("tea, two sugars", then "no sugar in my tea"), or one when the later says it
         changed ("I'm off coffee, peppermint tea only"). Asked `where` a thing is, two places for the same thing are enough.
@@ -3870,12 +3902,14 @@ class MemoryStore:
                 if not latest:
                     both = (fact_stems[old.key] & fact_stems[new.key]) - _MANY
                     words = {s for s in both if s[0] != "#"}
-                    if newest_on & both and (not who or who & both) and scores.get(new.key, 0.0) >= 0.5 * scores.get(old.key, 0.0) - NEAR:
+                    if newest_on & both and (not who or who & both) and scores.get(new.key, 0.0) >= 0.8 * scores.get(old.key, 0.0) - NEAR:
                         out[old.key] = True
                         break
                     news = bool(_NEWS.search(new.text) or _FOR_GOOD.search(new.text) or _PUTS_RIGHT.search(new.text))
                     turned = bool(_NEW_NOW.search(new.text))
+                    turned = turned or (len(words - who) >= 2 and _A_NEW.search(new.text) is not None)  # "new skylight's in on the caravan"
                     was, values = _values(old.text), _values(new.text)
+                    differ = _differ(was, values)
                     one, other = whose(old.text), whose(new.text)
                     theirs = bool(who & both)
                     of_it = other in {stem(m.group(1).lower()) for m in _CALLED.finditer(old.text)}
@@ -3887,16 +3921,22 @@ class MemoryStore:
                         out[old.key] = True  # "Dad's coming to stay on Friday the 9th", then "he'll arrive Saturday the 17th"
                         break
                     both, words = both - who, words - who  # a name both notes give is not a thing they share
-                    if both and (days_differ or (theirs and was and values and was != values)):
+                    if both and (days_differ or (theirs and differ)):
                         shared = 2  # "Dilys is getting married, the 19th of june", "the wedding's the 3rd of july": another day for it
                     else:
                         shared = len(both) if same else len(words)  # "birthday" and its topic are one thing in common, unless it is the same one's
+                    if how_much and any(s in query for s in both) and not (one != other and one and other) and _MONEY.search(old.text) and _MONEY.search(new.text):
+                        out[old.key] = True  # "he quoted £2,300 for the roof", then "£3,100 all in"
+                        break
+                    if (theirs and words and _LEFT_NOW.search(new.text)) or (words and {stem(m.group(1).lower()) for m in _NO_TRACE.finditer(new.text)} & words):
+                        out[old.key] = True  # "Morven's chucked the dentist's"; "not a trace of that limp"
+                        break
                     if not any(s in query for s in both) or not (shared >= 2 or (where and _PUT_THERE.search(new.text) and any(s in query for s in words)) or ((news or both & _ONE) and any(s[0] == "#" for s in both))):
                         continue
                     placed = where and _PUT_THERE.search(new.text) and any(s in query for s in words)
                     # "Rafe's borrowed the tent": the tent, not one of Rafe's
                     moved = placed and any(stem(m.group(1).lower()) in words & query.keys() for m in _THE_THING.finditer(new.text))
-                    if not news and not placed and not both & _ONE and not (was and values and was != values) and not turned:
+                    if not news and not placed and not both & _ONE and not differ and not turned:
                         continue
                     if not ((news or turned) and len(words) >= 2) and scores.get(new.key, 0.0) < (0.5 if news or placed or turned else 0.8) * scores.get(old.key, 0.0) - NEAR:
                         continue

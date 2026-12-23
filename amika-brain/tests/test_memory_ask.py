@@ -416,3 +416,48 @@ def test_another_hour_for_an_event_makes_the_first_one_earlier(store, old, new, 
 def test_someone_else_who_got_one_now_changes_nothing_of_theirs():
     old = memory.Fact("life:1", "said", "My bench saw cost 312 quid.", 1.0)
     assert memory._another("Quill's got a bench saw for 95 quid now", old) or memory._another("Quill got a bench saw for 95 quid now", old)
+
+
+# -------------------------------------------------------------------- what the third blind set showed (2026-12-23)
+@pytest.mark.parametrize("said, kept", [
+    ("new number for the pier gate, 9042 this time, who are they keeping out, the seals?", ["new number for the pier gate, 9042 this time"]),
+    ("My sister's coming on Friday, what should I cook?", ["My sister's coming on Friday"]),
+    ("If the ferry's off on Friday, can you remind me about the bread?", []),
+    ("What time's the ferry on Friday, do you know?", []),
+    ("Back's gone again. Only thing that fixes it is rolling on a tennis ball.", ["Back's gone again. Only thing that fixes it is rolling on a tennis ball."]),
+    ("Why do they need a middle name for a reader? Mine's Isla, that's fine.", ["Why do they need a middle name for a reader? Mine's Isla, that's fine."]),
+])
+def test_what_a_message_tells_is_kept_whole(said, kept):
+    assert memory.chunks_from(said) == kept
+
+
+@pytest.mark.parametrize("old, new, asked, now, was", [
+    ("The roof man quoted £2,300 to sort it.", "The roof's going to be £3,100 all in.", "How much is the roof costing us?", "3,100", "2,300"),
+    ("Morven's still on the front desk at the dentist's in Garrow.", "Morven's chucked the dentist's and started at the salmon farm.", "Where's Morven working?", "salmon", "still"),
+    ("Tattie's limping on her back left leg, no walks.", "Tattie's running like a pup, not a trace of that limp.", "How's Tattie's leg?", "trace", "no walks"),
+    ("We got a tarp over the skylight on the caravan.", "New skylight's in on the caravan and it's dry.", "What's the state of the caravan?", "dry", "tarp"),
+])
+def test_what_a_later_note_ended_is_earlier(store, old, new, asked, now, was):
+    tell(store, MON, old)
+    tell(store, "2027-03-20", new)
+    lines = ask(store, "2027-03-24", asked)
+    assert now in now_true(lines) and was not in now_true(lines), lines
+
+
+def test_a_length_swum_is_no_other_day_for_swimming(store):
+    tell(store, MON, "Finn's swimming at the pool is thursdays.")
+    tell(store, "2027-03-20", "Finn got the 25 metre badge at the pool.")
+    assert "thursdays" in now_true(ask(store, "2027-03-24", "What night's Finn at the pool?"))
+    assert memory._differ({"thursday"}, {"tuesday"}) and memory._differ({"2"}, {"3"}) and not memory._differ({"thursday"}, {"25"})
+
+
+def test_a_key_given_to_someone_does_not_make_what_was_said_of_them_old(store):
+    tell(store, MON, "Marguerite had her granddaughter round, another Nell, asked about my key.")
+    tell(store, "2027-03-20", "Gave Marguerite my spare key.")
+    assert "Nell" in now_true(ask(store, "2027-03-24", "What's Marguerite's granddaughter called?"))
+
+
+def test_the_dog_in_passing_is_not_the_latest_on_its_leg(store):
+    tell(store, MON, "The dog's leg is healing nicely.")
+    tell(store, "2027-03-20", "Practised my speech on the dog.")
+    assert "healing" in now_true(ask(store, "2027-03-24", "How's the dog's leg?"))
