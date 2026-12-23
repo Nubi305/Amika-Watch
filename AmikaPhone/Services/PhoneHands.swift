@@ -741,8 +741,11 @@ final class PhoneHands {
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
     /// (AgentHeld.began: only the next turn may answer it).
-    /// card and do: turn `turn`'s order stays done under this flag (its line in Chat keeps its words, the card beside it).
-    func keptBesideCard(_ turn: String, _ care: CareNotice?) -> Bool { besideCard.keeps(turn, care: care) }
+    /// card and do: a flag was told for turn `turn` (PhoneModel.flaggedLate, before `undo`).
+    func toldFlag(_ turn: String, _ care: CareNotice?) { besideCard.flag(turn, care) }
+
+    /// card and do: turn `turn`'s order stays done under the flags told for it (its line in Chat keeps its words, the card beside it).
+    func keptBesideCard(_ turn: String) -> Bool { besideCard.keeps(turn) }
 
     /// crisis-late (D-67001; audit hole 1): turn `turn` was flagged after its 2 s wait. What it booked is cancelled
     /// (reminders, timers, alarms with their follow-ups and their Lock Screen countdown; place reminders), and nothing
@@ -752,10 +755,11 @@ final class PhoneHands {
     /// The Fable re-audit, item 4: what iOS would not cancel (an alarm AlarmKit kept) comes back in `refused`, so her
     /// line says what is still set (LateFlag.line(undone:refused:)), never that she stopped it.
     @discardableResult
-    /// `care`: the flag. card and do (AmikaCore CardAndDo): a flag only the screen's model gave, on a turn whose closed
-    /// order of an allowed kind the hands took, cancels nothing of that turn; what waited for a yes is still forgotten.
-    func undo(turn: String, care: CareNotice?) async -> (undone: Bool, refused: [HandsBooking.Kind]) {
-        let kept = keptBesideCard(turn, care)
+    /// card and do (AmikaCore CardAndDo): when every flag told for the turn (`toldFlag`) is one only the screen's model
+    /// gave, and the turn's closed order of an allowed kind was taken by the hands, nothing of that turn is cancelled;
+    /// what waited for a yes is still forgotten. A turn no flag was told for is undone as ever.
+    func undo(turn: String) async -> (undone: Bool, refused: [HandsBooking.Kind]) {
+        let kept = keptBesideCard(turn)
         if !kept { lateFlagged.flag(turn) }
         slot.forget()
         after.forget()

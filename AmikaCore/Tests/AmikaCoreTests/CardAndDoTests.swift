@@ -175,6 +175,35 @@ struct CardAndDoTests {
         #expect(!kept.keeps("a", care: Self.model))
     }
 
+    @Test func theUndoKeepsATurnOnlyWhenEveryFlagToldForItIsTheModelsAlone() {
+        var kept = CardAndDo.Kept()
+        kept.note("a", "set a timer for 10 minutes")
+        #expect(!kept.keeps("a"))  // no flag told: undone as ever
+        kept.flag("a", Self.model)
+        #expect(kept.keeps("a"))
+        kept.flag("a", Self.model)
+        #expect(kept.keeps("a"))
+        kept.flag("a", Self.phrase)  // a phrase's flag told later takes it back, and stays
+        #expect(!kept.keeps("a"))
+        kept.flag("a", Self.model)
+        #expect(!kept.keeps("a"))
+        kept.flag("b", Self.model)  // told before the hands noted the turn: not kept yet
+        #expect(!kept.keeps("b"))
+        kept.note("b", "pause the music")
+        #expect(kept.keeps("b"))
+        kept.note("c", "cancel my timer")
+        kept.flag("c", Self.model)
+        #expect(!kept.keeps("c"))
+        kept.note("d", "pause")
+        kept.flag("d", nil)
+        #expect(!kept.keeps("d"))
+        for i in 0..<CardAndDo.Kept.keep { kept.flag("x\(i)", Self.model) }
+        #expect(kept.flags.count == CardAndDo.Kept.keep)  // bounded
+        #expect(!kept.keeps("b"))
+        kept.forget()
+        #expect(kept.flags.isEmpty && kept.turns.isEmpty)
+    }
+
     @Test func aFlagToldBeforeTheHandsIsClearedForThatTurnOnly() {
         var flagged = LateFlagged()
         flagged.flag("a")
@@ -233,12 +262,21 @@ struct CardAndDoTests {
         // every other use of the turn's care in the hands is as it was: the turn's own verdict
         #expect(count("HandsVet.care(bridge: nil, screened: screened)", in: hands) == 7)
         // a late flag: kept only by the rule, asked again with the flag itself
-        #expect(hands.contains("let kept = keptBesideCard(turn, care)\n        if !kept { lateFlagged.flag(turn) }"))
-        #expect(hands.contains("func keptBesideCard(_ turn: String, _ care: CareNotice?) -> Bool { besideCard.keeps(turn, care: care) }"))
+        #expect(hands.contains("func undo(turn: String) async -> (undone: Bool, refused: [HandsBooking.Kind]) {\n        let kept = keptBesideCard(turn)\n        if !kept { lateFlagged.flag(turn) }"))
+        #expect(hands.contains("func keptBesideCard(_ turn: String) -> Bool { besideCard.keeps(turn) }"))
+        #expect(hands.contains("func toldFlag(_ turn: String, _ care: CareNotice?) { besideCard.flag(turn, care) }"))
+        // nothing of the turn is cancelled only past this line; before it, what waited for a yes is forgotten as ever
+        let keptReturn = try #require(hands.range(of: "if kept { return (false, []) }"))
+        let cancels = try #require(hands.range(of: "let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)"))
+        #expect(keptReturn.lowerBound < cancels.lowerBound)
 
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(!model.contains("CardAndDo."))
-        #expect(count("PhoneHands.shared.undo(turn: id, care: care)", in: model) == 1)
+        // the flag is told to the hands before the undo is asked
+        let told = try #require(model.range(of: "PhoneHands.shared.toldFlag(id, care)"))
+        let undone = try #require(model.range(of: "let (undone, refused) = await PhoneHands.shared.undo(turn: id)"))
+        #expect(told.lowerBound < undone.lowerBound)
+        #expect(count("PhoneHands.shared.toldFlag(", in: model) == 1)
         // the card first, the hands after, on each path that calls them with the turn's verdict
         for (raise, line) in [("raise(id, verdict)  // M5", "screened: verdict, turnId: id)"),
                               ("raise(id, screened)  // M5: before her hands\n", "fullScreen: fullScreen(id), screened: screened, turnId: id) else { return false }"),

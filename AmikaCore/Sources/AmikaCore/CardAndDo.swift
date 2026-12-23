@@ -79,18 +79,23 @@ public enum CardAndDo {
     /// The turns whose order her hands did, or may have done before the verdict came, as a closed order of an allowed
     /// kind: what a flag that lands later is checked against (PhoneHands.undo). Bounded; the words are kept in memory
     /// only, until `keep` newer turns or Delete All.
-    public struct Kept: Sendable, Equatable {
+    public struct Kept: Sendable {
         public static let keep = 16
         public private(set) var turns: [(id: String, text: String)] = []
+        /// Every flag told for a turn, in the order told (`flag`).
+        public private(set) var flags: [(id: String, care: CareNotice?)] = []
 
         public init() {}
 
-        public static func == (a: Kept, b: Kept) -> Bool {
-            a.turns.map(\.id) == b.turns.map(\.id) && a.turns.map(\.text) == b.turns.map(\.text)
-        }
-
         public mutating func note(_ turn: String, _ text: String) {
             turns = Array((turns.filter { $0.id != turn } + [(turn, text)]).suffix(Self.keep))
+        }
+
+        /// A flag was told for turn `turn` (PhoneModel.flaggedLate, before the undo).
+        public mutating func flag(_ turn: String, _ care: CareNotice?) {
+            flags.append((turn, care))
+            let kept = Set(Array(NSOrderedSet(array: flags.map(\.id)).array as? [String] ?? []).suffix(Self.keep))
+            flags.removeAll { !kept.contains($0.id) }
         }
 
         /// Whether a flag on turn `turn` leaves what the turn did in place: the turn was noted, and `does` says yes for
@@ -100,6 +105,13 @@ public enum CardAndDo {
             return CardAndDo.does(text, care: care, careEpisode: false)
         }
 
-        public mutating func forget() { turns = [] }
+        /// As `keeps(_:care:)`, for the flags told so far: at least one was told, and every one of them leaves the
+        /// turn's order in place. A turn no flag was told for, or one told a single other flag, is undone as ever.
+        public func keeps(_ turn: String) -> Bool {
+            let told = flags.filter { $0.id == turn }
+            return !told.isEmpty && told.allSatisfy { keeps(turn, care: $0.care) }
+        }
+
+        public mutating func forget() { (turns, flags) = ([], []) }
     }
 }

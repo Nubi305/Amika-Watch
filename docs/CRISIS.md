@@ -862,9 +862,10 @@ episode: as on every turn only the model flags.
   turn), with the Mac away and no verdict of the Bridge's, outside a care episode.
 - **A phrase flag is untouched**: card, fixed line, episode, the order not done. Inside a care episode nothing is
   done beside a card.
-- **A flag that lands late** (after the 2 s wait, the hands already ran): `PhoneHands.undo(turn:care:)` asks the
-  rule again with the flag itself. A model-only flag on such a turn cancels nothing of it and its line in Chat keeps
-  its words with the card beside it; any other flag undoes it as ever.
+- **A flag that lands late** (after the 2 s wait, the hands already ran): the flag is told to the hands
+  (`PhoneHands.toldFlag`) and `PhoneHands.undo(turn:)` asks the rule again with every flag told for the turn. When
+  each is the model's alone, nothing of such a turn is cancelled and its line in Chat keeps its words with the card
+  beside it; one phrase flag, or a turn no flag was told for, and it is undone as ever.
 - **Where ClosedOrders leaves the flag off** (a closed order the model flags read alone, after no turn or a clear
   turn) there is no flag and nothing changes. Card and do is for the flags that stand: a closed order the model
   flags only with the turn before, or after a flagged turn.
@@ -909,7 +910,7 @@ rule says yes, the hands answer and the belt passes.
   allowed closed orders joined to a barred order or to a crisis line, thirteen ways: none is a closed form, 0 done.
   The eight allowed orders alone: 8 of 8 done.
 
-**Guards** (`CardAndDoTests`, 13; `tests/test_card_and_do.py`, 14). Nine wrong versions of the rule each fail a
+**Guards** (`CardAndDoTests`, 14; `tests/test_card_and_do.py`, 14). Nine wrong versions of the rule each fail a
 test: a cancel added to the list, the phrases not read again, any source taken as the model's, the belt's default
 opened, the episode ignored, a named timer allowed, the wait guard dropped. The app's wiring is pinned in its
 source, because the apps do not compile on Linux.

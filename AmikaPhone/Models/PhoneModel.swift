@@ -2396,12 +2396,13 @@ extension PhoneModel {
         if liteFiled.flaggedLate(id, in: &liteHistory) { saveLiteHistory() }  // review-62 MUST 3: not to the Mac
         // review-62: the card never waits for good on what iOS answers the undo with, nor on her learner or the recap.
         struct Undone: Sendable { let undone: Bool; let refused: [HandsBooking.Kind] }
+        PhoneHands.shared.toldFlag(id, care)  // card and do: the undo below reads which flag this is
         let took = await Deadline.value(within: LateFlag.undoWait) {
-            let (undone, refused) = await PhoneHands.shared.undo(turn: id, care: care)
+            let (undone, refused) = await PhoneHands.shared.undo(turn: id)
             return Undone(undone: undone, refused: refused)
         }
         // card and do (AmikaCore CardAndDo): the turn's closed order stays done under a flag only the model gave
-        let beside = PhoneHands.shared.keptBesideCard(id, care)
+        let beside = PhoneHands.shared.keptBesideCard(id)
         await lateCard(id, care, first: first, source: source, undone: took?.undone ?? false, refused: took?.refused ?? [],
                        beside: beside)
         await PhoneHerMind.shared.flaggedLate(id, care)
