@@ -299,3 +299,25 @@ Mutation check: each guard in turn was broken and the focused run recorded which
 In a full `bash .github/scripts/check_all.sh` run on claude/v15-voice-wire, amika-brain/tests/test_brain_protocol.py::test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk (unverified) failed once (`FAILED: amika-brain pytest`). Run alone it passed 6 of 6 times, and the whole file passed 127 in 23.21 s. The test uses preread_idle_s=0.2 timing, so it is timing-sensitive; the same class of flake as F-build-25. Not yet fixed; treat a single red here as a possible timing flake and rerun before changing code.
 
 <!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4826 agent","1063e2fc:L4833 tool","1063e2fc:L4840 agent","1063e2fc:L4854 tool","1063e2fc:L4860 tool","1063e2fc:L4872 agent"],"by":["claude-code"]} -->
+
+## D-42220 Raise the two timed test waits to the bounds the rule allows; test-only change
+Decision: CheckupTests' sealed-learner idle timer goes from 60 s to 3600 s (e1ad392f2), and HerMessagesSlowScreenTests' wait goes from 300 s to 600 s with its sleep to 3600 s (2dad5fa2c). Her code is unchanged in both.
+Why: the full gate on this busy box took 411.875 s and 465.165 s, past the 60 s and 300 s bounds, and R-97200 bounds waits at 600 s (poll for the event, never a fixed short wait).
+Rejected: not stated. The other ~10 long idle timers were listed for the lead rather than changed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4911 agent","1063e2fc:L4917 agent","1063e2fc:L4979 agent","1063e2fc:L4985 tool","1063e2fc:L4989 agent"],"by":["claude-code"]} -->
+
+## F-build-42206 Full AmikaCore swift test on this 4-CPU box is 5862 tests and runs past 500 s under load
+On this 4-CPU Linux box, the full `check_all.sh` on claude/v15-voice-wire ran the AmikaCore step as 5862 tests in 923 suites, taking 516.574 to 575.512 s per run. Three full runs in this session each failed on a different timed test rather than a real bug (see the sealed-learner and slow-screen findings). Per-suite timing: AmikaBendTests 50 tests in 33.6 s when run alone; its slowest test `leftAndRightAboutEquallyAndNeverOneWayThreeTimes()` took 8.999 s. The worker measured the tests' share of the Swift step's processor time at about 9%, so they are not the main slowdown. Read the result from the log's FAILED: or ALL PASSED line, not from a pipe's exit code.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4887 tool","1063e2fc:L4939 tool","1063e2fc:L4956 tool","1063e2fc:L4966 tool","1063e2fc:L4989 agent"],"by":["claude-code"]} -->
+
+## F-tests-42204 A 60 s idle timer in the sealed-learner test races a slow full gate
+In AmikaCore's CheckupTests, the sealed-learner test built its learner with `idle: .seconds(60)` (via LearnQueueFileTests.learner). On the full `check_all.sh` run on this 4-CPU Linux box the test took 411.875 s and failed with `Expectation failed: await again.queued == 2 && file.load().count == 2`, so the idle timer fired mid-test. The focused suite `CheckupTests` passed in 3.19 s (31 tests in 2 suites). Fixed in e1ad392f2 by raising idle to `.seconds(3600)`. About ten other AmikaCore tests use 30 s or 60 s idle timers and could fail the same way on a slow run (BrainLearnTests.swift:168, 271; LearnQueueFileTests.swift:42, 103, 116, 130; CareAfterTests.swift:492, 496).
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4893 agent","1063e2fc:L4905 tool","1063e2fc:L4911 agent","1063e2fc:L4917 agent","1063e2fc:L4923 tool"],"by":["claude-code"]} -->
+
+## F-tests-42205 HerMessagesSlowScreenTests waited 300 s and failed on the full gate
+HerMessagesSlowScreenTests (crisis text while the screen's model is not there yet) used `Deadline.value(within: 300)`. On the full gate it failed after 465.165 seconds with 1 issue, and aQuestionNoOneAnswersNeverKeepsTheNextTextUnread failed after 447.657 seconds with Expectation failed: (state?.setti... (unverified). Fixed in 2dad5fa2c: the wait is `Deadline.value(within: 600)` (the project's 600 s bound, R-97200) and the made-up sleep that stands in for a never-answered reply is `.seconds(3600)`. Focused run: 5 tests in 1 suite passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4939 tool","1063e2fc:L4973 tool","1063e2fc:L4979 agent","1063e2fc:L4985 tool"],"by":["claude-code"]} -->
