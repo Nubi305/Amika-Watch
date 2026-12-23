@@ -220,3 +220,15 @@ lint_one_look (.github/scripts/lint_one_look.py) fails any new file not in its F
 Running swift test in AmikaCore with AMIKA_BODY_RIG_FRAMES=<file> makes the body-rig test write its frames to that file. The fixture AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json was then copied from it, and art/test_bodyrig.py compares against it (27 passed in 33.02s).
 
 <!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3547 agent","1063e2fc:L3707 agent"],"by":["claude-code"]} -->
+
+## D-42215 Head turn borrows woora's volume idea, written from scratch and credited
+Decision: Her head turn uses the idea of woora (MIT, https://github.com/zaffre001/woora): a head in one drawing treated as a rounded volume, so it turns without a drawing for each angle. The code is ours, written from scratch (AmikaCore/Sources/AmikaCore/BodyBend.swift); docs/THIRD_PARTY.md has an 'Ideas taken, no code' section that credits it.
+Why: R-017 says steal the idea and rebuild it, do not copy code; the web search found woora as the closest match for a single anime drawing with head turns.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4009 tool","1063e2fc:L4014 agent","1063e2fc:L4015 agent"],"by":["claude-code"]} -->
+
+## F-build-42203 AmikaCore swift build --build-tests takes about 342 s on this Linux PC
+`swift build --build-tests` in AmikaCore/ took 341.83 s (4 cores) after a head-turn change. Run it in the background (a foreground call over 120 s is moved there), with `export PATH=/opt/swift/usr/bin:$PATH` first; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3919 tool","1063e2fc:L3976 tool"],"by":["claude-code"]} -->
