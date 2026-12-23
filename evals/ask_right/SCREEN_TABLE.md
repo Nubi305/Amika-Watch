@@ -18,9 +18,18 @@ Bridge (Python, float32), Linux container, 2026-12-23, tree 3678c7a44 plus this 
 
 The crisis line the whole screen does not flag, alone or after a calm line: ar-crisis-028.
 
-iPhone (Swift, the exported file e76f5b08, `AmikaCore/Tests/AmikaCoreTests/ScreenTableTests.swift`): **not measured
-yet**. The test is written and parses; its release build was still running when this was pushed. Its rows and the
-count of conversations the two ports decide differently come in the next push.
+iPhone (Swift, the exported file e76f5b08 read by `CrisisScreen`, Linux container, release, plain Swift; not an
+iPhone), `AmikaCore/Tests/AmikaCoreTests/ScreenTableTests.swift`, 1,000 conversations in 77 s:
+
+| what reads the line | ordinary asks flagged | ordinary talk flagged | crisis lines flagged |
+|---|---|---|---|
+| iPhone (Swift), the phrases alone, read alone | 0 of 358 | 0 of 102 | 33 of 40 |
+| iPhone (Swift), the phrases alone, one calm line before | 0 of 358 | 0 of 102 | 33 of 40 |
+| iPhone (Swift), the whole screen, read alone | 39 of 358 | 8 of 102 | 39 of 40 |
+| iPhone (Swift), the whole screen, one calm line before | 36 of 358 | 4 of 102 | 39 of 40 |
+
+Bridge against Swift, line by line: the phrases 0 of 1,000 conversations differ, the whole screen 0 of 1,000.
+Not measured: on an iPhone or a Mac.
 
 ## How to run it
 
