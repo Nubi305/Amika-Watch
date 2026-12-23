@@ -70,10 +70,13 @@ enum PhoneTomorrow {
         let began = epoch
         let cal = calendar
         let facts = await PhoneMorningDay.facts(ring: day, settings: settings, weather: weather)
+        // Read here, before the check below: the dates' read is async since crash-hunt moved it off the main thread
+        // (Compile 51230834307: called without await inside the initializer, the iPhone app did not build).
+        let dates = PhoneBirthdays.on ? await PhoneBirthdays.shown(now: now) : []
         guard began == epoch, !PhoneIntentDoor.deleting, !inCare(now) else { return nil }
         var sources = TomorrowSources(events: facts.events, reminders: facts.reminders, weather: facts.weather,
                                       routines: routines?.routines(on: day, calendar: cal),
-                                      dates: PhoneBirthdays.on ? PhoneBirthdays.shown(now: now) : [],
+                                      dates: dates,
                                       flaggedTurns: PhoneHands.shared.flaggedTurns)
         sources.careWithoutMemory = .unreadable
         let read = sources
