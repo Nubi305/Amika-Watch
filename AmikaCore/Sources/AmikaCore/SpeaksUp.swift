@@ -35,6 +35,9 @@ public struct SpeaksUpPick: Sendable, Equatable {
     public var owner: String?
     /// A sore subject (CareSubjects, grief): named by its day only, never by its words, and never asked about.
     public var sore: Bool
+    /// They were not sure of it themselves ("I might have…", "not sure yet"): never said as a fact. On its morning she
+    /// asks, in a fixed line around their own sentence; nothing else of hers is about it.
+    public var unsure = false
     /// The day words her line may hold for this ring ("today", "tomorrow", "yesterday", a weekday).
     public var dayWord: String
 
@@ -133,6 +136,8 @@ public enum SpeaksUp {
         return follows(words, next) ? relation : nil
     }
 
+    /// Their own doubt about a thing, in its sentence (closed, wide: a match costs a wish and gives a question).
+    static let notSure = re(#"\b(?:might|maybe|perhaps|possibly|probably|not sure|unsure|not certain|not confirmed|not decided|undecided|haven'?t decided|don'?t know (?:if|whether|yet|when)|dunno|may (?:have|be|go|need|get)|could be|if (?:i|we|it|they|he|she|the|my|all)\b|unless|depends|we'?ll see|tbc|tbd|hopefully|supposed to|meant to|i think|think (?:i|we|it)|in theory|tentative\w*|pencil\w*)\b"#)
     static let comesToThem = re(#"\b(?:visits?|visiting|(?:is |are |'s )?coming (?:over|round|around|to stay|to visit|to see (?:me|us)|home)|comes (?:over|round|to stay|to visit|home)|stay(?:s|ing) with (?:me|us))\b"#)
 
     /// The subject is theirs alone: not "Leo and I", not "my sister and I".
@@ -235,6 +240,15 @@ public enum SpeaksUp {
             let off = SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar, asks: gap >= 0 && kind == .followUp)
             let told = SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar)
             if off || told { continue }
+            if found(notSure, s.text) {
+                // asked about on its morning (only when their sentence can be quoted whole), else left
+                if kind == .morning && gap == 0 && !sore && quote(s.text) != nil {
+                    var pick = SpeaksUpPick(topic: .today, source: s, owner: owner, dayWord: "today")
+                    pick.unsure = true
+                    out.append(pick)
+                }
+                continue
+            }
             if kind == .morning && gap == 0 {
                 out.append(SpeaksUpPick(topic: .today, source: s, owner: owner, sore: sore, dayWord: "today"))
             } else if kind == .followUp && gap == -1 && !sore && found(feeling, s.text) {
@@ -266,8 +280,11 @@ public enum SpeaksUp {
                 }
             }
         }
+        // (not the morning after a line of hers about a thing: one unanswered line is not followed by another at once)
+        let fresh = [ringDay, day(ringDay, -1)]
         if kind == .morning, out.isEmpty, let last = heard.map(\.at).max(),
-           ring.timeIntervalSince1970 - last >= helloAfter, (past.helloFor ?? 0) < last {
+           ring.timeIntervalSince1970 - last >= helloAfter, (past.helloFor ?? 0) < last,
+           !past.spoken.values.contains(where: { days in fresh.contains(where: days.contains) }) {
             out.append(SpeaksUpPick(topic: .hello, source: nil))
         }
         return out
@@ -408,7 +425,7 @@ public enum SpeaksUp {
         fingers crossed crush crushing nail nailing smash smashing shine shining rock rocking ace acing kill killing it \
         amazing wonderful awesome brilliant fantastic incredible special exciting excited fun enjoy enjoying enjoyed love \
         loving lovely nice sweet sending strength hug hugs heart behind beside side moment today's tomorrow's it's that's \
-        absolutely totally definitely certainly truly seriously honestly promise promised you're you've i'm i've having have
+        absolutely totally definitely certainly truly seriously honestly promise promised you're you've i'm i've having have appointment
         """)
     static let dayWords = re(#"\b(today|tonight|tomorrow|yesterday|this (?:morning|afternoon|evening|week|weekend)|last night|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:'s)?\b"#)
     static let guilt = re(#"\b(?:miss(?:ed|ing)? you|where (?:have|did|are) you|long time|forgot(?:ten)?|ignor\w+|been quiet|so quiet|silent|disappear\w*|stranger|abandon\w*|finally|at last|worried about you|lonely|without you)\b"#)
@@ -492,6 +509,7 @@ public enum SpeaksUp {
     /// The fixed plain line of the pick's kind: their own sentence quoted whole, or only its day. Never her model's.
     public static func fixed(_ pick: SpeaksUpPick, seed: Int = 0) -> String {
         let quoted = pick.sore ? nil : pick.source.flatMap { quote($0.text) }
+        if pick.unsure { return quoted.map { "You told me: \"\($0).\" Is that on today?" } ?? "Hey. Just saying hi." }
         switch pick.topic {
         case .today:
             return quoted.map { "You told me: \"\($0).\" That's today. I'm thinking of you." } ?? "Today's the day you told me about. I'm thinking of you."
@@ -559,6 +577,7 @@ public enum SpeaksUpToday {
             if SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 || SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar) { continue }
             // her mind is not asked here whether it stands: a later line of theirs that can change it keeps it out
+            if SpeaksUp.found(SpeaksUp.notSure, s.text) { continue }  // their own doubt: never handed to her as a fact
             if SpeaksUp.changedInWords(s, heard: heard)
                 || SpeaksUp.laterWords(s, heard: heard).contains(where: { SpeaksUp.found(SpeaksUp.change, $0) }) { continue }
             out.append(Bearing(when: on == today ? "today" : "tomorrow", text: MemoryRules.oneLine(s.text), sore: SpeaksUp.sore(s.text, care: care)))

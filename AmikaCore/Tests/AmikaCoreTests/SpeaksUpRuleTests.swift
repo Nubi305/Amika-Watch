@@ -233,6 +233,23 @@ struct SpeaksUpPickTests {
                                calendar: cal, heldName: "Sam") == .drop("not a plain word"))
     }
 
+    /// Found on her real mind (the eval's doubt state): "I might have a dentist thing on Monday" was said back as
+    /// "That's today". A thing they were not sure of is asked about on its morning, in a fixed line, or left.
+    @Test func aThingTheyWereNotSureOfIsAskedAboutNeverAsserted() {
+        let maybe = src("m", "I might have a dentist thing on Thursday, not sure yet", on: "2026-12-10", said: t(7, 19))
+        let said = heard((maybe.text, t(7, 19)), ("ok, night", t(9, 21)), ("night", t(10, 21)))
+        let morning = picks(.morning, t(10, 7, 10), dated: [maybe], heard: said)
+        #expect(morning.map(\.topic) == [.today] && morning.first?.unsure == true)
+        #expect(SpeaksUp.fixed(morning[0]) == "You told me: \"I might have a dentist thing on Thursday, not sure yet.\" Is that on today?")
+        #expect(picks(.followUp, t(9, 18, 10), dated: [maybe], heard: said).isEmpty)
+        #expect(picks(.followUp, t(10, 18, 10), dated: [maybe], heard: said).isEmpty)   // never "how did it go"
+        #expect(picks(.morning, t(11, 7, 10), dated: [maybe], heard: said).isEmpty)
+        for text in ["maybe a dentist thing on Thursday", "the viewing is on Thursday if the agent confirms", "dentist on Thursday, I think"] {
+            #expect(SpeaksUp.found(SpeaksUp.notSure, text), "\(text)")
+        }
+        #expect(!SpeaksUp.found(SpeaksUp.notSure, "I have the dentist on Thursday"))
+    }
+
     @Test func aLightHelloAfterTwoDaysWithoutAWordOnce() {
         let said = heard(("hey, long day", t(7, 19)))
         #expect(picks(.morning, t(8, 7, 10), heard: said).isEmpty)
@@ -245,6 +262,11 @@ struct SpeaksUpPickTests {
         // they speak, then fall silent again: once more
         let more = said + heard(("back, sorry", t(12, 9)))
         #expect(picks(.morning, t(15, 7, 10), heard: more, past: past).map(\.topic) == [.hello])
+        // not the morning after a line of hers about a thing; the morning after that, yes
+        var spoke = SpeaksUpPast()
+        spoke.spoken = ["g": ["2026-12-09"]]
+        #expect(picks(.morning, t(10, 7, 10), heard: said, past: spoke).isEmpty)
+        #expect(picks(.morning, t(11, 7, 10), heard: said, past: spoke).map(\.topic) == [.hello])
         // a day with something to say is never a hello
         #expect(picks(.morning, t(10, 7, 10), dated: [talk], heard: told).map(\.topic) == [.today])
     }
@@ -513,6 +535,15 @@ struct SpeaksUpWriterTests {
         #expect(ledger.heard("what's the capital of Peru?", at: now.addingTimeInterval(60), calendar: cal).isEmpty)
         #expect(ledger.heard("the interview is off", at: now.addingTimeInterval(120), calendar: cal) == [id])
         #expect(ledger.pending(at: now.addingTimeInterval(180)).isEmpty)
+        // a low line of theirs takes back every line about a thing inside the low stretch, and leaves a later one
+        var low = SpeaksFirstLedger()
+        let far = at(2026, 12, 12, 7, 10, cal), farId = SpeaksFirstPlan.identifier(.morning, on: at(2026, 12, 12, 7, 10, cal), calendar: cal)
+        for (i, f) in [(id, fire), (farId, far)] {
+            low.book(SpeaksFirstBooking(identifier: i, kind: .morning, fireDate: f, hers: true, text: "Your recital is today.",
+                                        about: "my recital is on Tuesday", aboutOn: "2026-12-08", topic: "today", aboutKey: "r\(i)"), now: now, calendar: cal)
+        }
+        #expect(low.heard("today was rough, I've been crying", at: now.addingTimeInterval(60), calendar: cal) == [id])
+        #expect(low.pending(at: now.addingTimeInterval(120)).map(\.identifier) == [farId])
         // a pending hello goes on any word of theirs
         let hello = SpeaksFirstPlan.identifier(.morning, on: at(2026, 12, 10, 7, 10, cal), calendar: cal)
         ledger.book(SpeaksFirstBooking(identifier: hello, kind: .morning, fireDate: at(2026, 12, 10, 7, 10, cal), hers: true,

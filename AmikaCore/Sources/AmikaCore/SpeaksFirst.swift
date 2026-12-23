@@ -429,6 +429,10 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
             // speaks-up: a hello is for someone who has not talked; any word of theirs takes it back. A line about a
             // thing goes when their new words touch that thing at all: the next write-ahead reads it again, whole.
             if b.topic == SpeaksUpTopic.hello.rawValue { return !words.trimmingCharacters(in: .whitespaces).isEmpty }
+            // a low line of theirs: every line of hers about a thing that would ring inside the low stretch goes
+            // (found on her real mind: a morning booked before a hard evening still rang)
+            if b.topic != nil, b.fireDate.timeIntervalSince(date) <= SpeaksUp.lowFor,
+               MemoryRules.distress.test(words) || MemoryRules.low.test(words) { return true }
             guard let about = b.about else { return false }
             if b.topic != nil, SpeaksFirstOpening.shares(words, about) { return true }
             return SpeaksFirstOpening.undone(about: about, aboutOn: b.aboutOn, by: words, at: date, calendar: calendar)

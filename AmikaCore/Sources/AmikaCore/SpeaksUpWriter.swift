@@ -98,7 +98,7 @@ public enum SpeaksUpWriter {
         var failed: [SpeaksUpFailed] = []
         var passed: String?, raw = "", prompt: [BrainMessage] = []
         // a sore subject, or a sentence with no word of its own to name: the fixed line, her mind not asked
-        let writes = !pick.sore && (pick.source.map { !MemoryRules.topic($0.text).isEmpty } ?? true)
+        let writes = !pick.sore && !pick.unsure && (pick.source.map { !MemoryRules.topic($0.text).isEmpty } ?? true)
         if writes {
             let persona = session.persona
             var lead = [BrainMessage(role: "system", content: persona.stablePrompt())]
