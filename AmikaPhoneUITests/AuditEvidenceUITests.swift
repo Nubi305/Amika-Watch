@@ -371,7 +371,16 @@ final class AuditEvidenceUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
+        reachAndTap(app, "onboardingNext")
+        // Her look's step (first-run brief), offered only while no pack is kept on the simulator: Later.
+        let later = app.buttons["onboardingLookLater"].firstMatch
+        let agree = app.buttons["onboardingAgree"].firstMatch
+        let started = Date()
+        while !later.exists, !agree.exists, Date().timeIntervalSince(started) < 600 {  // R-97200
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        if later.exists { reachAndTap(app, "onboardingLookLater") }
+        for id in ["onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
                    "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext",
                    "onboardingNext",  // the helpline country (easy setup)
                    "onboardingFinish"] {

@@ -4,6 +4,7 @@
 // stays on the phone, Wi-Fi unless the user allows cellular, and that until then her replies are "lite"; every control has a
 // VoiceOver label; Apple's audit counts nothing on the card (AuditRules: only D-46 and the tab-bar rules are skipped).
 import XCTest
+import AmikaCore
 
 final class MindDownloadUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
@@ -42,6 +43,17 @@ final class MindDownloadUITests: XCTestCase {
         }
     }
 
+    /// bar-fix: a download iOS would not run says so and offers Try again; the card said "Downloading" for good.
+    func testADownloadTheSystemRefusesSaysSoAndOffersTryAgain() {
+        let app = launch(state: "refused", size: nil)
+        reach(app, "mindDownloadStart").tap()
+        let again = app.buttons["Try again"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 600), "Try again")  // ends on the event (R-97200)
+        XCTAssertEqual(reach(app, "mindDownloadStatus").label, SetupMind.failedLine(.refused, shortBy: nil))
+        XCTAssertFalse(app.buttons["Resume"].exists, "nothing is paused")
+        app.terminate()
+    }
+
     private func launch(state: String, size: String?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaSeedMindDownload", state]
@@ -53,7 +65,7 @@ final class MindDownloadUITests: XCTestCase {
         let link = app.buttons["mindDownloadLink"].firstMatch
         Reach.element(link, in: app)  // both ways: swipes up lost rows at the largest size (nightly 49032989540)
         XCTAssertTrue(link.exists, "Her Mind must have the row that opens her mind's download")
-        XCTAssertTrue(link.label.contains(state == "ask" ? "Ready to download (2.5 GB)" : "42% of 2.5 GB"),
+        XCTAssertTrue(link.label.contains(state != "progress" ? "Ready to download (2.5 GB)" : "42% of 2.5 GB"),
                       "the row says where the download stands: \(link.label)")
         link.tap()
         XCTAssertTrue(app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 600),  // ends on the event (F-ci-113)

@@ -45,7 +45,10 @@ final class PhoneCrashShield {
         AliveArtLibrary.shield = ArtPackShield(
             allows: { AppCrashShield.allows(.artPack) },
             begin: { AppCrashShield.shared.begin(.artPack) },
-            end: { AppCrashShield.shared.end(.artPack) })
+            end: { AppCrashShield.shared.end(.artPack) },
+            still: { AppCrashShield.shared.allowsStill })
+        HerLookSource.model3D = { Live3DModel.ready }
+        HerLookSource.model3DResting = { Her3DModel.shared.kept && !AppCrashShield.allows(.look3D) }
         safeMode = shield.safeMode
         offer = shield.offer
         // Said once, on the banner; not in Safe Mode, whose banner covers it.

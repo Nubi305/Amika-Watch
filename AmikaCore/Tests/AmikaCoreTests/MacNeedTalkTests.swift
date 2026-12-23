@@ -129,12 +129,14 @@ struct MacNeedTalkTests {
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         #expect(model.contains("MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)"))
         // "Ready" is the pocket plan's (herReady: phone-pocket's review item 3), the away turn's too (fable-app round 4).
-        #expect(model.contains("var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)"))
+        // First-run step 6: the same rule, with a Mac never paired away too (AmikaCore PhoneOnlyTurn.macAway).
+        #expect(model.contains("var macAway = PhoneOnlyTurn.macAway(paired: paired, liteMode: liteSwitch.mode == .lite, herMindReady: herReady,"))
         #expect(model.contains("MacPresence.probeFirst(presence, need: brain.need(heard), herMindReady: herReady)"))
         // "Send it" right after a turn about mail (D-422): the brain keeps whether this turn was about mail.
         #expect(model.contains("brain.decided(heard)"))
         // The away line with her reply: PhoneTurnRoute's macAwayWithHer (a line, her mind ready, the Mac's need).
         #expect(model.contains("let herTurnForAway = route.path == .macAwayWithHer ? herMind.turn : nil"))
-        #expect(model.contains("snapshots = MacAway.withHer(awayLine, herTurn.snapshots("))
+        // Her reply ends with the part line when her bound cut it partway (crash-hunt review-62 SHOULD 5).
+        #expect(model.contains("snapshots = MacAway.withHer(awayLine, MindCut.endingWithPartLine(\n                herTurn.snapshots(mindHeard,"))
     }
 }

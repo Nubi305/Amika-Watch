@@ -1,7 +1,7 @@
 // She wanders Home (docs/briefs/alive-phone.md, step 1; D-27810). Home is her space: every so often she walks to one
 // side of her band, stops and looks around, and walks back. Where she is and whether she steps is HomeWander's
 // (AmikaCore, tested on Linux); this file reads the conditions, moves her and hands the walk to her body
-// (EnvironmentValues.homeWalk: the pack's walk clip loops, mirrored to the left, or the drawn body steps).
+// (EnvironmentValues.homeWalk: the pack's walk clip loops, mirrored to the left, or the pack's body steps).
 import SwiftUI
 import AmikaCore
 
@@ -17,7 +17,7 @@ enum HomeWanderSwitch {
     }()
 
     static func conditions(reduceMotion: Bool, state: PetState) -> WanderConditions {
-        var c = WanderConditions(reduceMotion: reduceMotion,
+        var c = WanderConditions(reduceMotion: reduceMotion || HerLookSource.stillOnly,  // Safe Mode's still never walks
                                  lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                  hot: [.serious, .critical].contains(ProcessInfo.processInfo.thermalState),
                                  care: AliveCareSource.now,
@@ -52,7 +52,7 @@ final class HomeWanderBox {
 }
 
 /// Moves her figure along her band: `lane` points either side of home. A lane under 8 points (her figure fills the
-/// width, or her words sit beside her) keeps her home.
+/// width, or her words sit beside her) keeps her home, and so does a look that cannot walk (HerLookSource.walks).
 struct HomeWanderModifier: ViewModifier {
     let lane: CGFloat
     let state: PetState
@@ -62,7 +62,7 @@ struct HomeWanderModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if HomeWanderSwitch.enabled, lane >= 8 {
+        if HomeWanderSwitch.enabled, lane >= 8, HerLookSource.walks {
             TimelineView(.animation(minimumInterval: settled ? HomeWander.frameInterval(.home) : 1.0 / 30)) { context in
                 let conditions = HomeWanderSwitch.conditions(reduceMotion: reduceMotion, state: state)
                 let walk = box.frame(at: context.date, conditions: conditions)

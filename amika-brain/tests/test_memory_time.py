@@ -154,7 +154,8 @@ def test_delete_all_and_forget_leave_no_closed_window_behind(store):
     store.test_clock.set("2026-11-03")
     told(store, "t-2", "Actually my driving test is on Thursday now.")
     assert store.threads() and store.db.execute("SELECT COUNT(*) FROM fact_history").fetchone()[0] == 1
-    told(store, "t-3", "Forget that.")
+    assert store.forget_thread()
+    assert [t.text for t in store.threads()] == ["I've got my driving test on Friday."]
     assert store.db.execute("SELECT COUNT(*) FROM fact_history").fetchone()[0] == 0
     told(store, "t-4", "I live in Marrowby.")
     told(store, "t-5", "I moved to Castlebrook.")
@@ -359,7 +360,7 @@ def test_forgetting_a_fact_takes_the_copy_the_nightly_pass_folded_into_it(store)
     store.learn_inferred([{"text": "Driving test on Friday.", "date": "2026-11-06"}], turn_id="t-1")
     assert len(store.facts()) == 2
     assert store.nightly().merged == 1
-    told(store, "t-2", "Forget that.")
+    assert store.forget_thread()
     left = [t for (t,) in store.db.execute("SELECT text FROM facts UNION ALL SELECT text FROM fact_history")]
     assert not any("riving test" in t for t in left), left
 

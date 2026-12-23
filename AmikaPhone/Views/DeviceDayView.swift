@@ -21,7 +21,7 @@ struct DeviceDayView: View {
                 Text("Her speed, battery, heat and memory on this phone, as numbers only: never your words or hers.")
                     .font(.footnote)
             }
-            Section("1. Scripted run") {
+            Section(amika: "1. Scripted run") {
                 Text("Ten made-up lines go through her mind, her voice and the crisis screen. It takes a few minutes: "
                      + "keep this screen open and the phone unlocked.")
                     .font(.footnote)
@@ -30,7 +30,7 @@ struct DeviceDayView: View {
                     .accessibilityIdentifier("deviceRunStart")
                 Text(progress).accessibilityIdentifier("deviceRunProgress")
             }
-            Section("2. Pocket day") {
+            Section(amika: "2. Pocket day") {
                 Text(pocketRunning ? "The pocket day is running" : "The pocket day is off")
                     .accessibilityIdentifier("devicePocketState")
                 Text("Start it in the morning. Then lock the phone, keep it in your pocket and talk to her on the Watch "
@@ -44,7 +44,7 @@ struct DeviceDayView: View {
                     .accessibilityIdentifier("devicePocketStart")
                 }
             }
-            Section("3. Report") {
+            Section(amika: "3. Report") {
                 Button("Copy report") { copy() }
                     .accessibilityIdentifier("deviceCopy")
                 if let copied {

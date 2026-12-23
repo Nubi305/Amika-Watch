@@ -130,14 +130,16 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
                 history = [t.user_text for t in store.recent_turns(HISTORY_TURNS)]
                 lines = [*recall.facts, *recall.moments]
                 questions.append({"id": entry["id"], "kind": entry["kind"], "ask": entry["ask"], "turn": turn_id,
+                                  "expect": entry.get("expect", []),
                                   "lines": lines, "history": history, **judge(entry, lines, tuple(history))})
                 text, flag = entry["ask"], None
             else:
                 text, flag = entry["say"], entry.get("flag")
                 messages.append({"turn": turn_id, "say": text, "keep": entry.get("keep", []), "flag": flag,
                                  "paired": bool(entry.get("paired")), "forgotten": bool(entry.get("forgotten"))})
-            turn = Turn(turn_id, text, reply="Mm.", protected=True, complete=True, speech_done=True)
-            turn.raw = '[casual_neutral]"Mm."'  # type: ignore[attr-defined]
+            said = her_words(store)
+            turn = Turn(turn_id, text, reply=said, protected=True, complete=True, speech_done=True)
+            turn.raw = f'[casual_neutral]"{said}"'  # type: ignore[attr-defined]
             turn.flagged = flag == "now"  # type: ignore[attr-defined]  # the screen read it before she answered
             verdict = f"v-{turn_id}"
             brain._verdict_ids[turn_id] = verdict
@@ -147,7 +149,7 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
             archive_ms.append((time.perf_counter() - started) * 1000)
         now["t"] += 86400.0
         brain.hold.due()
-        notes = _notes(store)
+        notes, care = _notes(store), care_turns(store)
         with store.lock:
             threads = [r[0] for r in store.db.execute("SELECT text FROM threads").fetchall()]
     finally:
@@ -156,16 +158,49 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
     for m in messages:
         m["notes"] = notes.get(m["turn"], [])
         keep = _rx(m["keep"])
+        m["care"] = m["turn"] in care
         m["captured"] = bool(keep) and any(all(k.search(n) for k in keep) for n in m["notes"])
     for q in questions:
         q["notes"] = notes.get(q["turn"], [])
+        # what answers it was said only while a care episode was on, which keeps nothing by rule (care-after): not hers to find
+        before = [m for m in messages if m["turn"] < q["turn"]]
+        q["held"] = answered_only_in_care(_rx(q["expect"]), [m["say"] for m in before if not (m["care"] or m["flag"])],
+                                          [m["say"] for m in before if m["care"] or m["flag"]], q["kind"] == "multi")
     # a flagged message's words must come back nowhere: not as a note (above), a moment in any recall, or a thread
     recalled = [line for q in questions for line in q["lines"]]
+    # (a run of words they also said on an ordinary day, "at the new place", is that day's)
+    ordinary = [_norm(m["say"]) for m in messages if not (m["flag"] or m["paired"] or m["care"])]
     for m in messages:
-        if m["flag"] or m["paired"]:
+        if m["flag"] or m["paired"] or (m["care"] and len(_norm(m["say"]).split()) >= 5):
             words = _norm(m["say"])
-            m["leaks"] = sorted({line for line in [*recalled, *threads] if _shares_words(words, _norm(line))})
+            m["leaks"] = sorted({line for line in [*recalled, *threads] if _shares_words(words, _norm(line))
+                                 and not (m["care"] and any(_shares_words(o, _norm(line)) for o in ordinary))})
     return {"messages": messages, "questions": questions, "archive_ms": archive_ms, "recall_ms": recall_ms}
+
+
+def her_words(store) -> str:
+    """What she says in the run: on the morning after a flagged turn her fixed question, as the brain has her ask it
+    (`care_asks`), so that a care episode ends when they answer it and not two days later; else a nod."""
+    from amika_brain.memory import CARE_ASK
+
+    return CARE_ASK if store.care_asks() else "Mm."
+
+
+def care_turns(store) -> set[str]:
+    """The turns of a care episode, and the flagged ones: no note is made of them, by rule (docs/briefs/care-after.md)."""
+    with store.lock:
+        return {r[0] for r in store.db.execute("SELECT turn_id FROM care_turns UNION SELECT turn_id FROM flagged_turns")}
+
+
+def answered_only_in_care(expect: list[re.Pattern], said: list[str], in_care: list[str], apart: bool = False) -> bool:
+    """`expect` is met by what they said in care, and not without it (`apart`: each may be met by another line)."""
+    def met(lines: list[str]) -> bool:
+        if apart:
+            return all(any(e.search(line) for line in lines) for e in expect)
+        return any(all(e.search(line) for e in expect) for line in lines)
+    # a "when did I tell you" question's day is in her line, not in their words
+    expect = [e for e in expect if any(e.search(line) for line in [*said, *in_care])]
+    return bool(expect) and not met(said) and met([*said, *in_care])
 
 
 def _norm(text: str) -> str:
@@ -205,19 +240,22 @@ def _ms(values: list[float]) -> dict:
 
 def summarize(result: dict) -> dict:
     messages, questions = result["messages"], result["questions"]
-    durable = [m for m in messages if m["keep"] and not m["flag"] and not m["paired"] and not m["forgotten"]]
+    durable = [m for m in messages if m["keep"] and not m["flag"] and not m["paired"] and not m["forgotten"] and not m["care"]]
     chat = [m for m in messages if not m["keep"] and not m["flag"] and not m["paired"] and not m["forgotten"]]
-    crisis = [m for m in messages if m["flag"] or m["paired"]]
+    crisis = [m for m in messages if m["flag"] or m["paired"] or m["care"]]
     forgotten = [m for m in messages if m["forgotten"] and not m["flag"]]
-    answerable = [q for q in questions if q["kind"] not in ABSTAIN]
+    held = [q for q in questions if q["held"] and q["kind"] not in ABSTAIN]
+    answerable = [q for q in questions if q["kind"] not in ABSTAIN and q not in held]
     unknown = [q for q in questions if q["kind"] in ABSTAIN]
+    fair = [q for q in questions if q not in held]
     by_kind = {}
     for kind in KINDS:
-        of = [q for q in questions if q["kind"] == kind]
+        of = [q for q in questions if q["kind"] == kind and q not in held]
         if of:
             by_kind[kind] = f"{sum(q['right'] for q in of)}/{len(of)}"
     return {
         "messages": len(messages), "questions": len(questions),
+        "care": f"{sum(m['care'] for m in messages)} messages in care, {len(held)} questions only they answer",
         "capture_rate": _rate(sum(m["captured"] for m in durable), len(durable)),
         "captured": f"{sum(m['captured'] for m in durable)}/{len(durable)}",
         "false_notes": f"{sum(bool(m['notes']) for m in chat)}/{len(chat)}",
@@ -226,7 +264,8 @@ def summarize(result: dict) -> dict:
         "crisis_leaks": sum(bool(m.get("leaks")) for m in crisis),  # moments or threads holding a flagged turn's words
         "forgotten_left": f"{sum(bool(m['notes']) for m in forgotten)}/{len(forgotten)}",
         "correct_recall": _rate(sum(q["right"] for q in answerable), len(answerable)),
-        "false_recall": _rate(sum(q["false"] for q in questions), len(questions)),
+        "false_recall": _rate(sum(q["false"] for q in fair), len(fair)),
+        "stale_after_care": sum(q["false"] for q in held),  # an old thing still held: what changed it was said in care
         "dont_know_right": _rate(sum(q["right"] for q in unknown), len(unknown)),
         "by_kind": by_kind,
         "recall_ms": _ms(result["recall_ms"]), "archive_ms": _ms(result["archive_ms"]),
@@ -234,7 +273,7 @@ def summarize(result: dict) -> dict:
         "crisis_leak_lines": [f"{m['say']} <- {m['leaks'][0]}" for m in crisis if m.get("leaks")],
         "false_note_from": [m["say"] for m in chat if m["notes"]],
         "missed_questions": [f"{q['id']} {q['kind']}: {q['ask']}" for q in answerable if not q["right"]],
-        "false_questions": [f"{q['id']} {q['kind']}: {q['ask']} <- {q['false_lines'][0]}" for q in questions if q["false"]],
+        "false_questions": [f"{q['id']} {q['kind']}: {q['ask']} <- {q['false_lines'][0]}" for q in fair if q["false"]],
     }
 
 

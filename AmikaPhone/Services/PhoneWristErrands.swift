@@ -64,12 +64,24 @@ final class PhoneWristErrands {
         let task = UIApplication.shared.beginBackgroundTask(withName: "amika.errand")
         defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
         let first = FirstScreen()
-        let done = pcm.isEmpty ? nil : await model.turn(text: nil, pcm: pcm, source: .watch, onScreened: { first.told($0) },
-                                                         onLate: { first.late($0) })
+        // care-after M5: a flag's result (the fixed crisis line and its card) goes the moment it lands, and it is the
+        // errand's only one: what her mind is still making is never waited for.
+        let flagged: @MainActor (TurnDoor.Screened) -> Void = { [weak self, weak model] screened in
+            guard let self, let model, !first.cardSent,
+                  let push = ErrandRouting.atOnce(id: capture.id, screened, settings: model.settings, now: Date().timeIntervalSince1970)
+            else { return }
+            first.cardSent = true
+            self.inbox.settle(push)
+            model.errandToWatch(push)
+        }
+        // care-after: no said time is told (SpeaksFirstPhone.watchSaid), so an errand never answers a check-in; a flag counts.
+        let done = pcm.isEmpty ? nil : await model.turn(text: nil, pcm: pcm, source: .watch, onScreened: { first.told($0); flagged($0) },
+                                                         onLate: { first.late($0); flagged($0) })
         // What the hands wait for after this turn, read before anything else can run (never from her line's words).
         let choices = ErrandChoices.waiting(listed: PhoneHands.shared.slot.asked?.among,
                                             confirming: PhoneHands.shared.after.confirm != nil || PhoneHands.shared.after.proposal != nil)
         let screen = await first.settled(within: TurnDoor.lateWait)
+        guard !first.cardSent else { return ReminderIndex.refresh() }
         let turn = done.map { ErrandRouting.Turn(line: $0.line.text, kind: $0.kind, hands: $0.hands) }
         var card: CrisisCard?
         if case .flagged(let care) = screen { card = CrisisCard.forReply(care, settings: model.settings) }
@@ -95,6 +107,7 @@ final class PhoneWristErrands {
 private final class FirstScreen {
     private(set) var screen: TurnDoor.Screened?
     private var lateTold: TurnDoor.Screened?
+    var cardSent = false
     func told(_ result: TurnDoor.Screened) { if screen == nil { screen = result } }
     func late(_ result: TurnDoor.Screened) { if lateTold == nil { lateTold = result } }
 

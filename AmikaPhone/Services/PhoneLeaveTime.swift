@@ -68,11 +68,19 @@ enum PhoneLeaveTime {
             locator = finder
             if let fix = await finder.fix() { here = CLLocation(latitude: fix.0, longitude: fix.1) }
             guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races (after every await)
-            if here != nil { events = calendar.events(from: now, to: now.addingTimeInterval(LeaveTime.window + 60)) }
+            if here != nil {
+                let read = await calendar.read(from: now, to: now.addingTimeInterval(LeaveTime.window + 60))
+                guard !PhoneIntentDoor.deleting else { return }
+                // no answer in time: the nudges booked stay as they are, never withdrawn for a slow calendar (only for care)
+                guard read != nil || SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
+                events = read ?? []
+            }
         }
         // Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked,
         // and those booked are withdrawn (careEpisode includes the hold)
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
+        let sore = await PhoneTomorrow.sore()
+        guard !PhoneIntentDoor.deleting else { return }
         let plan = await LeaveTime.plan(events: care ? [] : events, booked: kept, now: now,
                                         eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0)), care: care)
         guard !PhoneIntentDoor.deleting else { return }
@@ -85,7 +93,7 @@ enum PhoneLeaveTime {
         var booked: [LeaveNudge] = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
         PhoneProactive.forget(plan.cancel)
         for nudge in plan.book {
-            var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide)
+            var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide, care: sore)
             // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
             // a wait (the quiet window's end) is booked then, but never once their event has begun (D-66001)
             let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care,

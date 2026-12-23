@@ -62,13 +62,13 @@ struct PhonePetWidgetView: View {
         switch family {
         case .systemSmall:
             VStack(spacing: 4) {
-                AmikaStill(state: snap.state, size: 86)
+                AmikaStill(state: snap.state, size: 86, care: snap.care)
                 Text(needsLine).font(.system(.headline, design: .rounded)).foregroundStyle(.white)
                 Text(snap.state.shortLine).font(.caption2).foregroundStyle(Color(amikaHex: "#8E8E93"))
             }
         case .systemMedium:
             HStack(spacing: 12) {
-                AmikaStill(state: snap.state, size: 110)
+                AmikaStill(state: snap.state, size: 110, care: snap.care)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(snap.hourLabel) · Amika").font(.system(.subheadline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     Text(needsLine).font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
@@ -83,14 +83,14 @@ struct PhonePetWidgetView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaStill(state: snap.state, size: 44).offset(y: snap.hasData && snap.needsReply > 0 ? -5 : 0)
+                AmikaStill(state: snap.state, size: 44, care: snap.care).offset(y: snap.hasData && snap.needsReply > 0 ? -5 : 0)
                 if snap.hasData && snap.needsReply > 0 {
                     Text(snap.circularText).font(.system(size: 13, weight: .heavy, design: .rounded)).offset(y: 18).widgetAccentable()
                 }
             }
         case .accessoryRectangular:
             HStack(spacing: 6) {
-                AmikaStill(state: snap.state, size: 44)
+                AmikaStill(state: snap.state, size: 44, care: snap.care)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Amika").font(.headline).widgetAccentable()
                     Text(needsLine).font(.body)
@@ -124,6 +124,8 @@ struct AmikaWidgetsBundle: WidgetBundle {
         AmikaPetWidget()
         AmikaPetLiveActivity()
         ReminderCountdownLiveActivity()
+        LockVisitLiveActivity()  // her-morning: she comes at the time they chose
         TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
+        HerPauseControl()  // her-messages step 4: one tap pauses her answering and sending texts
     }
 }

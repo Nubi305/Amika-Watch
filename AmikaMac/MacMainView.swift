@@ -99,6 +99,7 @@ struct MacSidebar: View {
 // MARK: Home
 
 struct MacHomeView: View {
+    private static let bottomID = "chatBottom"
     @Bindable var model: MacModel
     @Environment(\.amikaPalette) private var palette
 
@@ -147,24 +148,30 @@ struct MacHomeView: View {
                         if model.chat.isEmpty {
                             EmptyState(symbol: "bubble.left.and.bubble.right", title: MacText.chatEmpty, message: MacText.comingLater)
                         }
-                        ForEach(model.chat) { line in
-                            if !line.text.isEmpty {
-                                ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.time)
+                        // Crisis care (D-31, D-68): the card and the medical note sit under her line; the card is up
+                        // before that line (care-after M5), and the line takes the same card over.
+                        ForEach(TurnCards.rows(model.chat, early: model.earlyCard, turn: \.turn, care: { $0.fromAmika ? $0.care : nil })) { row in
+                            switch row {
+                            case .line(let line):
+                                if !line.text.isEmpty {
+                                    ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.time)
+                                }
+                                if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }
+                            case .card(let key, let care):
+                                if let card = CrisisCard.forReply(care, settings: model.shared) {
+                                    CrisisCardView(card: card, announceKey: key)
+                                }
+                            case .tail:
+                                EmptyView()
                             }
-                            // Crisis care (D-31, D-68): the card and the medical note sit under her line.
-                            if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }
-                            if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.shared) {
-                                CrisisCardView(card: card)
-                            }
-                            Color.clear.frame(height: 0).id(line.id)
                         }
+                        Color.clear.frame(height: 0).id(Self.bottomID)
                     }
                     .padding(AmikaSpacing.l)
                 }
                 .accessibilityLabel("Conversation")
-                .onChange(of: model.chat.last?.id) { _, last in
-                    if let last { proxy.scrollTo(last, anchor: .bottom) }
-                }
+                .onChange(of: model.chat.last?.id) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                .onChange(of: model.earlyCard?.key) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
             }
 
             HStack(spacing: AmikaSpacing.s) {
@@ -368,7 +375,7 @@ struct MacStatusView: View {
     }
 }
 
-/// Where her art comes from: the pack downloaded from the Bridge, or the drawn face.
+/// Where her art comes from: the pack downloaded from the Bridge.
 struct MacArtCard: View {
     @State private var art = MacArtSync.shared
     @Environment(\.amikaPalette) private var palette

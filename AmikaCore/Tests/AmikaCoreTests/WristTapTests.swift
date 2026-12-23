@@ -28,6 +28,19 @@ struct WristTapTests {
         #expect(NotificationCatalog.category(first) != nil)
     }
 
+    /// The lead's ruling (review-64): the check-in keeps its one ordinary tap, never time-sensitive, whatever asks.
+    @Test func theCheckInTapsAtTheOrdinaryLevel() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let gate = ProactiveGate(quiet: AmikaSettings().quietHours, calendar: calendar)
+        let ring = Date(timeIntervalSince1970: 1_800_000_000)
+        for need in [ProactiveNeed.normal, .timely] {
+            let item = ProactiveItem(id: "c", kind: .checkIn, topic: "check_in", text: SpeaksFirstCheckIn.text, at: ring, need: need)
+            let verdict = gate.check(item, ledger: ProactiveLedger(), now: ring.addingTimeInterval(-3600), careEpisode: true)
+            #expect(verdict.decision == .pass(at: ring, interruption: .active, voice: false))
+        }
+    }
+
     @Test func herLineWithHerFaceWaitingForYou() {
         let card = WristTap.card(body: "  How did the interview go?\n", kind: SpeaksFirstKind.followUp.rawValue)
         #expect(card == WristTap.Card(state: .waitingForYou, line: "How did the interview go?"))

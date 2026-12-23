@@ -158,7 +158,7 @@ can't be felt on a simulator: **not measured** until a real Watch.
 frame, `AvatarState.assetName`, and VoiceOver hears "Amika, talking") when the build's asset catalog has it (the git-ignored
 `PrivateAssets.xcassets`, which only the user's own builds have; the likeness never enters this repository) and the
 fallback otherwise. The fallback today is the existing placeholder (Watch `AvatarView`, iPhone person symbol); the
-pet piece's code-drawn `AmikaFace` / `AmikaAvatar` replace it when that branch is merged. CI never has the PNGs, so
+one source of her look (`AmikaAvatar`, Shared/HerLook.swift) replaced it. CI never has the PNGs, so
 CI screenshots always show the fallback.
 
 ## Screens

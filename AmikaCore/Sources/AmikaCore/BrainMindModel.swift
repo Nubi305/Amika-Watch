@@ -21,6 +21,18 @@ public protocol BrainMindBackend: AnyObject, Sendable {
 
     func reply(_ request: Request, onToken: (String) -> Bool) throws -> (Counts, Stop)
     func stop()
+    /// A ticket for one reply, so that its end stops that reply only (nil: the backend has none, `stop()` is used).
+    func talkTicket() -> MindTicket?
+    func reply(_ request: Request, ticket: MindTicket?, onToken: (String) -> Bool) throws -> (Counts, Stop)
+    func stop(_ ticket: MindTicket)
+}
+
+extension BrainMindBackend {
+    public func talkTicket() -> MindTicket? { nil }
+    public func reply(_ request: Request, ticket: MindTicket?, onToken: (String) -> Bool) throws -> (Counts, Stop) {
+        try reply(request, onToken: onToken)
+    }
+    public func stop(_ ticket: MindTicket) { stop() }
 }
 
 public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unchecked Sendable {
@@ -44,13 +56,17 @@ public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unche
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
         let request = makeRequest(messages, min(prefixCount, messages.count))
         TurnStages.mark("mind-request", "messages=\(messages.count)")
+        // Crash-hunt (review-62 SHOULD 2): her reply holds a ticket, so its end (her bound's cut, Stop, barge-in)
+        // stops this reply only: one still waiting for the engine leaves the queue and never reads her prompt, and
+        // the reply that holds the engine meanwhile (the turn before, her learn call) is not cut in its place.
+        let ticket = backend.talkTicket()
         let ended = Flag()
         return AsyncThrowingStream { go in
             let thread = Thread { [self] in
                 TurnStages.mark("mind-thread")
                 var tokens = 0
                 do {
-                    let result = try backend.reply(request) { token in
+                    let result = try backend.reply(request, ticket: ticket) { token in
                         if ended.isSet { return false }
                         tokens += 1
                         if tokens == 1 || tokens % 10 == 0 { TurnStages.mark(tokens == 1 ? "first-token" : "token", "n=\(tokens)") }
@@ -67,7 +83,9 @@ public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unche
             }
             go.onTermination = { [backend = self.backend] reason in
                 ended.set()
-                if case .cancelled = reason { backend.stop() }
+                if case .cancelled = reason {
+                    if let ticket { backend.stop(ticket) } else { backend.stop() }
+                }
             }
             thread.stackSize = 1 << 20
             thread.start()
@@ -86,4 +104,20 @@ final class Flag: @unchecked Sendable {
 extension BrainPersona {
     /// How many of her prompt's messages are fixed (the system prompt and the example exchanges): Mind caches them.
     public var prefixMessages: Int { 1 + 2 * examples.count }
+
+    /// Her fixed prefix, as BrainSession.messages lays it out, and one short message of nobody's, asked for a single
+    /// token, greedy: what MindGovernor.prime reads ahead of their first message (the lead, D-27836). It holds nothing
+    /// the person said and nothing from her memory.
+    public func primeRequest() -> MindRequest {
+        var messages = [MindMessage(role: "system", content: stablePrompt())]
+        for (he, she) in examples {
+            messages += [MindMessage(role: "user", content: he), MindMessage(role: "assistant", content: she)]
+        }
+        let prefix = messages.count
+        return MindRequest(messages: messages + [MindMessage(role: "user", content: Self.primeWords)], prefixCount: prefix,
+                           sampling: .greedy(maxTokens: 1))
+    }
+
+    /// The prime's one message.
+    public static let primeWords = "Hi"
 }

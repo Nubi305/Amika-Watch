@@ -1293,11 +1293,6 @@ public enum MemoryRules {
     static let distress = PyRegex(#"\b(?:kill (?:my|him|her)?self|killing myself|end it(?: all)?|end my life|suicid\w*|(?:want|wanna|going) to die|don'?t want to (?:be here|live|wake up|exist)|hurt(?:ing)? myself|self[- ]harm|can'?t (?:go on|do this anymore|take (?:it|this) anymore)|no point (?:in )?(?:living|anything|any more|anymore)|hopeless|worthless|better off without me|overdose)\b"#, ignoreCase: true)
     static let low = PyRegex(#"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|miserable|devastated|heartbroken|exhausted|panic\w*|not (?:okay|ok|good|great|well))\b"#, ignoreCase: true)
     static let longAgo = PyRegex(#"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b"#, ignoreCase: true)
-    private static let endPattern = #"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"#
-    static let forget = PyRegex(#"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it))"# + endPattern
-        + #"|forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it))"# + endPattern
-        + #"|don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?"# + endPattern + "|drop it" + endPattern + ")",
-        ignoreCase: true)
     static let greeting = PyRegex(#"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*"#, ignoreCase: true)
     static let howAreYou = PyRegex(#"^(?:how(?:'s| is| are| was|'re)? (?:you|ya|u|it going|things|your day|life|everything|you doing)|what'?s up|whats up|you (?:there|around|okay|ok|up)|how have you been|how'?ve you been)\b"#, ignoreCase: true)
     static let whenWords: Set<String> = Set((weekdays + months + ["next", "week", "tomorrow", "tonight", "today", "weekend",

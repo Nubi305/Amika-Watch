@@ -173,6 +173,7 @@ public enum ErrorMatrix {
         case .didNotHear: .noAudioReceived
         case .tooSlow: .replyTimeout
         case .micSilent: nil  // watch-real: no row of the spec's matrix; its words are MicFault.message
+        case .linkLost: nil  // watch-alive: watch-link's own words (WatchLinkText.gaveUp)
         case .bridge: nil
         }
     }

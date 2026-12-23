@@ -6,6 +6,110 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
+- At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
+  tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now
+  only opening the app did that, so after two days unopened the check-ins stopped. Each pass is the one an opening
+  runs: it leaves what is booked when its source does not answer and books nothing in a care episode. Not her
+  leave-time nudges (their planner asks where they are with the app in front), nothing that asks her mind, no Live
+  Activity. Not measured: how often iOS gives an app this wake (it is iOS's choice, less in Low Power Mode and for an
+  app seldom opened).
+### Her first message after install does not wait for her to read her own character (the lead, 2026-12-23; D-27836)
+- Once her model is loaded ahead (D-27832) and has read nothing yet, her fixed prefix (her character and example
+  exchanges) is read ahead too and its state saved (`MindGovernor.prime`, `BrainPersona.primeRequest`: her prefix, one
+  short message of nobody's, one token). Their first message then reads only its own words. It never loads a model,
+  never runs on a model that has read something (so it takes no conversation out of what her engine holds), never
+  runs in the background, and is cut, not moved to the CPU, when they leave. Measured on Linux with llama.cpp itself
+  (the tiny test model): 199 tokens read ahead, then the first message reads 38 where an unprimed engine reads 204, the
+  same words; a later launch restores what was saved. On the product bar's simulator that first read was 2,664 tokens
+  and 39 s (Stability 51292323551). Not measured: an iPhone; the product bar with it.
+
+### She reads only what is new, turn after turn (the lead, 2026-12-23; D-27835)
+- Every reply of hers is ended by the app once her line is whole, with a cut, and the cut lands while the next token is
+  being read. Her engine then threw away everything it held, so no turn reused the one before: each turn restored her
+  saved prefix and read the whole conversation after it again (product bar 51292323551, on the simulator's CPU:
+  prefix=restored on 42 of 42 turns, 241 to 670 tokens read again each turn, her first word a median 13.8 s after
+  Send). The cut token is now taken out and what was read before it is kept (`MindLlamaEngine.reply`; llama.cpp b13004
+  takes an aborted token out itself). On Linux with llama.cpp itself: after a cut reply 206 of 206 tokens are held, the
+  next turn reads 69 tokens where it read 275 from nothing, and says the same words as an engine that reads the prompt
+  from nothing. Not measured: the iPhone's GPU, where a cut may land between tokens and reuse may have worked already.
+
+### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
+- Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent
+  (`MindGovernor.loadAhead`, asked by `PhonePocket.readyAhead`). Her GPU model is freed each time the app leaves the
+  front, so until now the first message after every return began with the load. Only where the plan for that moment
+  answers with her model (memory, heat and battery allow it) and not in Low Power Mode; nothing is loaded once the
+  app has left the front again; a reply that comes meanwhile waits for the load and uses it; unused for five minutes,
+  it is unloaded as after a Talk; a memory warning frees it. Measured: on the product bar's simulator the load was
+  41.9 s of the first turn's 101 s (Stability 51255795556). Not measured: the load's time on an iPhone, the battery
+  it costs to open the app without writing to her.
+
+### Her first word, later in a conversation (the lead, 2026-12-23; docs/PHONE_FIRST.md "The learn call beside her turn")
+- On an iPhone with 6.5 GB of memory or more, her learn call (what to remember, after each turn) now runs in a small
+  context of its own, so her next turn reads only what is new and not the whole conversation again. It was a Lab
+  switch, off; the switch still decides once touched. Measured before on Linux: peak memory 1.0313x, every reply the
+  same. Why now: on the product bar's simulator her first word came 7 s after Send on turn 3 and 26 s on turn 35.
+  Not measured: any iPhone.
+
+### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
+- On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
+  one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
+- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics. This starts
+  only when a phrase is flagged, in that message or with the one before, and so do the fixed lines above. A message only the
+  screen's model flagged (it flags about one ordinary ask in ten) has the card beside her own reply, as before: the reply is
+  checked, "I'm here, and I'm staying." and the help line are added when missing, and the next message is an ordinary one.
+- Her care words come at once: her model is no longer asked on those turns (they took 9 to 19 seconds).
+  The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
+  title, name or place, and only when the message is nothing but that; sums and other questions wait.
+- On a flagged message her help line is followed by the emergency number the help card shows.
+- On the Watch, a help card closed while she is still answering stays closed when that answer ends.
+- If they never answer the morning check-in, she is back 24 hours after it, with a plain, gentle hello.
+- Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
+  has come and been answered.
+- The check-in is outside the daily count: with "Speaks first" at 0, on a day whose places are taken or while a Mac
+  answers, it still comes, at its own time, and it uses up no place. It is booked the moment a message is flagged. Only
+  quiet hours move it.
+- With no check-in booked ("Morning greeting" off, or no notifications), she asks how they are the first time they talk
+  from that morning on, once; their answer ends the careful time. Settings says so under "Morning greeting".
+- What they say in the hour before a flagged message and until the next morning stays in the conversation and is never
+  a fact, moment, thread or promise of hers, on the iPhone and the Mac alike.
+- The crisis card no longer waits for her reply (it came 44 seconds after Send on build 51, when she had finished):
+  typed words the phrases flag have it at Send, spoken ones as they are heard, and a flag only the model gives the
+  moment it lands. The same on the iPhone's Chat and Home, the Watch, a wrist errand and the Mac app, by every mind.
+  Her calm face starts then too, and her voice waits for the card. One card, which her line takes over; a Stop, a lost
+  connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
+- On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
+  it), and if the message that brings it does not get through, the iPhone sends it again at once.
+- On a message a phrase flagged and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
+  Watch, saved or handed to the Mac unless all of them are on that closed list; she says her fixed care line instead. The
+  same for her own mind, the Mac's, Lite, Apple's model and a Look. Words already on screen when a flag lands are
+  replaced, and her voice stops. Replies on those turns come whole, not word by word.
+- Not measured: a real evening with a real person, on a device.
+
+### One look: the built-in drawing is gone (docs/briefs/one-look.md)
+- A build whose widgets and Watch face lack the App Group says so in Settings and in her checkup, with what fixes it;
+  their glow no longer tells VoiceOver that nothing was imported.
+- Safe Mode shows one still picture of her pack, small and behind the pack's own crash guard; if that can't load either,
+  the glow, and VoiceOver says "Her art is resting while Amika recovers".
+- After a pack is replaced or removed, and after an app update, the widgets, the Live Activity, the Watch face, the
+  floating window and booked reminders show the new one: decoded pictures are kept by the pack's version.
+- A pack kept by a build without the App Group is drawn from where it is and moved once to the group's folder, so a later
+  build with the group never loses it (the newer of two packs wins; the old copy goes only after the new one is whole).
+- Home: the small dark square beside the message field is gone (the floating window's inline layer is covered with the
+  page's colour, not hidden; whether iOS still starts the window by itself from there is not measured: a simulator can't
+  show it), and her light fades out on its own instead of ending in a pink box around her.
+- Replacing her pack can be stopped at any moment (the app killed) and one whole pack is left: the next
+  launch puts it in its place. Delete All during an import, a download or the move is finished at the next launch too.
+- Publishing her state no longer reads her pack's record from disk on the main thread: it is read once at launch, off it,
+  and set with each change of the pack.
+- A kept pack that can't be read says it is damaged and offers the import.
+- In a crisis episode her still on the Lock Screen, in the widgets and on the Watch face is the calm one, never happy.
+- The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,
+  Mac) shows what one function picks (`HerLookSource.now(on:)`): her imported 3D model, else her imported art pack, else
+  a soft glow that is no character, with "Bring her look in" on Home.
+- Only Home and Welcome can run the 3D model live; the other surfaces show her art pack, or the glow without one.
+- A lint (`lint_one_look.py`) fails the build when any target draws a character from anything else.
+
 ### She's alive on the Apple Watch (docs/briefs/watch-alive.md)
 - Step 1: her Watch face breathes, blinks, glances and moves her mouth with her voice at a rate the Watch can afford
   (15 frames a second idle, 30 while she speaks; every blink still lands on a frame), and is sleepy late at night
@@ -20,8 +124,24 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   with her calm face (R-2200), and kept-off words stay off. Tested on Linux (WristTapTests); not measured on a Watch.
 - Review-64 fixes: on the Watch her face keeps care (still and soft) while a crisis card is up, and the check-in card
   is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
-  Always On, and in Low Power while she is quiet, as the drawn face does. A Watch UI test shows the long look with
+  Always On, and in Low Power while she is quiet, as her placeholder glow does. A Watch UI test shows the long look with
   her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
+- Step 3: talk from the wrist. A raised wrist, or a tap on her line, may wake the app before the iPhone's link is up:
+  the person speaks at once, what cannot leave yet is held in memory for that turn, and it goes in order when the link
+  comes back within watch-link's 5 s grace. Past it Talk says what is true, in watch-link's words: "Not sent" when no
+  word left the Watch, "I'm not sure it went through" when some may have (her answer, and its crisis card, is still
+  taken if it comes). A long wait with the iPhone away is no longer called "Amika is taking too long". A Talk asked
+  from outside (her line, Siri, the control) opens the Talk screen, so the live mic is never behind another screen.
+  Tested on Linux (TalkUplinkTests) and in WristTalkUITests; not measured on a Watch.
+  After a failed turn the Talk button itself is Retry, so on a 40 mm Watch the words are no longer pushed under the
+  clock; "not sure it went through" offers no Retry, since the iPhone may still answer.
+- Step 3, review-64: a crisis card on the Watch now stays until the person closes it (it has a Close button) or until
+  her own reply to a turn begun after it has arrived and is not care itself. Starting a turn, a timeout, a lost link,
+  idle time, another errand and a relaunch no longer take it down (AmikaCore WristCard; only that a card is up is kept on disk, never
+  why, so after a relaunch it also shows the line for a danger to someone else). The Errand screen shows this same
+  card, and her caring picture goes up and down with it. With a card up, Talk's words and the helplines share one scroll. Also: the link's grace is counted in time, not
+  tries; "not sure" becomes "Not sent" with Retry once the iPhone says it stopped waiting; a Talk asked over another
+  screen shows Talk before the mic opens; words still held when the app was killed are said to be unsent, once.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

@@ -49,8 +49,24 @@ public final class BoundedBrainModel: BrainModel, @unchecked Sendable {
     }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-        let upstream = UncheckedBox(inner.stream(messages))
-        let (bound, tick, now, pause) = (bound, tick, now, pause)
+        bound.stream(inner.stream(messages), tick: tick, now: now, pause: pause)
+    }
+}
+
+extension MindBound {
+    /// Any model's reply with this bound (Apple's on-device model has no BrainModel to wrap: Lite and the phone brain).
+    /// `onCut`: the bound cut it, told before the stream breaks.
+    public func stream(_ upstream: AsyncThrowingStream<String, Error>,
+                       onCut: @escaping @Sendable () -> Void = {}) -> AsyncThrowingStream<String, Error> {
+        stream(upstream, onCut: onCut, tick: min(1, min(firstToken, quiet) / 4), now: { ProcessInfo.processInfo.systemUptime },
+               pause: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) })
+    }
+
+    /// `stage`: what the probe's stage log calls a cut (her mind's, or the Bridge's stream). `cut`: what a cut throws.
+    func stream<Piece: Sendable>(_ reply: AsyncThrowingStream<Piece, Error>, onCut: @escaping @Sendable () -> Void = {},
+                                 stage: String = "mind-cut", cut: @escaping @Sendable (MindStalled) -> any Error = { $0 }, tick: Double, now: @escaping @Sendable () -> Double,
+                                 pause: @escaping @Sendable (Double) async -> Void) -> AsyncThrowingStream<Piece, Error> {
+        let (upstream, bound) = (UncheckedBox(reply), self)
         return AsyncThrowingStream { go in
             let progress = ReplyProgress()
             let reader = Task {
@@ -65,21 +81,27 @@ public final class BoundedBrainModel: BrainModel, @unchecked Sendable {
                 }
             }
             let watch = Task {
-                var (seen, since) = (0, now())
+                // The time watched, not the time passed: a tick that took far longer than asked is the app suspended (they
+                // left it mid-reply), when no token could come, and it counts as two ticks at most.
+                var (seen, waited, last) = (0, 0.0, now())
                 while !Task.isCancelled {
                     await pause(tick)
                     guard !Task.isCancelled, let tokens = progress.tokensIfRunning else { return }
+                    let time = now()
+                    waited += min(time - last, 2 * tick)
+                    last = time
                     if tokens != seen {
-                        (seen, since) = (tokens, now())
+                        (seen, waited) = (tokens, 0)
                         continue
                     }
                     let limit = tokens == 0 ? bound.firstToken : bound.quiet
-                    guard now() - since >= limit else { continue }
+                    guard waited >= limit else { continue }
                     guard progress.end() else { return }
                     let kind: MindStalled.Kind = tokens == 0 ? .noFirstToken : .stalled
-                    TurnStages.mark("mind-cut", "\(kind.rawValue) n=\(tokens)")
+                    TurnStages.mark(stage, "\(kind.rawValue) n=\(tokens)")
                     reader.cancel()  // her model's stream ends cancelled: it is stopped, as a Stop stops it
-                    go.finish(throwing: MindStalled(kind: kind, tokens: tokens))
+                    onCut()
+                    go.finish(throwing: cut(MindStalled(kind: kind, tokens: tokens)))
                     return
                 }
             }
@@ -139,6 +161,35 @@ public enum MindCut {
 
     /// The next rung's answer as she says it.
     public static func withLead(_ answer: String) -> String { "\(leadLine) \(answer)" }
+
+    /// Her reply's snapshots (BrainPhoneTurn.snapshots), ending with `partLine` when her bound cut it partway
+    /// (review-62 SHOULD 5): the part line is then the end of her reply, so it is voiced, sent to the Watch and kept
+    /// in Chat with the rest of it, as any sentence of hers. `cut` is read once the stream broke (her session's
+    /// `finished` sets it first). Anything else passes through unchanged: a cut before a word still breaks the
+    /// stream (the next rung answers), and a failure that is not a cut still fails.
+    public static func endingWithPartLine(_ snapshots: AsyncThrowingStream<String, Error>,
+                                          cut: @escaping @Sendable () -> Bool) -> AsyncThrowingStream<String, Error> {
+        let upstream = UncheckedBox(snapshots)
+        return AsyncThrowingStream { go in
+            let task = Task {
+                var latest = ""
+                do {
+                    for try await snapshot in upstream.value {
+                        latest = snapshot
+                        go.yield(snapshot)
+                    }
+                    go.finish()
+                } catch {
+                    let said = latest.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !Task.isCancelled, cut(), !said.isEmpty else { return go.finish(throwing: error) }
+                    TurnStages.mark("mind-part-line")
+                    go.yield("\(said) \(partLine)")
+                    go.finish()
+                }
+            }
+            go.onTermination = { _ in task.cancel() }  // Stop, barge-in: her turn's stream ends, and her model with it
+        }
+    }
 }
 
 extension MindBound {
@@ -148,4 +199,9 @@ extension MindBound {
     /// token is never cut. Once tokens came, ten of them took 35-59 s (3.5-5.9 s each); 30 s of quiet is 5x the
     /// slowest average gap. Neither reply ever stopped moving: those were slow, not stalled.
     public static let onDevice = MindBound(firstToken: 180, quiet: 30)
+
+    /// Apple's on-device model (Lite, and the phone brain without her mind): it had no bound, so a reply that never
+    /// came held the turn open and every later Send only queued. Chosen, not measured (the simulator can't run it):
+    /// far past the second or so a reply should take to begin, short enough that Chat comes back.
+    public static let apple = MindBound(firstToken: 60, quiet: 30)
 }

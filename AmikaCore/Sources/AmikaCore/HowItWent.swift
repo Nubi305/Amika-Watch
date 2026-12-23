@@ -67,16 +67,19 @@ public enum HowItWent {
     /// never rang, so it is never here.
     public static func slot(fired: [HandsBooking], closed: (String) -> Bool, ledger: SpeaksFirstLedger, now: Date,
                             calendar: Calendar, settings: AmikaSettings, hideWords: Bool = false,
-                            on: Bool = enabledDefault, flaggedTurns: Set<String> = []) -> SpeaksFirstSlot? {
+                            on: Bool = enabledDefault, flaggedTurns: Set<String> = [], care: CareSubjects = .none) -> SpeaksFirstSlot? {
         if !on { return nil }
         // crisis-late (audit hole 7): a reminder a flagged turn booked is never asked about
         let fired = fired.filter { !flaggedTurns.contains($0.turnId ?? "") }
-        if ledger.careHold || ledger.careEpisode(at: now) || ledger.spaceAskedAt != nil { return nil }
+        if ledger.careEpisode(at: now, calendar: calendar) || ledger.endedUnanswered(at: now, calendar: calendar)
+            || ledger.spaceAskedAt != nil { return nil }
         let asked = ledger.askedKeys
         let t = now.timeIntervalSince1970
         for b in fired.sorted(by: { $0.fireAt < $1.fireAt }) where b.kind == .reminder {
             guard b.fireAt <= t, t - b.fireAt < lookBack, !closed(b.id), !asked.contains(key(b.id)),
-                  let line = question(b.text, hideWords: hideWords) else { continue }
+                  OutsideWords.sayable(b.text, care: care),  // a sore one is never asked about
+                  // it rings on a locked screen: one that isn't everyday is asked about without its words
+                  let line = question(b.text, hideWords: hideWords || OutsideWords.own(b.text, care: care) == nil) else { continue }
             let rang = Date(timeIntervalSince1970: b.fireAt)
             let base = max(rang.addingTimeInterval(settle), now.addingTimeInterval(60))
             guard let ring = SpeaksFirstPlan.next(SpeaksFirstPlan.followUpAt, after: base, calendar: calendar),

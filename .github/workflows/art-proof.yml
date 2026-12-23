@@ -1,5 +1,5 @@
 # The art-pack proof (docs/ALIVE.md "Proof on a simulator"): the whole path of Amika's art from the Mac, on real
-# simulators. Her real art is private (D-009: never in git, never in CI), so every simulator shows the drawn face;
+# simulators. Her real art is private (D-009: never in git, never in CI), so every simulator shows the placeholder;
 # this run shows that a pack served by a real Bridge is downloaded, checked, drawn and deleted by the apps.
 # The pack is made up (art/proofpack.py: flat shapes drawn in code, one colour per eye and mouth state).
 #
@@ -40,7 +40,7 @@ jobs:
       BRIDGE_URL: http://127.0.0.1:8765
       PHONE_TESTS: AmikaPhoneUITests/ArtProofUITests
       WATCH_TESTS: AmikaWatchUITests/ArtProofUITests
-      TEST_A: testA_WithNoPackOnTheBridgeSheIsTheDrawnFace
+      TEST_A: testA_WithNoPackOnTheBridgeThePlaceholderShows
       TEST_B: testB_HomeShowsThePackFromTheBridge
     steps:
       - uses: actions/checkout@v4
@@ -110,7 +110,7 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd-ios \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-build.log | grep -E "error:|BUILD|xcodebuild: error" | head -200
 
-      - name: "Phase 1, the Bridge serves NO pack: the drawn face shows, and the pack check must fail"
+      - name: "Phase 1, the Bridge serves NO pack: the placeholder shows, and the pack check must fail"
         if: ${{ !cancelled() && steps.iosbuild.outcome == 'success' }}
         run: |
           cd amika-watch-bridge
@@ -152,7 +152,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 && break; sleep 1; done
           curl -fsS "$BRIDGE_URL/health"; echo
           echo pack > /tmp/amika-art-proof/mode
-      - name: "iPhone: Home shows the pack, she blinks, her mouth moves, Delete All brings the drawn face back"
+      - name: "iPhone: Home shows the pack, she blinks, her mouth moves, Delete All brings the placeholder back"
         if: ${{ !cancelled() && steps.iospack.outcome == 'success' }}
         run: |
           set -o pipefail

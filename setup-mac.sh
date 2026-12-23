@@ -390,7 +390,7 @@ if [ "$UNINSTALL" = 1 ]; then
         if ask "Also remove her art from this Mac ($ART_DIR)? Her look comes back only from the art pack file." n n; then
             rm -rf "$ART_DIR" "$ART_MARK"
             env_swap "$BRIDGE_DIR/.env" ART_PACK_DIR "$ART_DIR" "" || true
-            say "removed  her art: $ART_DIR (the apps show the drawn face again once the Bridge restarts)"
+            say "removed  her art: $ART_DIR (the apps show a soft glow instead of her once the Bridge restarts)"
         else
             say "Kept: her art in $ART_DIR (remove it: delete that folder)."
         fi
@@ -513,7 +513,7 @@ if [ "$CHECK" = 0 ]; then
     elif art_here; then
         say "ok       her art is on this Mac already: $ART_DIR"
     else
-        say "none     no art pack yet, so the apps show the drawn stand-in face. When you have the file"
+        say "none     no art pack yet, so the apps show a soft glow instead of her. When you have the file"
         say "         amika-art-pack.zip, put it in Downloads and run ./setup-mac.sh again, or:  ./setup-mac.sh --art-pack PATH_TO_ZIP"
     fi
     if art_here; then point_bridge_at_art; fi
@@ -1247,14 +1247,14 @@ else
     if [ "$sizes" -ge 8 ]; then
         say "Her look      ok        her own art ($sizes sizes)"
     elif [ "$sizes" -gt 0 ]; then
-        say "Her look      ok        her own art ($sizes of 8 sizes; a Watch size that is missing shows the drawn face)"
+        say "Her look      ok        her own art ($sizes of 8 sizes; a Watch size that is missing shows a soft glow)"
     elif ! art_here; then
-        say "Her look      drawn     the drawn face (no art pack found: give it with  ./setup-mac.sh --art-pack PATH_TO/amika-art-pack.zip )"
+        say "Her look      missing   a soft glow (no art pack found: give it with  ./setup-mac.sh --art-pack PATH_TO/amika-art-pack.zip )"
     elif [ "$(env_get "$BRIDGE_DIR/.env" ART_PACK_DIR || true)" != "$ART_DIR" ]; then
-        say "Her look      drawn     the drawn face (no art pack found: the Bridge's ART_PACK_DIR names another folder than $ART_DIR)"
+        say "Her look      missing   a soft glow (no art pack found: the Bridge's ART_PACK_DIR names another folder than $ART_DIR)"
     else
-        say "Her look      drawn     the drawn face (no art pack found: the Bridge serves none of the art in $ART_DIR)"
-        say "              to do     run  ./setup-mac.sh  again; still the drawn face: the pack may be incomplete, ask for it again"
+        say "Her look      missing   a soft glow (no art pack found: the Bridge serves none of the art in $ART_DIR)"
+        say "              to do     run  ./setup-mac.sh  again; still the soft glow: the pack may be incomplete, ask for it again"
     fi
 fi
 

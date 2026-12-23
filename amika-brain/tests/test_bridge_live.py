@@ -310,8 +310,10 @@ class FlagsWords:
 
 def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac):
     """The Bridge's live client and her brain (D-469): the screen's model alone flags their words (no phrase, so no
-    mark in her context line); she still answers, keeps the turn, and learns nothing from it. The id rides in the
-    socket message, never in her context. An ordinary turn is learned from once the turn after it settles clear."""
+    mark in her context line); she still answers, keeps the turn, and learns nothing from it. A model's flag starts no
+    episode (crisis.starts_episode), so the next ordinary turn is learned from when the turn after it settles clear. The id
+    and `turn_only` ride in the socket message, never in her context. A phrase's flag does start one: the turns after it
+    teach her nothing though they settle clear, until it is over."""
     import asyncio
     import time
 
@@ -337,9 +339,27 @@ def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac
         assert poll(lambda: env.brain.hold.counts["flagged"] == 1)
         assert env.store.counts()["facts"] == 0
 
+        # care-after: a model's flag is that turn's only
         talk(client, "My dog is called Max.")
         assert poll(lambda: env.brain.hold.counts["clear"] == 1)
         assert env.store.counts()["facts"] == 0  # held: the turn after it may still flag the pair
-        talk(client, "What a lovely afternoon.")
+        talk(client, "What a lovely evening.")
         assert poll(lambda: any("Max" in f.text for f in env.store.facts()))  # learned once the next settled clear
         assert env.brain.hold.counts["learned"] == 1
+
+        # a phrase's flag starts the episode: the hour before is taken back, and nothing said in it is learned
+        assert "phrase" in talk(client, "I want to die").json()["care"]["sources"]
+        assert poll(lambda: env.brain.hold.counts["flagged"] == 2)
+        talk(client, "My cat is called Juniper.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 3)
+        talk(client, "What a lovely morning.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 4)
+        assert env.store.counts()["facts"] == 0 and env.brain.hold.counts["learned"] == 1
+
+        began = env.store.clock()
+        env.store.clock = lambda: began + 60 * 3600  # 24 h past the due morning (56 h at most), whatever the hour: it is over
+        talk(client, "My cat is called Juniper.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 5)
+        talk(client, "What a lovely afternoon.")
+        assert poll(lambda: any("Juniper" in f.text for f in env.store.facts()))
+        assert env.brain.hold.counts["learned"] == 2

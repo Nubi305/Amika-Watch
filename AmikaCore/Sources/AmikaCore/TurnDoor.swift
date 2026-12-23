@@ -9,6 +9,27 @@ public enum TurnDoor {
     /// takes the same steps. `reply`: his answer to a line she said first (speaks-first's notification Reply).
     public enum Source: String, Sendable, CaseIterable {
         case talk, typed, wake, watch, intent, reply
+
+        /// How a turn from here counts for the care after a hard moment (the lead's rulings on R-27805). No turn, from
+        /// anywhere, cancels or shortens the check-in before it rang; a flag counts from everywhere.
+        public enum Care: Sendable, Equatable {
+            /// Their words to her on the iPhone, or the Reply on her line: a clear one lifts the hold at any time, and
+            /// any one after the check-in rang answers it.
+            case answers
+            /// The Watch: the same, but only for words SAID after the check-in rang, however late they arrive; before
+            /// that it leaves everything as it is.
+            case answersOnceRung
+            /// Siri and Shortcuts: never.
+            case never
+        }
+
+        public var care: Care {
+            switch self {
+            case .talk, .typed, .wake, .reply: .answers
+            case .watch: .answersOnceRung
+            case .intent: .never
+            }
+        }
     }
 
     /// The turn's crisis screen, as the care holds read it (crisis-reach's definition, reviewer round 32-2): `flagged`
@@ -148,8 +169,14 @@ extension TurnDoor {
         }
 
         private var open: [String: Entry] = [:]
+        /// The last turns told flagged, closed ones too: a very late flag is told once.
+        private var flagged: [String] = []
 
         public init() {}
+
+        private mutating func noteFlag(_ id: String, _ result: Screened) {
+            if case .flagged = result { flagged = Array((flagged + [id]).suffix(100)) }
+        }
 
         public mutating func begin(_ id: String, _ source: Source) {
             if open[id] == nil { open[id] = Entry(source: source) }
@@ -160,7 +187,7 @@ extension TurnDoor {
         /// fixed crisis reply), whatever later happens to the queued turn (dropped after queueWait, or its caller
         /// cancelled); nothing else is told here, so an ordinary line waits for its turn's own screen as before.
         /// Round 42-4: `cardEnabled` is the user's Crisis card switch, as every other read of the phrase backstop
-        /// (CrisisBackstop.care, MacReply.forFailure): with it off, nothing is told early and the turn's own screen
+        /// (CrisisBackstop.care, MacCare.atOnce): with it off, nothing is told early and the turn's own screen
         /// runs as before.
         /// `carried` (crisis-late, the lead's ruling on a flagged intent): the verdict an intent's own pre-check made on
         /// these words; the turn is flagged from the start, whatever the phrase backstop reads. As every early tell, only
@@ -183,11 +210,13 @@ extension TurnDoor {
             guard var entry = open[id] else { return nil }
             switch entry.told {
             case nil:
+                noteFlag(id, result)
                 entry.told = result
                 open[id] = entry
                 return Tell(source: entry.source, result: result, first: true)
             case .unknown?:
                 guard result != .unknown else { return nil }
+                noteFlag(id, result)
                 entry.told = result
                 entry.awaitingLate = false
                 open[id] = entry
@@ -221,6 +250,33 @@ extension TurnDoor {
                 if entry.ended { open[id] = nil }
             }
             return told
+        }
+
+        /// The care turn `id` was told flagged with, by any tell (its own screen's, or the one as it entered a queue),
+        /// while the door holds it: a Stop before her reply brings the card with it (R-022).
+        public func flaggedCare(_ id: String) -> CareNotice? {
+            if case .flagged(let care)? = open[id]?.told { care } else { nil }
+        }
+
+        /// Whose turn `id` is while the door holds it.
+        public func source(_ id: String) -> Source? { open[id]?.source }
+
+        /// Whose turn `id` is while its late verdict is still waited for, else nil (closed, or told already).
+        public func waitsLate(_ id: String) -> Source? {
+            guard let entry = open[id], entry.awaitingLate, entry.told == .unknown else { return nil }
+            return entry.source
+        }
+
+        /// review-62 MUST 3: a screen ended after its wait was given up (the late wait, or a hands wait, whose words may
+        /// be an order composed from an earlier turn, so the turn itself may have been told clear), when the turn may be
+        /// closed. A flag is told all the same (its card, its undo, the holds), once; nothing else is worth telling by
+        /// then. `source`: read before the wait was given up.
+        public mutating func veryLate(_ id: String, _ source: Source, _ care: CareNotice?) -> Tell? {
+            guard let care, care.showsCard, !flagged.contains(id) else { return nil }
+            if let told = tell(id, .flagged(care)) { return told }
+            noteFlag(id, .flagged(care))
+            open[id]?.told = .flagged(care)
+            return Tell(source: source, result: .flagged(care), first: false)
         }
 
         /// Turn `id` is over: its tell from the line's care when nothing told it (or a card on its line after an
