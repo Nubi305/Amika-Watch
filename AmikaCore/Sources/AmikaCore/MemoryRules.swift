@@ -892,7 +892,7 @@ public enum MemoryRules {
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
     static let change = PyRegex(#"\b(moved|changed?|changing|switched?|switching|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|rescheduled|brought forward|put back|(?:shunted|slid|slipped)(?:\s+\S+){0,2}?\s+(?:to|back|forward|till|until)|rearranged|put(?:\s+\S+){1,4}?\s+back\s+to|(?:pushed|shifted|swapped|bumped(?!\s+into))(?:\s+\S+){0,4}?\s+(?:to|back|forward|till|until)|(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:\w+ly\s+)?stopped\s+(?!work)\w+ing|not .{0,20} any ?more)\b"#, ignoreCase: true)
-    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
+    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b(?!\s+(?:to|out|home|work|sick|somewhere|travelling|traveling|on\s+(?:an?|the|his|her|their|my|our|holiday|honeymoon|tour|leave))\b)|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
     // memory.py `_MOVED_HOUSE`, `_WHERE_THEY_LIVE`, `_DONE_WORDS`, `_TAKEN_BACK_DAY` (memory-max step 4)
@@ -1180,7 +1180,10 @@ public enum MemoryRules {
 
     /// Where SwiftPM puts AmikaCore's resources: its bundle beside or inside the app, the extension, the test runner or
     /// this module's own bundle (".bundle" on Apple, ".resources" on Linux). Nil when it is in none of them.
-    static func givenNamesURL() -> URL? {
+    static func givenNamesURL() -> URL? { resourceURL("given_names") }
+
+    /// One of AmikaCore's text files (Resources/`name`.txt), or nil.
+    static func resourceURL(_ name: String) -> URL? {
         var places = [Bundle.main.resourceURL, Bundle.main.bundleURL]
         #if canImport(ObjectiveC)
         let own = Bundle(for: BundleMarker.self)
@@ -1188,9 +1191,9 @@ public enum MemoryRules {
         places += [own.resourceURL, own.bundleURL, own.bundleURL.deletingLastPathComponent()]
         #endif
         for case let place? in places {
-            for name in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {
-                if let bundle = Bundle(url: place.appendingPathComponent(name)),
-                   let url = bundle.url(forResource: "given_names", withExtension: "txt") { return url }
+            for folder in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {
+                if let bundle = Bundle(url: place.appendingPathComponent(folder)),
+                   let url = bundle.url(forResource: name, withExtension: "txt") { return url }
             }
         }
         return nil

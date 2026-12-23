@@ -294,6 +294,7 @@ struct MemoryParityTests {
         "facts_from": ["user_text"], "thread_of": ["chunk", "said_on"], "opens_with_greeting": ["message"],
         "follow_up_moment": ["message"], "thread_due": ["thread", "today"], "follow_up_line": ["thread", "today"],
         "people_from": ["user_text", "known"], "unsaid": ["text", "said", "initial"], "stated_name": ["user_text"],
+        "topics_asked": ["message"], "names_of_roles": ["text"], "is_anothers": ["text"], "whose": ["text"], "days_asked": ["message", "today"],
     ]
 
     static func function(_ name: String, _ a: Args, zone: TimeZone) -> MemoryJSON? {
@@ -339,6 +340,13 @@ struct MemoryParityTests {
             return .array(R.peopleFrom(a.str("user_text") ?? "", known: known).map { .array([.string($0.name), .string($0.relation)]) })
         case "unsaid": return strings(R.unsaid(a.str("text") ?? "", said: a.str("said") ?? "", initial: a.bool("initial") ?? false))
         case "stated_name": return .string(R.statedName(a.str("user_text") ?? ""))
+        case "topics_asked": return strings(R.topicsAsked(a.str("message") ?? "").sorted())
+        case "names_of_roles": return .array(R.namesOfRoles(a.str("text") ?? "").map { .array([.string($0.role), .string($0.name)]) })
+        case "is_anothers": return .bool(R.isAnothers(a.str("text") ?? ""))
+        case "whose": return .string(R.whose(a.str("text") ?? ""))
+        case "days_asked":
+            guard let today = day(a["today"]) else { return nil }
+            return R.daysAsked(a.str("message") ?? "", today: today).map { .array([json($0.first), json($0.last)]) } ?? .null
         default: return nil
         }
     }

@@ -285,3 +285,14 @@ def test_a_team_lead_is_the_boss_and_an_old_one_is_not(store):
     tell(store, MON, "First day done. My team lead is called Oswin.")
     tell(store, "2027-03-02", "My old boss was a shouter.")
     assert "Oswin" in ask(store, "2027-04-10", "Who's my boss now?")[0]
+
+
+def test_asked_what_to_eat_on_a_day_what_they_cannot_eat_is_there_too(store):
+    tell(store, MON, "I'm allergic to sesame.")
+    tell(store, "2027-03-02", "We've the neighbours over on Friday.")
+    assert "sesame" in "\n".join(ask(store, "2027-03-03", "What can I cook for dinner on Friday?"))
+
+
+def test_asked_of_someone_never_named_our_notes_are_not_of_them(store):
+    tell(store, MON, "We've booked the ferry to Skerrow.")
+    ask(store, "2027-03-03", "Where are Lisbet and I off to?")  # no one she knows: no error, nothing of theirs

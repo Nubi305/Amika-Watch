@@ -20,6 +20,16 @@ final class GivenNamesShipTests: XCTestCase {
         print("NAMES-SHIP \(MemoryRules.givenNames.count) names from \(url.path)")
     }
 
+    /// The topics a question is read for (topics.txt) ship too: without them she finds what they said only by its words.
+    func testTheTopicsAreReadFromInsideTheApp() throws {
+        let app = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        let url = try XCTUnwrap(MemoryRules.resourceURL("topics"), "topics.txt is not in the app")
+        XCTAssertTrue(url.resolvingSymlinksInPath().path.hasPrefix(app + "/"), "read from outside the app: \(url.path)")
+        XCTAssertGreaterThan(MemoryRules.topics.count, 45)
+        XCTAssertTrue(MemoryRules.topicsAsked("What do I do for a living?").contains("#job"))
+        print("TOPICS-SHIP \(MemoryRules.topics.count) topics from \(url.path)")
+    }
+
     /// The lead's review 8: the shared tables (soul_text.json) ship in the app too. Without them the soul checks fail
     /// closed (no edit by talking, no Settings save), so a missing file would stop every edit.
     func testTheSoulTablesAreReadFromInsideTheApp() throws {

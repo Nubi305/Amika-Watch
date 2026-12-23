@@ -2071,6 +2071,7 @@ def _topics() -> tuple[tuple[str, _Terms, _Terms], ...]:
     return tuple((f"#{row[0].strip()}", _terms(row[1]), _terms(row[2])) for row in rows if len(row) == 3)
 
 
+_POSSESSIVE = _Rule(r"'s$")
 _PLAIN_WORD = _Rule(r"[a-z0-9']+")
 
 
@@ -2121,7 +2122,7 @@ def names_of_roles(text: str) -> tuple[tuple[str, str], ...]:
     for rule, role, name in _ROLE_NAMES:
         for m in rule.finditer(text):
             called = [w for w in m.group(name).split() if w.rstrip(".") not in ("Mr", "Mrs", "Ms", "Miss", "Dr")]
-            if not called or called[0] in _NOT_A_NAME or re.sub(r"'s$", "", called[0].lower()) in _ROLES:
+            if not called or called[0] in _NOT_A_NAME or _POSSESSIVE.sub("", called[0].lower()) in _ROLES:
                 continue
             pair = (stem(m.group(role).lower().split()[-1]), stem(called[0]))
             if pair not in found:
@@ -2145,7 +2146,7 @@ def is_anothers(text: str) -> bool:
     if own != said or _SOMEONE.search(own):
         return True
     # a capital inside a sentence may be a place or a day: only a given name counts, or who opens it with a thing of theirs
-    words = {w for m in _TOKEN.finditer(own) if (w := re.sub(r"'s$", "", m.group(0)))[:1].isupper()}
+    words = {w for m in _TOKEN.finditer(own) if (w := _POSSESSIVE.sub("", m.group(0)))[:1].isupper()}
     return any(w.lower() in _KIN or _folded(w.lower()) in _given_names() for w in words) or bool(_OPENS_WITH.search(own))
 
 
@@ -2168,19 +2169,19 @@ def whose(text: str) -> str:
     if _AND_ME.search(said) or _IMPLIED_ME.search(said):
         return "mine"
     if (m := _OPENS_WITH.search(said)) is not None:
-        return stem(re.sub(r"'s$", "", _TOKEN.search(said).group(0)).lower())
+        return stem(_POSSESSIVE.sub("", _TOKEN.search(said).group(0)).lower())
     said = _SEEN_THERE.sub(" ", said)  # "my dentist's on 14 April" is an appointment of theirs
     someone = _MY_SOMEONE.search(said) or _SOMEONE.search(said)
     me = _FIRST_PERSON.search(said)
     names = (m for m in _TOKEN.finditer(said) if m.group(0)[:1].isupper()
-             and _folded(re.sub(r"'s$", "", m.group(0)).lower()) in _given_names())
+             and _folded(_POSSESSIVE.sub("", m.group(0)).lower()) in _given_names())
     name = next(names, None)
     first = min((m for m in (someone, me, name) if m is not None), key=lambda m: m.start(), default=None)
     if first is None:
         return ""
     if first is someone:
-        return stem(re.sub(r"'s$", "", (_SOMEONE.search(first.group(0)) or first).group(0).lower()).split()[-1])
-    return "mine" if first is me else stem(re.sub(r"'s$", "", first.group(0)).lower())
+        return stem(_POSSESSIVE.sub("", (_SOMEONE.search(first.group(0)) or first).group(0).lower()).split()[-1])
+    return "mine" if first is me else stem(_POSSESSIVE.sub("", first.group(0)).lower())
 
 
 PRONOUN_MINUTES = 180
@@ -2278,6 +2279,8 @@ _ABOUT_ME_TOPICS = ("#job", "#home", "#partner", "#pet", "#child", "#sibling", "
 EARLIER = "Earlier, on {day}, he said: \"{text}\""  # an older word of theirs, given beside a later one on the same thing
 STRONG = 0.6  # of the best fit: what answers a question about as well as the best goes before the events of these days
 MAX_STRONG = 5
+NEAR = 1e-9  # two sums of the same words in another order are equal
+COMPARED = 24  # the notes that fit best, compared for an older word beside a later one: more than she is ever given
 
 
 class MemoryStore:
@@ -3504,10 +3507,11 @@ class MemoryStore:
             theirs = bool(who)
             if theirs:
                 self._add_pronouns(rest, fact_stems, who)
-                if _AND_ME.search(message):  # "Where are Mia and I off to?": a note of theirs with "we" in it is of both
+                both = {w for w in who - _KIN_STEMS if w in df}  # nobody they never named
+                if both and _AND_ME.search(message):  # "Where are Mia and I off to?": a note of theirs with "we" in it is of both
                     for f in rest:
                         if _WE.search(f.text) and not who & fact_stems[f.key]:
-                            fact_stems[f.key] = fact_stems[f.key] | (who - _KIN_STEMS)
+                            fact_stems[f.key] = fact_stems[f.key] | both
             for w in who:
                 query[w] = max(query.get(w, 0.0), 0.9)
             for t in sorted(topics_asked(message)):
@@ -3551,9 +3555,6 @@ class MemoryStore:
         off = self._off_days(rest)  # what they called off is of its day too: "Am I free tonight?" finds it
         due = [f for f in rest if (on := f.event_on or off.get(f.key))
                and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(on)).days <= EVENT_DAYS_AFTER]
-        food = asks_about_food(message)
-        if food:  # what he can't or won't eat, whatever words he asks with (mem-h5)
-            due += [f for f in rest if f not in due and is_diet(f.text)]
         # Equal fit: his own words before what the learn call drew from them, then the newest
         fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold),
                          key=lambda f: (-round(scores[f.key], 1), f.kind == "learned", -f.at))
@@ -3561,7 +3562,7 @@ class MemoryStore:
         days = days_asked(message, today) if asking else None
         if asking and fitting:
             best = scores[fitting[0].key]
-            strong = [f for f in fitting if scores[f.key] >= STRONG * best][:MAX_STRONG]
+            strong = [f for f in fitting if scores[f.key] >= STRONG * best - NEAR][:MAX_STRONG]
             for t in sorted(q for q in query if q[0] == "#"):  # ...and the best on each thing asked ("What should I get Noor
                 if not any(t in fact_stems[f.key] for f in strong):  # for her birthday?": what she would like, not the day alone)
                     strong += [f for f in fitting if t in fact_stems[f.key]][:1]
@@ -3569,9 +3570,9 @@ class MemoryStore:
             its = (self._query(part, relations).keys() | topics_asked(part)) & query.keys()
             each = {f.key: sum(math.log(1 + total / df[s]) * query[s] for s in its & fact_stems[f.key]) for f in rest if f.key in scores}
             most = max(each.values(), default=0.0)
-            if most > 0 and most >= 0.5 * sum(math.log(1 + total / df[s]) * query[s] for s in its if s in df) \
-                    and not any(each.get(f.key, 0.0) >= STRONG * most for f in strong):
-                found = max((f for f in rest if each.get(f.key) == most), key=lambda f: (scores[f.key], f.at))
+            if most > 0 and most >= 0.5 * sum(math.log(1 + total / df[s]) * query[s] for s in its if s in df) - NEAR \
+                    and not any(each.get(f.key, 0.0) >= STRONG * most - NEAR for f in strong):
+                found = max((f for f in rest if each.get(f.key, 0.0) >= most - NEAR), key=lambda f: (round(scores[f.key], 1), f.at))
                 strong.append(found)
                 fitting += [found] if found not in fitting else []
         if latest:  # the newest word on them first
@@ -3581,13 +3582,16 @@ class MemoryStore:
             due = [f for f in rest if (on := f.event_on or off.get(f.key)) and first <= on <= last]
             if (days[1] - days[0]).days <= 7:
                 due += [f for f in rest if f not in due and _on_a_day(f.text, days)]
+        food = asks_about_food(message)
+        if food:  # what he can't or won't eat, whatever words he asks with (mem-h5), and whatever day he asks about
+            due += [f for f in rest if f not in due and is_diet(f.text)]
         if asking and _ALL_ABOUT_ME.search(message):
             due, fitting = [], self._about_me(rest)
             strong = fitting
         if asking and not told_when and not _BEFORE.search(message):  # "The dentist is done.": that is what there is to say of it
             over = self._done_since(rest, [*due, *fitting])
             due, fitting, strong = (list({g.key: g for f in of for g in [over.get(f.key, f)]}.values()) for of in (due, fitting, strong))
-        earlier = self._earlier(query, [*strong, *(f for f in fitting if f not in strong)], fact_stems, scores, latest, who, core) \
+        earlier = self._earlier(query, [*strong, *(f for f in fitting if f not in strong)][:COMPARED], fact_stems, scores, latest, who, core) \
             if asking and not told_when and not _BEFORE.search(message) and not _WAS_ASKED.search(message) else {}
         strong = [*(f for f in strong if f.key not in earlier), *(f for f in strong if f.key in earlier)]
         picked: list[Fact] = []
@@ -3790,7 +3794,7 @@ class MemoryStore:
                         continue
                     if not news and not (was and values and was != values) and not _NEW_NOW.search(new.text):
                         continue
-                    if scores.get(new.key, 0.0) < (0.5 if news else 0.8) * scores.get(old.key, 0.0):
+                    if scores.get(new.key, 0.0) < (0.5 if news else 0.8) * scores.get(old.key, 0.0) - NEAR:
                         continue
                     one, other = whose(old.text), whose(new.text)
                     if one != other and not who & both and one and other and other not in {stem(n.lower()) for n in (m.group(1) for m in _CALLED.finditer(old.text))}:

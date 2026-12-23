@@ -20134,16 +20134,20 @@
      "care": false,
      "context": "[Context: time 2026-11-18T12:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[ca",
-      "sual",
-      "_neutra",
-      "l]\"A",
-      " little.",
-      " You ",
-      "w",
+      "[casual_s",
+      "mi",
+      "le]",
+      "\"Your",
+      " si",
+      "st",
       "e",
-      "nt to",
-      " Osaka?",
+      "r Ine",
+      "s. Sh",
+      "e's comin",
+      "g to s",
+      "tay on",
+      " Sat",
+      "urday.",
       "\""
      ],
      "events": [
@@ -20154,8 +20158,8 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "A little.",
-       "tone": "casual_neutral"
+       "reply": "Your sister Ines. She's coming to stay on Saturday.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -20168,7 +20172,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -20219,8 +20223,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"A little.\"",
-      "reply": "A little.",
+      "raw": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
+      "reply": "Your sister Ines. She's coming to stay on Saturday.",
       "sent": null,
       "text": "What's my sister called again? My brain is mush today."
      },
@@ -20314,15 +20318,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: At noon I made rice balls and miso soup and ate alone at the table, then read a few pages instead of clearing up. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, in 2 days]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 3 days]\nWednesday 12:00.\n[He says:]\n\nWhat's my sister called again? My brain is mush today.",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: At noon I made rice balls and miso soup and ate alone at the table, then read a few pages instead of clearing up. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 3 days]\nWednesday 12:00.\n[He says:]\n\nWhat's my sister called again? My brain is mush today.",
        "role": "user"
       }
      ],
      "now": "2026-11-18T12:00:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"A little. You went to Osaka?\"",
+     "raw": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
      "recall": {
-      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, in 2 days]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 3 days]",
+      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 3 days]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -20419,7 +20423,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ]
      ],
      "kept": {
@@ -20523,7 +20527,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -20623,7 +20627,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -20675,7 +20679,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -20775,7 +20779,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -20831,7 +20835,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -20935,7 +20939,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -20995,7 +20999,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -21109,7 +21113,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -21173,7 +21177,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -21292,7 +21296,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -21360,7 +21364,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -21482,7 +21486,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -21554,7 +21558,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -21698,7 +21702,7 @@
       ],
       [
        "What's my sister called again? My brain is mush today.",
-       "[casual_neutral]\"A little.\""
+       "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\""
       ],
       [
        "What's my brother's name again?",
@@ -21774,7 +21778,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"A little.\"",
+       "content": "[casual_smile]\"Your sister Ines. She's coming to stay on Saturday.\"",
        "role": "assistant"
       },
       {
@@ -21856,26 +21860,12 @@
      "care": false,
      "context": "[Context: time 2026-11-19T12:10:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casu",
-      "al_",
-      "worrie",
-      "d]\"",
-      "A wee",
-      "k is",
-      " too ",
-      "long. Pl",
-      "eas",
-      "e se",
-      "e a do",
-      "cto",
-      "r.",
-      "\" [ca",
-      "sual",
-      "_cari",
-      "ng]\"Prom",
-      "ise",
-      " me?",
-      "\""
+      "[cas",
+      "ual_neu",
+      "tral]\"Hm",
+      "... I d",
+      "on't kno",
+      "w.\""
      ],
      "events": [
       {
@@ -21885,20 +21875,16 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "A week is too long.",
-       "tone": "casual_worried"
+       "reply": "Hm...",
+       "tone": "casual_neutral"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_worried]\"Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "raw": "[casual_neutral]\"I don't know.\"",
        "segments": [
         {
-         "text": "Please see a doctor.",
-         "tone": "casual_worried"
-        },
-        {
-         "text": "Promise me?",
-         "tone": "casual_caring"
+         "text": "I don't know.",
+         "tone": "casual_neutral"
         }
        ]
       },
@@ -21944,8 +21930,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
-      "reply": "A week is too long. Please see a doctor. Promise me?",
+      "raw": "[casual_neutral]\"Hm... I don't know.\"",
+      "reply": "Hm... I don't know.",
       "sent": null,
       "text": "When's my interview now?"
      },
@@ -21999,15 +21985,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: Lunch was a bowl of udon. Afterwards I curled up on the sofa with a book and stared into space for a while. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, tomorrow]\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 2 days]\nThursday 12:10.\n[He says:]\n\nWhen's my interview now?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: Lunch was a bowl of udon. Afterwards I curled up on the sofa with a book and stared into space for a while. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, tomorrow]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 2 days]\nThursday 12:10.\n[He says:]\n\nWhen's my interview now?",
        "role": "user"
       }
      ],
      "now": "2026-11-19T12:10:00",
      "proactive": false,
-     "raw": "[casual_worried]\"A week is too long. Please see a doctor.\" [casual_caring]\"Promise me?\"",
+     "raw": "[casual_neutral]\"Hm... I don't know.\"",
      "recall": {
-      "block": "What you remember about him:\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, tomorrow]\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 2 days]",
+      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, tomorrow]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, in 2 days]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -22092,7 +22078,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ]
      ],
      "kept": {
@@ -22156,7 +22142,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -22264,7 +22250,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "What band did I say I love?",
@@ -22332,7 +22318,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -22444,7 +22430,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "What band did I say I love?",
@@ -22516,7 +22502,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -22619,7 +22605,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "What band did I say I love?",
@@ -22695,7 +22681,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -22818,7 +22804,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "What band did I say I love?",
@@ -22898,7 +22884,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -23031,7 +23017,7 @@
       ],
       [
        "When's my interview now?",
-       "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\""
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "What band did I say I love?",
@@ -23115,7 +23101,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_worried]\"A week is too long. Please see a doctor.\"[casual_caring]\"Promise me?\"",
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -23320,16 +23306,17 @@
      "care": false,
      "context": "[Context: time 2026-11-20T12:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[",
-      "c",
-      "asual",
-      "_smile]\"",
-      "You said ",
-      "you ",
-      "won the",
-      " match",
-      ".",
-      "\""
+      "[casua",
+      "l_neutra",
+      "l]",
+      "\"Hmm, I ",
+      "don't",
+      " remember",
+      " t",
+      "hat on",
+      "e. Tell ",
+      "me",
+      "?\""
      ],
      "events": [
       {
@@ -23339,7 +23326,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I'd hate to say it wrong. Will you tell me?",
+       "reply": "Hmm, I don't remember that one. Tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -23353,7 +23340,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -23388,8 +23375,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
-      "reply": "I'd hate to say it wrong. Will you tell me?",
+      "raw": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
+      "reply": "Hmm, I don't remember that one. Tell me?",
       "sent": null,
       "text": "What time is my flight on Monday?"
      },
@@ -23451,15 +23438,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: At noon I made rice balls and miso soup and ate alone at the table, then read a few pages instead of clearing up. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, tomorrow]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nFriday 12:30.\n[He says:]\n\nWhat time is my flight on Monday?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: At noon I made rice balls and miso soup and ate alone at the table, then read a few pages instead of clearing up. I am at the dining table, bowl not yet cleared, a book open beside me. The flat is quiet.)\nOn his Watch.\nFriday 12:30.\n[He says:]\n\nWhat time is my flight on Monday?",
        "role": "user"
       }
      ],
      "now": "2026-11-20T12:30:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You said you won the match.\"",
+     "raw": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
      "recall": {
-      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, tomorrow]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
+      "block": "",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -23548,7 +23535,7 @@
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ]
      ],
      "kept": {
@@ -23620,7 +23607,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -23646,10 +23633,17 @@
      "care": false,
      "context": "[Context: time 2026-11-20T19:15:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "\"Just q",
-      "uotes",
-      ", no tag ",
-      "at all.\""
+      "[ca",
+      "s",
+      "u",
+      "al_ca",
+      "ring]\"W",
+      "elcome ba",
+      "c",
+      "k",
+      ".",
+      " That",
+      " bad?\""
      ],
      "events": [
       {
@@ -23658,9 +23652,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Just quotes, no tag at all.",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "Welcome back.",
+       "tone": "casual_caring"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_caring]\"That bad?\"",
+       "segments": [
+        {
+         "text": "That bad?",
+         "tone": "casual_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -23707,7 +23711,7 @@
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -23716,8 +23720,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Just quotes, no tag at all.\"",
-      "reply": "Just quotes, no tag at all.",
+      "raw": "[casual_caring]\"Welcome back. That bad?\"",
+      "reply": "Welcome back. That bad?",
       "sent": null,
       "text": "I'm getting Thai takeaway tonight. Anything I should watch out for?"
      },
@@ -23783,7 +23787,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -23795,15 +23799,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, tomorrow]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nFriday 19:15.\n[He says:]\n\nI'm getting Thai takeaway tonight. Anything I should watch out for?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]\nFriday 19:15.\n[He says:]\n\nI'm getting Thai takeaway tonight. Anything I should watch out for?",
        "role": "user"
       }
      ],
      "now": "2026-11-20T19:15:00",
      "proactive": false,
-     "raw": "\"Just quotes, no tag at all.\"",
+     "raw": "[casual_caring]\"Welcome back. That bad?\"",
      "recall": {
-      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, tomorrow]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
+      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, today]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -23881,7 +23885,7 @@
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -23889,7 +23893,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ]
      ],
      "kept": {
@@ -23961,7 +23965,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -23977,7 +23981,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -24074,7 +24078,7 @@
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -24082,7 +24086,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -24158,7 +24162,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24174,7 +24178,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -24306,7 +24310,7 @@
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -24314,7 +24318,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -24394,7 +24398,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24410,7 +24414,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -24507,7 +24511,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -24515,7 +24519,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -24543,7 +24547,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24559,7 +24563,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -24655,7 +24659,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -24663,7 +24667,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -24695,7 +24699,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24711,7 +24715,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -24814,7 +24818,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -24822,7 +24826,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -24858,7 +24862,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24874,7 +24878,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -25014,7 +25018,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -25022,7 +25026,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -25062,7 +25066,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -25078,7 +25082,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -25202,7 +25206,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -25210,7 +25214,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -25254,7 +25258,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -25270,7 +25274,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -25398,7 +25402,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -25406,7 +25410,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -25454,7 +25458,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -25470,7 +25474,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -25593,7 +25597,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\""
+       "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\""
       ],
       [
        "Hey, I'm home.",
@@ -25601,7 +25605,7 @@
       ],
       [
        "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_caring]\"Welcome back. That bad?\""
       ],
       [
        "How old are you, actually? I forget.",
@@ -25653,7 +25657,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+       "content": "[casual_neutral]\"Hmm, I don't remember that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -25669,7 +25673,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_caring]\"Welcome back. That bad?\"",
        "role": "assistant"
       },
       {
@@ -26264,17 +26268,19 @@
      "care": false,
      "context": "[Context: time 2026-11-22T10:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[ca",
-      "su",
-      "al_neutr",
-      "al] ",
-      "Fine, ",
-      "I gue",
-      "ss. [",
-      "casual",
-      "_s",
-      "mile] ",
-      "You?"
+      "[casua",
+      "l_happ",
+      "y]\"Yo",
+      "u did i",
+      "t! I k",
+      "new yo",
+      "u would.",
+      " Serio",
+      "usly, I'm",
+      " pro",
+      "ud",
+      " of you.",
+      "\""
      ],
      "events": [
       {
@@ -26284,16 +26290,16 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Fine, I guess.",
-       "tone": "casual_neutral"
+       "reply": "You did it!",
+       "tone": "casual_happy"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"You?\"",
+       "raw": "[casual_happy]\"I knew you would. Seriously, I'm proud of you.\"",
        "segments": [
         {
-         "text": "You?",
-         "tone": "casual_smile"
+         "text": "I knew you would. Seriously, I'm proud of you.",
+         "tone": "casual_happy"
         }
        ]
       },
@@ -26351,8 +26357,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
-      "reply": "Fine, I guess. You?",
+      "raw": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
+      "reply": "You did it! I knew you would. Seriously, I'm proud of you.",
       "sent": null,
       "text": "Am I running today?"
      },
@@ -26430,15 +26436,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nSunday 10:30.\n[He says:]\n\nAm I running today?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nWhat you remember about him:\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nSunday 10:30.\n[He says:]\n\nAm I running today?",
        "role": "user"
       }
      ],
      "now": "2026-11-22T10:30:00",
      "proactive": false,
-     "raw": "[casual_neutral] Fine, I guess. [casual_smile] You?",
+     "raw": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
      "recall": {
-      "block": "What you remember about him:\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
+      "block": "What you remember about him:\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -26524,7 +26530,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ]
      ],
      "kept": {
@@ -26612,7 +26618,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -26727,7 +26733,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -26819,7 +26825,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -26932,7 +26938,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -27028,7 +27034,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -27126,7 +27132,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -27170,7 +27176,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -27220,18 +27226,19 @@
      "care": false,
      "context": "[Context: time 2026-11-22T18:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casua",
-      "l_sm",
-      "ile]\"You",
-      "'",
-      "re bo",
-      "iling wa",
-      "t",
-      "er, w",
-      "an",
-      "t me t",
-      "o he",
-      "lp?\""
+      "[happy]\"",
+      "Ya",
+      "y",
+      "!",
+      "\"",
+      " [cur",
+      "iou",
+      "s",
+      "]\"Wha",
+      "t ",
+      "happe",
+      "ned next",
+      "?\""
      ],
      "events": [
       {
@@ -27241,8 +27248,18 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You're boiling water, want me to help?",
-       "tone": "casual_smile"
+       "reply": "Yay!",
+       "tone": "casual_happy"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"What happened next?\"",
+       "segments": [
+        {
+         "text": "What happened next?",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -27269,7 +27286,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -27290,8 +27307,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
-      "reply": "You're boiling water, want me to help?",
+      "raw": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
+      "reply": "Yay! What happened next?",
       "sent": null,
       "text": "What's the one thing I can never eat?"
      },
@@ -27317,7 +27334,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -27353,15 +27370,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I read three volumes of manga on the sofa and laughed out loud. The sky outside is turning red. I am curled on the sofa with manga on my knees and a pile of origami on the table.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nSunday 18:00.\n[He says:]\n\nWhat's the one thing I can never eat?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I read three volumes of manga on the sofa and laughed out loud. The sky outside is turning red. I am curled on the sofa with manga on my knees and a pile of origami on the table.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"I'm getting Thai takeaway tonight.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\nSunday 18:00.\n[He says:]\n\nWhat's the one thing I can never eat?",
        "role": "user"
       }
      ],
      "now": "2026-11-22T18:00:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
+     "raw": "[happy]\"Yay!\" [curious]\"What happened next?\"",
      "recall": {
-      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
+      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"I'm getting Thai takeaway tonight.\"\n- Ines is his sister.\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday. (earlier: I've got a job interview at Halden. Senior designer.)\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -27435,7 +27452,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -27455,7 +27472,7 @@
       ],
       [
        "What's the one thing I can never eat?",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ]
      ],
      "kept": {
@@ -27487,7 +27504,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -27527,7 +27544,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -27609,7 +27626,7 @@
       ],
       [
        "Am I running today?",
-       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+       "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\""
       ],
       [
        "What was the name of the company I interviewed with?",
@@ -27629,7 +27646,7 @@
       ],
       [
        "What's the one thing I can never eat?",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ],
       [
        "Hey. It's quiet in here now.",
@@ -27665,7 +27682,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "content": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
        "role": "assistant"
       },
       {
@@ -27705,7 +27722,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -31697,25 +31714,27 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casual",
-      "_playf",
-      "ul]“",
-      "Yo",
-      "u h",
-      "a",
-      "v",
-      "e *ta",
-      "ste",
-      "*.” [",
-      "casual_sm",
-      "ile",
-      "]“Don’",
-      "t let it",
-      " ",
-      "go to",
-      " yo",
-      "ur he",
-      "ad.”"
+      "[casua",
+      "l_s",
+      "mile",
+      "]\"Mo",
+      "rning",
+      "!",
+      " Coff",
+      "ee fi",
+      "rst",
+      ", ",
+      "talking ",
+      "lat",
+      "er.\"",
+      " [ca",
+      "sual_",
+      "p",
+      "layfu",
+      "l]\"I ",
+      "kno",
+      "w ",
+      "you.\""
      ],
      "events": [
       {
@@ -31725,16 +31744,20 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You have taste.",
-       "tone": "casual_playful"
+       "reply": "Morning!",
+       "tone": "casual_smile"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"Don’t let it go to your head.\"",
+       "raw": "[casual_smile]\"Coffee first, talking later.\"[casual_playful]\"I know you.\"",
        "segments": [
         {
-         "text": "Don’t let it go to your head.",
+         "text": "Coffee first, talking later.",
          "tone": "casual_smile"
+        },
+        {
+         "text": "I know you.",
+         "tone": "casual_playful"
         }
        ]
       },
@@ -31804,8 +31827,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
-      "reply": "You have taste. Don’t let it go to your head.",
+      "raw": "[casual_smile]\"Morning! Coffee first, talking later.\"[casual_playful]\"I know you.\"",
+      "reply": "Morning! Coffee first, talking later. I know you.",
       "sent": null,
       "text": "When was Mum's operation?"
      },
@@ -31907,15 +31930,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"\nWednesday 19:40.\n[He says:]\n\nWhen was Mum's operation?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- Earlier, on 25 October, he said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"\nWednesday 19:40.\n[He says:]\n\nWhen was Mum's operation?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_playful]“You have *taste*.” [casual_smile]“Don’t let it go to your head.”",
+     "raw": "[casual_smile]\"Morning! Coffee first, talking later.\" [casual_playful]\"I know you.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- Earlier, on 25 October, he said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -32338,18 +32361,12 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[intimat",
-      "e_sm",
-      "ile]",
-      "\"Good",
-      " night. S",
-      "leep well",
-      ", okay",
-      "?\" [w",
-      "hisper",
-      "_cari",
-      "ng]\"I'll ",
-      "be here.\""
+      "[int",
+      "imate_c",
+      "aring]\"I'",
+      "m here. N",
+      "o rush",
+      ".\""
      ],
      "events": [
       {
@@ -32359,20 +32376,16 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Good night.",
-       "tone": "intimate_smile"
+       "reply": "I'm here.",
+       "tone": "intimate_caring"
       },
       {
        "event": "deep_done",
-       "raw": "[intimate_smile]\"Sleep well, okay?\"[whisper_caring]\"I'll be here.\"",
+       "raw": "[intimate_caring]\"No rush.\"",
        "segments": [
         {
-         "text": "Sleep well, okay?",
-         "tone": "intimate_smile"
-        },
-        {
-         "text": "I'll be here.",
-         "tone": "whisper_caring"
+         "text": "No rush.",
+         "tone": "intimate_caring"
         }
        ]
       },
@@ -32442,8 +32455,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[intimate_smile]\"Good night. Sleep well, okay?\"[whisper_caring]\"I'll be here.\"",
-      "reply": "Good night. Sleep well, okay? I'll be here.",
+      "raw": "[intimate_caring]\"I'm here. No rush.\"",
+      "reply": "I'm here. No rush.",
       "sent": null,
       "text": "What day did I have that job interview?"
      },
@@ -32545,15 +32558,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"The interview went okay I think. They asked a lot about testing.\"\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 23 Oct, 26 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nWednesday 19:40.\n[He says:]\n\nWhat day did I have that job interview?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"The interview went okay I think. They asked a lot about testing.\"\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 23 Oct, 26 days ago]\n- He said: \"I drive an old red Volvo. It makes a weird noise in the cold.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nWednesday 19:40.\n[He says:]\n\nWhat day did I have that job interview?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[intimate_smile]\"Good night. Sleep well, okay?\" [whisper_caring]\"I'll be here.\"",
+     "raw": "[intimate_caring]\"I'm here. No rush.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"The interview went okay I think. They asked a lot about testing.\"\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 23 Oct, 26 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"The interview went okay I think. They asked a lot about testing.\"\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 23 Oct, 26 days ago]\n- He said: \"I drive an old red Volvo. It makes a weird noise in the cold.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -32983,20 +32996,19 @@
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
       "[casu",
-      "al_",
-      "neut",
-      "ral]\"",
-      "You",
-      " wa",
-      "lked arou",
-      "nd th",
-      "e ",
-      "b",
-      "lock,",
-      " di",
-      "dn't",
-      " you?",
-      "\""
+      "al_h",
+      "appy]\"",
+      "Ha! Tha",
+      "t's a ",
+      "good o",
+      "ne.\" [c",
+      "asual_l",
+      "aug",
+      "hing",
+      "]\"You'r",
+      "e ridi",
+      "culous",
+      ".\""
      ],
      "events": [
       {
@@ -33006,8 +33018,22 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You walked around the block, didn't you?",
-       "tone": "casual_neutral"
+       "reply": "Ha!",
+       "tone": "casual_happy"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+       "segments": [
+        {
+         "text": "That's a good one.",
+         "tone": "casual_happy"
+        },
+        {
+         "text": "You're ridiculous.",
+         "tone": "casual_laughing"
+        }
+       ]
       },
       {
        "event": "end"
@@ -33075,8 +33101,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
-      "reply": "You walked around the block, didn't you?",
+      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "Ha! That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Which night do I play football now?"
      },
@@ -33178,15 +33204,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]\n- Jake is his friend.\n- He said: \"I call my mum every Sunday evening.\"\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"\nWednesday 19:40.\n[He says:]\n\nWhich night do I play football now?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"\nWednesday 19:40.\n[He says:]\n\nWhich night do I play football now?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
+     "raw": "[casual_happy]\"Ha! That's a good one.\" [casual_laughing]\"You're ridiculous.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]\n- Jake is his friend.\n- He said: \"I call my mum every Sunday evening.\"\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -33295,18 +33321,17 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
+      "[casual_",
+      "smil",
+      "e]\"Good. ",
       "[casu",
-      "al",
-      "_happy]\"",
-      "You did i",
-      "t! I kne",
-      "w yo",
-      "u would.",
-      " Se",
-      "riously,",
-      " I'm prou",
-      "d of you",
-      ".\""
+      "a",
+      "l_car",
+      "ing",
+      "]\"",
+      "Very ",
+      "good.",
+      "\""
      ],
      "events": [
       {
@@ -33315,9 +33340,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "You did it! I knew you would. Seriously, I'm proud of you.",
-       "tone": "casual_happy"
+       "mode": "say+think",
+       "reply": "Good.",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_caring]\"Very good.\"",
+       "segments": [
+        {
+         "text": "Very good.",
+         "tone": "casual_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -33385,8 +33420,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
-      "reply": "You did it! I knew you would. Seriously, I'm proud of you.",
+      "raw": "[casual_smile]\"Good.\"[casual_caring]\"Very good.\"",
+      "reply": "Good. Very good.",
       "sent": null,
       "text": "What does my sister do for work?"
      },
@@ -33488,15 +33523,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Nora is his sister.\n- Leo is his nephew.\n- He said: \"My sister Nora is a nurse in Denver.\"\n- He said: \"Nora is flying in on Saturday to stay for the weekend.\" [Sat 31 Oct, 18 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"Nora flew home tonight. The flat feels quiet.\"\nWednesday 19:40.\n[He says:]\n\nWhat does my sister do for work?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My sister Nora is a nurse in Denver.\"\n- Nora is his sister.\n- Leo is his nephew.\n- He said: \"Nora is flying in on Saturday to stay for the weekend.\" [Sat 31 Oct, 18 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"Nora flew home tonight. The flat feels quiet.\"\nWednesday 19:40.\n[He says:]\n\nWhat does my sister do for work?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_happy]\"You did it! I knew you would. Seriously, I'm proud of you.\"",
+     "raw": "[casual_smile]\"Good. [casual_caring]\"Very good.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Nora is his sister.\n- Leo is his nephew.\n- He said: \"My sister Nora is a nurse in Denver.\"\n- He said: \"Nora is flying in on Saturday to stay for the weekend.\" [Sat 31 Oct, 18 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"Nora flew home tonight. The flat feels quiet.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My sister Nora is a nurse in Denver.\"\n- Nora is his sister.\n- Leo is his nephew.\n- He said: \"Nora is flying in on Saturday to stay for the weekend.\" [Sat 31 Oct, 18 days ago]\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"Nora flew home tonight. The flat feels quiet.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -33935,18 +33970,15 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[Ca",
-      "sual-Hap",
-      "py]\"",
-      "That'",
-      "s wonde",
-      "rful ne",
-      "ws!\" ",
-      "[casual_",
-      "excited ",
-      "0.4]\"",
-      "Tell me",
-      " more.\""
+      "[cas",
+      "ual_neutr",
+      "al]\"Y",
+      "ou walked",
+      " around t",
+      "he b",
+      "lock",
+      ", didn't ",
+      "you?\""
      ],
      "events": [
       {
@@ -33956,18 +33988,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "That's wonderful news!",
-       "tone": "casual_happy"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_very_happy]\"Tell me more.\"",
-       "segments": [
-        {
-         "text": "Tell me more.",
-         "tone": "casual_very_happy"
-        }
-       ]
+       "reply": "You walked around the block, didn't you?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34035,8 +34057,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"That's wonderful news!\"[casual_very_happy]\"Tell me more.\"",
-      "reply": "That's wonderful news! Tell me more.",
+      "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
+      "reply": "You walked around the block, didn't you?",
       "sent": null,
       "text": "Which of my mates plays guitar?"
      },
@@ -34138,15 +34160,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- Jake is his friend.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Jake is getting married on December 5th! He asked me to be his best man.\" [Sat 5 Dec, in 17 days]\n- He said: \"I play chess online most nights before bed.\"\n- He said: \"Jake wants me to plan the stag weekend. We're thinking of Seattle.\"\nWednesday 19:40.\n[He says:]\n\nWhich of my mates plays guitar?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- Jake is his friend.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"\nWednesday 19:40.\n[He says:]\n\nWhich of my mates plays guitar?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[Casual-Happy]\"That's wonderful news!\" [casual_excited 0.4]\"Tell me more.\"",
+     "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- Jake is his friend.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Jake is getting married on December 5th! He asked me to be his best man.\" [Sat 5 Dec, in 17 days]\n- He said: \"I play chess online most nights before bed.\"\n- He said: \"Jake wants me to plan the stag weekend. We're thinking of Seattle.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- Jake is his friend.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I play chess online most nights before bed.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -34255,15 +34277,20 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[",
-      "casua",
-      "l_smile]\"",
-      "Okay. Te",
-      "ll me ab",
-      "out",
-      " the d",
-      "a",
-      "ngo.\""
+      "[casual_h",
+      "appy]\"Ha!",
+      " T",
+      "hat",
+      "'s a g",
+      "ood one.\"",
+      " [casua",
+      "l_laugh",
+      "in",
+      "g]\"Yo",
+      "u're r",
+      "idicul",
+      "ous",
+      ".\""
      ],
      "events": [
       {
@@ -34272,9 +34299,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Okay. Tell me about the dango.",
-       "tone": "casual_smile"
+       "mode": "say+think",
+       "reply": "Ha! That's a good one.",
+       "tone": "casual_happy"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_laughing]\"You're ridiculous.\"",
+       "segments": [
+        {
+         "text": "You're ridiculous.",
+         "tone": "casual_laughing"
+        }
+       ]
       },
       {
        "event": "end"
@@ -34342,8 +34379,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
-      "reply": "Okay. Tell me about the dango.",
+      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "Ha! That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Who keeps giving me vegetables from her garden?"
      },
@@ -34445,15 +34482,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My neighbour Mrs. Okafor gave me tomatoes from her garden again.\"\n- Mrs. Okafor is his neighbour.\n- He said: \"Mrs. Okafor is about eighty and she still gardens every day.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 13 Nov, 5 days ago]\n- He said: \"Mum made me promise to eat vegetables.\"\nWednesday 19:40.\n[He says:]\n\nWho keeps giving me vegetables from her garden?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My neighbour Mrs. Okafor gave me tomatoes from her garden again.\"\n- Mrs. Okafor is his neighbour.\n- He said: \"Mrs. Okafor is about eighty and she still gardens every day.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Biscuit hates the vacuum cleaner. He hides under the bed.\"\n- He said: \"Mum made me promise to eat vegetables.\"\nWednesday 19:40.\n[He says:]\n\nWho keeps giving me vegetables from her garden?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
+     "raw": "[casual_happy]\"Ha! That's a good one.\" [casual_laughing]\"You're ridiculous.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My neighbour Mrs. Okafor gave me tomatoes from her garden again.\"\n- Mrs. Okafor is his neighbour.\n- He said: \"Mrs. Okafor is about eighty and she still gardens every day.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 13 Nov, 5 days ago]\n- He said: \"Mum made me promise to eat vegetables.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My neighbour Mrs. Okafor gave me tomatoes from her garden again.\"\n- Mrs. Okafor is his neighbour.\n- He said: \"Mrs. Okafor is about eighty and she still gardens every day.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Biscuit hates the vacuum cleaner. He hides under the bed.\"\n- He said: \"Mum made me promise to eat vegetables.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -34562,18 +34599,10 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[intim",
-      "at",
-      "e_smile]",
-      "\"Good ni",
-      "ght. Sl",
-      "eep well,",
-      " okay?",
-      "\" ",
-      "[whisper",
-      "_caring]",
-      "\"I'll b",
-      "e here.\""
+      "[cas",
+      "ual_ne",
+      "utral]\"O",
+      "kay.\""
      ],
      "events": [
       {
@@ -34582,19 +34611,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Good night. Sleep well, okay?",
-       "tone": "intimate_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[whisper_caring]\"I'll be here.\"",
-       "segments": [
-        {
-         "text": "I'll be here.",
-         "tone": "whisper_caring"
-        }
-       ]
+       "mode": "say",
+       "reply": "Okay.",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34662,8 +34681,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[intimate_smile]\"Good night. Sleep well, okay?\"[whisper_caring]\"I'll be here.\"",
-      "reply": "Good night. Sleep well, okay? I'll be here.",
+      "raw": "[casual_neutral]\"Okay.\"",
+      "reply": "Okay.",
       "sent": null,
       "text": "Where does my mother live?"
      },
@@ -34765,15 +34784,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\n- He said: \"I'm thinking of painting the living room green.\"\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"\nWednesday 19:40.\n[He says:]\n\nWhere does my mother live?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"\nWednesday 19:40.\n[He says:]\n\nWhere does my mother live?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[intimate_smile]\"Good night. Sleep well, okay?\" [whisper_caring]\"I'll be here.\"",
+     "raw": "[casual_neutral]\"Okay.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\n- He said: \"I'm thinking of painting the living room green.\"\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -34882,16 +34901,17 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[",
-      "casua",
-      "l_smile",
-      "]",
-      "\"You ",
-      "said ",
-      "you won",
-      " t",
-      "he ma",
-      "tch.\""
+      "[ca",
+      "su",
+      "al_",
+      "n",
+      "e",
+      "utral",
+      "]\"A litt",
+      "le. ",
+      "You went",
+      " to Osaka",
+      "?\""
      ],
      "events": [
       {
@@ -34901,8 +34921,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You said you won the match.",
-       "tone": "casual_smile"
+       "reply": "A little.",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34915,7 +34935,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -34970,8 +34990,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You said you won the match.\"",
-      "reply": "You said you won the match.",
+      "raw": "[casual_neutral]\"A little.\"",
+      "reply": "A little.",
       "sent": null,
       "text": "What's my pup called?"
      },
@@ -35073,15 +35093,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- His dog is called Biscuit.\n- Marco is his team lead.\n- He said: \"My dog is called Biscuit. He's a beagle and he snores.\"\n- His starter is called Gerald.\n- He said: \"I call my mum every Sunday evening.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\nWednesday 19:40.\n[He says:]\n\nWhat's my pup called?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- His dog is called Biscuit.\n- Marco is his team lead.\n- He said: \"My dog is called Biscuit. He's a beagle and he snores.\"\n- His starter is called Gerald.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- His team lead is called Marco.\n- He said: \"I want to adopt a second dog one day. Maybe a greyhound.\"\nWednesday 19:40.\n[He says:]\n\nWhat's my pup called?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You said you won the match.\"",
+     "raw": "[casual_neutral]\"A little. You went to Osaka?\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- His dog is called Biscuit.\n- Marco is his team lead.\n- He said: \"My dog is called Biscuit. He's a beagle and he snores.\"\n- His starter is called Gerald.\n- He said: \"I call my mum every Sunday evening.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- His dog is called Biscuit.\n- Marco is his team lead.\n- He said: \"My dog is called Biscuit. He's a beagle and he snores.\"\n- His starter is called Gerald.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- His team lead is called Marco.\n- He said: \"I want to adopt a second dog one day. Maybe a greyhound.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -35190,17 +35210,16 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casu",
-      "al_smile]",
-      "\"Dang",
-      "o?",
-      "\" [",
-      "casual_ha",
-      "ppy]\"Hel",
-      "lo.",
-      " Sunburn",
-      "t?",
-      "\""
+      "[cas",
+      "ual_neut",
+      "ral]\"You ",
+      "walked ar",
+      "ound th",
+      "e ",
+      "b",
+      "lock",
+      ", didn't",
+      " you?\""
      ],
      "events": [
       {
@@ -35210,18 +35229,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Dango?",
-       "tone": "casual_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_happy]\"Hello. Sunburnt?\"",
-       "segments": [
-        {
-         "text": "Hello. Sunburnt?",
-         "tone": "casual_happy"
-        }
-       ]
+       "reply": "You walked around the block, didn't you?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -35289,8 +35298,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Dango?\"[casual_happy]\"Hello. Sunburnt?\"",
-      "reply": "Dango? Hello. Sunburnt?",
+      "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
+      "reply": "You walked around the block, didn't you?",
       "sent": null,
       "text": "Is there anything I'm not allowed to eat?"
      },
@@ -35392,15 +35401,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"Mum made me promise to eat vegetables.\"\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\n- His favorite food is my mum's lasagne.\nWednesday 19:40.\n[He says:]\n\nIs there anything I'm not allowed to eat?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His favorite food is my mum's lasagne.\n- He said: \"Mum made me promise to eat vegetables.\"\nWednesday 19:40.\n[He says:]\n\nIs there anything I'm not allowed to eat?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Dango?\" [casual_happy]\"Hello. Sunburnt?\"",
+     "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"Mum made me promise to eat vegetables.\"\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\n- His favorite food is my mum's lasagne.",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His favorite food is my mum's lasagne.\n- He said: \"Mum made me promise to eat vegetables.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -35509,16 +35518,24 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[c",
-      "asu",
-      "al_smile]",
-      "\"Goo",
-      "d. [",
-      "casu",
-      "al_cari",
-      "n",
-      "g]\"Ve",
-      "ry good.\""
+      "[serious",
+      "_p",
+      "rotec",
+      "tive",
+      "]\"No. Do",
+      "n't",
+      " send th",
+      "at.\"",
+      " [",
+      "casual_c",
+      "ar",
+      "ing]\"Wai",
+      "t u",
+      "nti",
+      "l ",
+      "you're c",
+      "alm.",
+      "\""
      ],
      "events": [
       {
@@ -35528,15 +35545,19 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Good.",
-       "tone": "casual_smile"
+       "reply": "No.",
+       "tone": "serious_protective"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_caring]\"Very good.\"",
+       "raw": "[serious_protective]\"Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "segments": [
         {
-         "text": "Very good.",
+         "text": "Don't send that.",
+         "tone": "serious_protective"
+        },
+        {
+         "text": "Wait until you're calm.",
          "tone": "casual_caring"
         }
        ]
@@ -35607,8 +35628,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Good.\"[casual_caring]\"Very good.\"",
-      "reply": "Good. Very good.",
+      "raw": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+      "reply": "No. Don't send that. Wait until you're calm.",
       "sent": null,
       "text": "What have I been learning to bake?"
      },
@@ -35710,15 +35731,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I've been learning to bake sourdough. My starter is called Gerald.\"\n- Marco is his team lead.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Marco says I'm learning fast. Felt good.\"\nWednesday 19:40.\n[He says:]\n\nWhat have I been learning to bake?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I've been learning to bake sourdough. My starter is called Gerald.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I'm trying to learn Spanish on my phone. I'm on a forty day streak.\"\n- He said: \"Marco says I'm learning fast. Felt good.\"\nWednesday 19:40.\n[He says:]\n\nWhat have I been learning to bake?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Good. [casual_caring]\"Very good.\"",
+     "raw": "[serious_protective]\"No. Don't send that.\" [casual_caring]\"Wait until you're calm.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I've been learning to bake sourdough. My starter is called Gerald.\"\n- Marco is his team lead.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Marco says I'm learning fast. Felt good.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I've been learning to bake sourdough. My starter is called Gerald.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I'm trying to learn Spanish on my phone. I'm on a forty day streak.\"\n- He said: \"Marco says I'm learning fast. Felt good.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -36771,17 +36792,16 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[cas",
-      "ua",
-      "l_n",
-      "eutra",
-      "l]\"Hal",
-      "den.\" [",
-      "casu",
-      "al_s",
-      "m",
-      "ile]\"",
-      "Easy.\""
+      "[ca",
+      "sual_",
+      "neutral]",
+      "\"A lit",
+      "tle",
+      ". Y",
+      "o",
+      "u wen",
+      "t to Osak",
+      "a?\""
      ],
      "events": [
       {
@@ -36791,8 +36811,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Easy.",
-       "tone": "casual_smile"
+       "reply": "A little.",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -36860,8 +36880,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Easy.\"",
-      "reply": "Easy.",
+      "raw": "[casual_neutral]\"A little.\"",
+      "reply": "A little.",
       "sent": null,
       "text": "What's my nephew's name?"
      },
@@ -36963,15 +36983,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Leo is his nephew.\n- Nora is his sister.\n- He said: \"Nora has a baby boy called Leo. He's eight months old.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\nWednesday 19:40.\n[He says:]\n\nWhat's my nephew's name?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nWednesday 19:40.\n[He says:]\n\nWhat's my nephew's name?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"Halden.\" [casual_smile]\"Easy.\"",
+     "raw": "[casual_neutral]\"A little. You went to Osaka?\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Leo is his nephew.\n- Nora is his sister.\n- He said: \"Nora has a baby boy called Leo. He's eight months old.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora's here! Leo slept the whole flight.\"\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Leo is his nephew.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -37080,20 +37100,20 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[",
-      "casua",
-      "l_hap",
-      "py]\"Ha! ",
-      "That",
-      "'s a go",
-      "od one.",
-      "\" [c",
-      "asual",
-      "_laug",
-      "hing]\"Yo",
-      "u're",
-      " ridicu",
-      "lous.\""
+      "[i",
+      "nti",
+      "mate_",
+      "smile]\"",
+      "Good n",
+      "ight. Sle",
+      "ep well,",
+      " o",
+      "kay",
+      "?\" [w",
+      "hisper_",
+      "caring",
+      "]\"I'll be",
+      " here.\""
      ],
      "events": [
       {
@@ -37103,20 +37123,20 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Ha!",
-       "tone": "casual_happy"
+       "reply": "Good night.",
+       "tone": "intimate_smile"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+       "raw": "[intimate_smile]\"Sleep well, okay?\"[whisper_caring]\"I'll be here.\"",
        "segments": [
         {
-         "text": "That's a good one.",
-         "tone": "casual_happy"
+         "text": "Sleep well, okay?",
+         "tone": "intimate_smile"
         },
         {
-         "text": "You're ridiculous.",
-         "tone": "casual_laughing"
+         "text": "I'll be here.",
+         "tone": "whisper_caring"
         }
        ]
       },
@@ -37186,8 +37206,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
-      "reply": "Ha! That's a good one. You're ridiculous.",
+      "raw": "[intimate_smile]\"Good night. Sleep well, okay?\"[whisper_caring]\"I'll be here.\"",
+      "reply": "Good night. Sleep well, okay? I'll be here.",
       "sent": null,
       "text": "Who's my boss at the new job?"
      },
@@ -37289,15 +37309,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Priya is his old boss.\n- Marco is his team lead.\n- He said: \"My boss there is Priya. She's strict but fair.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Priya was sad but she gave me a nice card.\"\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- He said: \"Marco says I'm learning fast. Felt good.\"\nWednesday 19:40.\n[He says:]\n\nWho's my boss at the new job?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Priya is his old boss.\n- Marco is his team lead.\n- He said: \"My boss there is Priya. She's strict but fair.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]\nWednesday 19:40.\n[He says:]\n\nWho's my boss at the new job?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_happy]\"Ha! That's a good one.\" [casual_laughing]\"You're ridiculous.\"",
+     "raw": "[intimate_smile]\"Good night. Sleep well, okay?\" [whisper_caring]\"I'll be here.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Priya is his old boss.\n- Marco is his team lead.\n- He said: \"My boss there is Priya. She's strict but fair.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Priya was sad but she gave me a nice card.\"\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- He said: \"Marco says I'm learning fast. Felt good.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- Priya is his old boss.\n- Marco is his team lead.\n- He said: \"My boss there is Priya. She's strict but fair.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- His team lead is called Marco.\n- He said: \"First day at Cedar Labs. My team lead is called Marco. He seems nice.\"\n- He said: \"They moved football to Thursday nights now.\" [Thu 12 Nov, 6 days ago]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -37406,17 +37426,20 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casual_s",
-      "mile]\"Da",
-      "ngo?\"",
-      " [casual_",
-      "h",
-      "a",
-      "p",
-      "py]\"H",
-      "ello. Sun",
-      "burnt?",
-      "\""
+      "[casual",
+      "_smi",
+      "le]\"Wan",
+      "t",
+      " ",
+      "s",
+      "o",
+      "me da",
+      "ngo?\" [c",
+      "as",
+      "ual",
+      "_smile]",
+      "\"Tea",
+      "?\""
      ],
      "events": [
       {
@@ -37426,8 +37449,18 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Hello. Sunburnt?",
-       "tone": "casual_happy"
+       "reply": "Want some dango?",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Tea?\"",
+       "segments": [
+        {
+         "text": "Tea?",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -37440,7 +37473,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -37495,8 +37528,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Hello. Sunburnt?\"",
-      "reply": "Hello. Sunburnt?",
+      "raw": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
+      "reply": "Want some dango? Tea?",
       "sent": null,
       "text": "Which floor is my place on again?"
      },
@@ -37598,15 +37631,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My flat is on the third floor and there's no lift.\"\n- Nora is his sister.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora flew home tonight. The flat feels quiet.\"\nWednesday 19:40.\n[He says:]\n\nWhich floor is my place on again?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My flat is on the third floor and there's no lift.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\nWednesday 19:40.\n[He says:]\n\nWhich floor is my place on again?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Dango?\" [casual_happy]\"Hello. Sunburnt?\"",
+     "raw": "[casual_smile]\"Want some dango?\" [casual_smile]\"Tea?\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My flat is on the third floor and there's no lift.\"\n- Nora is his sister.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"Nora flew home tonight. The flat feels quiet.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My flat is on the third floor and there's no lift.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -37716,20 +37749,14 @@
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
       "[ca",
-      "sual",
-      "_car",
-      "i",
-      "n",
-      "g",
-      "]",
-      "\"",
-      "Welco",
-      "me ba",
-      "ck.",
-      " T",
-      "hat b",
-      "ad?",
-      "\""
+      "sual_s",
+      "mile]\"We",
+      "ll...",
+      " I'm eigh",
+      "teen. Tu",
+      "rning nin",
+      "eteen i",
+      "n April.\""
      ],
      "events": [
       {
@@ -37738,9 +37765,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I won't guess at that. Will you tell me?",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "Well...",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Turning nineteen in April.\"",
+       "segments": [
+        {
+         "text": "Turning nineteen in April.",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -37808,8 +37845,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I won't guess at that. Will you tell me?\"",
-      "reply": "I won't guess at that. Will you tell me?",
+      "raw": "[casual_smile]\"Well...\"[casual_smile]\"Turning nineteen in April.\"",
+      "reply": "Well... Turning nineteen in April.",
       "sent": null,
       "text": "Which town did I grow up in?"
      },
@@ -37911,15 +37948,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nWednesday 19:40.\n[He says:]\n\nWhich town did I grow up in?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nWednesday 19:40.\n[He says:]\n\nWhich town did I grow up in?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_caring]\"Welcome back. That bad?\"",
+     "raw": "[casual_smile]\"Well... I'm eighteen. Turning nineteen in April.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -37965,7 +38002,7 @@
   "deed": 1,
   "honesty": 9,
   "name": 3,
-  "recall": 20,
+  "recall": 18,
   "story": 4
  },
  "systems": [

@@ -56,7 +56,7 @@ extension MemoryRules {
         apparently probably
         """)
     /// Words that open a sentence with a capital and are nobody ("Work's party", "Swimming's Mondays now")
-    private static let nobody: Set<String> = Set(notAName.map(\.pyLower)).union(weekdays).union(months).union(set("""
+    private static let nobody: Set<String> = Set(notAName.map(\.pyLower)).union(weekdays).union(weekdays.map { $0 + "s" }).union(months).union(set("""
         work school uni college church football swimming choir gym yoga dinner lunch breakfast tea today tonight tomorrow \
         yesterday what who where when how here there it one next last some any no if once then these those his her he she \
         they we you i

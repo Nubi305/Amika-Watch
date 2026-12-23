@@ -1688,6 +1688,15 @@ public final class MemoryStore: @unchecked Sendable {
 
     // MARK: recall
 
+    /// MemoryRules.whose, kept by text.
+    private func whose(_ text: String) -> String {
+        if let known = whoseCache[text] { return known }
+        if whoseCache.count > 40_000 { whoseCache.removeAll(keepingCapacity: true) }
+        let out = MemoryRules.whose(text)
+        whoseCache[text] = out
+        return out
+    }
+
     private func query(_ message: String, _ people: OrderedMap<String>) -> [(String, Double)] {
         let asked = MemoryRules.stems(message).sorted()
         var query = OrderedMap<Double>()
@@ -1766,6 +1775,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     private var bareCache: [String: String] = [:]
+    private var whoseCache: [String: String] = [:]
 
     /// memory.py `_bare`, kept by text.
     private func bare(_ text: String) -> String {
@@ -1833,13 +1843,25 @@ public final class MemoryStore: @unchecked Sendable {
         }
         let restCount = entries.count - index.core.count - out.count
         let total = Double(max(1, restCount))
-        let query = self.query(message, relations)
+        var asked = MemoryAsked(query: self.query(message, relations), index: index)
+        let asking = moment == nil && !note && (MemoryRules.asking.test(message) || MemoryRules.tellMe.test(message))
+        if asking { asked = self.asked(message, index, relations, asked.query, &df) }  // so `out` is empty from here on
+        let query = asked.query
         // A fact's score: the sum, in the query's order, of each of its words' rarity times the word's weight
         var score: [Int64: Double] = [:]
         for (s, weight) in query {
             guard let n = df[s] else { continue }
             let add = Foundation.log(1 + total / Double(n)) * weight
-            for id in index.postings[s] ?? [] where !out.contains(id) { score[id, default: 0] += add }
+            for id in asked.facts(with: s) where !out.contains(id) { score[id, default: 0] += add }
+        }
+        if !asked.who.isEmpty {  // someone else's: a note that does not name them is hardly it
+            if !asked.ofThem.isEmpty { for id in score.keys where !asked.ofThem.contains(id) { score[id]! *= 0.35 } }
+        } else if asking, MemoryRules.firstPerson.test(message), !MemoryRules.whoAsked.test(message) {
+            for id in score.keys {  // "my dentist" is not Jory's
+                guard let f = entries[id]?.fact, f.key.hasPrefix("life:") else { continue }
+                let of = whose(f.text)
+                if !of.isEmpty && of != "mine" && !asked.things.contains(of) { score[id]! *= 0.4 }
+            }
         }
         var reach = 0.0
         for (s, weight) in query { if let n = df[s] { reach += Foundation.log(1 + total / Double(n)) * weight } }
@@ -1853,12 +1875,6 @@ public final class MemoryStore: @unchecked Sendable {
             let after = today - d
             return -MemoryRules.eventDaysBefore <= after && after <= MemoryRules.eventDaysAfter
         }).map { entries[$0]!.fact }
-        let food = MemoryRules.asksAboutFood(message)
-        if food {
-            let dueKeys = Set(due.map(\.key))
-            due += inOrder(index.diet { MemoryRules.isDiet($0) }.filter { !out.contains($0) && !dueKeys.contains(entries[$0]!.fact.key) })
-                .map { entries[$0]!.fact }
-        }
         // Equal fit: his own words before what the learn call drew from them, then the newest (then the facts' order)
         var byScore: [Double: Double] = [:]  // round(score, 1) formats a number: once a score, not once a fact
         var ranked: [(rounded: Double, learned: Bool, at: Double, id: Int64, fact: MemoryFact)] = []
@@ -1874,6 +1890,86 @@ public final class MemoryStore: @unchecked Sendable {
             if a.at != b.at { return a.at > b.at }
             return a.id < b.id
         }.map(\.fact)
+        var strong = Array(fitting.prefix(1))
+        func idOf(_ f: MemoryFact) -> Int64 { index.byKey[f.key] ?? 0 }
+        func isIn(_ list: [MemoryFact], _ f: MemoryFact) -> Bool { list.contains { $0.key == f.key } }
+        if asking, let first = fitting.first {
+            let best = score[idOf(first)] ?? 0
+            strong = Array(fitting.lazy.filter { score[idOf($0)] ?? 0 >= MemoryRules.strongShare * best - MemoryRules.near }.prefix(MemoryRules.maxStrong))
+            // ...and the best on each thing asked ("What should I get Noor for her birthday?": what she would like, not the day alone)
+            for (t, _) in query.filter({ $0.0.hasPrefix("#") }).sorted(by: { $0.0 < $1.0 }) where !strong.contains(where: { asked.has(idOf($0), t) }) {
+                if let f = fitting.first(where: { asked.has(idOf($0), t) }) { strong.append(f) }
+            }
+        }
+        if asking {  // "Where do I work, and which night is football?": each has its answer
+            for part in MemoryRules.askedApart(message) {
+                let its = Set(self.query(part, relations).map(\.0)).union(MemoryRules.topicsAsked(part))
+                var each: [Int64: Double] = [:], all = 0.0
+                for (s, weight) in query where its.contains(s) {
+                    guard let n = df[s] else { continue }
+                    let add = Foundation.log(1 + total / Double(n)) * weight
+                    all += add
+                    for id in asked.facts(with: s) where score[id] != nil { each[id, default: 0] += add }
+                }
+                guard let most = each.values.max(), most > 0, most >= 0.5 * all - MemoryRules.near,
+                      !strong.contains(where: { each[idOf($0)] ?? 0 >= MemoryRules.strongShare * most - MemoryRules.near }) else { continue }
+                let found = inOrder(each.filter { $0.value >= most - MemoryRules.near }.map(\.key)).max { a, b in
+                    let ra = Py.round1(score[a] ?? 0), rb = Py.round1(score[b] ?? 0)
+                    return ra != rb ? ra < rb : entries[a]!.fact.at < entries[b]!.fact.at
+                }
+                guard let found, let f = entries[found]?.fact else { continue }
+                strong.append(f)
+                if !isIn(fitting, f) { fitting.append(f) }
+            }
+        }
+        if asked.latest {  // the newest word on them first
+            fitting = Array(inOrder(Array(asked.ofThem)).map { entries[$0]!.fact }.enumerated().sorted { a, b in
+                let la = a.element.kind == "learned", lb = b.element.kind == "learned"
+                if la != lb { return !la }
+                return a.element.at != b.element.at ? a.element.at > b.element.at : a.offset < b.offset
+            }.map(\.element).prefix(MemoryRules.maxStrong))
+            strong = fitting
+        }
+        let days = asking ? MemoryRules.daysAsked(message, today: today) : nil
+        if let days {
+            let first = days.first.iso, last = days.last.iso
+            due = inOrder(ofADay.filter { id in
+                let on = dayOf(entries[id]!.fact)
+                return !on.isEmpty && first <= on && on <= last
+            }).map { entries[$0]!.fact }
+            if days.last - days.first <= 7 {
+                let had = Set(due.map(\.key))
+                due += inOrder(index.having("routine") { MemoryRules.routineDays.test($0.text) }
+                    .filter { !had.contains(entries[$0]!.fact.key) && MemoryRules.onADay(entries[$0]!.fact.text, days.first, days.last) })
+                    .map { entries[$0]!.fact }
+            }
+        }
+        let food = MemoryRules.asksAboutFood(message)
+        if food {
+            let dueKeys = Set(due.map(\.key))
+            due += inOrder(index.diet { MemoryRules.isDiet($0) }.filter { !out.contains($0) && !dueKeys.contains(entries[$0]!.fact.key) })
+                .map { entries[$0]!.fact }
+        }
+        if asking && MemoryRules.allAboutMe.test(message) {
+            due = []
+            fitting = aboutMe(index)
+            strong = fitting
+        }
+        let asOfNow = asking && !toldWhen && !MemoryRules.before.test(message)
+        if asOfNow {  // "The dentist is done.": that is what there is to say of it
+            let over = doneSince(index, due + fitting)
+            if !over.isEmpty {
+                func through(_ list: [MemoryFact]) -> [MemoryFact] {
+                    var seen = Set<String>()
+                    return list.map { over[$0.key] ?? $0 }.filter { seen.insert($0.key).inserted }
+                }
+                (due, fitting, strong) = (through(due), through(fitting), through(strong))
+            }
+        }
+        let strongKeys = Set(strong.map(\.key))
+        let earlier = asOfNow && !MemoryRules.wasAsked.test(message)
+            ? self.earlier(asked, Array((strong + fitting.filter { !strongKeys.contains($0.key) }).prefix(MemoryRules.compared)), score, core: core) : []
+        strong = strong.filter { !earlier.contains($0.key) } + strong.filter { earlier.contains($0.key) }
 
         // How it was before, for a question that asks: the closed windows are its answer, so they take their room
         // first (memory.py; memory-max step 4)
@@ -1881,6 +1977,8 @@ public final class MemoryStore: @unchecked Sendable {
         replaced.formUnion(try outdated(message, fitting + due.filter { f in !fitting.contains { $0.key == f.key } }))
         if !replaced.isEmpty {
             fitting.removeAll { replaced.contains($0.key) }
+            strong.removeAll { replaced.contains($0.key) }
+            if strong.isEmpty { strong = Array(fitting.prefix(1)) }
             due.removeAll { replaced.contains($0.key) }
         }
         var used = was.reduce(0) { $0 + MemoryRules.tokens($1) + 1 }
@@ -1890,7 +1988,9 @@ public final class MemoryStore: @unchecked Sendable {
             let told = f.at != 0 ? day(f.at) : today
             let hasDay = !(f.eventOn ?? "").isEmpty
             var text: String
-            if f.key.hasPrefix("life:") && !hasDay && told < today && MemoryRules.calledOff.test(f.text) {
+            if earlier.contains(f.key) {
+                text = MemoryRules.earlierLine(f.text, told: told)
+            } else if f.key.hasPrefix("life:") && !hasDay && told < today && MemoryRules.calledOff.test(f.text) {
                 text = "He told you \(today - told == 1 ? "yesterday" : "on " + told.weekdayShort): \"\(f.text)\""
             } else if f.key.hasPrefix("life:") {
                 text = "He said: \"\(f.text)\""
@@ -1949,11 +2049,11 @@ public final class MemoryStore: @unchecked Sendable {
 
         // What answers the question best first, then the events of these days, then the rest that fits (memory.py)
         for f in core { _ = take(f) }
-        let order = Array(fitting.prefix(1)) + due.enumerated().sorted { a, b in
+        let coming = due.enumerated().sorted { a, b in
             let ka = dayOf(a.element), kb = dayOf(b.element)
             return ka != kb ? ka < kb : a.offset < b.offset
-        }.map(\.element) + Array(fitting.dropFirst())
-        for f in order where take(f) {
+        }.map(\.element)
+        for f in days != nil ? coming + strong + fitting : strong + coming + fitting where take(f) {
             for (_, person) in people.items
             where person.key != f.key && !chosen.contains(where: { $0.fact.key == person.key })
                 && MemoryStore.bounded(person.person ?? "", in: f.text) {
@@ -2533,6 +2633,9 @@ final class FactIndex {
         if topics != nil { for w in MemoryRules.topic(fact.text) { topics![w, default: []].insert(id) } }
         if diets != nil, let dietTest, dietTest(fact.text) { diets!.insert(id) }
         if off != nil, callsOff(fact) { off!.insert(id) }
+        for (name, test) in tests where test(fact) { kept[name]?.insert(id) }
+        for name in topicFacts.keys where says(name, id) { topicFacts[name]?.insert(id) }
+        if fact.key.hasPrefix("life:"), life != nil { life!.insert((fact.at, id), at: place(fact.at, id)) }
     }
 
     func remove(_ id: Int64) {
@@ -2556,6 +2659,71 @@ final class FactIndex {
         }
         diets?.remove(id)
         off?.remove(id)
+        for name in kept.keys { kept[name]?.remove(id) }
+        for name in topicFacts.keys { topicFacts[name]?.remove(id) }
+        plain[id] = nil
+        if life != nil, e.fact.key.hasPrefix("life:") {
+            let at = place(e.fact.at, id)
+            if at < life!.count, life![at].id == id { life!.remove(at: at) }
+        }
+    }
+
+    // MARK: what a question asks (MemoryStoreAsk.swift); each made when first asked, and kept in step from then on
+
+    private var tests: [String: (MemoryFact) -> Bool] = [:]
+    private var kept: [String: Set<Int64>] = [:]
+    private var topicFacts: [String: Set<Int64>] = [:]
+    private var plain: [Int64: MemoryRules.PlainWords] = [:]
+    private var life: [(at: Double, id: Int64)]?
+
+    /// The facts (not core) that pass `test`, known by `name`.
+    func having(_ name: String, _ test: @escaping (MemoryFact) -> Bool) -> Set<Int64> {
+        if let known = kept[name] { return known }
+        let out = Set(entries.values.filter { !$0.core && test($0.fact) }.map(\.id))
+        tests[name] = test
+        kept[name] = out
+        return out
+    }
+
+    private func says(_ topic: String, _ id: Int64) -> Bool {
+        guard let e = entries[id], !e.core, let terms = MemoryRules.topics.first(where: { $0.name == topic })?.said else { return false }
+        let text = MemoryRules.unwrapped(e.fact.text), words = plain[id] ?? MemoryRules.PlainWords(text)
+        plain[id] = words
+        return terms.hits(text, words)
+    }
+
+    /// The facts (not core) that speak of a topic (topics.txt).
+    func onTopic(_ name: String) -> Set<Int64> {
+        if let known = topicFacts[name] { return known }
+        let out = Set(entries.keys.filter { says(name, $0) })
+        topicFacts[name] = out
+        return out
+    }
+
+    /// The things they said (`life:`), in the order they said them.
+    func lifeOrder() -> [(at: Double, id: Int64)] {
+        if let life { return life }
+        let out = entries.values.filter { !$0.core && $0.fact.key.hasPrefix("life:") }.map { (at: $0.fact.at, id: $0.id) }
+            .sorted { $0.at != $1.at ? $0.at < $1.at : $0.id < $1.id }
+        life = out
+        return out
+    }
+
+    /// Where (at, id) is, or goes, in `lifeOrder`.
+    private func place(_ at: Double, _ id: Int64) -> Int {
+        let order = life ?? []
+        var low = 0, high = order.count
+        while low < high {
+            let mid = (low + high) / 2
+            if order[mid].at < at || (order[mid].at == at && order[mid].id < id) { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
+    func placeInLife(_ id: Int64) -> Int? {
+        guard let f = entries[id]?.fact, f.key.hasPrefix("life:") else { return nil }
+        let order = lifeOrder(), at = place(f.at, id)
+        return at < order.count && order[at].id == id ? at : nil
     }
 
     private func callsOff(_ f: MemoryFact) -> Bool {

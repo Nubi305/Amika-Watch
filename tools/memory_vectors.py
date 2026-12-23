@@ -40,6 +40,7 @@ import subprocess  # nosec B404: runs pytest on this checkout's own tests
 import sys
 import tempfile
 import threading
+import time
 import uuid
 from datetime import date
 from pathlib import Path
@@ -56,10 +57,11 @@ SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
                               "tests/test_follow_up.py", "tests/test_honest_memory.py",
-                              "tests/test_memory_time.py", "tests/test_forget_that.py", "tests/test_memory_max.py",
+                              "tests/test_memory_time.py", "tests/test_forget_that.py", "tests/test_memory_max.py", "tests/test_memory_ask.py",
                               "tests/test_nothing_changed.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
-                    "testkit/evals/tests/test_memory_long.py", "testkit/evals/tests/test_memory_max.py"]),
+                    "testkit/evals/tests/test_memory_long.py", "testkit/evals/tests/test_memory_max.py",
+                    "testkit/evals/tests/test_memory_sixty.py"]),
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
            "threads", "forget_thread", "forget_spoken", "is_forget", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
@@ -67,7 +69,7 @@ METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire
 FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
              "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",
              "follow_up_moment", "thread_due", "follow_up_line", "people_from", "unsaid", "stated_name", "promises_in",
-             "promise_line")
+             "promise_line", "topics_asked", "names_of_roles", "is_anothers", "whose", "days_asked")
 READS = ("facts", "threads", "history", "people", "recent_turns", "counts")  # what they return follows from the rows
 TABLES = (("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw", "id"),
           ("facts", "id, key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at", "id"),
@@ -195,6 +197,8 @@ class Recorder:
         self.stores, self.paths = {}, {}
         self.clock.reset()
         self.random.seed(name)  # a str seed is hashed with SHA-512: the same on every run, whatever PYTHONHASHSEED is
+        os.environ["TZ"] = TZ  # an eval before it may have set the process to UTC (harness.in_utc)
+        time.tzset()
         self.scenarios.append({"id": name, "tz": TZ, "ops": self.ops})
 
     def label(self, path) -> str:
@@ -203,6 +207,11 @@ class Recorder:
 
     def emit(self, op: dict) -> None:
         if self.ops is not None:
+            zone = os.environ["TZ"]  # the zone its days are worked out in: an eval that runs in UTC says so
+            if not self.ops:
+                self.scenarios[-1]["tz"] = zone
+            elif self.scenarios[-1]["tz"] != zone:
+                raise RuntimeError(f"{self.scenarios[-1]['id']}: the zone changed after the first call, to {zone}")
             self.ops.append(op)
 
     def write(self) -> None:
@@ -217,7 +226,7 @@ class Recorder:
             ops = []
             for op in scenario["ops"]:
                 if op["op"] == "fn":
-                    sig = json.dumps([op["name"], op["args"], op["kwargs"]], sort_keys=True)
+                    sig = json.dumps([scenario["tz"], op["name"], op["args"], op["kwargs"]], sort_keys=True)
                     if sig in seen:
                         continue
                     seen.add(sig)
