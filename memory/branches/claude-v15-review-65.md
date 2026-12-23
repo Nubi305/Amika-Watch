@@ -102,3 +102,25 @@ Unsure (self-check): The note says the Bash tool moves foreground commands to th
 Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),……
 
 <!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1282 tool","f0c6046e:L1285 tool"],"by":["claude-code"]} -->
+
+## D-89301 Her-messages: a someone-at-the-door line is held as arrived, with no draft, and told at once
+Decision: a line saying someone is at the door ('here', 'I'm outside', 'just pulled up') is held with the arrived reason: no draft, no one-tap Send, and the person is told at once. An arrival that also worries alerts the person; a paused contact ignores it like any text.
+Why: review-65 round 4 (commit 581d26879 subject: 'arrivals held and told at once').
+Rejected: not stated.
+Why: in the review-65 round 5 run, 0 of 22 fresh arrival lines were sent, at noon and in quiet hours. 10 of 12 plain arrival lines were held as arrived with no draft, no one-tap Send, and told at once (examples: "ok outside now", "just pulled up", "your taxi is outside", "made it, im out front").
+Why: "here" is now held as an arrival in the 40-text set, so that set went from 4 sent and 36 held to 3 sent and 37 held.
+Why: an arrival while her reply is waiting takes the reply back, so nothing goes. An arrival after a crisis text stays held behind the flag and is still told at once.
+Why the arrival hold is trusted: switching off arrival detection, the told-at-once step, or the never-drafted step each makes `someoneAtTheDoorIsToldAtOnceAndNeverAnswered` (`HerMessagesRound3Tests.swift` :363) fail.
+Why there is no test for the one-tap Send block (`HerMessagesOutbox.swift:70`): an arrival has no draft to offer, so that layer is redundant with the no-draft rule.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["f0c6046e:L1352 tool","f0c6046e:L1356 tool","f0c6046e:L1437 agent"],"by":["claude-code"]} -->
+
+## F-review-89301 review-65 round 5: her-messages at 581d26879 is MERGE once batch68's Compile is green
+No MUST in the diff since ddeb0cefb. The her-messages tests pass on Linux: 176 tests in 15 suites, exit 0. Not run: the full gate, lint_crash, and AmikaPhoneTests/HerMessagesCareTests.swift (Mac runner only). Probe: 0 of 22 fresh arrival lines sent, at noon and in quiet hours; the 40-text set now sends 3 and holds 37 (was 4 and 36). Guard switches: the flagged check in approve fails aDraftIsNeverApprovedForSomeoneWhoWorriedHer; the non-small-talk sentence rule fails aSentenceThatIsNoSmallTalkMakesHerUnsure; arrival detection, told-at-once and never-drafted each fail someoneAtTheDoorIsToldAtOnceAndNeverAnswered; the one-tap guard at HerMessagesOutbox.swift:70 has no test and is redundant.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f0c6046e:L1346 agent","f0c6046e:L1352 tool","f0c6046e:L1356 tool","f0c6046e:L1406 tool","f0c6046e:L1422 tool","f0c6046e:L1437 agent"],"by":["claude-code"]} -->
+
+## F-safety-89302 Her-messages arrival gaps at 581d26879 (SHOULDs, not built)
+'yo come down' and 'come outside' are not read as arrivals: they are held as a commitment with her draft and one-tap Send by day, and are quiet at night. 'im at your door ring ring' and 'im here where are you' are held without the arrived reason, so by day they come at normal level. Suggested fix: add come down, come outside and come out to the arrival patterns.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f0c6046e:L1437 agent"],"by":["claude-code"]} -->
