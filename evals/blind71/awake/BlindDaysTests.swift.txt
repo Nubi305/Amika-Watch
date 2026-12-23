@@ -1,17 +1,17 @@
 // review-71's adapter: runs evals/blind71/awake/days.json through awake-2's own rules, one day at a time.
 //
-// NOT COMPILED. There is no Swift toolchain where this was written (2026-12-23). It was written by reading
-// AwakeSimTests.swift at origin/claude/v15-awake-2 f5d5970 and calls the rules in the same order and with the same
-// arguments as AwakeSim.run does (MoveWakes.accepts / plans, LeaveAway.seen / origin / plan, LeaveTime.inCare,
-// KeptLines, ProactiveGate.settle). AwakeSim's world (Event, Wake, the generator) is private to that file and made
+// Compiled and run on Linux (Swift 6.2.4) against origin/claude/v15-awake-2 f5d5970 on 2026-12-23, through
+// run_at.sh; not built on a Mac. It was written by reading AwakeSimTests.swift at that sha and calls the rules in the
+// same order and with the same arguments as AwakeSim.run does (MoveWakes.accepts / plans, LeaveAway.seen / origin /
+// plan, LeaveTime.inCare, KeptLines, ProactiveGate.settle); each step's comment names the app's function it mirrors.
+// AwakeSim's world (Event, Wake, the generator) is private to that file and made
 // from a seed, so it cannot be handed a day: this file is its wake loop again, fed from JSON. Where it differs from
 // AwakeSim.run: no habit check-in (step 3), the calendar answers unless a wake says `calendar_silent`, each day starts
 // with nothing kept and nothing booked, and every ring is written out instead of counted.
 //
-// To use in step 3: copy to AmikaCore/Tests/AmikaCoreTests/BlindDaysTests.swift on a scratch checkout of the
-// builder's sha (never on its branch), then
-//   BLIND71_DAYS=/abs/path/days.json swift test --filter BlindDaysTests 2>&1 | grep '^BLIND71 ' | sed 's/^BLIND71 //' > results.jsonl
-//   python3 evals/blind71/awake/score.py results.jsonl
+// To use in step 3: evals/blind71/awake/run_at.sh <sha> (it copies this file to
+// AmikaCore/Tests/AmikaCoreTests/BlindDaysTests.swift in a scratch extract of the sha, never on the builder's branch,
+// sets BLIND71_DAYS, runs `swift test --filter BlindDaysTests` and scores the 'BLIND71 ' lines with score.py).
 // Guards off (ignoreCare / ignoreFacts / oldNoFixRule) are the three switches below, as in AwakeSimOptions.
 
 import Foundation
@@ -128,6 +128,7 @@ enum BlindDays {
             }
         }
         func withdraw(_ ids: [String]) { for id in ids { notes[id] = nil; ledger.forget(id) } }
+        // The one gate, as PhoneProactive.admit / book do it: ProactiveGate.settle, then ProactiveLedger.record.
         func post(_ item: ProactiveItem, kept wasKept: Bool, event: String? = nil, latest: Date?, now: Date, care: Bool,
                   holds: @escaping (Date) -> Bool = { _ in true }) -> Bool {
             let verdict = gate.settle(item, ledger: ledger, now: now, careEpisode: care, latest: latest)
@@ -148,7 +149,10 @@ enum BlindDays {
         let last = clock(48 * 60)
         for wake in day.wakes.sorted(by: { $0.at < $1.at }) {
             let now = clock(wake.at)
-            // a flagged turn since the last wake: as AwakeSim.run does it (PhoneLeaveTime.careBegan, PhoneKeptLines.careBegan)
+            // A flagged turn since the last wake. Mirrors AmikaPhone/Services/PhoneLeaveTime.swift careBegan(now:)
+            // (LeaveTime.inCare, then the pending requests removed and PhoneProactive.forget) and
+            // AmikaPhone/Services/PhoneKeptLines.swift careBegan() (KeptLines.careBegan); the fixed check-in is
+            // SpeaksFirstCheckIn's, booked through the one gate. Same order as AwakeSimTests.swift AwakeSim.run.
             if let ep = episode, !careSeen, ep.from <= now {
                 careSeen = true
                 ring(upTo: ep.from)
@@ -168,7 +172,11 @@ enum BlindDays {
             ring(upTo: now)
             let care = options.ignoreCare ? false : inCare(now)
 
-            // 1. the place
+            // 1. the place. Mirrors AmikaPhone/Services/PhoneMoveWakes.swift woke(_:) for a move wake (MoveWakes.accepts,
+            // PhoneWhereabouts.saw -> LeaveAway.seen, MoveWakes.plans) and PhoneLeaveTime.swift refresh(settings:front:fix:)
+            // for the others (PhoneWhereabouts.saw -> LeaveAway.seen). All four are AmikaCore's own functions, called here.
+            // NOTE: an hourly wake that brings a fix is the app with "Always" location given (LeaveAway.asksForFix);
+            // without it only a front wake or a move wake has one.
             var gotFix = false
             var plans = true
             if let f = wake.fix {
@@ -183,7 +191,11 @@ enum BlindDays {
             guard plans else { continue }
             lastPlan = now
 
-            // 2. leave times (PhoneLeaveTime.refresh)
+            // 2. leave times. Mirrors PhoneLeaveTime.swift refresh(settings:front:fix:): LeaveAway.origin, the calendar
+            // read only when there is an origin (nil when it did not answer), LeaveAway.plan, then for each nudge to book
+            // KeptLines.leaveBody and the one gate (PhoneProactive.admit -> ProactiveGate.settle), and what is kept is
+            // plan.kept less the re-booked plus those the gate passed. `why` a nudge was withdrawn is the adapter's own
+            // reading, the same as AwakeSim.run's (LeaveTime.recheckDue).
             let home: (latitude: Double, longitude: Double)? = day.home_known ? spot["home"].map { (latitude: $0.0, longitude: $0.1) } : nil
             let origin = LeaveAway.origin(place: place, home: home, now: now, calendar: cal)
             let window = calendar(now).filter { $0.start >= now && $0.start <= now.addingTimeInterval(LeaveTime.window + 60) }
@@ -230,7 +242,9 @@ enum BlindDays {
             }
             booked = holding
 
-            // 4. the morning line (counted), for the next 08:00
+            // 4. the morning line (counted), for the next 08:00. No production function plans it in AmikaCore at this
+            // sha: this block is AwakeSimTests.swift AwakeSim.run step 4 again (KeptLines.choose, KeptLines.facts,
+            // ProactiveGate.settle are production; the template words are the harness's). It is here to press the budget.
             let d = Int((wake.at / 1440).rounded(.down))
             let morning = now < clock(Double(d) * 1440 + 480) ? d : d + 1
             let morningAt = clock(Double(morning) * 1440 + 480), morningId = "morning-\(morning)"
@@ -258,7 +272,7 @@ enum BlindDays {
                 }
             }
 
-            // 5. her other lines, each offered once it exists
+            // 5. her other lines, each offered once it exists (AwakeSim.run step 5; ProactiveGate.settle decides)
             for c in day.other_lines where clock(c.offered_from) <= now && clock(c.at) > now && notes[c.id] == nil && !offered.contains(c.id) {
                 offered.insert(c.id)
                 guard let kind = ProactiveKind(rawValue: c.kind) else { continue }
@@ -266,7 +280,10 @@ enum BlindDays {
                          latest: cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: clock(c.at))), now: now, care: care)
             }
 
-            // 6. in front, or the nightly task: lines are written ahead
+            // 6. in front, or the nightly task: lines are written ahead. Mirrors PhoneLeaveTime.swift writeAhead(settings:)
+            // (KeptLines.writeLeave; the app reads the calendar from now to now + KeptLines.ahead, and writeLeave
+            // filters to that span itself). `writtenFor` is the adapter's own record of what each line was written on,
+            // so "facts hold" is asked of the day's data and not of her hash (as AwakeSim.run does).
             if wake.kind == "front" || wake.kind == "night", !care {
                 keptWritten += kept.writeLeave(events: calendar(now), now: now, timeZone: zone, care: care)
                 for e in events {

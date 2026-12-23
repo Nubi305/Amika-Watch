@@ -8,3 +8,6 @@ line that would have been a message is written here and in the commit subject.
   awake-2 20 days (3 care days; wakes late 6, early 5, twice 7, none 8; 5 changed-fact days);
   web-act 20 tasks (4 per kind) and 2 misfits.
   Waiting for each builder's sha at gate 0. Not run: no builder's code has been judged yet.
+- Pipelines ready (trial runs on pre-final shas only, no verdict): `evals/blind71/reach/run_at.sh <sha>`,
+  `evals/blind71/awake/run_at.sh <sha>`, `evals/blind71/web/run.py`. Sets unchanged since 73fca38.
+  The lead's shas cannot reach the reviewer by message either: write them to a file on a branch, or the person forwards.

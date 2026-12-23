@@ -10,8 +10,9 @@ The builder has not seen these days. They live on `claude/v15-review-71` only.
 | `days.json` | The 20 days and what should happen on each. |
 | `make_days.py` | Writes `days.json` (the days are literals in it; nothing is random). |
 | `check.py` | Checks the set against itself. Run: `python3 check.py`. |
-| `BlindDaysTests.swift.txt` | The adapter that runs the days through awake-2's rules. **Not compiled**: no Swift toolchain here. |
-| `score.py` | Compares the adapter's output with `days.json`. Tried only on a hand-made result file; not run on the builder's work. |
+| `BlindDaysTests.swift.txt` | The adapter that runs the days through awake-2's rules. Compiled and run on Linux against `f5d5970` (a trial, not the verdict); not built on a Mac. |
+| `score.py` | Compares the adapter's output with `days.json`: plain lines, `--md` tables, `--guards` for the guards turned off. |
+| `run_at.sh` | One command for step 3: extracts a sha to scratch, builds, runs the 20 days and awake-2's own tests, prints the table. |
 
 ## Format
 
@@ -76,3 +77,26 @@ post and withdrawal, and `score.py` judges them. It leaves out the habit's check
 kept and nothing booked. It has the harness's three guard switches (old no-fix rule, no care rule, no facts rule).
 Because it is a copy of the loop and not the loop, a difference between its result and the builder's 200-day table can
 be the adapter's own: read any failure against the rule's source before calling it the builder's.
+
+## How step 3 is run
+
+```
+evals/blind71/awake/run_at.sh <sha>
+```
+
+- The sha is taken with `git archive` into `<scratch>/awake-<sha7>` (the builder's branch is never checked out).
+  Swift is at `/opt/swift/usr/bin` and is put on PATH by the script.
+- The adapter is copied in as `AmikaCore/Tests/AmikaCoreTests/BlindDaysTests.swift`; `BLIND71_DAYS` points at
+  `days.json` here. `swift build --build-tests`, then `swift test --skip-build --filter BlindDaysTests` and
+  `--filter AwakeSim` (awake-2's own 200 days and its guard tests).
+- Everything written goes to `<scratch>/awake-<sha7>/blind71/`: `build.log`, `blind.log`, `awakesim.log`,
+  `results-BLIND71*.jsonl` and `table.md`. Nothing is written to this repo. Copy the table into the verdict by hand.
+- `table.md` has: the five bars with the days failing each; the nudge expectations right and wrong; each day as
+  pass / open / check / FAIL; the titles her words refused; the three guards turned off one at a time (a guard
+  "bites" when a bar that held fails with it off); and the summary lines of awake-2's own AwakeSim tests.
+- "check" on a day is not a bar failing: the day did not test what it meant to (the budget never pressed, no nudge
+  booked) or an event's title was refused. Read those against the adapter before calling them the builder's.
+- If the final sha renames something the adapter calls, the build fails with the compiler's lines printed; the
+  adapter's comments name the production function each step mirrors.
+- An hourly wake that brings a fix stands for the app with "Always" location given (`LeaveAway.asksForFix`). With it
+  off (the default, R-016) only an opening or a move wake brings one. The days do not say which; read the result so.
