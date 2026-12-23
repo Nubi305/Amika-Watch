@@ -135,13 +135,15 @@ extension MemoryStore {
         let index = asked.index
         let hits = asked.who.reduce(into: Set<Int64>()) { $0.formUnion(asked.facts(with: $1)) }
         let order = index.lifeOrder()
+        let goesOn = index.having("goes on") { f in
+            f.key.hasPrefix("life:") && (R.ofThem.match(f.text) != nil
+                || (R.himOrHer.test(f.text) && !R.isAnothers(R.firstPerson.sub(R.seenBy.sub(f.text, ""), " "))))
+        }
         for from in hits.compactMap({ index.placeInLife($0) }).sorted() {
             var i = from
             while i + 1 < order.count {
                 let next = order[i + 1]
-                let text = index.entries[next.id]?.fact.text ?? ""
-                guard next.at - order[i].at <= R.pronounMinutes * 60,
-                      R.ofThem.match(text) != nil || (R.himOrHer.test(text) && !R.isAnothers(R.firstPerson.sub(R.seenBy.sub(text, ""), " "))) else { break }
+                guard next.at - order[i].at <= R.pronounMinutes * 60, goesOn.contains(next.id) else { break }
                 for w in asked.who where asked.has(order[i].id, w) { asked.marked[w, default: []].insert(next.id) }
                 i += 1
             }
@@ -156,10 +158,9 @@ extension MemoryStore {
                 .sorted { $0.fact.at != $1.fact.at ? $0.fact.at > $1.fact.at : $0.id < $1.id }.map(\.fact)
         }
         var out: [MemoryFact] = []
+        let others = index.having("another's") { $0.kind == "person" || MemoryRules.isAnothers(MemoryRules.unwrapped($0.text)) }
         for topic in MemoryRules.aboutMeTopics {
-            let found = newest(index.onTopic(topic)).first { f in
-                f.kind != "person" && !out.contains { $0.key == f.key } && !MemoryRules.isAnothers(MemoryRules.unwrapped(f.text))
-            }
+            let found = newest(index.onTopic(topic).subtracting(others)).first { f in !out.contains { $0.key == f.key } }
             if let found { out.append(found) }
         }
         let people = newest(index.persons), loves = people.filter { MemoryRules.theirLove.test($0.text) }

@@ -1990,7 +1990,9 @@ public final class MemoryStore: @unchecked Sendable {
         // How it was before, for a question that asks: the closed windows are its answer, so they take their room
         // first (memory.py; memory-max step 4)
         var (was, replaced) = try wasLines(message, query, room: budget)
-        replaced.formUnion(try outdated(message, fitting + due.filter { f in !fitting.contains { $0.key == f.key } }))
+        let first = Set(strong.map(\.key))
+        let best = Array((strong + fitting.lazy.filter { !first.contains($0.key) }.prefix(MemoryRules.changedAmong)).prefix(MemoryRules.changedAmong))
+        replaced.formUnion(try outdated(message, best + due.filter { f in !best.contains { $0.key == f.key } }))
         if !replaced.isEmpty {
             fitting.removeAll { replaced.contains($0.key) }
             strong.removeAll { replaced.contains($0.key) }
@@ -2202,7 +2204,7 @@ public final class MemoryStore: @unchecked Sendable {
             if !isNews && done.isEmpty { continue }
             for (old, theirs, was) in said {
                 let both = theirs.intersection(held)
-                if old.at >= new.at || both.isEmpty { continue }
+                if old.at >= new.at || both.isEmpty || out.contains(strict ? new.key : old.key) { continue }
                 if !theirs.isSubset(of: held) && MemoryRules.topic(old.text).intersection(MemoryRules.topic(new.text)).count < 2 { continue }
                 let a = old.eventOn ?? "", b = new.eventOn ?? ""
                 if (!a.isEmpty && !b.isEmpty && a != b) || (!values.isEmpty && !was.isEmpty && values != was)

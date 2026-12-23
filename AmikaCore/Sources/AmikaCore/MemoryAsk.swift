@@ -179,6 +179,7 @@ extension MemoryRules {
     static let strongShare = 0.6  // of the best fit: what answers a question about as well as the best
     static let maxStrong = 5
     static let near = 1e-9  // two sums of the same words in another order are equal
+    static let changedAmong = 48  // the notes that fit best, looked through for one a later one changed: each against each
     static let compared = 24  // the notes that fit best, compared for an older word beside a later one
 
     private static let possessive = PyRegex("'s$")

@@ -2352,6 +2352,7 @@ STRONG = 0.6  # of the best fit: what answers a question about as well as the be
 MAX_STRONG = 5
 NEAR = 1e-9  # two sums of the same words in another order are equal
 COMPARED = 24  # the notes that fit best, compared for an older word beside a later one: more than she is ever given
+CHANGED_AMONG = 48  # the notes that fit best, looked through for one a later one changed: each is put against each, so not all of thousands
 
 
 class MemoryStore:
@@ -3682,7 +3683,8 @@ class MemoryStore:
         # How it was before, for a question that asks ("Where did I live before?"): the closed windows are its answer,
         # so they take their room first (memory-max step 4: after every fitting fact, none was left for them)
         was, replaced = self._was(message, query, budget)
-        replaced |= self._outdated(message, [*fitting, *(f for f in due if f not in fitting)])
+        best = [*strong, *(f for f in fitting if f not in strong)][:CHANGED_AMONG]
+        replaced |= self._outdated(message, [*best, *(f for f in due if f not in best)])
         if replaced:
             fitting = [f for f in fitting if f.key not in replaced]
             strong = [f for f in strong if f.key not in replaced] or fitting[:1]
