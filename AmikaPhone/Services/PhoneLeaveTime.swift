@@ -182,8 +182,9 @@ enum PhoneLeaveTime {
         guard !PhoneIntentDoor.deleting else { return }
         let note = LeaveAnswers.notification(again, timeZone: .current, hideWords: hide, care: sore)
         let (content, trigger) = ReminderBooking.request(note, tag: (LeaveNotification.category, [LeaveNotification.keyKey: again.key]))
-        // they asked for this one a moment ago: it is theirs, not one more thing she says first (no gate, no budget)
-        try? await center.add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
+        // they asked for this one a moment ago: it is theirs, not one more thing she says first (no gate, no budget);
+        // handed to iOS by the one booking path (nothing is reserved for it, so the ledger does not change)
+        _ = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
         if PhoneIntentDoor.deleting { center.removePendingNotificationRequests(withIdentifiers: [note.identifier]) }
     }
 
