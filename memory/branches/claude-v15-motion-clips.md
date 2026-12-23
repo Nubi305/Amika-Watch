@@ -357,3 +357,24 @@ Idle run, callgrind instructions: new 32,744,081,502 before the BodyBend change;
 Use callgrind for these numbers: wall-clock per-frame timings from the same runs were noisy.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3746 tool","27b22fcf:L3791 tool","27b22fcf:L3795 agent"],"by":["claude-code"]} -->
+
+## D-18219 The drawn figure is the stage that ships for her spoken line; the 3D stage does not ship
+Decision: the blind reply videos show the drawn figure first (`docs/reports/talk/reply-drawn.mp4`, `reply-drawn-near.mp4`) and mark the 3D stage as not shipping.
+Why: the drawn look stays the default until the 3D version is shown and approved (D-605).
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3944 agent"],"by":["claude-code"]} -->
+
+## F-build-18210 Nested #require in a Swift test fails to compile
+In `AmikaCore/Tests/AmikaBendTests/BodyBendTests.swift`, `#require(BodyBend.Measures(manifest: try #require(BendFigure.manifest())))` fails with `error: recursive expansion of macro 'require(_:_:sourceLocation:)'`. Fix: call a helper `static func figure() throws -> BodyBend.Measures { try #require(measures) }` and write `let m = try Self.figure()`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3819 tool","27b22fcf:L3861 agent","27b22fcf:L3862 tool","27b22fcf:L3875 agent"],"by":["claude-code"]} -->
+
+## F-motion-18206 Drawn figure idle CPU after the BodyBend change
+`drawn idle` (callgrind Ir over 540,000 idle frames): 32.7 G instructions before the change, 10.38 G after (commit 7f4e9a9e4), under the 11.19 G bar; motion output unchanged. Measured on Linux only; phone not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3822 tool","27b22fcf:L3860 agent","27b22fcf:L3884 agent"],"by":["claude-code"]} -->
+
+## F-tools-18204 video.py hangs when ffmpeg stdin is closed inside the process pool
+`video.py` (drawn-video render) left `out/near.mp4` unfinished for 11 minutes: `ffprobe` reported `moov atom not found` and `Invalid data found when processing input`. Cause: `p.stdin.close()` ran inside the `ProcessPoolExecutor` block, and the pool workers still held the ffmpeg pipe open, so ffmpeg never reached end of input. Fix: close stdin after the pool block (`print('ffmpeg',p.wait())` after it). The same render then finished: 963 video frames and 707 audio frames.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3929 tool","27b22fcf:L3954 tool","27b22fcf:L3963 agent","27b22fcf:L3965 tool"],"by":["claude-code"]} -->
