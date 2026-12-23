@@ -44,3 +44,49 @@ A chained sleep is not always blocked. In her-voice session ca8e3401 these ran w
 The fact hand answered 'I couldn't reach Wikipedia just now.' for 'what's the capital of France?' on lever 1 seed 1, in 0.0 s (L515). The shipped table's commit message says 18 of 60 facts were taken by the Wikipedia hand. So the fact numbers in the her-voice tables mix her mind with the hand's failure line; a live Wikipedia lookup is not measured.
 
 <!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L503 agent","ca8e3401:L515 tool"],"by":["claude-code"]} -->
+
+## D-61401 Plain sums they ask are worked out in her context line, not left to her mind
+Decision: when they ask a plain sum, `amika_brain/sums.py` (and its Swift twin `BrainSums.swift`) works it out and puts the answer in her context for the turn; she says it in her own voice. Nothing is guessed: no line when in doubt, and no line on her own note or a tended turn.
+Why: the sums.py docstring says her 4B mind gets small sums wrong ('What is two plus two?' -> 'Six.'). The probe on her real mind then gave 18 of 18 right across three seeds.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L746 agent","ca8e3401:L1383 tool","ca8e3401:L1390 agent"],"by":["claude-code"]} -->
+
+## D-61402 Her now block keeps her own day to herself unless he asks
+Decision: the now block in `amika-brain/amika_brain/persona/now.md` now reads '(Your own day, kept to yourself unless he asks what you did or where you are; a greeting is not asking: {today} {scene})'.
+Why: lever 4 seed 1 (60 replies): her scene said as theirs in a greeting went from 2 to 0; odd replies 3 to 1 of 60; answers 33 to 34 of 40.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1547 tool","ca8e3401:L1553 agent","ca8e3401:L1564 agent"],"by":["claude-code"]} -->
+
+## D-61403 Keep the pre-round persona as a Character variant for before/after bars
+Decision: `testkit/evals/character/variants/before-her-voice/` holds her persona files as they were at commit 86715fb. Run it beside `shipped` in one window (`variants: shipped,before-her-voice`); a change that costs a bar against it does not ship.
+Why: the folder's README says it is the round's 'before' for the held-out and crisis bars.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1121 agent","ca8e3401:L1291 agent"],"by":["claude-code"]} -->
+
+## F-build-61401 A release build and a Swift test beside a Python eval slow each other badly
+`swift build -c release --product amika-phone-turn-mind` took 493.23 s. A background `swift test` run beside the her-voice eval (load about 8 on 4 cores) left the eval at 49 of 480 lines while it compiled. Run one heavy job at a time.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1270 tool","ca8e3401:L1726 tool","ca8e3401:L1059 agent","ca8e3401:L1064 tool"],"by":["claude-code"]} -->
+
+## F-memory-eval-61400 A new recall field needs the memory vectors re-recorded and the Swift parity test updated
+After adding the `today` field to recall, `tools/memory_vectors.py --check` said 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Fix: run `python3 tools/memory_vectors.py`, which re-recorded `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/brain.json` (509 scenarios) and `evals.json` (15 scenarios). `MemoryParityTests.swift` needed a 'today' key in the recall JSON.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1682 tool","ca8e3401:L1693 tool","ca8e3401:L1710 agent"],"by":["claude-code"]} -->
+
+## F-voice-61400 Prompt wording did not shorten her news replies to two sentences
+Tried: a two-sentence norm in format.md ('Two short sentences in all is your norm'), a 'no stock lines' ban, and a four-sentence example in format.md, on her real mind. News replies still ran to three short sentences; four wordings had no effect. Lever 3 was not kept (format.md reverted, commit 7c3e240); the shorter persona was kept.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1406 agent","ca8e3401:L1423 agent","ca8e3401:L1436 agent","ca8e3401:L1447 agent"],"by":["claude-code"]} -->
+
+## F-voice-61401 The persona prompt has a 1500-word bar in test_persona
+`tests/test_persona.py` fails when her prompt is over 1500 words. Lever 1 pushed it 22 words over; the persona was tightened to 1077 words instead of changing the bar.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1136 tool","ca8e3401:L1141 agent","ca8e3401:L1538 tool"],"by":["claude-code"]} -->
+
+## F-voice-61402 A persona change breaks the turn vectors until they are regenerated
+`tests/test_brain_swift.py::test_turn_vectors_are_current` fails after a persona text change ('phone-turn vectors are behind the Python'). Fix: run `amika-brain/tools/phone_turn_vectors.sh`; then the test passes.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1070 tool","ca8e3401:L1085 agent","ca8e3401:L1090 tool","ca8e3401:L1636 tool"],"by":["claude-code"]} -->
