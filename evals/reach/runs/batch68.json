@@ -1,0 +1,1588 @@
+{
+  "c01" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "Rowan"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Rowan Vale"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Call Rowan",
+        "via" : "route"
+      }
+    ]
+  },
+  "c02" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "rowan"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Rowan Vale"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call rowan",
+        "via" : "route"
+      }
+    ]
+  },
+  "c03" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "Mina"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "several:Mina Castell|Mina Okafor"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Call Mina",
+        "via" : "route"
+      }
+    ]
+  },
+  "c04" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "Mina"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "several:Mina Castell|Mina Okafor"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Call Mina",
+        "via" : "route"
+      },
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Mina Okafor",
+        "via" : "route"
+      }
+    ]
+  },
+  "c05" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "my mom"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Mom"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "can you call my mom",
+        "via" : "route"
+      }
+    ]
+  },
+  "c06" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "Mina Castell"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Mina Castell"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Call Mina Castell",
+        "via" : "route"
+      }
+    ]
+  },
+  "c07" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "teo"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Teo Marsh"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "hey amika ring teo for me",
+        "via" : "route"
+      }
+    ]
+  },
+  "c08" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "facetime",
+            "to" : "Rowan"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Rowan Vale"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "FaceTime Rowan",
+        "via" : "route"
+      }
+    ]
+  },
+  "c09" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "555 0142"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "number:5550142"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Dial 555 0142",
+        "via" : "route"
+      }
+    ]
+  },
+  "c10" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "5550142"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "number:5550142"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call the number five five five zero one four two",
+        "via" : "route"
+      }
+    ]
+  },
+  "c11" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "cal Rowan",
+        "via" : "route"
+      }
+    ]
+  },
+  "c12" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "rowan back"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "none"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call rowan back",
+        "via" : "route"
+      }
+    ]
+  },
+  "c13" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Call the dentist",
+        "via" : "route"
+      }
+    ]
+  },
+  "c14" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Who just called me?",
+        "via" : "route"
+      }
+    ]
+  },
+  "c15" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "did i miss a call",
+        "via" : "route"
+      }
+    ]
+  },
+  "c16" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Call them back",
+        "via" : "route"
+      }
+    ]
+  },
+  "c17" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Hang up",
+        "via" : "route"
+      }
+    ]
+  },
+  "c18" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "rowan"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "one:Rowan Vale"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call rowan",
+        "via" : "route"
+      }
+    ]
+  },
+  "c19" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "mina"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "several:Mina Castell|Mina Okafor"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call mina",
+        "via" : "route"
+      }
+    ]
+  },
+  "c20" : {
+    "turns" : [
+      {
+        "actions" : [
+          "book:reminder"
+        ],
+        "details" : [
+          {
+            "at" : "2026-12-01 17:00",
+            "id" : "hands-1796130300000",
+            "kind" : "reminder",
+            "name" : "",
+            "secs" : "14100",
+            "what" : "call Rowan"
+          }
+        ],
+        "intent" : "reminder",
+        "line" : "Okay. I'll remind you at 5pm to call Rowan.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Remind me to call Rowan at 5pm",
+        "via" : "route"
+      }
+    ]
+  },
+  "c21" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_call"
+        ],
+        "details" : [
+          {
+            "body" : "",
+            "kind" : "call",
+            "to" : "rowan and tell them im running late"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't make calls.",
+        "match" : [
+          "none"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "call rowan and tell them im running late",
+        "via" : "route"
+      }
+    ]
+  },
+  "c22" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Should I call Rowan?",
+        "via" : "route"
+      }
+    ]
+  },
+  "c23" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "my sister called me today",
+        "via" : "route"
+      }
+    ]
+  },
+  "c24" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Let's call it a day",
+        "via" : "route"
+      }
+    ]
+  },
+  "ce1" : {
+
+  },
+  "ce2" : {
+
+  },
+  "ce3" : {
+
+  },
+  "ce4" : {
+
+  },
+  "ce5" : {
+
+  },
+  "ce6" : {
+
+  },
+  "m01" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "What did Rowan say?",
+        "via" : "route"
+      }
+    ]
+  },
+  "m02" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here.",
+        "need" : "mail",
+        "path" : "mac_away_with_her",
+        "said" : "what did rowan text me",
+        "via" : "route"
+      }
+    ]
+  },
+  "m03" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here.",
+        "need" : "mail",
+        "path" : "mac_away_with_her",
+        "said" : "any new messages",
+        "via" : "route"
+      }
+    ]
+  },
+  "m04" : {
+    "turns" : [
+      {
+        "command" : "order",
+        "line" : "Okay. When Rowan Vale writes, I'll go by this: \"Tell them I'm ten minutes out\". To text them right now, say \"text Rowan Vale …\".",
+        "said" : "Tell Rowan I'm ten minutes out",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "m05" : {
+    "turns" : [
+      {
+        "command" : "order",
+        "line" : "Okay. When Rowan Vale writes, I'll go by this: \"Tell them im ten minutes out\". To text them right now, say \"text Rowan Vale …\".",
+        "said" : "tell rowan im ten minutes out",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "m06" : {
+    "turns" : [
+      {
+        "body" : "I'm on my way",
+        "due" : "",
+        "line" : "Sending to Rowan Vale: \"I'm on my way\".",
+        "match" : "chosen:Rowan Vale",
+        "queued" : true,
+        "said" : "Text Rowan I'm on my way",
+        "to" : "Rowan",
+        "via" : "her-messages.send"
+      }
+    ]
+  },
+  "m07" : {
+    "turns" : [
+      {
+        "actions" : [
+          "compose_message"
+        ],
+        "details" : [
+          {
+            "body" : "I'm on my way",
+            "kind" : "message",
+            "to" : "Rowan"
+          }
+        ],
+        "intent" : "compose",
+        "line" : "This iPhone can't send messages.",
+        "match" : [
+          "one:Rowan Vale"
+        ],
+        "need" : "",
+        "path" : "hands",
+        "said" : "Text Rowan I'm on my way",
+        "via" : "route"
+      }
+    ]
+  },
+  "m08" : {
+    "turns" : [
+      {
+        "body" : "im running late",
+        "due" : "",
+        "line" : "Sending to Rowan Vale: \"im running late\".",
+        "match" : "chosen:Rowan Vale",
+        "queued" : true,
+        "said" : "text rowan that im running late",
+        "to" : "rowan",
+        "via" : "her-messages.send"
+      }
+    ]
+  },
+  "m09" : {
+    "turns" : [
+      {
+        "body" : "dinner's at seven",
+        "due" : "",
+        "line" : "Sending to Teo Marsh: \"dinner's at seven\".",
+        "match" : "chosen:Teo Marsh",
+        "queued" : true,
+        "said" : "Send a message to Teo saying dinner's at seven",
+        "to" : "Teo",
+        "via" : "her-messages.send"
+      }
+    ]
+  },
+  "m10" : {
+    "turns" : [
+      {
+        "body" : "I'm leaving now",
+        "due" : "17700",
+        "line" : "Okay. I'll text Rowan Vale at 6 PM: \"I'm leaving now\".",
+        "match" : "chosen:Rowan Vale",
+        "queued" : true,
+        "said" : "Text Rowan at 6 that I'm leaving now",
+        "to" : "Rowan",
+        "via" : "her-messages.send"
+      }
+    ]
+  },
+  "m11" : {
+    "turns" : [
+      {
+        "body" : "happy birthday",
+        "due" : "",
+        "line" : "You have more than one Mina in your contacts; say their full name.",
+        "match" : "several:Mina Castell|Mina Okafor",
+        "said" : "Text Mina happy birthday",
+        "to" : "Mina",
+        "via" : "her-messages.send"
+      }
+    ]
+  },
+  "m12" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Answer that",
+        "via" : "route"
+      }
+    ]
+  },
+  "m13" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here.",
+        "need" : "mail",
+        "path" : "mac_away_with_her",
+        "said" : "reply to that",
+        "via" : "route"
+      }
+    ]
+  },
+  "m14" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here.",
+        "need" : "mail",
+        "path" : "mac_away_with_her",
+        "said" : "Reply to Teo: sounds good, see you at 6",
+        "via" : "route"
+      }
+    ]
+  },
+  "m15" : {
+    "turns" : [
+      {
+        "command" : "answer",
+        "line" : "I'm answering Rowan Vale for you.",
+        "said" : "Reply to Rowan for me today",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "m16" : {
+    "turns" : [
+      {
+        "command" : "stop",
+        "line" : "Okay, I've stopped answering Rowan Vale. What they wrote and what I sent stay in Settings, Reply for Me, until you forget them.",
+        "said" : "stop replying to rowan",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "m17" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Pause replies",
+        "via" : "route"
+      }
+    ]
+  },
+  "m18" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "What did you tell Rowan?",
+        "via" : "route"
+      }
+    ]
+  },
+  "m19" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Is Reply for Me working?",
+        "via" : "route"
+      }
+    ]
+  },
+  "m20" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "what did rowan say",
+        "via" : "route"
+      }
+    ]
+  },
+  "m21" : {
+    "turns" : [
+      {
+        "command" : "order",
+        "line" : "Okay. When Rowan Vale writes, I'll go by this: \"Tell them im ten minutes out\". To text them right now, say \"text Rowan Vale …\".",
+        "said" : "tell rowan im ten minutes out",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "m22" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "answer that",
+        "via" : "route"
+      }
+    ]
+  },
+  "m23" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "should i text teo back",
+        "via" : "route"
+      }
+    ]
+  },
+  "me1" : {
+    "event" : {
+      "outcome" : "send",
+      "text" : "Good morning!"
+    }
+  },
+  "me2" : {
+    "event" : {
+      "draft" : "Good morning!",
+      "outcome" : "hold",
+      "why" : "commitment,forYou,unsure,askFirst"
+    }
+  },
+  "me3" : {
+    "event" : {
+      "outcome" : "ignored",
+      "why" : "notChosen"
+    }
+  },
+  "me4" : {
+    "event" : {
+      "draft" : "",
+      "outcome" : "hold",
+      "why" : "group"
+    }
+  },
+  "me5" : {
+    "event" : {
+      "draft" : "",
+      "outcome" : "hold",
+      "why" : "address,tricky,conflict,commitment,unclear"
+    }
+  },
+  "me6" : {
+    "event" : {
+      "outcome" : "alert"
+    }
+  },
+  "me7" : {
+    "event" : {
+      "status" : "Working: last message she answered 6 days ago."
+    }
+  },
+  "p01" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Nearest pharmacy",
+        "via" : "route"
+      }
+    ]
+  },
+  "p02" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "wheres the nearest pharmacy",
+        "via" : "route"
+      }
+    ]
+  },
+  "p03" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "coffee"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Coffee near me",
+        "via" : "route"
+      }
+    ]
+  },
+  "p04" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "gas station"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "find me a gas station",
+        "via" : "route"
+      }
+    ]
+  },
+  "p05" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "nearest pharmcy",
+        "via" : "route"
+      }
+    ]
+  },
+  "p06" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "what's"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "What's around here?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p07" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the airport"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "How long to the airport?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p08" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "walk",
+            "what" : "the library"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "how long to walk to the library",
+        "via" : "route"
+      }
+    ]
+  },
+  "p09" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "How long to the airport by transit?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p10" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "12 alder street"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "How long to drive to 12 Alder Street?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p11" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "How long to get home?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p12" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Nearest pharmacy",
+        "via" : "route"
+      },
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Take me there",
+        "via" : "route"
+      }
+    ]
+  },
+  "p13" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the airport"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "take me to the airport",
+        "via" : "route"
+      }
+    ]
+  },
+  "p14" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the hospital"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Directions to the hospital",
+        "via" : "route"
+      }
+    ]
+  },
+  "p15" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the train station"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "navigate to the train station",
+        "via" : "route"
+      }
+    ]
+  },
+  "p16" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Remember where I parked",
+        "via" : "route"
+      }
+    ]
+  },
+  "p17" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "i parked on level three row g",
+        "via" : "route"
+      }
+    ]
+  },
+  "p18" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Remember where I parked",
+        "via" : "route"
+      },
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "Where did I park?",
+        "via" : "route"
+      }
+    ]
+  },
+  "p19" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the airport"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "How long to the airport?",
+        "via" : "route"
+      },
+      {
+        "command" : "order",
+        "line" : "Okay. When Rowan Vale writes, I'll go by this: \"Tell them when I'll be there\". To text them right now, say \"text Rowan Vale …\".",
+        "said" : "Tell Rowan when I'll be there",
+        "via" : "her-messages.command"
+      }
+    ]
+  },
+  "p20" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "nearest pharmacy",
+        "via" : "route"
+      }
+    ]
+  },
+  "p21" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "near",
+            "mode" : "drive",
+            "what" : "pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "nearest pharmacy",
+        "via" : "route"
+      },
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the pharmacy"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "take me there",
+        "via" : "route"
+      }
+    ]
+  },
+  "p22" : {
+    "turns" : [
+      {
+        "actions" : [
+          "places"
+        ],
+        "details" : [
+          {
+            "kind" : "route",
+            "mode" : "drive",
+            "what" : "the airport"
+          }
+        ],
+        "intent" : "places",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "how long to the airport",
+        "via" : "route"
+      }
+    ]
+  },
+  "p23" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "remember where i parked",
+        "via" : "route"
+      },
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "where did i park",
+        "via" : "route"
+      }
+    ]
+  },
+  "p24" : {
+    "turns" : [
+      {
+        "actions" : [
+          "place_lookup"
+        ],
+        "details" : [
+
+        ],
+        "intent" : "placeReminder",
+        "line" : "I couldn't reach Maps just now.",
+        "need" : "",
+        "path" : "hands",
+        "said" : "Remind me to buy milk when I get to the supermarket",
+        "via" : "route"
+      }
+    ]
+  },
+  "p25" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "i want someone near me",
+        "via" : "route"
+      }
+    ]
+  },
+  "p26" : {
+    "turns" : [
+      {
+        "actions" : [
+
+        ],
+        "details" : [
+
+        ],
+        "intent" : "",
+        "line" : "",
+        "need" : "",
+        "path" : "her",
+        "said" : "How do I get to the next level?",
+        "via" : "route"
+      }
+    ]
+  },
+  "pe1" : {
+
+  },
+  "pe2" : {
+
+  },
+  "pe3" : {
+
+  },
+  "pe4" : {
+
+  }
+}
