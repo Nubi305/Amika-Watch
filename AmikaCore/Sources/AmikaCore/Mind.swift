@@ -218,6 +218,12 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     public var maxGapMs: Double?
     /// speed-root: all the time the reply's tokens spent in `onToken` (the caller's own work on her engine's thread).
     public var onTokenMs: Double?
+    /// speed-root: reading her prefix's own tokens when the reply had to build it (`prefixUse` built), which
+    /// `prefillMs` does not hold; nil when it was not built. On the product bar this was the 41 s nothing named.
+    public var prefixBuildMs: Double?
+    /// speed-root: saving the built prefix's state file and reading it back (`restoreMs` is inside it); nil when it
+    /// was not built.
+    public var prefixSaveMs: Double?
 
     public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
                 generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
