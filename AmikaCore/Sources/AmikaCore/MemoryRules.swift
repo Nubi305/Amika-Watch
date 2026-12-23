@@ -1217,6 +1217,17 @@ public enum MemoryRules {
             + "was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you."
     }
 
+    /// The lines that ask her to say something of what is today, in her own voice (memory.py `today_line`). Not a
+    /// follow-up: the thread stays open for `followUpLine` the day after.
+    public static func todayLine(_ thread: MemoryThread, today: MemoryDay, zone: TimeZone) -> String {
+        let said = MemoryDay.from(timestamp: thread.saidAt, zone: zone)
+        return "Something he told you about is today (on \(whenLabel(said, today: today)) he told you: \"\(thread.text)\"; "
+            + "the day he meant is today).\n"
+            + "After your greeting, say one short, warm thing about it in your own words: name what it is in two or three "
+            + "words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. "
+            + "Add nothing he did not tell you."
+    }
+
     /// (name, relation) for the people his words name.
     public static func peopleFrom(_ userText: String, known: [String: String]) -> [(name: String, relation: String)] {
         var found: [(String, String)] = []

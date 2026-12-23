@@ -538,6 +538,7 @@ class Recall:
     moments: tuple[str, ...]  # older exchanges that fit the message
     follow_up: str = ""       # the one open thread to ask him about now (`follow_up_line`), or ""
     check: str = ""           # one fact she is unsure of, to check lightly instead of stating it (`CHECK_LINE`), or ""
+    today: str = ""           # what he told her that is today, on his first greeting of the day (`today_line`), or ""
 
     def block(self) -> str:
         """The lines that go into her context; empty when she remembers nothing that fits."""
@@ -550,6 +551,8 @@ class Recall:
             lines += [f"- {moment}" for moment in self.moments]
         if self.follow_up:
             lines.append(self.follow_up)
+        if self.today:
+            lines.append(self.today)
         if self.check:
             lines.append(self.check)
         return "\n".join(lines)
@@ -1192,6 +1195,18 @@ def follow_up_line(thread: Thread, today: date) -> str:
     return (f"Something he told you that a friend would ask about now ({when}: \"{thread.text}\"{label}).\n"
             f"Start your reply with one short, warm question about it, asking {how}, in your own words: name what it "
             f"was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.")
+
+
+def today_line(thread: Thread, today: date) -> str:
+    """The lines that ask her to say something of what is today, in her own voice (docs/briefs/her-voice.md: "good
+    morning" on the appointment's day said nothing of it). Not a follow-up: the thread stays open for `follow_up_line`
+    the day after."""
+    said = date.fromtimestamp(thread.said_at)
+    return (f"Something he told you about is today (on {when_label(said, today)} he told you: \"{thread.text}\"; "
+            f"the day he meant is today).\n"
+            f"After your greeting, say one short, warm thing about it in your own words: name what it is in two or three "
+            f"words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. "
+            f"Add nothing he did not tell you.")
 
 
 def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
@@ -2239,6 +2254,19 @@ class MemoryStore:
         due.sort(key=lambda t: (t.event_on is None, t.event_on or "", t.said_at))
         return due[0] if due else None
 
+    def today_thread(self, today: Optional[date] = None) -> Optional[Thread]:
+        """The open thread whose day is today, told on an earlier day, while he has not talked with her yet today (so
+        it comes on his first greeting of the day, once); the one he said first."""
+        today = date.fromtimestamp(self.clock()) if today is None else today
+        with self.lock:
+            assert self.db is not None
+            last = self.db.execute("SELECT at FROM turns WHERE kind = 'talk' ORDER BY id DESC LIMIT 1").fetchone()
+        if last and date.fromtimestamp(last[0]) >= today:
+            return None
+        here = [t for t in self.threads() if t.state == "open" and t.event_on == today.isoformat()
+                and date.fromtimestamp(t.said_at) < today]
+        return here[0] if here else None
+
     def _low_lately(self, now: float) -> bool:
         """Did he say words of crisis in the last day? Then no thread is raised: not "how did the interview go?" after
         that (the Bridge's crisis card is not stored anywhere, D-31; his words are, here)."""
@@ -2615,13 +2643,18 @@ class MemoryStore:
             if mark:
                 self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
         shown = sorted(picked, key=lambda f: order[f.key])
-        check = "" if follow_up or quiet else self._check(shown, lines, now, mark)
+        # her-voice: nothing due, a greeting, and something he told her is today: one line for it; nothing is marked
+        on_day = ""
+        if thread is None and moment == "greeting" and not note and not quiet and not self._low_lately(now):
+            here = self.today_thread(today)
+            on_day = today_line(here, today) if here else ""
+        check = "" if follow_up or on_day or quiet else self._check(shown, lines, now, mark)
         if mark and picked and not quiet:  # how often she used each fact (the memory screen's "Why do you remember this?")
             with self.lock:
                 assert self.db is not None
                 self.db.execute(f"UPDATE facts SET used = used + 1, used_at = ? WHERE key IN ({', '.join('?' * len(picked))})",
                                 [now, *[f.key for f in picked]])  # nosec B608: marks only; one statement, one write
-        return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check)
+        return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check, on_day)
 
     def _check(self, shown: list[Fact], lines: dict[str, str], now: float, mark: bool) -> str:
         """The first fact in her lines she is unsure of (suspected, or where they live or work said STALE_DAYS ago),

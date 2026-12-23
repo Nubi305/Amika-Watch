@@ -114,12 +114,15 @@ public struct MemoryRecall: Equatable, Sendable {
     public var followUp: String
     /// One fact she is unsure of, to check lightly instead of stating it (`MemoryRules.checkLine`), or "".
     public var check: String
+    /// What they told her that is today, on their first greeting of the day (`MemoryRules.todayLine`), or "".
+    public var today: String
 
-    public init(facts: [String] = [], moments: [String] = [], followUp: String = "", check: String = "") {
+    public init(facts: [String] = [], moments: [String] = [], followUp: String = "", check: String = "", today: String = "") {
         self.facts = facts
         self.moments = moments
         self.followUp = followUp
         self.check = check
+        self.today = today
     }
 
     /// The lines that go into her context; empty when she remembers nothing that fits.
@@ -134,6 +137,7 @@ public struct MemoryRecall: Equatable, Sendable {
             lines += moments.map { "- \($0)" }
         }
         if !followUp.isEmpty { lines.append(followUp) }
+        if !today.isEmpty { lines.append(today) }
         if !check.isEmpty { lines.append(check) }
         return lines.joined(separator: "\n")
     }
@@ -1197,6 +1201,20 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// The facts that came from a turn the crisis screen flagged (their own turn, or a turn that told them again).
     /// Swift only: brain.py learns nothing from a flagged turn and has no late flag.
+    /// The open thread whose day is today, told on an earlier day, while they have not talked with her yet today (so it
+    /// comes on their first greeting of the day, once); the one they said first. memory.py `today_thread`; here, as
+    /// in `dueThread`, never one from a turn the crisis screen flagged.
+    public func todayThread(today: MemoryDay? = nil) throws -> MemoryThread? {
+        lock.lock(); defer { lock.unlock() }
+        let today = today ?? day(clockFunction())
+        if let last = try read("SELECT at FROM turns WHERE kind = 'talk' ORDER BY id DESC LIMIT 1").first?[0].real,
+           !(day(last) < today) { return nil }
+        let flagged = try flaggedFactKeys()
+        return try threads().first {
+            $0.state == "open" && $0.eventOn.flatMap(MemoryDay.fromISO) == today && day($0.saidAt) < today && !flagged.contains($0.key)
+        }
+    }
+
     private func flaggedFactKeys() throws -> Set<String> {
         Set(try read("SELECT key FROM facts WHERE turn_id IN (SELECT turn_id FROM flagged_turns) UNION "
                      + "SELECT key FROM fact_source WHERE turn_id IN (SELECT turn_id FROM flagged_turns)").compactMap { $0[0].text })
@@ -1747,12 +1765,18 @@ public final class MemoryStore: @unchecked Sendable {
             followUp = MemoryRules.followUpLine(thread, today: today, zone: zone)
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
-        let check = followUp.isEmpty && !quiet ? try checkLine(ordered, lines, now: now, mark: mark) : ""
+        // her-voice: nothing due, a greeting, and something they told her is today: one line for it; nothing is marked
+        var onDay = ""
+        if thread == nil, moment == .greeting, !note, !quiet, !(try lowLately(now)), let here = try todayThread(today: today) {
+            onDay = MemoryRules.todayLine(here, today: today, zone: zone)
+        }
+        let check = followUp.isEmpty && onDay.isEmpty && !quiet ? try checkLine(ordered, lines, now: now, mark: mark) : ""
         if mark && !quiet && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
             let holes = Array(repeating: "?", count: ordered.count).joined(separator: ", ")  // one statement, one write
             try write("UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (\(holes))", [.real(now)] + ordered.map { .text($0.key) })
         }
-        return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check)
+        return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check,
+                            today: onDay)
     }
 
     /// The first fact in her lines she is unsure of (suspected, or where they live or work said `staleDays` ago), not
