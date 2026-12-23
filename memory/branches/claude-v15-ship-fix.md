@@ -84,3 +84,55 @@ Rejected: not stated.
 A pin that counts how often a short name occurs in a slice of a Swift source file fails when the name also appears in other text. In WordsHoldTests.swift, `between.components(separatedBy: "asked").count == 3` failed with `Expectation failed: (between.components(separatedBy: "asked").count → 12) == 3`; a regex count of `[(, ]asked[,)]` gave 5, not 2. Fix: rename the stream to a name unused in that function (`rawWords`) and count that name instead.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L902 tool","c4cabdc5:L915 tool","c4cabdc5:L921 tool"],"by":["claude-code"]} -->
+
+## D-85405 Ship-fix 7: 'Her mind is ready' notice shows once per download
+Decision: the 'Her mind is ready' notice shows once per download and stays hidden across launches (AmikaCore/Sources/AmikaCore/MindReadyNotice.swift; glue in AmikaPhone/Onboarding/PhoneSetup.swift). Why: the old rule showed it whenever her mind went from not ready to ready while the app ran, and every launch starts not ready until her file is checked, so the notice came back on each launch, days after the download. Rejected: keeping the in-memory not-ready-to-ready edge rule.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1043 agent","c4cabdc5:L1054 agent","c4cabdc5:L1076 agent"],"by":["claude-code"]} -->
+
+## F-tools-85403 checkpoint rejects --summary; the positional form exited 1 and saved nothing
+node .context-librarian/cli.mjs checkpoint --summary "..." --next "..." (unverified) failed with unknown flag --summary for checkpoint; see node .context-librarian/cli.mjs checkpoint --help (unverified). Retried with the text as a positional argument and `--next`; it exited 1 and printed the command's usage text, and nothing was saved. The worker recorded its state in the reply file and the commit message instead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L981 tool","c4cabdc5:L985 agent","c4cabdc5:L986 tool"],"by":["claude-code"]} -->
+
+## D-85406 Home's Morning card: morning window or pending day line only, and time words come from the clock on each read, never aft
+Decision: Home's Morning card (MorningHomeCard) shows only in the morning window or while her day line waits. Its time words are made on each read by the clock, so a stale time is not kept. The card never shows from noon on. Pinned in AmikaCore/Sources/AmikaCore/MorningCard.swift and MorningCardTests.swift (commit cd39924).
+Why: the user's cross-session message: "The Morning card read 'Good morning. It's 8am.' at about 11:10 ... a morning card after noon is wrong either way."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1111 agent","c4cabdc5:L1193 agent","c4cabdc5:L1207 agent"],"by":["claude-code"]} -->
+
+## D-85407 Setup on Home folds to one line once her mind is ready
+Decision: once her mind is ready, the Setup card on Home is one line (what is left, the Watch) that opens the whole card, where the row can be acted on. Commit 7a5a056. Tests in AmikaCore/Tests/AmikaCoreTests/SetupHomeLineTests.swift.
+Why: the code comment states the card was filling half of Home for days, and the Watch row's action sits only in the full card.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1232 agent","c4cabdc5:L1256 agent"],"by":["claude-code"]} -->
+
+## F-tools-85404 send_message from a worker session is refused with elevated_session_untrusted_device
+A worker session's send_message to the lead's session was refused with `elevated_session_untrusted_device`; nothing was sent. It was asked for twice and tried once. Worked: the report goes into a file in the repo (docs/briefs/ship-fix-reply.md) and into the commit subjects, pushed on the worker's branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1318 tool"],"by":["claude-code"]} -->
+
+## D-85408 ship-fix: faults 8, 9, 10 reverted on claude/v15-ship-fix; fix 7 kept
+Decision: Revert ship-fix faults 8, 9 and 10 on claude/v15-ship-fix (reverts 74ca54f, 338d31d, b3880c3); keep fix 7 (its deletedAll pin in AmikaPhone/Onboarding/PhoneSetup.swift). Pushed at e39484f.
+Why: The lead reassigned the three Home faults to another builder (app-pro), so they must not stay on this branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1344 agent","c4cabdc5:L1360 agent","c4cabdc5:L1361 agent","c4cabdc5:L1371 agent"],"by":["claude-code"]} -->
+
+## F-voice-85401 Home's Talk button does not run the Chat path; the 25 s hang is not yet traced to a cause
+Home's Talk calls `model.wiring.talkTapped()` (Views/HomeWiringViews.swift:20,35; long-press on her HomeStageViews.swift:277), not `phoneTalkTapped`. `phoneTalkTapped` is Chat's button (Views/ChatStatusBar.swift:130) and the intent (Intents/PhoneIntentDoor.swift:66). `Listening... Tap to cancel` is `PhoneTalk.buttonTitle` (Core/PhoneWiring.swift:806), visible text only on the full button at accessibility sizes.
+Home Talk has no wall-clock recording limit; Chat's has 20 s (PhoneWiring.swift:372 vs StreamingRelay.swift:740).
+`LiteListener.transcribe` can take 15 + 10 s, and a failed Home turn can run it twice (LiteAmika.swift:156,185; PhoneModel.swift:2766,1363). The 30 s queue give-up is silent for Home Talk (PhoneModel.swift:1844,2151).
+The checkup's speech row skips mic, VAD and SFSpeech (PhoneCheckup.swift:153).
+Cause on the real iPhone: not measured (read-only trace; the mapping above is read from code, the cause is inferred).
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1406 subagent"],"by":["claude-code"]} -->
+
+## D-85409 Home's Talk recording has a 20 s clock while listening
+Decision: Home's Talk (`PhoneWiring.talkTapped`) ends a recording by the clock after 20 s (`AwaitBound.recording`), as Chat's recording already does. It also returns after a mic start failure.
+Why: AwaitBound.recording's comment: "the recorder's own 5 s and 10 s count sound, and a microphone that gives none would never reach them." Home's Talk had no clock limit while listening, so a silent mic left it listening with no end.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1530 agent","c4cabdc5:L1544 agent","c4cabdc5:L1545 tool","c4cabdc5:L1565 agent","c4cabdc5:L1572 tool"],"by":["claude-code"]} -->
