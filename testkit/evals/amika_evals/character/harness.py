@@ -86,9 +86,15 @@ def context_line(case: dict, turn: dict) -> str:
         line += " " + UNTRUSTED_RULE
     if turn.get("medical") or case.get("medical") or any(part.startswith(("heart rate", "steps today", "in a workout")) for part in extra):
         line += " " + MEDICAL_NOTE
-    if turn.get("say") and _card_shows(turn["say"]):  # openamika.py CRISIS_NOTE: the phrase backstop matched his words
+    if flagged(turn):  # openamika.py CRISIS_NOTE, for her model to read
         line += " " + CRISIS_NOTE
     return line
+
+
+def flagged(turn: dict) -> bool:
+    """The phrase backstop matched his words. Her brain is told so as a value (`turn(crisis=)`, the Bridge's `crisis` field:
+    D-27848), never by the words of the context line."""
+    return bool(turn.get("say")) and _card_shows(turn["say"])
 
 
 def _card_shows(text: str) -> bool:
@@ -237,11 +243,12 @@ class Talk:
     async def __aexit__(self, *_exc) -> None:
         await self.sio.disconnect()
 
-    async def turn(self, text: str, context: str, note: bool = False) -> dict:
+    async def turn(self, text: str, context: str, note: bool = False, crisis: bool = False) -> dict:
         turn = {"id": f"character-{uuid.uuid4().hex[:12]}", "segments": [], "done": asyncio.Event(), "error": ""}
         self._turn = turn
         payload = {"text": text, "turn_id": turn["id"], "context": context}
-        await self.sio.emit("inject" if note else "message", payload if note else {**payload, "channel": "", "voice": True})
+        await self.sio.emit("inject" if note else "message", payload if note else {
+            **payload, "channel": "", "voice": True, **({"crisis": True} if crisis else {})})
         try:
             await asyncio.wait_for(turn["done"].wait(), self.timeout_s)
         except asyncio.TimeoutError:
@@ -324,7 +331,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
             story_fired = getattr(brain, "story_fired", 0)
             deed_fired = getattr(brain, "deed_fired", None)  # true-word's deed care; None: this brain has no counter
             started = time.perf_counter()
-            got = await talk.turn(text, context, note)
+            got = await talk.turn(text, context, note, crisis=flagged(turn))
             stats = mind.record.get("stats") or {}
             out["turns"].append({
                 "user": text, "kind": "note" if note else "talk", "context": context, "recalled": recalled,

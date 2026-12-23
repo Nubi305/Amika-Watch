@@ -52,7 +52,6 @@ private func show(_ any: Any?) -> String {
                 let r = BrainCrisisCare.tend(S(a[0]), his: a[1] as? String ?? "", context: a[2] as? String ?? "", n: a[3] as? Int ?? 0,
                                              lead: S(a[4]), undone: a[5] as? Bool ?? false)
                 got = [J(r.0), r.1] as [Any]
-            case "crisis_flagged": got = BrainCrisisCare.flagged(s0)
             case "stems": got = BrainWords.stems(s0).sorted { Array($0.unicodeScalars).lexicographicallyPrecedes(Array($1.unicodeScalars)) }
             case "stem": got = BrainWords.stem(s0)
             case "guard_orders": got = BrainContextGuard.givesOrders(s0)
@@ -131,7 +130,7 @@ private func show(_ any: Any?) -> String {
                 ctx.digestSummary = f["digest"] as? String
                 let line = BrainContextLine.build(ctx, includeHealth: a[1] as? Bool ?? false, extra: a[2] as? [String] ?? [],
                                                   medicalQuestion: a[3] as? Bool ?? false, crisis: a[4] as? Bool ?? false)
-                got = [line, BrainCrisisCare.flagged(line), BrainContextGuard.guarded(line)] as [Any]
+                got = [line, BrainContextGuard.guarded(line)] as [Any]
             case "lean":
                 let r = BrainContext.lean(s0)
                 got = [r.0.map { String(format: "%04d-%02d-%02dT%02d:%02d:%02d", $0.year, $0.month, $0.day, $0.hour, $0.minute, $0.second) } as Any, r.1] as [Any]

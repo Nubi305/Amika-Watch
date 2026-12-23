@@ -146,7 +146,7 @@ public final class Channel {
             return ["max_turns": .number(Double(made.maxTurns)), "pieces": ["turn": .string(made.name)]]
         case "turn":
             let got = try need(brain, op).turn(text: r["text"]?.string ?? "", context: r["context"]?.string ?? "",
-                                               note: r["note"]?.bool ?? false, now: now, storeNow: at, seed: seed)
+                                               note: r["note"]?.bool ?? false, crisis: r["crisis"]?.bool ?? false, now: now, storeNow: at, seed: seed)
             return ["segments": .array(got.segments.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                     "error": .string(got.error), "raw": .string(got.raw), "prompt": .array(got.prompt.map(\.json)),
                     "stats": .object(got.stats), "spliced": ""].merging(Self.routeFields(got.routed)) { $1 }

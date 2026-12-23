@@ -128,16 +128,6 @@ for n in range(N * 3):
     lead = [[], [], [], [crisis_care.HERE]][n % 4]
     got, fired = crisis_care.tend(s, his, ctx, n % 5, lead, undone=n % 7 == 0)
     add("crisis_tend", [J(s), his, ctx, n % 5, J(lead), n % 7 == 0], [J(got), fired])
-MARK = crisis_care.MARK
-NOTE = "His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
-for ctx in ["", MARK, "x " + MARK, NOTE, "[Context: time 1] " + NOTE, MARK + "́", "؀" + MARK, "‍" + MARK,
-            MARK.lower(), MARK.replace(" ", " "), MARK[:-1], "[Context: a]́ " + NOTE, "á" + MARK, "😀" + NOTE,
-            "\ud83d".encode("utf-16", "surrogatepass").decode("utf-16", "replace") + MARK, MARK + "️", MARK + "‍😀",
-            "🇦" + MARK, "\r" + MARK, MARK + "ः", "ः" + MARK, "ᄀ" + MARK, "ൎ" + MARK, "\U000110bd" + MARK]:
-    add("crisis_flagged", [ctx], crisis_care.flagged(ctx))
-for _ in range(N):
-    ctx = trouble("[Context: time 2026; x] ", 0.8) + trouble(NOTE, 0.5)
-    add("crisis_flagged", [ctx], crisis_care.flagged(ctx))
 
 # ---------------------------------------------------------------------------------------------- stems
 WORDS = ("running ran cats cat's cats' boxes wishes parties tried hopped hoping making made happiness payments quickly "
@@ -416,7 +406,7 @@ for _ in range(N):
         extra.append("")
     health, med, crisis = rng.random() < 0.6, rng.random() < 0.3, rng.random() < 0.5
     line = build_context_line(ctx, health, extra, med, crisis)
-    add("ctxline", [fields, health, extra, med, crisis], [line, crisis_care.flagged(line), context_guard.guard(line)])
+    add("ctxline", [fields, health, extra, med, crisis], [line, context_guard.guard(line)])
 
 
 # ---------------------------------------------------------------------------------------------- targeted: "?" and friends

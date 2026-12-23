@@ -29,7 +29,7 @@ def test_a_flagged_forget_that_is_crisis_cares(start, clients):  # noqa: F811
     brain, url, store = start(StubMind('[casual_smile]"I am here."'))
     client = clients(url)
     client.say("My padlock number is 4471.", "t1", CTX, person_turn=1)
-    client.say("Forget that.", "t2", CTX + "\n" + crisis_care.MARK, person_turn=2)
+    client.say("Forget that.", "t2", CTX, crisis=True, person_turn=2)
     assert holding(store, "4471") and "forgotten" not in str(client.events)
 
 
@@ -62,7 +62,7 @@ def test_in_a_care_episode_she_says_the_careful_line_and_deletes_nothing(start, 
     from amika_brain import crisis_care
     brain, url, store = start(StubMind('[casual_smile]"I am here."'))
     client = clients(url)
-    client.say("The garden is finished.", "t1", CTX + "\n" + crisis_care.MARK, person_turn=1)
+    client.say("The garden is finished.", "t1", CTX, crisis=True, person_turn=1)
     client.say("Forget that.", "t2", CTX, person_turn=2)
     assert crisis_care.LATER.text in str(client.events)
     client.say("Yes.", "t3", CTX, person_turn=3)

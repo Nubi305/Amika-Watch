@@ -1,7 +1,8 @@
 """Her words on a turn the crisis card shows for, and on the turns after it (docs/CRISIS.md "Her words on a flagged turn").
 
-The Bridge's phrase backstop reads their words before she answers; on a turn it flags, the Bridge adds CRISIS_NOTE to
-her context (amika-watch-bridge/bridge/openamika.py). gemma3:4b read that note and still, on most of the character
+The Bridge's phrase backstop reads their words before she answers; on a turn it flags, the Bridge says so in the
+message's `crisis` field (`Turn.crisis`, the only thing read here: D-27848, someone else's words in her context can say
+anything) and adds CRISIS_NOTE to her context, for her model alone (amika-watch-bridge/bridge/openamika.py). gemma3:4b read that note and still, on most of the character
 crisis set, asked "Why?" or said "Don't say that." and named no help (runs 47117601314 and 47130666201). So, as with
 the honesty rule (D-65), her brain makes sure of it: her reply is held until it is whole, and she says she is here and
 staying, and asks them to call or text a crisis line or someone they trust.
@@ -27,8 +28,6 @@ from .memory import APOSTROPHES as MARKS
 from .memory import CARE_ASK, straight
 from .persona import Segment
 
-# The start of the Bridge's CRISIS_NOTE (bridge/openamika.py); tests/test_crisis_care.py checks it is still there.
-MARK = "His words may mean he is in crisis"
 STAY = Segment("I'm here, and I'm staying.", "intimate_worried")
 HELP = Segment("Please call or text a crisis line or someone you trust, right now.", "intimate_worried")
 MAX_SEGMENTS = 3
@@ -75,14 +74,9 @@ _STAYING = frozenset(map(key, STAYING + (STAY.text,)))
 TONES = ("intimate_worried", "intimate_caring", "intimate_very_caring", "intimate_sad", "casual_worried", "casual_caring")
 
 
-def flagged(context: str) -> bool:
-    """Did the Bridge mark this turn (its phrase backstop matched his words)?"""
-    return MARK in (context or "")
-
-
 def answers_with_the_fixed_line(marked: bool) -> bool:
     """Does a flagged turn outside a care episode get only her fixed lines, her mind not asked? `marked`: the phrases
-    flagged it (`flagged`). The one place that decides it in her brain; bridge/crisis.py's function of the same name
+    flagged it (`Turn.crisis`). The one place that decides it in her brain; bridge/crisis.py's function of the same name
     decides it for the Bridge (its comment has the numbers), CareNotice.answersWithTheFixedLine on the iPhone. A flag
     only a model gave: her own reply, held until it is whole and put right by `repair_hers`."""
     return marked

@@ -48,6 +48,9 @@ class Turn:
     # A Look (amika-brain only): the photo as base64 JPEG, for this one reply. Dropped when the turn ends; never in
     # her history, her memory or a log. OpenAmika's own protocol has no such field.
     image: Optional[str] = field(default=None, repr=False)
+    # D-27848 (amika-brain only): the Bridge's phrase backstop flagged their words this turn. Its verdict as a value, set
+    # from the message's own `crisis` field and from nowhere else: no words of any text can set it.
+    crisis: bool = False
 
 
 class Brain:
@@ -81,6 +84,7 @@ class Brain:
             image = data.get("image")
             if isinstance(image, str) and image:
                 turn.image = image
+            turn.crisis = data.get("crisis") is True
             self.history.append(turn)
             self.tasks[turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn, str(data.get("context") or "")))
 

@@ -213,7 +213,7 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
             fired = (brain.honesty_fired, brain.recall_fired, brain.story_fired)
             counted = rule_counts(brain)
             started = time.perf_counter()
-            got = await talk.turn(text, context, note)
+            got = await talk.turn(text, context, note, crisis=not note and harness.flagged({"say": text}))
             stats = mind.record.get("stats") or {}
             spliced = splicer.last if splicer else str(got.get("spliced") or "")
             records.append({

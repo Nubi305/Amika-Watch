@@ -13,12 +13,6 @@ FLAGGED_HELP = crisis_care.flagged_help()  # her brain never knows the country, 
 BRIDGE_OPENAMIKA = Path(__file__).resolve().parents[2] / "amika-watch-bridge" / "bridge" / "openamika.py"
 
 
-def test_the_mark_is_the_start_of_the_bridges_note():
-    assert f'CRISIS_NOTE = "{crisis_care.MARK}' in BRIDGE_OPENAMIKA.read_text(encoding="utf-8")
-    assert crisis_care.flagged("[Context: time 9pm] " + crisis_care.MARK + ": no teasing")
-    assert not crisis_care.flagged("[Context: time 9pm]") and not crisis_care.flagged("")
-
-
 def words(segments):
     return " ".join(s.text for s in segments)
 

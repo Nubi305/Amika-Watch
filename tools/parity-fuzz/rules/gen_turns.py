@@ -22,6 +22,8 @@ def context_line(case, turn):
 
 
 harness.context_line = context_line
+base_flagged = harness.flagged
+harness.flagged = lambda turn: bool(turn.get("crisis")) or base_flagged(turn)
 
 TROUBLE = ["́", " ", " ", "\x0b", "\x1c", "\x85", "İ", "ı", "ſ", "ß", "ﬁ", "😀", "👨‍👩‍👧", "️", "‍",
            "​", "é", "²", "ः", "‿", "\r\n", "\n", "…", "’", "“", "”", "「", "」", "？", "。", "⃣", "*", "(", ")",

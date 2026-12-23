@@ -893,7 +893,7 @@ class AmikaBrain(Brain):
             # SOUL.md by talking (soul.py): the person's own words propose a change, their next closed yes saves it.
             # Only turn.text, the person's words, is read: the context (mail, calendar, a camera) and her replies never
             # are. A flagged turn is crisis care's and never edits her soul.
-            # The crisis verdict: the Bridge's mark on the context (its phrase backstop), and, on a turn that would
+            # The crisis verdict: the Bridge's phrase backstop (`turn.crisis`, a value, never words of the context), and, on a turn that would
             # propose a line, the Bridge's whole screening of their words and of the line, waited for here (the lead's
             # review 2). Flagged: crisis care's turn, never an edit; not read: no edit. Words of crisis or safety are
             # never an edit either (soul.py FLOOR_WORDS).
@@ -914,7 +914,7 @@ class AmikaBrain(Brain):
             # (or last, once her first sentence is out) and her mind answers the rest of their words (soul.pet_rest).
             soul_flagged, soul_lead, mind_text = False, None, None
             if soul_now:
-                flagged, unscreened = bool(crisis_care.flagged(context)), False
+                flagged, unscreened = turn.crisis, False
                 line = self.soul_talk.line_for(turn.text)
                 if not flagged and (line is not None or asked_line(turn.text)[0]):
                     verdict = await self.soul_screen(screen_texts([turn.text] + ([card_line(line)] if line else [])))
@@ -938,7 +938,7 @@ class AmikaBrain(Brain):
                 self.soul_talk.forget()  # her own note or a Look: a proposal waiting for their yes is dropped
             # "Forget that.", or their answer to her question: deleted and read back before she says a word of it
             # (memory.py `forget_spoken`). Never on a flagged turn (crisis care's), nor before a provisional one is confirmed.
-            if not proactive and not images and not (crisis_care.flagged(context) or soul_flagged) and self.store.is_forget(turn.text):
+            if not proactive and not images and not (turn.crisis or soul_flagged) and self.store.is_forget(turn.text):
                 done = await self._forget_said(turn, confirmed or await self._confirm(turn))
                 if done is not None:
                     await self._soul_answer(turn, done.line, emit, surface, said, tone=crisis_care.LATER.tone if done.state == "later" else "casual_neutral")
@@ -948,7 +948,7 @@ class AmikaBrain(Brain):
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
             provisional = turn.turn_id in self._provisional
             # the review of d80df2d: a turn the crisis card shows for gets no check line and writes no check or use count
-            crisis = not proactive and (crisis_care.flagged(context) or soul_flagged)
+            crisis = not proactive and (turn.crisis or soul_flagged)
             # care-after: every turn after a flagged one, until the morning check-in's time, is care too. Her reply is
             # held and only gentle words of hers are said (crisis_care.tend); nothing below that jokes, asks after a
             # thread or raises a topic runs on it (`tended`).
@@ -956,14 +956,14 @@ class AmikaBrain(Brain):
             care = in_care and not crisis
             # A flag only a model gave, with no episode on (the soul's screening): her own reply, held and put right
             # (crisis_care.repair_hers); no episode, nothing taken back.
-            own_words = crisis and not in_care and not crisis_care.answers_with_the_fixed_line(crisis_care.flagged(context))
+            own_words = crisis and not in_care and not crisis_care.answers_with_the_fixed_line(turn.crisis)
             # the morning after any flag (after one that started no episode, her own reply ends with it)
             asks_them = not proactive and not crisis and bool(await asyncio.to_thread(self._store_quietly, self.store.care_asks))
             tended = crisis or care
             calm = not tended
             if crisis and not own_words and not provisional:  # now, before her mind answers: a reply cut off or failed still leaves the episode on
-                # the Bridge's phrases are its context note; the soul's screening may be a model's (its settle says)
-                self._flag(turn.turn_id, not crisis_care.flagged(context))
+                # the Bridge's phrases are `turn.crisis`; the soul's screening may be a model's (its settle says)
+                self._flag(turn.turn_id, not turn.crisis)
             recall = await asyncio.to_thread(lambda: self.store.recall(mind_heard, self.max_turns, note=proactive,
                                                                         mark=not provisional, calm=calm))
             turn.follow_up_due = bool(provisional and recall.follow_up)  # type: ignore[attr-defined]

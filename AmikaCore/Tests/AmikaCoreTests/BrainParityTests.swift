@@ -124,6 +124,7 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
                 got = try await drive(session, turn, "t\(index)")
             } else {
                 got = await session.turn(turn["text"] as? String ?? "", context: turn["context"] as? String ?? "",
+                                         crisis: turn["crisis"] as? Bool ?? false,
                                          proactive: turn["proactive"] as? Bool ?? false, turnId: "t\(index)")
             }
             if let recall, let asked = memory.asked.first,

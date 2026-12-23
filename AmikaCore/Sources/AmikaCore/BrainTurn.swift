@@ -13,8 +13,13 @@ import Foundation
 public struct BrainMessage: Equatable, Sendable, Codable {
     public var role: String
     public var content: String
+    /// This message is answered as care (flagged, or in the care episode): a value her session sets, never read out of
+    /// `content` and never sent to a model or written down (D-27848).
+    public var tended = false
 
-    public init(role: String, content: String) { (self.role, self.content) = (role, content) }
+    public init(role: String, content: String, tended: Bool = false) { (self.role, self.content, self.tended) = (role, content, tended) }
+
+    private enum CodingKeys: String, CodingKey { case role, content }
 }
 
 /// What her memory recalled for one message (memory.py `Recall`): the block her context gets and the open thread to
@@ -268,12 +273,12 @@ public final class BrainSession {
 
     /// Her prompt (ollama.py `messages`): her character and format, her example exchanges, the conversation, then
     /// this moment's context and his message.
-    public func messages(history: [(String, String)], text: String, context: String, sent: String? = nil) -> [BrainMessage] {
+    public func messages(history: [(String, String)], text: String, context: String, sent: String? = nil, tended: Bool = false) -> [BrainMessage] {
         var out = [BrainMessage(role: "system", content: persona.stablePrompt())]
         for (he, she) in persona.examples + history {
             out += [BrainMessage(role: "user", content: he), BrainMessage(role: "assistant", content: she)]
         }
-        out.append(BrainMessage(role: "user", content: sent ?? userContent(text, context: context)))
+        out.append(BrainMessage(role: "user", content: sent ?? userContent(text, context: context), tended: tended))
         return out
     }
 
@@ -284,6 +289,8 @@ public final class BrainSession {
 
     /// One turn: his words (or her own note, `proactive`) with the Bridge's (or the phone's) context line.
     /// `provisional`: a turn that may still be dropped (listen-ahead): no follow-up is marked asked.
+    /// `crisis`: the crisis screen flagged their words this turn (CareNotice.kind): the one thing that makes it a flagged
+    /// turn. A value from the screen, never read out of `context`, where someone else's words can say anything (D-27848).
     /// `inCare`: the app's ledger says a care episode is on (SpeaksFirstBook.careEpisode); her memory is asked as well.
     /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
     /// the morning asks by itself); nil, no ledger: her memory is asked.
@@ -293,7 +300,7 @@ public final class BrainSession {
     /// a care episode: her mind is asked, and her own reply is put right (BrainCrisisCare.repairHers).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
-    public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
+    public func turn(_ text: String, context: String, crisis flagged: Bool = false, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
                      careAsks: Bool? = nil, emergency: String = "", turnOnly: Bool = false, fixedLine: Bool = true,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
@@ -304,7 +311,7 @@ public final class BrainSession {
         history = Array(history.suffix(4 * maxTurns))  // brain.py `_drop_unprotected`: only the newest matter
         emit(.begin(proactive: proactive))
         // the review of d80df2d: the crisis verdict comes first, so a flagged turn gets no check line and counts nothing
-        let crisis = !proactive && BrainCrisisCare.flagged(context)
+        let crisis = !proactive && flagged
         // care-after: every turn after a flagged one, until the morning check-in, is care too (brain.py): her reply is held
         // and only gentle words of hers are said (BrainCrisisCare.tend); nothing that jokes or raises a topic runs.
         let inEpisode = !proactive && (inCare || memory.inCare())
@@ -383,7 +390,7 @@ public final class BrainSession {
         let persons = BrainRecallCare.people(hisLines)
         let sent = exactHistory ? userContent(said0, context: fullContext) : nil
         let early = !proactive && !asked && !tended && !unheld && !story && canon == nil && !inbox && !asksThem
-        let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
+        let prompt = messages(history: given, text: said0, context: fullContext, sent: sent, tended: tended)
         var held: [String: String] = [:]
         for (name, on) in [("asked", asked), ("crisis", crisis), ("care", care), ("unheld", unheld), ("story", story), ("inbox", inbox), ("early", early)] where on {
             held[name] = "1"

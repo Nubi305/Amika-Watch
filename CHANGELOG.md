@@ -6,6 +6,14 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Nobody else's words can start a care episode (the lead, 2026-12-23; D-27848)
+- Her brain knew a flagged turn by finding the crisis note's words anywhere in her context line, on the Mac and on the
+  iPhone. A contact's text, a calendar title or a place name that held them started a care episode on a turn the screen
+  called clear. The screen's verdict now reaches her as a value beside the text, and nothing looks for the note's words.
+  A real flag gives the card, the fixed line, the episode and the check-in as before.
+- The iPhone's reply gate, which keeps lines of her prompt from being said, could be switched off by the same words, even
+  the person's own. It goes by a value too.
+
 ### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
 - At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
   tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now

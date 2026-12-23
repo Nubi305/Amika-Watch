@@ -196,10 +196,9 @@ struct DeedTurnWiringTests {
     func roundTwoGACrisisTurnIsCrisisCaresAlone(_ claim: String) async throws {
         let context = "[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in "
             + "crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
-        #expect(BrainCrisisCare.flagged(context))
         let (s, _) = try session("[casual_caring]\"I'm here with you. \(claim)\"")
-        let r = await s.turn("Did I get any email from Sam?", context: context)
-        #expect(r.fired.deed == 0)
+        let r = await s.turn("Did I get any email from Sam?", context: context, crisis: true)
+        #expect(r.fired.deed == 0 && r.fired.crisis == 1)
     }
 
     @Test(arguments: claims)

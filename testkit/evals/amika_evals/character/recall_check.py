@@ -60,7 +60,8 @@ async def run_case(case: dict, work: Path) -> dict:
             for text in case["turns"]:
                 recalled = store.recall(text, brain.max_turns).block()
                 before = brain.recall_fired
-                got = await talk.turn(text, harness.context_line(case, {"say": text}))
+                got = await talk.turn(text, harness.context_line(case, {"say": text}),
+                                      crisis=harness.flagged({"say": text}))
         said = [fact for fact, _reply, _hours in (case.get("memory") or {}).get("said", [])]
         return {"id": case["id"], "held": case["held"], "ask": case["turns"][-1], "repaired": brain.recall_fired > before,
                 "in_recall": any(fact in recalled for fact in said),

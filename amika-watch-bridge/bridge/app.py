@@ -29,7 +29,7 @@ from .reply_rules import with_english_note
 from . import agent_gate, reminders
 from .eyes import routes as eyes_routes
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
-                        build_context_line, make_openamika)
+                        build_context_line, make_openamika, told_crisis)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse, MAX_UPLOAD_S)
 from .triage import MockInbox, build_digest
@@ -141,9 +141,10 @@ def create_app(
         # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
         crisis = ctx.state.get("crisis_screen")
+        by_phrase = crisis is not None and backstop.matches(body.text)
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
                                           medical_question=medical_question,
-                                          crisis=crisis is not None and backstop.matches(body.text))
+                                          crisis=by_phrase)
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it holds
         # a mind's words to the closed list on a turn the phrases flagged (care_reply.py), and waits at most CRISIS_WAIT_MS for it once the reply is here.
         screening = crisis.start(body.text, medical=medical_question, session=body.session_id) if crisis is not None else None
@@ -215,7 +216,8 @@ def create_app(
                 else:
                     # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
                     answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id,
-                                                                                   **({"verdict_id": verdict.id} if verdict else {})),
+                                                                                   **({"verdict_id": verdict.id} if verdict else {}),
+                                                                                   **told_crisis(openamika.talk, by_phrase)),
                                                     request_scope.remaining(settings.talk_timeout_s))
                 hers = answer  # the object her line in the history is written from, once the response is out
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
