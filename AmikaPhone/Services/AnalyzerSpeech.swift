@@ -28,11 +28,13 @@ enum AnalyzerSpeech {
     /// Whether SpeechAnalyzer can run at all on this device (hardware and OS).
     static var isAvailable: Bool { SpeechTranscriber.isAvailable }
 
-    /// Final transcripts of `pcm` (mono PCM16 little-endian at `sampleRate`), best first, alternatives after.
+    /// What was said in `pcm` (mono PCM16 little-endian at `sampleRate`): whole-clip readings, the best first
+    /// (every final phrase joined in the order of the audio), then the alternatives, each a whole clip too
+    /// (AmikaCore HeardPhrases). `pieces` (the wake check): each phrase on its own after those, as it read before.
     /// An empty array means nothing was said. `install: false` (her checkup) never asks iOS to download the assets.
     static func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String] = [],
                             locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8,
-                            install: Bool = true) async throws -> [String] {
+                            install: Bool = true, pieces: Bool = false) async throws -> [String] {
         guard isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw AnalyzerSpeechError.unavailable
         }
@@ -59,12 +61,14 @@ enum AnalyzerSpeech {
         nonisolated(unsafe) let input = AnalyzerInput(buffer: buffer)
         return try await withThrowingTaskGroup(of: [String]?.self) { group in
             group.addTask {
-                var texts: [String] = []
+                // ship-fix 6: each final result is one phrase of the clip, sent in order; what was said is all of
+                // them, joined by where their audio starts (AmikaCore HeardPhrases), never the first one alone.
+                var phrases: [HeardPhrase] = []
                 for try await result in results.results where result.isFinal {
-                    texts.append(String(result.text.characters))
-                    texts.append(contentsOf: result.alternatives.map { String($0.characters) })
+                    phrases.append(HeardPhrase(start: result.range.start.seconds, text: String(result.text.characters),
+                                               alternatives: result.alternatives.map { String($0.characters) }))
                 }
-                return unique(texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
+                return pieces ? HeardPhrases.withPieces(phrases) : HeardPhrases.transcripts(phrases)
             }
             group.addTask {
                 let (stream, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
@@ -157,7 +161,8 @@ struct AnalyzerWakeTranscriber: WakeTranscriber {
         var analyzerTexts: [String]?
         do {
             analyzerTexts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate,
-                                                                 contextualStrings: contextualStrings, timeout: fallback.timeout)
+                                                                 contextualStrings: contextualStrings, timeout: fallback.timeout,
+                                                                 pieces: true)
         } catch {
             analyzerTexts = nil  // unavailable, model not installed, or failed: SFSpeechRecognizer decides
         }
