@@ -320,3 +320,26 @@ In job 158556315892's log, line 546 held `.github/scripts/storm_shots.sh: line 7
 `mcp__claude-code-remote__send_message` returned `non-retryable (elevated_session_untrusted_device)`: a session that has or had an owner's computer attached cannot message other sessions. Nothing was sent, and the owner must send it from a trusted device. Report such findings in the final reply instead of retrying.
 
 <!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3989 agent","79e0347f:L3993 tool","79e0347f:L4001 agent"],"by":["claude-code"]} -->
+
+## D-34622 lint_one_look reads Shared/SurfaceViews.swift and Shared/HerActivity.swift under the extensions' rule 7
+Decision: `.github/scripts/lint_one_look.py` checks the two Shared files the widget extensions and Live Activity draw (`Shared/SurfaceViews.swift`, `Shared/HerActivity.swift`) under rule 7 (extension rules), with new tests in `.github/scripts/test_lint_one_look.py`.
+Why: after the merge the lint reported 12 problems, though those two files draw her only through `AmikaStill`.
+Rejected: not stated.
+The lead must check this change: it touches a shared guard.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4187 tool","79e0347f:L4193 agent","79e0347f:L4201 agent"],"by":["claude-code"]} -->
+
+## F-ci-34609 lint_section_headers fails on a grey Settings section header; use palette text or AmikaListHeader
+`.github/scripts/lint_section_headers.py` fails on an iPhone List or Form section header that draws the system grey. The everywhere gate on ea50937fc reported `AmikaPhone/Views/EverywhereViews.swift:25: a section header in the system grey` and `lint_section_headers: 1 problem(s)`. Fix that worked: `.foregroundStyle(.amikaText)` on the header (or Section(amika: ...) (unverified) / `AmikaListHeader`).
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4142 tool","79e0347f:L4153 tool","79e0347f:L4187 tool"],"by":["claude-code"]} -->
+
+## F-tests-34605 KeptPackTests pins the look code in PhoneHerActivity.swift now, not PhonePet.swift
+`AmikaCore/Tests/AmikaCoreTests/KeptPackTests.swift` checked for her look in `AmikaPhone/Pet/PhonePet.swift`; after the everywhere step 3 move that code is in `AmikaPhone/Services/PhoneHerActivity.swift`, so the test failed. Fixed in c59432486 to read the new file, including that it never reads the disk.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4153 tool","79e0347f:L4193 agent","79e0347f:L4201 agent"],"by":["claude-code"]} -->
+
+## F-tools-34604 The bash trailer '[exited with code 0]' does not show a gate's exit code; read the GATE_EXIT line
+Running `check_all.sh` through a background wrapper printed `[exited with code 0]` while the log's line read `GATE_EXIT=1`. The worker trusted the trailer, then found the failure in the log (`2 failed, 1129 passed, 1 skipped in 333.27s`). Read `GATE_EXIT=` from the log file before saying a gate passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4132 tool","79e0347f:L4136 agent"],"by":["claude-code"]} -->
