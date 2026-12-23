@@ -201,7 +201,9 @@ def test_not_measured_ships_only_for_what_a_simulator_cannot_do_and_only_when_na
 
 
 def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it():
-    mic = "NOT-MEASURED: the Watch simulator's microphone never started"
+    # crash-storm's storm_bar.no_microphone, word for word
+    mic = ("NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) (error -10851, a 0 Hz input; "
+           "STORM-WATCHMIC)")
     link = "the iPhone saw WatchConnectivity Activated, paired Yes, Watch app installed {0}, reachable {0}"
 
     def read(*whys, journey="watch"):
@@ -215,6 +217,7 @@ def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it()
     for why in (f"{mic}; {link.format('No')}",                 # the link was down too: simulators have shown it up
                 "stopped: microphone-never-started; the Watch's microphone did not start, 6 time(s) tapped",  # run 51317085668: called a fault
                 "NOT-MEASURED: harness: the loopback microphone was silent, so his words never reached the app",
+                "NOT-MEASURED: harness: the loopback device gave back no sound for the clip, so there was nothing to hear",
                 "NOT-MEASURED: harness: the watch case never printed its end line"):
         assert read(why)[0] == "fail", why
     assert read(mic, "her reply was not spoken on the Watch")[0] == "fail"  # one seed measured it, and it failed
@@ -544,9 +547,23 @@ def test_the_draft_says_what_failed_on_time_alone_from_the_bars_own_words():
     found = release_check.speeds([bar], [speed_log(200, 3.0)], OTHER)
     assert {j: s.fault for j, s in found.items()} == {"setup": "time", "texting": "time", "background": "other"}
     assert release_speed.parse("## Speed\n\n" + release_speed.table(found) + "\n\n## Device\n") == found
-    for why in (f"49 of 50 turns ran; turn(s) [28] not answered by her mind; {late}", "turn(s) [3] did not end within 600 s", "NOT-MEASURED: harness: x"):
+    for why in (f"49 of 50 turns ran; turn(s) [28] not answered by her mind; {late}", "turn(s) [3] did not end within 600 s"):
         found = release_check.speeds([bar.replace(f"texting fail {late}", f"texting fail {why}")], [speed_log(200, 3.0)], OTHER)
         assert found["texting"].fault == "other", why
+    # storm_bar.slow_mac's words, and a harness that stopped: nobody measured it.
+    for why in (f"NOT-MEASURED: {late}; slow Mac (4.5 times slower than build 51's, over 4): run it again{mac}", "NOT-MEASURED: harness: x"):
+        found = release_check.speeds([bar.replace(f"texting fail {late}", f"texting fail {why}")], [speed_log(200, 3.0)], OTHER)
+        assert found["texting"].fault == "unmeasured" and found["setup"].fault == "time", why
+        assert release_speed.parse("## Speed\n\n" + release_speed.table(found) + "\n") == found
+
+
+def test_a_speed_journey_the_bar_could_not_judge_is_run_again_not_named_and_shipped(repo, check):
+    late = dict(fails=("alive", "texting"))
+    repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting",), spd="")
+    repo.release(52, repo.sha, spd=speed("time"), **late)
+    assert check()[0] == 0
+    repo.release(52, repo.sha, spd=speed("unmeasured"), **late)
+    refused(check(), "texting: the bar could not measure it (its Mac was too slow, or the harness stopped): run it again")
 
 
 # --- the upload cannot go round it ----------------------------------------------------------------------------------

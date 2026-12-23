@@ -28,7 +28,7 @@ PROMPT, REPLY, PERSONA = 250, 220, 2219  # tokens: as crash-storm's storm_bar.py
 REPLIES = {"burst": 3, "while-answering": 2}  # replies in one turn
 SLOWER = {"texting": 1.5, "setup": 2.0, "background": 2.0, "stop-and-new-message": 2.0}  # over this many times is worse
 APP = re.compile(r"\bSTORM-APP ([0-9a-f]{40}) harness")
-TABLE = re.compile(r"^\| *([a-z][a-z-]*) *\| *(\d+(?:\.\d+)?) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(time|other|none) *\|\s*$", re.MULTILINE)
+TABLE = re.compile(r"^\| *([a-z][a-z-]*) *\| *(\d+(?:\.\d+)?) *\| *(\d+) *\| *(\d+) *\| *(\d+) *\| *(time|other|none|unmeasured) *\|\s*$", re.MULTILINE)
 MAC = r"(?:; this Mac alone reads \d+ and writes \d+ tokens a second, \d+ ms for a \d+-token message and a \d+-token reply)*"
 TIME_ALONE = re.compile(r"(?:Say hi took \d+ ms \(over \d+ ms\)|\d+ turn\(s\) over \d+ s and over what the Mac allows "
                         r"\(slowest turn \d+: \d+ ms(?:, allowed \d+)?\))" + MAC)
@@ -40,12 +40,20 @@ class Speed:
     ms: int  # the median turn itself, to read; never compared
     turns: int
     threads: int  # the same number is the same kind of Mac
-    fault: str  # "time": the bar failed it on time alone; "other": on something else too; "none": it passed
+    fault: str  # "time": the bar failed it on time alone; "other": on something else too; "none": it passed; "unmeasured": fault_of
 
 
 def parse(record: str) -> dict[str, Speed]:
     found = re.search(r"^## Speed\s*\n(.*?)(?=^## |\Z)", record, re.MULTILINE | re.DOTALL)
     return {m[1]: Speed(float(m[2]), int(m[3]), int(m[4]), int(m[5]), m[6]) for m in TABLE.finditer(found[1] if found else "")}
+
+
+def fault_of(why: list[str]) -> str:
+    """Of the bar's words for each seed that failed. "unmeasured": it said of one that it could not judge it (a Mac too slow,
+    a harness that stopped), so the bar is run again."""
+    if any(w.startswith("NOT-MEASURED") for w in why):
+        return "unmeasured"
+    return "time" if why and all(TIME_ALONE.fullmatch(w) for w in why) else "other"
 
 
 def read(logs: list[str], sha: str, whys: dict[str, tuple[str, list[str]]]) -> dict[str, Speed]:
@@ -80,7 +88,7 @@ def read(logs: list[str], sha: str, whys: dict[str, tuple[str, list[str]]]) -> d
     for journey, turns_ in found.items():
         if turns_:
             result, why = whys.get(journey, ("fail", []))
-            fault = "none" if result == "pass" else "time" if why and all(TIME_ALONE.fullmatch(w) for w in why) else "other"
+            fault = "none" if result == "pass" else fault_of(why)
             speeds[journey] = Speed(round(median(t for t, _ in turns_), 1), int(median(ms for _, ms in turns_)), len(turns_), min(threads), fault)
     return speeds
 
@@ -99,6 +107,8 @@ def refusals(failing: set[str], passed_last: set[str], now: dict[str, Speed], la
         if mine is None:
             why.append(f"{journey} fails and '## Speed' has no number for it: nobody can say it is no slower than build {build}")
             continue
+        if mine.fault == "unmeasured":
+            why.append(f"{journey}: the bar could not measure it (its Mac was too slow, or the harness stopped): run it again")
         if mine.fault == "time" and not device_is_fast:
             why.append(f"{journey} fails on time, and no checkup shows her real mind within its bars on the iPhone")
         if theirs is None:

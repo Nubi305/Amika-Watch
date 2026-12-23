@@ -43,7 +43,7 @@ say that only when all of this holds, so that it hides nothing:
 - the journey is in `SIMULATOR_CANNOT` (`release_check.py`), where the evidence that GitHub's simulators cannot do it stands.
   Today that is `watch` alone, and only because the Watch simulator's microphone does not start. The Watch's link to the
   iPhone is not on it: simulators have shown it up, so a link that is down is a `fail`;
-- the bar itself gave that reason (`BAR-watch fail NOT-MEASURED: ... the Watch's microphone did not start ...`) and
+- the bar itself gave that reason (`BAR-watch fail NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) ...`) and
   the link was up; any other fault in the same journey makes it a `fail`;
 - it did not pass in the last release: passed then and unmeasured now is refused, as nobody can say it is no worse.
 
@@ -64,6 +64,9 @@ Mac with no app (`release_speed.py` has the evidence). `--speed-log` takes the l
   have few turns. A last release that is a BASELINE without numbers is not compared, and the check prints that;
 - when its fault is `time` (it failed on nothing else), needs the checkup below to show her real mind within its bars on the
   iPhone. Then, and only then, it may fail where the last release passed: a slower Mac alone can do that.
+
+A fault `unmeasured` (the bar said NOT-MEASURED: a Mac over 4 times slower than build 51's, or a harness that stopped) is refused:
+the bar is run again on another Mac.
 
 No other journey is excused by speed, and crisis never is: its card has 5 s on any Mac.
 

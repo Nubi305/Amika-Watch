@@ -51,7 +51,8 @@ ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MU
 # where the Mac's loopback did carry the sound (max-amplitude 0.75), and 51317085668 (AURemoteIO -10851 at 0 Hz, six taps).
 # The link to the iPhone is not such a limit: the iPhone saw the Watch app installed and reachable in 50947221124 and
 # 51137359054, so a link that is down stays a failure. So does a loopback with no sound: that is the harness's.
-SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: .*the Watch(?: simulator)?'s microphone (?:did not|never) start")}
+# The words are storm_bar.py's (no_microphone), which gives them only with the audio system's own error in the job.
+SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: harness: the Watch simulator's audio input could not start in \d+ tap")}
 LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
 
