@@ -298,3 +298,32 @@ In release-screens run 51317083583 the step 'No art imported, iPhone' ended with
 Release-qa (claude/v15-release-qa) said HOLD: the built-in drawn girl is still in the build, shown by the Safe Mode Home capture from Compile run 50945166446 (`crash-shield-safe-mode-home`). The drawing code is still in `Shared/AliveBodyView.swift` (BodyCanvas), `AmikaPhone/Float/FloatRenderer.swift:42-44`, `Shared/AmikaFace.swift`, the Watch views and the Live Activity. Product bar run 50951881460 was queued behind build 51's bar run 50947221124 (up to 4 hours per seed). Only 5 iPhone screenshots were printed, with no Watch, widget, Lock Screen, floating window or setup captures.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2392 tool"],"by":["claude-code"]} -->
+
+## D-51216 Watch face is dropped as a release-screens surface
+Decision: the bare Watch face picture no longer counts as a surface; her complication is said unseen in every summary (fix 8, 6fdc56567).
+Why: the picture was watchOS's own clock with nothing of Amika's on it, and no simulator lets a test put her complication on a face.
+Rejected: keep the watch-face picture as a surface.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2696 agent"],"by":["claude-code"]} -->
+
+## D-51217 A first run counts as setup only when it reaches Home
+Decision: the screens summary fails a first run that did not end on Home (fix 1, e6ec9d2e0), and the first run goes on past Her look with no art via the `goOn` list.
+Why: setup-01 alone was counted as setup, and the first run stopped at Her look with no art because the 'Continue' there only comes after a pack is added.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2567 agent"],"by":["claude-code"]} -->
+
+## D-51218 A pass cut at its limit is ended before the next, and each picture is printed as taken
+Decision: storm_shots.sh ends a pass cut at its limit before the next pass starts, and storm_screens.py prints each picture as it is taken (fix 2, 032f5c23e).
+Why: run 51317083583's first pass went on into the next on the same simulator and wrote seven looks to a file whose pictures nobody was shown (captured=17, 10 printed).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2593 tool","4a4609a7:L2598 tool"],"by":["claude-code"]} -->
+
+## F-build-51204 check_guards bans .snapshot() outside a @MainActor function
+`check_guards` rule `ui_snapshot_on_main_actor` reports `AmikaPhoneUITests/StormScreensUITests.swift:70: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix used: the label read is wrapped in `MainActor.assumeIsolated` inside a main-actor function (fix 9, d1ba4f27b). Guards then pass: 20 guards, no problems.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2712 tool","4a4609a7:L2715 agent","4a4609a7:L2721 tool"],"by":["claude-code"]} -->
+
+## F-release-51218 A simulator Watch never gets a microphone in the product bar
+In the product bar's Watch walk on GitHub's simulators, Talk shows `iPhone not connected - check Bluetooth` and the walk ends `STORM-BAR watch stuck reason=never-listened`. The simulator's log has AURemoteIO.cpp:1135 failed: -10851 ... 0 Hz (unverified) and `could not initialize, error = -10851`. Whether a simulator Watch can ever hear is not measured; release records should say not-measured for Watch talk.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2737 tool"],"by":["claude-code"]} -->
