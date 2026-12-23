@@ -67,3 +67,6 @@ All run on the shared made-up orders (`Fixtures/outside_orders.json`).
 web-act isn't in batch68. When it joins: `agent_gate._home` is `home_of` here; its `after_untrusted` tools skip "not from
 them" in `Hands.call` and need this guard's mark looked at beside them; its tools fail the last test above until each is
 sorted.
+
+Full gate on `cd86b7a84` (2026-12-23): exit 0. With `steers`, `onePart` and the page's own check switched off, the city,
+card, page, place and calendar tests fail; the her-messages and Watch-tell tests don't, since those guards are their own.
