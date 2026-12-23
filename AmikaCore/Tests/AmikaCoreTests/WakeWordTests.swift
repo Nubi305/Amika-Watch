@@ -500,7 +500,7 @@ struct UtteranceRecorderTests {
 
     @Test func nobodySpeaks() {
         var r = UtteranceRecorder()
-        #expect(r.feed(tone(10, seconds: 4.9)) == .recording)
+        #expect(r.feed(tone(10, seconds: 7.9)) == .recording)  // 8 s for someone who says nothing (ship-fix, live hearing: was 5)
         #expect(r.feed(tone(10, seconds: 0.2)) == .nothingHeard)
         #expect(r.feed(tone(8_000, seconds: 1)) == .recording)  // finished: ignores more input
     }
