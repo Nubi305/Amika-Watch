@@ -33,7 +33,7 @@ struct SurfaceView<Done: View, Talk: View>: View {
         case .circular:
             // Her face and mood, nothing else: never a line, so nothing of theirs on a locked screen.
             ZStack {
-                AccessoryCircleBackground()
+                AccessoryWidgetBackground()
                 AmikaStill(state: face, size: 44, care: entry.care)
             }
         case .corner:
@@ -78,12 +78,5 @@ extension SurfaceFace {
         case .resting: "Here when you need me"
         case .quiet: "Sleeping"
         }
-    }
-}
-
-/// The circular family's plate (WidgetKit's own; the Mac app doesn't compile this file).
-private struct AccessoryCircleBackground: View {
-    var body: some View {
-        AccessoryWidgetBackground()
     }
 }

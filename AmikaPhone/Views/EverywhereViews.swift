@@ -23,7 +23,7 @@ struct EverywhereSettingsSection: View {
                 Text(line).foregroundStyle(.amikaText)
             }
         } header: {
-            Text("Where she shows up")
+            Text("Where she shows up").foregroundStyle(.amikaText)
         }
         .onChange(of: showPreviews) { Task { await PhoneSurfaces.refresh() } }
         .onChange(of: alwaysOn) { Task { await PhoneSurfaces.refresh() } }

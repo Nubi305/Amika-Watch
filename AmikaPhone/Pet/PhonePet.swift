@@ -128,7 +128,6 @@ extension PhoneModel {
     nonisolated static let petWriter = LatestWins(label: "amika.pet.publish")
     nonisolated private static let petReload = OwedOnce()
 
-
     /// Her art pack was replaced or removed, or a new build runs: what other processes drew of her is drawn again. The
     /// widgets are reloaded by the caller; her Live Activity is updated by its content's `look`, and one that an earlier
     /// run of the app left up has no owner to update it, so it ends (PhoneHerActivity).

@@ -181,6 +181,25 @@ def test_the_whole_run_asks_every_extension_view_for_her_still(tmp_path):
     assert len(found) == 1 and found[0].startswith("AmikaWidgets/NewCard.swift:1: Hello") and "without AmikaStill" in found[0]
 
 
+@pytest.mark.parametrize("line, said", [
+    ("Text(name)", "without AmikaStill"),
+    ("ZStack { AmikaStill(state: s); AmikaAvatar(state: s) }", ""),
+    ('ZStack { AmikaStill(state: s); Image(systemName: "face.smiling") }', "symbol of a face"),
+    ("ZStack { AmikaStill(state: s); Circle() }", "Circle can be part of a drawn face"),
+])
+def test_the_whole_run_holds_a_shared_surface_to_the_extensions_rule(tmp_path, line, said):
+    """Through problems(): a listed Shared view is no way around rule 7, and an unlisted one stays refused."""
+    root = small_repo(tmp_path, "Shared/SurfaceViews.swift", f"struct SurfaceView: View {{ var body: some View {{ {line} }} }}\n")
+    (root / "Shared/AmikaAvatar.swift").write_text("struct AmikaAvatar: View { var body: some View { HerLookSource.now() } }\n",
+                                                   encoding="utf-8")
+    found = lint.problems(root)
+    assert len(found) == 1 and found[0].startswith("Shared/SurfaceViews.swift:1") and (said or "not for an extension") in found[0]
+
+
+def test_the_shared_surfaces_held_to_it_are_there():
+    assert all((ROOT / rel).is_file() for rel in lint.EXTENSION_SHARED)
+
+
 def test_the_whole_run_keeps_safe_modes_still_behind_the_packs_guard(tmp_path):
     """Through problems(), so that dropping restingStill from PIECES fails here."""
     found = lint.problems(small_repo(tmp_path, "AmikaPhone/NewCard.swift", "let her = art.restingStill()\n"))

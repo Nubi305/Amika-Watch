@@ -17,6 +17,8 @@ comments and string literals left out. A problem is:
   7. in the extensions (widgets, Live Activity, complications, controls): an SF Symbol of a face, person or figure, an
      emoji or a text face, any Image but a plain symbol, a shape or gradient not counted in SHAPES, a view of Shared
      other than AmikaStill, and a View, Widget or Control that neither reaches AmikaStill nor is listed in NOT_HERS.
+     The Shared files in EXTENSION_SHARED (what the extensions show and the app's showcase screenshots) are held to all
+     of this as if they were an extension's own.
 What it cannot see:
   - in the apps themselves, a face put together from plain shapes (Circle, Capsule, gradients) in a view that is never
     given her state, or a symbol, an emoji or a text face there: rule 7 is for the extensions only;
@@ -134,6 +136,9 @@ NOT_HERS = {
     "AmikaNextEventComplication": "their next event's words",
     "ShareViewController": "the share sheet's one line of words",
 }
+# Shared files whose views the extensions draw, so that the app's showcase can screenshot the same ones: held to rule 7
+# like an extension's own files.
+EXTENSION_SHARED = {"Shared/SurfaceViews.swift", "Shared/HerActivity.swift"}
 STILL = "AmikaStill"
 SHAPE = re.compile(r"\b(Circle|Capsule|Rectangle|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape|"
                    r"\w*Gradient|\w*Shader\w*)\s*[(.]")
@@ -343,7 +348,7 @@ def problems(root: Path) -> list[str]:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         out += [f"{rel}:{line}: {what}" for line, what in problems_in(rel, text)]
-        if rel in extension:
+        if rel in extension or rel in EXTENSION_SHARED:
             texts[rel] = text
         elif rel.startswith("Shared/"):
             shared.update(m.group(1) for m in VIEW_TYPE.finditer(code_only(text)))

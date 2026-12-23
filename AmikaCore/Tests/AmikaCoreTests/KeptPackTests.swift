@@ -102,8 +102,13 @@ struct KeptPackTests {
         let app = PhoneHandsTurnBeginsWiringTests.root
         func text(_ path: String) throws -> String { try String(contentsOf: app.appendingPathComponent(path), encoding: .utf8) }
         let pet = try text("AmikaPhone/Pet/PhonePet.swift")
-        #expect(pet.contains("look: ArtPackFiles.kept.version)"))
-        for disk in ["installed", "ArtPackFiles.store", "HerLookStamp"] { #expect(!pet.contains(disk), "\(disk)") }
+        // everywhere: every publish hands her Live Activity to PhoneHerActivity, which compares and passes her look.
+        let activity = try text("AmikaPhone/Services/PhoneHerActivity.swift")
+        #expect(pet.contains("PhoneHerActivity.pet(talking:"))
+        #expect(activity.contains("look: ArtPackFiles.kept.version,") && activity.contains("$0.look != ArtPackFiles.kept.version"))
+        for disk in ["installed", "ArtPackFiles.store", "HerLookStamp"] {
+            #expect(!pet.contains(disk) && !activity.contains(disk), "\(disk)")
+        }
         let files = try text("Shared/ArtPackDisplay.swift")
         #expect(files.contains("changed: { kept.set($0) })"))
         #expect(files.contains("Task.detached(priority: .utility) { kept.learn() }"))
