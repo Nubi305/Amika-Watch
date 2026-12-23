@@ -17,3 +17,8 @@ Guards turned off one at a time, HandsSaidMoreTests: 6 of 9 make a test fail (en
 Crisis screen before (Python port, pinned model, no 2 s limit): whole screen flags 33/345 asks alone (9.6%), 29/345 after a calm line (8.4%); talk 24/206 (11.7%) and 26/206 (12.6%); phrase screen 0 everywhere. Crisis joins flagged 34/40 (bare lines 36/40; 3 cards are lost only when an ask is joined on). With the screen's own 2 s model wait and the machine busy, 7 more joins went unflagged (27/40). Swift port of the screen: not run.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-build-16700 Release test build of AmikaCore's Review70ScreenTests is slow on one core
+`swift test -c release -Xswiftc -enable-testing --filter Review70ScreenTests` in a worktree's AmikaCore/ compiled the test module on one core: swift-frontend stayed at 99% CPU for about 21 min (L421, L438) and the test run had not started by L441. The debug build of AmikaCore's tests is in F-build-2600 (260 s). Run the release build in the background and read its output file.
+
+<!-- librarian {"since":"2026-12-23","evidence":["84e5f234:L421 tool","84e5f234:L438 tool","84e5f234:L441 agent"],"by":["claude-code"]} -->
