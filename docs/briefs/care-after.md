@@ -43,11 +43,11 @@ is handled, but everything around it is not. Made-up text only in tests.
   Both crisis blind sets: output identical to base.
 - Not measured: a real device, a Compile, any UI test, a real mind on `testkit/evals/character/cases/crisis.json`.
 
-## A pair's flag, and her care words at once (the lead, 2026-12-22 23:24)
+## Only the phrases start an episode, and her care words at once (the lead, 2026-12-22 23:24, changed 2026-12-23 01:36)
 
-- What changed: docs/CRISIS.md, "A flag that only the pair gave" and "At once".
+- What changed: docs/CRISIS.md, "What starts an episode" (the rule and the measurement behind it) and "At once".
 - Cards: every line of `tests/data` (2,705 lines, 2,948 turns, 1,107 cards) through the live screen before and after, with
-  the shipped model: 0 differ in Python, 0 in Swift (the iPhone's pinned fp16 file), Swift = Python. 3 flags are the pair's alone.
-- Guards switched off one at a time: 20 in Python and 24 in Swift, each caught by a test.
+  the shipped model: 0 of them differ (Python port; Swift's screen file is the same as before, byte for byte, and was not rerun).
+- Guards switched off one at a time: 20 in Python and 19 in Swift, each caught by a test.
 - Her care words, a stand-in mind that takes 5 s (Python, whole turn): 0.01 s, an ordinary turn 5.01 s. Swift, with one that
   takes a minute: under 2 s by test. Not measured: any device, and the Bridge in between.
