@@ -38,8 +38,3 @@ enum RoutineHarm {
 
     static let betting = PyRe(#"\b(?:gambl\w+|betting|bet\s+on|casinos?|slot\s+machines?|online\s+slots|scratch\s*cards?|bookies)\b"#)
 }
-
-extension Routine {
-    /// Whether any step of it, or its name, is one she must never ring or nudge for.
-    var harmful: Bool { RoutineHarm.harms(name) || steps.contains { RoutineHarm.harms($0.label) } }
-}

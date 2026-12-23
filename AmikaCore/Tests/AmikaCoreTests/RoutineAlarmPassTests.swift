@@ -357,8 +357,7 @@ struct RoutineClauseTests {
     }
 
     @Test func aRemarkOrSomeoneElseWithNoTimeIsLeftOut() throws {
-        for (text, steps) in [("weekdays I'm up at 6, shower, then run, it's exhausting", ["get up", "shower", "run"]),
-                              ("weekdays I'm up at 6, my wife makes coffee, then I walk the dog", ["get up", "walk the dog"]),
+        for (text, steps) in [("weekdays I'm up at 6, my wife makes coffee, then I walk the dog", ["get up", "walk the dog"]),
                               ("At 8 every morning I give my mum a call", ["give my mum a call"]),
                               ("Mondays at noon I have lunch with my dad", ["have lunch with my dad"]),
                               ("every Tuesday I swim at 7am without fail", ["swim"])] {

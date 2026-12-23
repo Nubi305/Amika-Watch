@@ -6,10 +6,40 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
+- At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
+  tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now
+  only opening the app did that, so after two days unopened the check-ins stopped. Each pass is the one an opening
+  runs: it leaves what is booked when its source does not answer and books nothing in a care episode. Not her
+  leave-time nudges (their planner asks where they are with the app in front), nothing that asks her mind, no Live
+  Activity. Not measured: how often iOS gives an app this wake (it is iOS's choice, less in Low Power Mode and for an
+  app seldom opened).
+
+### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
+- Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent
+  (`MindGovernor.loadAhead`, asked by `PhonePocket.readyAhead`). Her GPU model is freed each time the app leaves the
+  front, so until now the first message after every return began with the load. Only where the plan for that moment
+  answers with her model (memory, heat and battery allow it) and not in Low Power Mode; nothing is loaded once the
+  app has left the front again; a reply that comes meanwhile waits for the load and uses it; unused for five minutes,
+  it is unloaded as after a Talk; a memory warning frees it. Measured: on the product bar's simulator the load was
+  41.9 s of the first turn's 101 s (Stability 51255795556). Not measured: the load's time on an iPhone, the battery
+  it costs to open the app without writing to her.
+
+### Her first word, later in a conversation (the lead, 2026-12-23; docs/PHONE_FIRST.md "The learn call beside her turn")
+- On an iPhone with 6.5 GB of memory or more, her learn call (what to remember, after each turn) now runs in a small
+  context of its own, so her next turn reads only what is new and not the whole conversation again. It was a Lab
+  switch, off; the switch still decides once touched. Measured before on Linux: peak memory 1.0313x, every reply the
+  same. Why now: on the product bar's simulator her first word came 7 s after Send on turn 3 and 26 s on turn 35.
+  Not measured: any iPhone.
+
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
   one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
-- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics.
+- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics. This starts
+  only when a phrase is flagged, in that message or with the one before, and so do the fixed lines above. A message only the
+  screen's model flagged (it flags about one ordinary ask in ten) has the card beside her own reply, as before: the reply is
+  checked, "I'm here, and I'm staying." and the help line are added when missing, and the next message is an ordinary one.
+- Her care words come at once: her model is no longer asked on those turns (they took 9 to 19 seconds).
   The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
   title, name or place, and only when the message is nothing but that; sums and other questions wait.
 - On a flagged message her help line is followed by the emergency number the help card shows.
@@ -31,7 +61,7 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
 - On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
   it), and if the message that brings it does not get through, the iPhone sends it again at once.
-- On a flagged message and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
+- On a message a phrase flagged and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
   Watch, saved or handed to the Mac unless all of them are on that closed list; she says her fixed care line instead. The
   same for her own mind, the Mac's, Lite, Apple's model and a Look. Words already on screen when a flag lands are
   replaced, and her voice stops. Replies on those turns come whole, not word by word.

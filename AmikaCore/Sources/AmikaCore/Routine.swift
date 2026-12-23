@@ -25,6 +25,13 @@ public struct RoutineStep: Sendable, Equatable, Codable, Identifiable {
     public var duration: Int?
     /// A habit of theirs this step is (remind-me's habits stay theirs: the step only points at one).
     public var habitId: String?
+    /// Whether it is of a kind she knows (RoutineKind), read from their own words as they told it; nil when it was typed or
+    /// kept by an older build, and then its label is read. It says how the step was read, so two steps are the same without it.
+    var known: Bool?
+
+    public static func == (a: RoutineStep, b: RoutineStep) -> Bool {
+        (a.id, a.label, a.hour, a.minute, a.offset, a.duration) == (b.id, b.label, b.hour, b.minute, b.offset, b.duration) && a.habitId == b.habitId
+    }
 
     public init(id: String, label: String, hour: Int? = nil, minute: Int? = nil, offset: Int? = nil,
                 duration: Int? = nil, habitId: String? = nil) {
@@ -384,8 +391,13 @@ public struct RoutineStore: Sendable {
 /// routines step 7: the memory screen's Edit, made safe before it is kept: each step's words trimmed and cut, a step
 /// left with no words taken out (one is always kept), times in range, the name never empty, the days cleaned. An alarm
 /// they approved keeps its own time: an edit never moves what rings without their say.
+/// `was`: the routine before the edit. A step whose words changed is read again by its label (RoutineKind), and a routine
+/// with a step she cannot place gets no alarm here; one they approved before stays only while they leave it all alone.
 public enum RoutineEdit {
-    public static func cleaned(_ r: Routine) -> Routine {
+    /// Whether the memory screen may set its alarm, as edited so far.
+    public static func mayRing(_ r: Routine, was: Routine) -> Bool { cleaned(r, was: was).known }
+
+    public static func cleaned(_ r: Routine, was: Routine? = nil) -> Routine {
         var out = r
         let ws = CharacterSet.whitespacesAndNewlines
         let name = r.name.trimmingCharacters(in: ws)
@@ -393,6 +405,7 @@ public enum RoutineEdit {
         out.days = Routines.cleanDays(r.days)
         var steps = r.steps.map { s -> RoutineStep in
             var s = s
+            if was?.steps.first(where: { $0.id == s.id })?.label != s.label { s.known = nil }
             s.label = String(s.label.trimmingCharacters(in: ws).prefix(Routines.labelLimit))
             if let h = s.hour, !(0...23).contains(h) { s.hour = nil; s.minute = nil }
             if let m = s.minute, !(0...59).contains(m) { s.minute = 0 }
@@ -401,6 +414,7 @@ public enum RoutineEdit {
         }.filter { !$0.label.isEmpty }
         if steps.isEmpty { steps = Array(r.steps.prefix(1)) }
         out.steps = Array(steps.prefix(Routines.maxSteps))
+        if !out.known, was.map({ $0.alarm != out.alarm || $0.steps != out.steps || $0.name != out.name }) ?? true { out.alarm = nil }
         return out
     }
 }

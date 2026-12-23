@@ -7,6 +7,7 @@ import Foundation
 import AmikaCore
 #if canImport(AlarmKit)
 import AlarmKit
+import AppIntents
 import SwiftUI
 #endif
 
@@ -50,6 +51,24 @@ enum PhoneHandsAlarms {
 }
 
 #if canImport(AlarmKit)
+/// her-morning step 3: "I'm up" on a ringing alarm of hers: the alarm stops, and her morning line comes through the gate.
+/// It runs in the app's process with the phone locked. Not measured on a device.
+struct AlarmUpIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "I'm up"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Alarm") var alarmId: String
+
+    init() {}
+    init(alarmId: String) { self.alarmId = alarmId }
+
+    func perform() async throws -> some IntentResult {
+        if let id = UUID(uuidString: alarmId) { try? AlarmManager.shared.stop(id: id) }  // first: it is loud
+        await PhoneMorningTrigger.happened(.woke(Date()), settings: PhoneIntentDoor.model?.settings ?? AmikaSettings())
+        return .result()
+    }
+}
+
 /// Nothing of his rides in the alarm's metadata.
 struct HandsAlarmMetadata: AlarmMetadata {}
 
@@ -153,10 +172,17 @@ struct AlarmKitBooking: PhoneAlarmBooking {
         case .alarm: "Amika: your alarm"
         case .reminder: "Amika: \(booking.lockScreenText)"
         }
-        let alert = AlarmPresentation.Alert(title: title, stopButton: stop)
+        // her-morning step 3: an alarm that wakes them has "I'm up" beside Stop, which also brings her morning line
+        var cal = Calendar.current
+        cal.timeZone = .current
+        let fireAt = Date(timeIntervalSince1970: booking.fireAt)
+        let wakes = booking.kind == .alarm && MorningTrigger.wakes(at: fireAt, calendar: cal)
+        let up = AlarmButton(text: "I'm up", textColor: .white, systemImageName: "sun.max.fill")
+        let alert = wakes ? AlarmPresentation.Alert(title: title, stopButton: stop, secondaryButton: up, secondaryButtonBehavior: .custom)
+            : AlarmPresentation.Alert(title: title, stopButton: stop)
         let attributes = AlarmAttributes<HandsAlarmMetadata>(presentation: AlarmPresentation(alert: alert), tintColor: .pink)
         return AlarmManager.AlarmConfiguration<HandsAlarmMetadata>(
-            schedule: .fixed(Date(timeIntervalSince1970: booking.fireAt)), attributes: attributes)
+            schedule: .fixed(fireAt), attributes: attributes, secondaryIntent: wakes ? AlarmUpIntent(alarmId: booking.id) : nil)
     }
 
     func cancel(_ booking: HandsBooking) -> Bool {

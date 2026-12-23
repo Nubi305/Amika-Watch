@@ -170,6 +170,12 @@ public enum RoutineAlarms {
     static let stop = PyRe(#"^\s*(?:please\s+)?(?:stop|cancel|turn\s+off|switch\s+off|delete|remove|end|no\s+more)\s+(?:the\s+|my\s+|all\s+(?:the\s+|my\s+)?)?(?:(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s+|(\w+)\s+(?:routine\s+)?)?alarms?\s*(?:please)?[.!]*\s*$"#, [.i])
     static let off = PyRe(#"^\s*(?:i'm|i\s+am|i've\s+got|i\s+have|it's|its)\s+(?:a\s+day\s+)?off\s+tomorrow\b|^\s*(?:i\s+)?(?:don't|do\s+not)\s+(?:need|want)\s+(?:an?\s+|the\s+|my\s+)?(?:\S+\s+)?alarm\s+tomorrow\b|^\s*(?:no|skip)\s+(?:the\s+|my\s+)?(?:\S+\s+)?alarm\s+tomorrow\b|^\s*skip\s+tomorrow'?s?\s+alarm\b|^\s*(?:i'm|i\s+am)\s+sleeping\s+in\s+tomorrow\b"#, [.i])
 
+    /// "I'm off tomorrow." and no more: in a care episode what follows it may be why, and that is not hers to pass over.
+    static func offOnly(_ text: String) -> Bool {
+        let s = RoutineChange.plain(text)
+        return off.search(s).map { PyRe(#"^[\s.!]*$"#).found(s.u16($0.end())) } ?? false
+    }
+
     /// The routines whose alarm "stop the … alarms" names: by its time or the routine's first word; "stop my
     /// routine alarms" names them all. Empty: the words are not a routine alarm stop.
     public static func stopping(_ text: String, in routines: [Routine]) -> [String] {
@@ -221,7 +227,7 @@ extension RoutineBook {
     /// Returns the offer's line, and waits one turn on their yes.
     public mutating func offerAlarm(_ routineId: String, now: Date? = nil) -> String? {
         guard let i = routines.firstIndex(where: { $0.id == routineId }), routines[i].active, routines[i].alarm == nil,
-              !routines[i].alarmOffered, !routines[i].harmful, let start = routines[i].start else { return nil }
+              !routines[i].alarmOffered, routines[i].known, let start = routines[i].start else { return nil }
         routines[i].alarmOffered = true
         alarmOffer = routineId
         alarmOfferedAt = now
@@ -251,6 +257,7 @@ extension RoutineBook {
     public mutating func setAlarm(_ routineId: String, hour: Int?, minute: Int?) {
         guard let i = routines.firstIndex(where: { $0.id == routineId }) else { return }
         guard let hour, let minute, (0...23).contains(hour), (0...59).contains(minute) else { routines[i].alarm = nil; return }
+        guard routines[i].known else { return }  // a step she cannot place: she never rings for it
         routines[i].alarm = RoutineAlarm(hour: hour, minute: minute, turnId: nil, skips: routines[i].alarm?.skips ?? [])
         routines[i].alarmOffered = true
     }

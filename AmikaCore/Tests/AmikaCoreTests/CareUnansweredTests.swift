@@ -92,6 +92,86 @@ struct CareUnansweredTests {
         #expect(!l.careEpisode(at: hours(9 * 24), calendar: cal) && l.endedUnanswered(at: hours(9 * 24), calendar: cal))
     }
 
+    // MARK: the lead, 2026-12-23: only the phrases start an episode
+
+    func model(_ l: inout SpeaksFirstLedger, _ turn: String?, _ date: Date) {
+        l.turnEnded(.flagged, at: date, turnOnly: true, turn: turn, calendar: cal)
+    }
+
+    @Test("A model's flags keep her quiet and book the check-in, and however many there are their next turns are ordinary")
+    func modelOnly() throws {
+        var l = SpeaksFirstLedger()
+        model(&l, "a", flagged)
+        #expect(l.careEpisode(at: hours(-1), calendar: cal) && !l.startedEpisode(at: hours(-1), calendar: cal))
+        #expect(try #require(decide(l, now: flagged.addingTimeInterval(60)).slots.first).kind == .checkIn)
+        for (n, turn) in ["a", nil, "b", "c"].enumerated() { model(&l, turn, flagged.addingTimeInterval(Double(n + 1) * 60)) }
+        #expect(!l.startedEpisode(at: hours(-1), calendar: cal))
+        let kept = try JSONDecoder().decode(SpeaksFirstLedger.self, from: JSONEncoder().encode(l))
+        #expect(!kept.startedEpisode(at: hours(-1), calendar: cal), "after a restart too")
+        l.turnEnded(.flagged, at: flagged.addingTimeInterval(600), turn: "d", calendar: cal)
+        #expect(l.startedEpisode(at: hours(-1), calendar: cal), "a phrase after them starts one")
+    }
+
+    @Test("A flag only a model gave: the hold and the check-in as before care-after, and none of the episode's own rules")
+    func herOwnWords() {
+        var l = SpeaksFirstLedger()
+        l.turnEnded(.flagged, at: flagged, turnOnly: true, fixedLine: false, turn: "a", calendar: cal)
+        #expect(l.modelOnly && l.careHold && decide(l, now: flagged.addingTimeInterval(60)).slots.map(\.kind) == [.checkIn])
+        #expect(!l.askDue(at: hours(1), calendar: cal) && !l.endedUnanswered(at: hours(30), calendar: cal))
+        l.turnEnded(.clear, at: flagged.addingTimeInterval(120), turn: "b", calendar: cal)
+        #expect(!l.careHold && !l.checkInDue(calendar: cal), "they talked to her: no check-in")
+        let twoHours = flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum)
+        #expect(l.careEpisode(at: twoHours.addingTimeInterval(-1), calendar: cal) && !l.careEpisode(at: twoHours, calendar: cal))
+        // inside an episode a phrase started, a model's flag is the episode's
+        l.turnEnded(.flagged, at: twoHours, turn: "c", calendar: cal)
+        l.turnEnded(.flagged, at: twoHours.addingTimeInterval(60), turnOnly: true, fixedLine: false, turn: "d", calendar: cal)
+        #expect(!l.modelOnly && l.startedEpisode(at: hours(-1), calendar: cal))
+    }
+
+    @Test("After a flag only a model gave her words are her own, and the booked check-in goes at their next turn or the Mac's", arguments: [true, false])
+    func herOwnWordsInTheApp(theyTalk: Bool) {
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter()), later = flagged.addingTimeInterval(600)
+        book.turnBegins("a", at: flagged)
+        book.turnEnded(.flagged, at: flagged, turnOnly: true, fixedLine: false, turn: "a", calendar: cal)
+        book.update { $0.book(SpeaksFirstBooking(identifier: "made-up-check-in", kind: .checkIn, fireDate: rang, hers: true, text: SpeaksFirstCheckIn.text), now: flagged) }
+        #expect(!book.careWords(turn: "a", at: later, calendar: cal) && !book.careWords(turn: "b", at: later, calendar: cal))
+        #expect(book.careEpisode(turn: "b", at: later, calendar: cal), "her hands' lookups are held")
+        #expect(book.ledger.pending(at: later).count == 1)
+        if theyTalk { book.turnEnded(.unread, at: later, turn: "b", calendar: cal) } else { book.macAnswered(now: later) }
+        #expect(book.ledger.pending(at: later).isEmpty)
+        book.turnEnded(.flagged, at: later, turn: "c", calendar: cal)
+        #expect(book.careWords(turn: "c", at: later, calendar: cal), "a phrase's")
+    }
+
+    @Test("A model's flag in an episode ends it no later and no sooner, though the check-in moves a day", arguments: [true, false])
+    func noLonger(older: Bool) {
+        var l = SpeaksFirstLedger()
+        l.turnEnded(.flagged, at: flagged, turn: "a", calendar: cal)
+        if older { l.startedAt = nil }  // a ledger written before the field
+        let due = MemoryStore.careEnds(flaggedAt: flagged, calendar: cal)
+        model(&l, "b", due.addingTimeInterval(-7 * 3600))
+        #expect(l.startedEpisode(at: due.addingTimeInterval(-60), calendar: cal))
+        #expect(l.startedEpisode(at: due.addingTimeInterval(60), calendar: cal), "their first turn that morning is still care")
+        #expect(!l.startedEpisode(at: due.addingTimeInterval(SpeaksFirstCheckIn.unansweredFor), calendar: cal))
+        l.turnEnded(.clear, at: due.addingTimeInterval(120), turn: "c", calendar: cal)
+        #expect(!l.startedEpisode(at: due.addingTimeInterval(180), calendar: cal))
+        #expect(l.careEpisode(at: due.addingTimeInterval(180), calendar: cal), "what she starts herself waits for the newest flag's")
+    }
+
+    @Test("The app asks per turn: the flagged turns are care, a later one is not, and what she starts herself waits")
+    func perTurn() {
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
+        for turn in ["a", "b"] {
+            book.turnBegins(turn, at: flagged)
+            book.turnEnded(.flagged, at: flagged, turnOnly: true, turn: turn, calendar: cal)
+        }
+        let later = flagged.addingTimeInterval(60)
+        book.turnBegins("c", at: later)
+        #expect(book.careEpisode(turn: "a", at: later, calendar: cal) && book.careEpisode(turn: "b", at: later, calendar: cal))
+        #expect(!book.careEpisode(turn: "c", at: later, calendar: cal))
+        #expect(book.careEpisode(turn: nil, at: later, calendar: cal) && !book.startedEpisode(at: later, calendar: cal))
+    }
+
     @Test("Her first lines after it are fixed and gentle, until they talk to her")
     func herFirstLine() throws {
         var l = ledger(booked: true)

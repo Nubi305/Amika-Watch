@@ -182,6 +182,19 @@ struct PhoneCheckupProbes: CheckupProbes {
         }
     }
 
+    /// Asks the Watch every 2 s until its run has ended; the runner's bound ends the asking. A question that fails (the
+    /// wrist went down) is asked again: the Watch goes on with the same run.
+    func watchScreen() async throws -> WatchScreenReport? {
+        let id = "checkup-\(UUID().uuidString)"
+        while true {
+            let answer: Result<WatchScreenReport?, Error> = await withCheckedContinuation { continuation in
+                PhoneConnectivityManager.watchScreenMeasure(id: id) { continuation.resume(returning: $0) }
+            }
+            if case .success(let report) = answer, report?.state != .running { return report }
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+        }
+    }
+
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
         let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
@@ -269,6 +282,14 @@ struct PhoneCheckupProbes: CheckupProbes {
         let after = since?.timeIntervalSince1970 ?? 0
         let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
+    }
+
+    func nightPass() async -> CheckupNight {
+        func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+        let store = await MainActor.run { PhoneHerMind.shared.memory() }
+        let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))),
+                            visit: hours(await PhoneLockVisit.lastSeen))
     }
 }
 

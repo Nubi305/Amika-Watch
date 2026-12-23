@@ -365,7 +365,7 @@ final class MemoryFixFlow {
         case .flagged(let care):
             // crisis-late (audit hole 11): their words were not saved; her care follows as after a flagged turn
             fixing = nil
-            SpeaksFirstPhone.turnRead(.flagged)
+            SpeaksFirstPhone.turnRead(.flagged, care: care)
             PhoneNeedsYou.shared.flagged("memory-fix-" + UUID().uuidString)
             if let care, let settings = PhoneIntentDoor.model?.settings, let card = CrisisCard.forReply(care, settings: settings) {
                 AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))

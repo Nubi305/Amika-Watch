@@ -142,6 +142,13 @@ final class PhonePocket {
     /// told no reply is coming now (talk_timeout), as for an idle turn, not after PocketWake.idleLimit.
     func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }
 
+    /// watch-alone: a turn the Watch did by itself is screened and filed. No reply comes, so its background task ends here
+    /// (never told to the Watch as a timeout), and it is no Talk to count in the pocket day.
+    func filed(_ id: String) {
+        open[id] = nil
+        apply(wake.finished(turn: id, at: now))
+    }
+
     /// phone-turn: the phone's own crisis screen on this Talk took `ms`, and its verdict came after the 2 s the turn
     /// waits (`late`). Into the pocket day's record of the Talk (Device day: pocket.screen.*).
     func screened(_ id: String, ms: Double?, late: Bool) {
@@ -346,6 +353,24 @@ final class PhonePocket {
             open[id]?.plan = start.plan
             open[id]?.ready = start.ready
             progress(id)  // her engine is ready (or the plan said lite): the load's silence is over
+        }
+    }
+
+    /// The lead, D-27832: her model is loaded as the app comes to the front and when her download ends, so the first
+    /// message does not begin with the load (her GPU model is freed at every resign-active). Only where the plan for
+    /// this moment answers with her model and not in Low Power Mode (MindAhead.wanted); the governor loads nothing
+    /// once the app has left the front again, and gives way to a reply (MindGovernor.loadAhead). How long the load
+    /// takes on an iPhone: not measured.
+    func readyAhead() async {
+        guard await Self.makeHerMind() != nil, let governor else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
+        let plan = await planNow()
+        guard MindAhead.wanted(plan: plan, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            Thread.detachNewThread {
+                _ = try? governor.loadAhead()  // a refused or failed load: the first reply finds out as it did before
+                done.resume()
+            }
         }
     }
 

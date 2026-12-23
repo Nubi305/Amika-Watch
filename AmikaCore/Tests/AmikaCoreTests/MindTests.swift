@@ -181,10 +181,35 @@ struct MindDeleteAllTests {
 
 @Suite("The Lab switch for the learn call's own context")
 struct MindLearnContextTests {
-    @Test func offByDefaultAndFiveHundredTwelveWhenOn() {
+    @Test func nothingWhenOffAndFiveHundredTwelveWhenOn() {
         #expect(MindLearnContext.contextTokens(on: false) == 0)
         #expect(MindLearnContext.contextTokens(on: true) == 512)
-        #expect(!UserDefaults(suiteName: "mind-learn-context-\(UUID().uuidString)")!.bool(forKey: MindLearnContext.defaultsKey))
+    }
+
+    /// Made-up sizes: an 8 GB and a 12 GB iPhone count a little under their names, a 6 GB one too.
+    @Test func untouchedItIsOnOnlyWhereTheIPhoneHasTheMemory() throws {
+        let gb: UInt64 = 1 << 30
+        #expect(MindLearnContext.isOn(stored: nil, physicalMemory: 12 * gb - 300 << 20))
+        #expect(MindLearnContext.isOn(stored: nil, physicalMemory: 8 * gb - 500 << 20))
+        #expect(MindLearnContext.isOn(stored: nil, physicalMemory: MindLearnContext.memoryForOwnContext))
+        #expect(!MindLearnContext.isOn(stored: nil, physicalMemory: MindLearnContext.memoryForOwnContext - 1))
+        #expect(!MindLearnContext.isOn(stored: nil, physicalMemory: 6 * gb - 100 << 20))
+        #expect(!MindLearnContext.isOn(stored: nil, physicalMemory: 4 * gb))
+        let defaults = try #require(UserDefaults(suiteName: "mind-learn-context-\(UUID().uuidString)"))
+        #expect(MindLearnContext.stored(defaults) == nil)
+    }
+
+    @Test func onceTheLabsSwitchWasTouchedItDecidesEitherWay() throws {
+        let gb: UInt64 = 1 << 30
+        #expect(!MindLearnContext.isOn(stored: false, physicalMemory: 12 * gb))
+        #expect(MindLearnContext.isOn(stored: true, physicalMemory: 4 * gb))
+        let name = "mind-learn-context-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: MindLearnContext.defaultsKey)
+        #expect(MindLearnContext.stored(defaults) == false)
+        defaults.set(true, forKey: MindLearnContext.defaultsKey)
+        #expect(MindLearnContext.stored(defaults) == true)
     }
 
     @Test func herMindOnThePhoneReadsTheSwitchWhenItIsMade() throws {
@@ -193,7 +218,7 @@ struct MindLearnContextTests {
         let mind = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneMind.swift"), encoding: .utf8)
         let made = try #require(mind.range(of: "init(model: Model"))
         let body = mind[made.upperBound...].prefix(900)
-        #expect(body.contains("MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey))"))
+        #expect(body.contains("MindLearnContext.contextTokens(on: MindLearnContext.isOnHere())"))
         #expect(body.contains("config.sideSequence = side > 0") && body.contains("config.sideContextTokens = side"))
     }
 }

@@ -33,14 +33,15 @@ public enum RoutineNext {
     static func today(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> [(routine: Routine, step: RoutineStep, at: Date)] {
         let day = cal.startOfDay(for: now)
         let key = Habits.dayKey(day, calendar: cal)
-        return book.routines.filter(\.active).flatMap { r in
+        return book.routines.filter { $0.active && $0.known }.flatMap { r in
             r.schedule(on: day, calendar: cal).filter { !book.isOff(r, $0.step, day: key) }.map { (r, $0.step, $0.at) }
         }.sorted { $0.at < $1.at }
     }
 
-    /// Her answer to "what's next?", or nil when they keep no active routine (her mind answers then).
+    /// Her answer to "what's next?", or nil when they keep no active routine she can place (her mind answers then): one
+    /// typed or kept some other way, with a step of no kind she knows, is never read out unasked (RoutineKind).
     public static func answer(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> String? {
-        guard book.routines.contains(where: \.active) else { return nil }
+        guard book.routines.contains(where: { $0.active && $0.known }) else { return nil }
         let steps = today(book, now: now, calendar: cal)
         guard !steps.isEmpty else { return "No routine today." }
         guard let next = steps.first(where: { $0.at > now }) else { return "That's everything in your routines for today." }
@@ -61,7 +62,7 @@ public enum RoutineNext {
     /// turn the routine door answers is not in her memory, so her mind could not say.
     public static func when(_ text: String, book: RoutineBook) -> String? {
         guard let what = asksWhen.search(RoutineChange.plain(text))?.group(1), let (r, _) = RoutineChange.find(what, in: book),
-              r.single else { return nil }
+              r.single, r.known else { return nil }
         return RoutineTold.oneText(r) + "."
     }
 
@@ -79,7 +80,7 @@ public enum RoutineNext {
     public static func nudges(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> [RoutineNudge] {
         var out: [RoutineNudge] = []
         let today = cal.startOfDay(for: now)
-        for r in book.routines where r.active && !r.harmful {
+        for r in book.routines where r.active && r.known {
             for ahead in 0..<RoutineAlarms.daysAhead {
                 guard let day = cal.date(byAdding: .day, value: ahead, to: today) else { continue }
                 let key = Habits.dayKey(day, calendar: cal)
@@ -103,7 +104,7 @@ extension RoutineNext {
     /// it would fall in their quiet hours, or no step comes late enough after the start. Nil when it gets one, or when its
     /// alarm rings for the one thing it is.
     public static func noNudgeLine(_ r: Routine, quiet: QuietHours, calendar cal: Calendar) -> String? {
-        if r.harmful { return "I don't send a nudge for this one." }
+        if !r.known { return "I don't set an alarm or send a nudge for this one." }
         guard !(r.single && r.alarm != nil), let day = (0..<7).lazy.compactMap({ cal.date(byAdding: .day, value: $0, to: Date(timeIntervalSince1970: 0)) })
             .first(where: { r.runs(on: $0, calendar: cal) }) else { return nil }
         let plan = r.schedule(on: cal.startOfDay(for: day), calendar: cal)

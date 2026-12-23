@@ -222,7 +222,7 @@ final class PhoneHerMind {
         let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
         let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
         // bar-fix: a turn marker or a line of her prompt ends her reply there, before Chat, her voice and her memory.
-        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()) })
+        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.startedEpisode(at: Date()) })
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: hers, screen: PhoneCrisisScreen.shared,
@@ -298,8 +298,8 @@ final class PhoneHerMind {
 
     /// crisis-late (D-67001): turn `turnId` was flagged after it went on (its 2 s wait, or the reply's second read):
     /// her learner learns nothing of it and takes back what it taught her (BrainLearner.flaggedLate).
-    func flaggedLate(_ turnId: String) async {
-        await learner?.flaggedLate(turnId)
+    func flaggedLate(_ turnId: String, _ care: CareNotice) async {
+        await learner?.flaggedLate(turnId, turnOnly: !care.startsEpisode, fixedLine: care.answersWithTheFixedLine)
     }
 
     /// Share to Amika: the turn carries shared data in her context; only their own words are learned. Awaited before
@@ -336,7 +336,14 @@ final class PhoneHerMind {
         MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
+
+    /// her-messages step 5: her mind as a drafter of texts to the people they chose; nil when her mind is not made.
+    /// `inFront`: the app is in front now (in the background she drafts only when her model is already loaded).
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? {
+        mind.map { HerMessagesMindDraft($0.governor, inFront: { inFront }) }
+    }
 }
+
 #else
 /// Without llama.cpp linked there is no mind of hers here: Lite answers on the iPhone, as before.
 @MainActor
@@ -361,10 +368,11 @@ final class PhoneHerMind {
     func takeBack() { lettingGo = false }
     func mindChanged() async {}  // no mind of hers here to change
     func prepareIfReady() {}
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? { nil }
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
-    func flaggedLate(_ turnId: String) async {}
+    func flaggedLate(_ turnId: String, _ care: CareNotice) async {}
     func withhold(_ turnId: String) async -> @Sendable (String) -> Void { { _ in } }
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {

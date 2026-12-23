@@ -80,7 +80,15 @@ struct MemoryRoutinesSection: View {
 /// Edit one routine: its name, days, and each step's words and time; a step can be taken out (one is always kept).
 struct RoutineEditSheet: View {
     @State var routine: Routine
+    /// As it was when the sheet opened: RoutineEdit reads a changed step again.
+    let was: Routine
     let save: (Routine) -> Void
+
+    init(routine: Routine, save: @escaping (Routine) -> Void) {
+        _routine = State(initialValue: routine)
+        (was, self.save) = (routine, save)
+    }
+
     @Environment(\.dismiss) private var dismiss
 
     private static let dayLetters = ["S", "M", "T", "W", "T", "F", "S"]
@@ -112,6 +120,12 @@ struct RoutineEditSheet: View {
                             if on { routine.alarmOffered = true }
                         }))
                         .accessibilityIdentifier("routineEditAlarm")
+                        .disabled(!RoutineEdit.mayRing(routine, was: was) && routine.alarm == nil)
+                    if !RoutineEdit.mayRing(routine, was: was) {
+                        Text("I only set alarms for steps I know, like a run or lunch.")
+                            .amikaFont(AmikaType.phoneCaption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let a = routine.alarm {
                         DatePicker("Time", selection: Binding(
                             get: { Self.time(a.hour, a.minute) },
@@ -148,7 +162,7 @@ struct RoutineEditSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        save(RoutineEdit.cleaned(routine))
+                        save(routine)  // cleaned as it is kept (PhoneRoutines.update)
                         dismiss()
                     }
                     .accessibilityIdentifier("routineEditSave")

@@ -52,11 +52,12 @@ final class PhoneRoutines {
     }
 
     /// Chat, after the turn's screen: her fixed line, or nil when the turn is not a routine nor an answer to her
-    /// read-back. `flagged`: the turn's verdict showed care; `held`: a care episode or the check-in window holds it.
-    func line(for text: String, turnId: String?, flagged: Bool, held: Bool, now: Date = Date()) -> String? {
+    /// read-back. `flagged`: the turn's verdict showed care; `turnOnly`: by a flag that starts no episode
+    /// (CareNotice.startsEpisode); `held`: an episode a phrase started holds it.
+    func line(for text: String, turnId: String?, flagged: Bool, turnOnly: Bool = false, held: Bool, now: Date = Date()) -> String? {
         guard !PhoneIntentDoor.deleting else { return nil }
         var b = book
-        let said = RoutineDoor.turn(text, flagged: flagged, held: held, book: &b, id: UUID().uuidString, now: now, turnId: turnId,
+        let said = RoutineDoor.turn(text, flagged: flagged, turnOnly: turnOnly, held: held, book: &b, id: UUID().uuidString, now: now, turnId: turnId,
                                     calendar: calendar, quiet: PhoneIntentDoor.model?.settings.quietHours)
         if b != book { book = b }
         return said
@@ -65,7 +66,7 @@ final class PhoneRoutines {
     /// The memory screen's Edit (cleaned in Core: RoutineEdit): kept as edited; its alarms and nudges follow.
     func update(_ routine: Routine) {
         var b = book
-        b.put(RoutineEdit.cleaned(routine))
+        b.put(RoutineEdit.cleaned(routine, was: b.routine(routine.id)))
         book = b
         Task { await pass() }
     }
@@ -199,15 +200,17 @@ final class PhoneRoutines {
         }
     }
 
-    /// Step 4: the nudges through the one gate; none in a care episode (they are withdrawn then).
+    /// Step 4: the nudges through the one gate; none booked in a care episode. Those booked are withdrawn when a phrase began
+    /// it (D-27830: a flag only a model gave takes back nothing).
     private func nudges(now: Date) async {
         guard !PhoneIntentDoor.deleting, let settings = PhoneIntentDoor.model?.settings else { return }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
-        if care { return careBegan(now: now) }
+        if SpeaksFirstPhone.book.startedEpisode(at: now) { return careBegan(now: now) }
         var b = book
         let plan = b.planNudges(now: now, calendar: calendar)
         book = b
         withdrawNudges(plan.withdraw)
+        guard !care else { return }
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)
         for nudge in plan.book {
             guard !PhoneIntentDoor.deleting else { return }

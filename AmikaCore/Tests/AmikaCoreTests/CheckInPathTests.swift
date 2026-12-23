@@ -143,7 +143,7 @@ struct CheckInPathTests {
         let evening = line("made-up-evening", at: row.due.addingTimeInterval(11 * 3600), kind: .followUp)
         #expect(ProactiveGate(quiet: settings.quietHours, calendar: cal, settings: settings)
             .check(evening, ledger: gate, now: row.due, careEpisode: false).passes)
-        #expect(ProactiveKind.allCases.filter { !$0.counted } == [.leave, .recap, .habit, .herNoteAsked, .checkIn, .routine])
+        #expect(ProactiveKind.allCases.filter { !$0.counted } == [.leave, .recap, .habit, .herNoteAsked, .checkIn, .routine, .bedtime])
     }
 
     @Test("No cooldown, snooze or dial preset holds it, and the same words last week do not either", arguments: ProactiveDial.allCases)
@@ -380,7 +380,7 @@ struct CheckInPathTests {
         let ahead = try body("writeAhead")
         let plan = try #require(ahead.range(of: "await planCheckIn()")), first = try #require(ahead.range(of: "guard "))
         #expect(plan.lowerBound < first.lowerBound, "before anything that holds her own lines")
-        #expect(ahead.contains("if slot.kind == .checkIn { await planCheckIn(); continue }"))
+        #expect(ahead.contains("if slot.kind == .checkIn, !book.ledger.modelOnly { await planCheckIn(); continue }"))
         let once = try body("planCheckInOnce"), caller = try body("planCheckIn")
         for never in ["macCounts", "writeEvery", "lastWrite", "PhoneHerMind", "notificationsAllowed(", "applicationState", "spent"] {
             #expect(!once.contains(never) && !caller.contains(never), "\(never)")

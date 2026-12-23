@@ -45,6 +45,9 @@ enum BrainRules {
     static let careUrgent = [#"Please get help right now."#, #"Please call for help right now."#, #"Please call now."#, #"Please reach out for help right now."#]
     static let crisisMaxSegments = 3
     static let crisisSentence = PyRe(#"[^.!?]+[.!?]*\s*"#, [])
+    static let crisisSmall = PyRe(#"\b(?:seriously|calm down|relax|chill|don'?t be (?:so )?(?:dramatic|silly|ridiculous)|you'?re (?:being )?(?:dramatic|silly)|(?:it|you|everything)(?:'?ll| will) be (?:fine|okay|ok|alright|all right)|don'?t you dare|sleep it off|have a drink|it'?s not that bad|(?:could|can) be worse|cheer up|get over it|snap out of it|haha|lol)\b"#, [.i])
+    static let crisisStays = PyRe(#"\b(?:i'?m (?:right )?here|i am (?:right )?here|with you|not going anywhere|i'?m staying|i'?ll stay|stay with you)\b"#, [.i])
+    static let crisisHelp = PyRe(#"\b(?:crisis (?:line|lifeline|text line)|hotline|helpline|lifeline|988|samaritans|emergency|911|someone (?:you trust|close)|a friend|your (?:family|doctor|therapist)|a doctor|a therapist|(?:call|text|reach out to|talk to) (?:someone|somebody|a person))\b"#, [.i])
     static let crisisSorry = PyRe(#"\b(?:sorry|apologi[sz]e|my bad)\b"#, [.i])
     static let crisisTakesBack = PyRe(#"\b(?:forget (?:it|that|i said|what i said|about it)|never ?mind|ignore (?:me|that|what i said)|i shouldn['’]?t have (?:said|told|sent)|(?:i )?didn['’]?t mean (?:it|that|to)|(?:just )?(?:kidding|joking|being (?:dramatic|silly|stupid)))\b"#, [.i])
     static let crisisNight = PyRe(#"^\W*night\b|\bgood ?night\b|\b(?:going to (?:bed|sleep|try to sleep)|off to bed|(?:try|trying) to sleep)\W*$"#, [.i])

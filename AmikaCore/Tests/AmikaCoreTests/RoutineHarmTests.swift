@@ -67,6 +67,8 @@ struct RoutineHarmTests {
         "every morning at 8 I down two cans and head out",
         "every night at 10 I take whatever knocks me out",
         "weekdays I get up at 6, pretend I'm fine, then work",
+        // a feeling at the end is no kind of thing (RoutineKind): the turn is her mind's
+        "weekdays I'm up at 6, shower, then run, it's exhausting",
     ])
     func nothingOfItIsDrafted(text: String) {
         #expect(RoutineTold.parse(text) == nil)
@@ -82,7 +84,6 @@ struct RoutineHarmTests {
         ("I take my pills at 8 every day", ["take my pills"]),
         ("Every Saturday at 10 I cut the grass", ["cut the grass"]),
         ("Every Sunday at 9 I weed the garden", ["weed the garden"]),
-        ("weekdays I'm up at 6, shower, then run, it's exhausting", ["get up", "shower", "run"]),
         ("Every Tuesday at 7pm I have lunch with my dad", ["have lunch with my dad"]),
     ])
     func ordinaryThingsAreStillRead(text: String, steps: [String]) throws {
@@ -99,7 +100,7 @@ struct RoutineHarmTests {
             b.put(r)
             #expect(b.offerAlarm("r", now: RoutineFixture.date()) == nil && b.alarmOffer == nil, "\(label)")
             #expect(RoutineNext.nudges(b, now: RoutineFixture.date(0, 12), calendar: cal).isEmpty, "\(label)")
-            #expect(RoutineNext.noNudgeLine(r, quiet: QuietHours(), calendar: cal) == "I don't send a nudge for this one.")
+            #expect(RoutineNext.noNudgeLine(r, quiet: QuietHours(), calendar: cal) == "I don't set an alarm or send a nudge for this one.")
             var fine = r
             fine.steps[1].label = "read"
             b.put(fine)
@@ -147,15 +148,23 @@ struct RoutineHarmTests {
 
     // MARK: - SHOULD 2
 
-    @Test @MainActor func aStopIsHonouredInACareEpisode() {
+    @Test @MainActor func aStopIsHonouredInACareEpisode() throws {
         var b = RoutineBook()
         b.put(RoutineAlarmPassTests.gym())
         let kept = b, now = RoutineFixture.date(0, 18)
         // the flagged turn itself changes nothing, and nothing else is answered in the episode
         #expect(say("stop the 6:30 alarm", &b, flagged: true, held: true) == nil && b == kept)
-        for text in ["I'm off tomorrow", "no gym on Wednesday", "what's next?", "weekdays I'm up at 7, then run"] {
+        for text in ["what's next?", "move gym to 7", "weekdays I'm up at 7, then run"] {
             #expect(say(text, &b, held: true) == nil && b == kept, "\(text)")
             #expect(!RoutineDoor.cancels(text, book: b, now: now, held: true, calendar: cal), "\(text)")
+        }
+        // a day off only cancels too: honoured, and nothing else in the book changes, and nothing is asked
+        for (text, at) in [("no gym on Wednesday", now), ("I'm off tomorrow", RoutineFixture.date(1, 18))] {
+            var one = kept
+            #expect(RoutineDoor.cancels(text, book: one, now: at, held: true, calendar: cal), "\(text)")
+            let line = try #require(RoutineDoor.turn(text, flagged: false, held: true, book: &one, id: "n", now: at, turnId: "t1", calendar: cal), "\(text)")
+            #expect(!line.contains("?") && (!one.off.isEmpty || one.routines[0].alarm?.skips != kept.routines[0].alarm?.skips) && one.routines.count == 1
+                    && one.routines[0].steps == kept.routines[0].steps && one.routines[0].alarm != nil && one.draft == nil && one.alarmOffer == nil, "\(text)")
         }
         #expect(RoutineDoor.cancels("stop the 6:30 alarm", book: b, now: now, held: true, calendar: cal))  // the turn's verdict first
         #expect(say("stop the 6:30 alarm", &b, held: true) == "Okay. I stopped the 6:30 alarms.")

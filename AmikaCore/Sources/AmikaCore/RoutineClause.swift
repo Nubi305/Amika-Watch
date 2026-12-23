@@ -29,7 +29,7 @@ enum RoutineClause: Equatable {
                 return place.found(rest) || doing(rest) ? .theirs : .no
             }
             if shifts.found(rest) { return .aside }
-            return doable(rest) || open(rest) ? .theirs : .no
+            return doable(rest) || open(rest) || RoutineKind.acts(rest) ? .theirs : .no
         }
         if contracted.found(s) { return .no }  // "I'd love to", "I've tried"
         if remark.found(s) { return .aside }
@@ -40,14 +40,14 @@ enum RoutineClause: Equatable {
     /// Whether words with no subject start with something they do ("feed the cat", "gym", "a quick run").
     static func starts(_ words: String) -> Bool {
         let s = adverb.sub(joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), ""), "")
-        return alarm.found(s) || place.found(s) || doable(s) || activity.found(s)
+        return alarm.found(s) || place.found(s) || doable(s) || activity.found(s) || RoutineKind.acts(words)
     }
 
     /// Whether a bare clause is clearly something they do, or a word or two put on a list ("toast", "kettle on"). Any other
     /// is not read back: what she cannot place may be how they are, not what they do (review-66's second re-check).
     static func known(_ words: String) -> Bool {
         let s = adverb.sub(joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), ""), "")
-        return starts(words) || open(s) || short.found(s)
+        return starts(words) || open(s) || short.found(s) || RoutineKind.of(words) != nil
     }
 
     /// "walk the dog", "have choir", "get dressed": present, and theirs to do.

@@ -77,11 +77,10 @@ public enum OpenGreeting {
         return "You last talked about \(Int(hours.rounded())) hours ago."
     }
 
-    /// The event's title as a short phrase for a greeting ("Team meeting" -> "team meeting"); nil when empty, long or
-    /// unsafe to repeat (a title the phrase screen would flag).
-    public static func eventWord(_ title: String) -> String? {
-        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, t.count <= 40, CrisisBackstop.care(forUserText: t, cardEnabled: true) == nil else { return nil }
+    /// The event's title as a short phrase for a greeting ("Team meeting" -> "team meeting"); nil unless it is an
+    /// everyday plan (OutsideWords.plan).
+    public static func eventWord(_ title: String, care: CareSubjects = .none) -> String? {
+        guard let t = OutsideWords.plan(title, care: care)?.trimmingCharacters(in: ["\""]) else { return nil }
         guard let first = t.first else { return nil }
         // Lower the first letter unless the word is all capitals (an acronym).
         let head = t.prefix { $0 != " " }

@@ -48,6 +48,8 @@ final class PhoneHands {
     /// smart-home: the turns said on the Watch (PhoneModel marks them before the hands): her home's locks and doors
     /// are never changed from there. Read once by `line`, as `notTheirs` is.
     var watchTurns: Set<String> = []
+    /// watch-alone: when a turn that reached this iPhone late was said (HandsLate); PhoneModel sets it and takes it out at the turn's end.
+    var askedAt: [String: Date] = [:]
     /// remind-me: the reminder they opened from its notification; their next turn may move it ("push it to 8") or
     /// close it ("done").
     private var remindContext = RemindMeContext()
@@ -84,7 +86,9 @@ final class PhoneHands {
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
-                PhoneRoutines.shared.careBegan()  // routines: and the routine nudges (their alarms still ring)
+                // routines: and the routine nudges (their alarms still ring), when a phrase began the episode (D-27830)
+                if SpeaksFirstPhone.book.startedEpisode(at: Date()) { PhoneRoutines.shared.careBegan() }
+                BedtimePhone.plan()  // review-67: and the nightly wind-down (the gate holds it; a later plan books it again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -229,14 +233,15 @@ final class PhoneHands {
         }
         // routines step 2: a routine they tell her ("weekdays I'm up at 7:15, shower, then run") is read back, and kept
         // on their yes only; never an App Intent's turn. A flagged turn, a care episode or the check-in window keep and
-        // say nothing (RoutineDoor drops a draft then; in an episode a stop of an alarm is still honoured), so the crisis screen is always before any routine is kept.
+        // say nothing (RoutineDoor drops a draft then; in an episode a stop of an alarm and a day off are still honoured), so the crisis screen is always before any routine is kept.
         // Step 3: their yes to her alarm offer books it (a weekly AlarmKit alarm for each day it runs; review-66 MUST 3);
         // "stop the 7:15 alarms" and "I'm off tomorrow" take alarms back, so they wait for the turn's full verdict first
         // (LateFlag's rule for a cancel, D-67002).
         if !notTheirsTurn {
             let routines = PhoneRoutines.shared
-            let flagged = HandsVet.care(bridge: nil, screened: screened) != nil
-            let held = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
+            // D-27830: a phrase starts the episode; a flag only a model gave holds its own turn, and what waits for a yes waits
+            let flagged = HandsVet.care(bridge: nil, screened: screened) != nil, turnOnly = screened.map { !$0.startsEpisode } ?? false
+            let held = turnId.map { SpeaksFirstPhone.book.careWords(turn: $0, at: Date()) } ?? SpeaksFirstPhone.book.startedEpisode(at: Date())
             if !flagged, RoutineDoor.cancels(text, book: routines.book, now: Date(), held: held) {
                 switch await verdictClears(true, turnId: turnId, text: text) {
                 case .go: break
@@ -246,7 +251,7 @@ final class PhoneHands {
             }
             let before = routines.book
             let offered = before.alarmOffer
-            if var said = routines.line(for: text, turnId: turnId, flagged: flagged, held: held) {
+            if var said = routines.line(for: text, turnId: turnId, flagged: flagged, turnOnly: turnOnly, held: held) {
                 let outcomes = await routines.pass()
                 if lateFlagged.contains(turnId) { return nil }  // flagged while iOS booked: the undo took them back
                 // her line matches what is booked (review-66 MUST 2): when this turn's yes approved the alarm, a refusal
@@ -310,6 +315,45 @@ final class PhoneHands {
                                   fullScreen: fullScreen, screened: screened, turnId: turnId)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
+        }
+        // her-messages step 2: the person's order about the people she answers for them ("tell Sam I'm busy until 5",
+        // "be warm with Mom", "reply to Alex for me today"), on this iPhone only, Mac or not. A flagged turn keeps nothing
+        // (her brain answers, with the card); an order changes what she will send later, so it waits for the turn's own
+        // verdict (one late-flag path, D-27801/D-27802: kept only once cleared, never kept and then undone).
+        // review-65 MUST 8: never an App Intent's turn (it cannot add a contact or an order for them)
+        if !notTheirsTurn, let order = PhoneHerMessages.shared.command(text) {
+            after.forget()
+            slot.forget()
+            guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }
+            switch await verdictClears(true, turnId: turnId, text: text) {
+            case .go: break
+            case .flagged: return nil
+            case .unfinished: return unfinished(turnId)
+            }
+            guard !PhoneIntentDoor.deleting else { return nil }
+            let said = PhoneHerMessages.shared.take(order)
+            outcomes.record(turnId, .acted)
+            if let turnId { histories.answered(turnId, HandsReply(text: said)) }
+            return said
+        }
+        // her-messages step 3: "text Sam I'm on my way", "text Mom at 6 that …", with She Sends for Me on: sent through
+        // their Amika Send shortcut with no second tap (off, the message sheet below takes it). A text cannot be taken
+        // back: it waits for the turn's own verdict, bounded, like every deed here (D-27801/D-27802).
+        // review-65 MUST 8: never an App Intent's turn (it cannot queue a text)
+        if !notTheirsTurn, let send = PhoneHerMessages.shared.sendOrder(text) {
+            after.forget()
+            slot.forget()
+            guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }
+            switch await verdictClears(true, turnId: turnId, text: text) {
+            case .go: break
+            case .flagged: return nil
+            case .unfinished: return unfinished(turnId)
+            }
+            guard !PhoneIntentDoor.deleting else { return nil }
+            let said = await PhoneHerMessages.shared.queueSend(send)
+            outcomes.record(turnId, .acted)
+            if let turnId { histories.answered(turnId, HandsReply(text: said)) }
+            return said
         }
         // place-remind: the address she asked for, or their yes to her read-back, is this turn's when it is one (never
         // an App Intent's turn, never a flagged one). Gated by AGENT.md as any place reminder; a map lookup is held in
@@ -418,13 +462,18 @@ final class PhoneHands {
         func decide() async -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
+            let now = Date()
+            // watch-alone: "in 20 minutes" is from when they said it, for an order for a time only
+            let late = turnId.flatMap { askedAt[$0] }.flatMap { HandsLate.takes(said, askedAt: $0, now: now) ? $0 : nil }
+            let asked = late ?? now
             let ledger = ledger, calendar = calendar, places = PhonePlaceReminders.shared.anchors
             let placeAskFirst = PhoneSoul.policy().gate("places.remind") != .run
             let make: @Sendable () -> HandsReply? = {
-                Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                Hands.reply(to: said, intent: intent, clock: HandsClock(now: asked, timeZone: .current), ledger: ledger,
                             lists: lists, careEpisode: careEpisode,
                             calendar: calendar, bridge: care, id: id, among: among,
                             places: places, placeAskFirst: placeAskFirst)
+                    .map { HandsLate.settled($0, askedAt: asked, now: now, timeZone: .current) }
             }
             guard intent == .calendar else { return make() }
             // their calendar is read inside: off the main thread, and bounded
@@ -552,6 +601,7 @@ final class PhoneHands {
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
                 errand = await PhoneCompose.result(order)
+                if order.kind == .message, errand?.failed == false { PhoneHerMessages.shared.wrote(to: order.to) }
             case .shortcut(let order):
                 // hands-more item 1: Shortcuts opened by name (PhoneShortcuts.swift); she says opened, never ran.
                 errand = await PhoneShortcuts.result(order)
@@ -729,6 +779,7 @@ final class PhoneHands {
         agentHeld.forget()
         remindContext.forget()
         placeWait.forget()
+        PhoneTomorrow.clear()  // her-morning: the pack may hold what the turn added
         PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         // item 8: what already rang leaves Notification Centre and the Lock Screen too (the re-audit, item 3: also
@@ -940,6 +991,7 @@ final class PhoneHands {
         lastReadTurn = nil
         undoneBookings = []
         watchTurns = []
+        askedAt = [:]
         remindContext.forget()  // remind-me: nor the reminder they opened
         PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All

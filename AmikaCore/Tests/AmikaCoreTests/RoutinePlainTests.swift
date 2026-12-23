@@ -45,14 +45,11 @@ struct RoutinePlainTests {
         ("I volunteer at the food bank on Thursdays at 9:30 in the morning, did I mention that?", "5 volunteer at the food bank@9:30"),
         ("Fencing! I do it every Monday at 8pm, been going for years", "2 do fencing@20:0"),
         ("I play bridge on Wednesdays at 2 in the afternoon, me and three old friends", "4 play bridge@14:0"),
-        ("every weekday I'm up at 6 and I hate it", "23456 get up@6:0"),
         ("my alarm's brutal, I wake up at 5 on weekdays then swim", "23456 get up@5:0 | swim"),
         ("Bingo! Every Friday night, 7:30pm, I go with my sister and we never win", "6 bingo with my sister@19:30"),
-        ("6am spin class every Tuesday, kills me but I go", "3 spin class@6:0"),
         ("Choir practice for me is every Thursday at 7:30pm", "5 have choir practice@19:30"),
         ("I go to pottery on Tuesdays at 7pm, it's the one night I don't look at my phone", "3 pottery@19:0"),
         ("my weekends are pretty set, I get up at 9 then walk the dog", "17 get up@9:0 | walk the dog"),
-        ("I'm on the early bus at 5:50 every weekday, grim but quiet", "23456 on the early bus@5:50"),
         ("Dinner's at 7 for me every night and I wash up straight after", "1234567 have dinner@19:0 | wash up straight after"),
         ("I clean the flat at 10am on Saturdays, windows open", "7 clean the flat@10:0"),
         ("I do my insulin at 7:30am and again before bed at 10:30pm, every day", "1234567 do my insulin@7:30 | do my insulin@22:30"),
@@ -62,6 +59,9 @@ struct RoutinePlainTests {
 
     @Test(arguments: [
         "Mondays I swim at 7 and Thursdays I row at 6",  // two in one breath: neither, rather than one with both days
+        // how it is, said with what it is: no kind of thing, so none of it is drafted (RoutineKind)
+        "every weekday I'm up at 6 and I hate it", "6am spin class every Tuesday, kills me but I go",
+        "I'm on the early bus at 5:50 every weekday, grim but quiet",
         "I feel sick at 7 every morning", "I sneeze at 9 every morning", "I forget my pills at 9 every night",
         "In the book the old lighthouse keeper climbs the stairs at 8 every night", "Fridays are busy at 5 in the shop",
         "I wake up with a pounding heart at 3am every night and I don't know why", "I shake at 4 every afternoon",

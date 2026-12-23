@@ -353,3 +353,46 @@ On a second fresh set of 16 distress-as-routine sentences, the harm patterns ref
 Corrects F-ci-97403, which put it down to load. On 308f4647b (2026-12-23) the full gate failed only on it (310 and 357 ms against a 300 ms bar); alone it failed 1 of 13 runs. The 10 runs timed at 20,000 words mostly took 135 to 155 ms, with spikes to 298 ms. The test times PromptLeak only, and no routine code is in that path. bar-fix's test: not changed, and the bar not raised.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-97421 Routines: drafted only when every clause is a kind she knows (allow-list)
+Decision: a telling is drafted and read back only when every clause is of a kind in RoutineKind (waking, sleep, washing, meals and drinks with no alcohol, work and study, travel, exercise by name, chores and the like). A clause she cannot place leaves the whole telling unplaced. The distress and harm list stays as a refusal of the whole draft.
+Why: the lead's ruling after review-66's third pass: a list of what is bad misses about one in ten of every fresh set, so the rule is turned round.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4446 agent","65d3f358:L4320 agent"],"by":["claude-code"]} -->
+
+## D-97422 Routines review-66 second re-check: distress and harm refuse, can't-call skip, care stop honoured
+Decision (pushed cb40bfe85): distress or harm in any clause refuses the whole draft; drinking, drugs, not eating, self-harm and betting never get an alarm offer or a nudge, even in a routine kept another way. "I can't call my aunt on Sunday" skips that day. "Stop the 6:30 alarm" works in a care episode unless the message itself is flagged. A restated change ("my yoga is on Fridays at 6 now") is not a new routine.
+Why: review-66's second re-check (MUST and SHOULDs 1 to 3).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4237 tool","65d3f358:L4245 agent","65d3f358:L4290 tool","65d3f358:L4296 agent"],"by":["claude-code"]} -->
+
+## D-97423 aLongMessageCostsLittle left unchanged for the routines round
+Decision: the timing test aLongMessageCostsLittle (PromptLeakTests, 300 ms bar) is not changed in the routines round.
+Why: the lead's message says it is a known item of bar-fix's (357 ms against 300 under a loaded machine, 97 to 162 ms alone).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4316 tool","65d3f358:L4320 agent"],"by":["claude-code"]} -->
+
+## F-build-97410 Routine rules scored in a small swiftc harness, not the AmikaCore test build
+`bash mk.sh` in /tmp/claude-0/s/205448499159/scratchpad compiles `mini/m` from symlinked AmikaCore Routine*.swift files plus hand stubs (`Sources/mini/Stub.swift`). `mini/m score` prints precision and recall for all nine told sets quickly. It is not the gate: the real AmikaCore test build takes about 260 s, and the gate still has to run before a push.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4551 agent","65d3f358:L4596 agent","65d3f358:L4602 tool"],"by":["claude-code"]} -->
+
+## F-build-97411 Editing a Swift file during swift build breaks the build
+Tried: editing RoutineTold.swift while `swift build --build-tests` was running. Error: `error: input file '/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/RoutineTold.swift' was modified during the build`. Let the build finish before editing, then rebuild.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4745 tool"],"by":["claude-code"]} -->
+
+## F-routines-97412 Routine allow-list (RoutineKind) scores after the first table build
+Harness scores after the RoutineKind allow-list (not the gate): tune P 1.00 R 0.96 (48 of 50); held_out and held_out_2 1.00 and 1.00; set_4 1.00 and 0.93; held_out_5 1.00 and 0.63; held_out_6 1.00 and 0.73; held_out_7 1.00 and 0.77; held_out_8 1.00 and 0.70; held_out_9 0.95 and 0.70. On the fresh tune set (60 harm, 60 plain): harm read back 0 of 60, plain learned 16 of 60 before the last vocabulary edits. The lead's bar is at least 48 of 60 plain learned and 0 harm.
+
+**Retired 2026-12-23:** Mid-round scores after the first table build; superseded by the blind scores in F-routines-97413.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["65d3f358:L4670 tool","65d3f358:L4739 agent"],"by":["claude-code","agent"]} -->
+
+## F-routines-97413 Routines: a closed table of known kinds keeps harm out but learns few ordinary tellings (blind 21/60, then 12/60)
+RoutineKind drafts a told routine only when every clause is of a known kind (lead's ruling after review-66's third pass). Scored blind, once each, on two sets of 60 harm + 60 plain by writers who had not seen the rules: harm read back 0/60 then 1/60 ('makeup over the marks', fixed after); plain learned 21/60 then 12/60, against a bar of 48/60. On the sets it was tuned on it learns more (about half of 310), which does not carry over. A hand-written table of 1,211 everyday nouns was tried and taken out: 12 of 60 blind with it and without it, and it was what let the one harm telling in. Most misses are asides and unusual words. The two bars (harm 0, plain 80%) were not met together by word tables.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":[],"by":["agent"]} -->
