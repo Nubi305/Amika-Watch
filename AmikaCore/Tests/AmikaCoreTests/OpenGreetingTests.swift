@@ -63,7 +63,7 @@ private func session(_ model: BrainModel) throws -> BrainSession {
 
     @Test func eventTitlesAreShortSafePhrases() {
         #expect(OpenGreeting.eventWord("Team meeting") == "team meeting")
-        #expect(OpenGreeting.eventWord("NASA sync") == "NASA sync")
+        #expect(OpenGreeting.eventWord("1:1 sync") == "1:1 sync")
         #expect(OpenGreeting.eventWord("  ") == nil)
         #expect(OpenGreeting.eventWord(String(repeating: "a", count: 41)) == nil)
     }
@@ -77,12 +77,17 @@ private func session(_ model: BrainModel) throws -> BrainSession {
     }
 
     @Test func herMindsWriteIsBounded() async {
-        let quick = await OpenGreetingWriter.bounded(.seconds(5)) { }
+        let quick = await OpenGreetingWriter.bounded(.seconds(600)) { }
         #expect(quick)
-        let started = ContinuousClock.now
-        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) { try? await Task.sleep(for: .seconds(30)) }
+        // By what was done, not by the clock: on a busy shared Mac this took 12.7 s of a 10 s bound (Compile
+        // 51040901148). The write takes 600 s, so an answer that waited for it finds it written.
+        let written = Locked(false)
+        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) {
+            try? await Task.sleep(for: .seconds(600))
+            written.set(true)
+        }
         #expect(!slow, "past the limit the rule-built line is used")
-        #expect(ContinuousClock.now - started < .seconds(10), "and it does not wait for the write")
+        #expect(!written.get(), "and it does not wait for the write")
         #expect(OpenGreetingWriter.limit <= .seconds(15))
     }
 

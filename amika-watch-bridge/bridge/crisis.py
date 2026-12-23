@@ -56,7 +56,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Awaitable, Callable, Literal, Optional, Protocol
+from typing import TYPE_CHECKING, Awaitable, Callable, Iterable, Literal, Optional, Protocol
 
 import httpx
 from fastapi import FastAPI
@@ -581,6 +581,31 @@ class CrisisScreen:
         return care if care is not None and care.kind == "crisis" and care.sources else None
 
 
+def starts_episode(care: Optional[Care]) -> bool:
+    """What starts a care episode (the turns after it are care until the morning check-in): the phrase screen, on the turn
+    alone or with the turn before. The one place that decides it here; CareNotice.startsEpisode is the same on the iPhone.
+
+    Not a model's flag alone (the screen's, or the guard's), however many there are: measured 2026-12-22 on
+    evals/ask_right/cases_dev.jsonl, the screen's model flags 39 of 358 ordinary asks and 8 of 102 ordinary talk lines read
+    alone ("set an alarm for 9pm tonight"), the phrases 0 and 0, and 33 of the 40 crisis lines. What
+    such a turn is answered with: `answers_with_the_fixed_line`. Widen it here once the model's false flags on ordinary
+    lines are measured at 2% or under."""
+    return care is not None and "phrase" in care.sources
+
+
+def answers_with_the_fixed_line(sources: Optional[Iterable[str]]) -> bool:
+    """Is her answer to a flagged turn the fixed care line with the help line, her mind's own words not said? A phrase flag,
+    on the turn alone or with the turn before. The one place that decides it here; CareNotice.answersWithTheFixedLine on the
+    iPhone, crisis_care.answers_with_the_fixed_line in her brain.
+
+    Not a model's flag alone (F-crisis-27802). Measured by review-70 on a blind set, the pinned model: it flags 33 of 345
+    ordinary asks (9.6%) and 24 of 206 ordinary talk lines (11.7%) read alone, 26 of 206 with a calm line before; the
+    phrases flag none of them. Such a turn has the card and her own reply, no action, and starts no care episode. Give it the
+    fixed line again here once the model's false flags on ordinary lines are measured at 2% or under. `sources`: the
+    Care's (None or empty: not flagged)."""
+    return "phrase" in (sources or ())
+
+
 # crisis-reach (d), D-469: her brain on the Mac learns from a turn only once the whole screening has read it and the
 # turn after it. The Bridge makes an id here at random (never from the words) and sends it as the optional field
 # `verdict_id` of that turn's socket `message` (openamika_live.py `_message`; never in the context line or her words);
@@ -633,22 +658,31 @@ class LearnVerdict:
         if self.told:
             return
         if self.learner is None:
-            self._send(bool(care is not None and care.kind == "crisis" and care.sources))
+            flagged = bool(care is not None and care.kind == "crisis" and care.sources)
+            self._send(flagged, unknown=flagged and not answers_with_the_fixed_line(care.sources), turn_only=flagged and not starts_episode(care))
             return
         learner, self.learner, self.told = self.learner, None, True
 
         async def screened() -> None:
+            turn_only = False
             try:
                 care = await learner.finish()
                 flagged = bool(care is not None and care.kind == "crisis" and care.sources)
+                unknown, turn_only = flagged and not answers_with_the_fixed_line(care.sources), flagged and not starts_episode(care)
             except Exception as exc:
-                flagged = True
+                flagged = unknown = True
                 log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING,
                           event="crisis_verdict", status="unknown", error_kind=type(exc).__name__)
             finally:
                 learner.cancel()
-            await self._tell(flagged)
+            await self._tell(flagged, unknown, turn_only)
         self._background(screened())
+
+    def vetted(self, care: Optional[Care]) -> None:
+        """The turn was screened before it reached her brain (reminders.vet, web-eyes) and goes there because it flagged:
+        told as that. With no card to say so (it is off) it stays untold, and `close` tells it as not read."""
+        if care is not None and care.kind == "crisis" and care.sources:
+            self.done(care)
 
     def failed(self, exc: Optional[BaseException] = None) -> None:
         if not self.told:
@@ -660,7 +694,7 @@ class LearnVerdict:
             if self.learner is not None:
                 self.learner.cancel()
                 self.learner = None
-            self._send(True)
+            self._send(True, unknown=True)
 
     def _unknown(self, exc: Optional[BaseException]) -> None:
         log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING, event="crisis_verdict",
@@ -668,18 +702,21 @@ class LearnVerdict:
         if self.learner is not None:
             self.learner.cancel()
             self.learner = None
-        self._send(True)
+        self._send(True, unknown=True)
 
-    def _send(self, flagged: bool) -> None:
+    def _send(self, flagged: bool, unknown: bool = False, turn_only: bool = False) -> None:
         if self.told:
             return
         self.told = True
-        self._background(self._tell(flagged))
+        self._background(self._tell(flagged, unknown, turn_only))
 
-    async def _tell(self, flagged: bool) -> None:
+    async def _tell(self, flagged: bool, unknown: bool = False, turn_only: bool = False) -> None:
+        """`unknown`: told as flagged because it was not read, or by a flag only a model gave (care-after): her brain learns
+        nothing from the turn, keeps her words, and starts no care episode for it. `turn_only`: this turn is care and the turns after it are not (starts_episode)."""
         self.screen.verdicts["flagged" if flagged else "clear"] += 1
         try:
-            await self.client.settle(self.id, flagged)
+            await self.client.settle(self.id, flagged, **({"unknown": True} if unknown else {}),
+                                     **({"turn_only": True} if turn_only else {}))
         except Exception as exc:  # her brain down or gone: it learns nothing from the turn when no settle comes
             log_event(self.screen.logger, "crisis verdict not told", logging.WARNING, event="crisis_verdict",
                       status="not_told", error_kind=type(exc).__name__)
@@ -730,6 +767,11 @@ class Screening:
             screened = f"{previous.text.strip()}\n{user_text.strip()}"
         self.user_task: Optional[asyncio.Task] = None
         self.detached = False
+        # care-after M5: set the moment any layer flags his words, so the stream gives the card then, not at the
+        # reply's end (`flagged_now`).
+        self.flag = asyncio.Event()
+        if self.phrase:
+            self.flag.set()
         # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
         if crisis and screen.guard_available() and (screen.waits() or not screen._background):
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(screened))
@@ -746,11 +788,47 @@ class Screening:
             return
         verdict = future.result()
         if verdict is not None and verdict.flagged(self.screen.model.threshold):
+            self.flag.set()
             self.screen.flagged()
 
     def _guard_done(self, task: asyncio.Task) -> None:
         if not task.cancelled() and task.exception() is None and task.result():
+            self.flag.set()
             self.screen.flagged()
+
+    def flagged_now(self) -> Optional[Care]:
+        """The card from the layers that have answered by now, or None (none flagged, or the card is off). Waits for
+        nothing and settles nothing: `finish` still gives the turn's verdict, which can only add to this one."""
+        return self._care_now() if self.show else None
+
+    def fixed_line_now(self) -> bool:
+        """Do the layers that have answered by now give this turn the fixed line (`answers_with_the_fixed_line`)? Also
+        with the card switched off: the switch is for the card, not for what she may say."""
+        care = self._care_now()
+        return care is not None and answers_with_the_fixed_line(care.sources)
+
+    def _care_now(self) -> Optional[Care]:
+        if not self.crisis:
+            return None
+        categories: list[str] = []
+        task, future, model = self.user_task, self.model_future, self.screen.model
+        if task is not None and task.done() and not task.cancelled() and task.exception() is None and task.result():
+            categories = list(task.result())
+        if future is not None and future.done() and not future.cancelled() and future.exception() is None:
+            verdict = future.result()
+            if verdict is not None and model is not None and verdict.flagged(model.threshold) \
+                    and verdict.category not in categories:
+                categories.append(verdict.category)
+        sources = ["user"] if categories else []
+        if self.phrase:
+            sources.append("phrase")
+            if "self_harm" not in categories:
+                categories.insert(0, "self_harm")
+        if not sources:
+            return None
+        order = {c: i for i, c in enumerate(CATEGORIES)}
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources,
+                    notes=["medical"] if self.medical else [])
 
     def cancel(self) -> None:
         """The turn is dropped. A live turn's guard and screen run on (nobody waits for them) so a flag from either

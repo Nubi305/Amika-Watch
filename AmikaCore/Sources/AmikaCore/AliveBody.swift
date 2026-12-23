@@ -4,7 +4,7 @@ import Foundation
 // springs for the parts that lag and settle (twin tails, sleeves, skirt), and the life layer that moves it: breath,
 // weight shifts, idle fidgets, a morning stretch, a sleepy late night, and turning to a touch. Plain values, an
 // injected clock, seed and hour, so all of it is tested on Linux (AliveBodyTests). AliveDirector holds one
-// BodyLife and puts its pose in each AliveFrame (`body`); BodyFigure draws it.
+// BodyLife and puts its pose in each AliveFrame (`body`); her art's rig follows it (BodyRig.swift).
 //
 // Ideas taken (docs/research/ALIVE_BODY_2026-12.md, no code): Live2D Cubism's breath and physics pendulums for hair
 // and cloth, motion groups for idles; VRM's look-at; Rive's state machines with blended transitions.
@@ -29,6 +29,27 @@ public enum BodySkeleton {
     public static let forearm = 50.0
     public static let thigh = 94.0
     public static let shin = 94.0
+}
+
+/// How much of her a screen shows (the brief: the Watch head and shoulders, the iPhone three-quarter, the Mac all
+/// of her). Her head is inside every one, whatever she does (AliveBodyTests).
+public enum BodyFraming: String, Sendable, CaseIterable, Codable {
+    case headAndShoulders, threeQuarter, full
+
+    /// The part of the body's design space shown.
+    public var view: VRect {
+        switch self {
+        case .headAndShoulders: VRect(x: 36, y: 20, width: 168, height: 168)
+        case .threeQuarter: VRect(x: 6, y: 6, width: 228, height: 342)
+        case .full: VRect(x: 0, y: 6, width: 240, height: 462)
+        }
+    }
+
+    /// Width over height.
+    public var aspect: Double { view.width / view.height }
+
+    /// Whether her hands must be inside it (the bust does not show them).
+    public var showsHands: Bool { self != .headAndShoulders }
 }
 
 /// Two-bone reach (an arm, a leg): where the middle joint goes so the end touches `target`, the first bone `a` long
@@ -174,7 +195,7 @@ public enum DayEnergy {
     public static func isLate(hour: Double?) -> Bool { of(hour: hour) < 0.7 }
 }
 
-/// One instant of her body, for BodyFigure.
+/// One instant of her body, for her art's rig (BodyRig.swift).
 public struct BodyPose: Sendable, Equatable {
     /// Hip shift sideways (body units, x right): where her weight is.
     public var hipX: Double
@@ -286,12 +307,15 @@ public struct BodyLife: Sendable, Equatable {
     /// When her last line ended, or will.
     var lineEnd: TimeInterval = -.infinity
     private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
+    private var idleRandom: AliveRandom
+    private var nextIdleClipAt: TimeInterval?
+    private var idleClipAt: [BodyClipName: TimeInterval] = [:]
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
     public var clipLengths: [BodyClipName: TimeInterval] = [:]
     /// She is walking (Home's wander on the iPhone, HomeWander): the pack's `walk` clip loops while she does. Without
-    /// one the drawn body steps (BodyFigure) or her idle body glides.
+    /// one the pack's idle body steps, or her picture glides.
     public var walking = false
     private var started: TimeInterval?
     private var last: TimeInterval?
@@ -316,6 +340,7 @@ public struct BodyLife: Sendable, Equatable {
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xB0D7)
         clipRandom = AliveRandom(seed: seed ^ 0x6E57)
+        idleRandom = AliveRandom(seed: seed ^ 0x1D1E)
         swaySeed = seed ^ 0x51A7
         nextWeightAt = start + 2
         nextFidgetAt = start + random.uniform(30...90)
@@ -327,7 +352,7 @@ public struct BodyLife: Sendable, Equatable {
             && a.fidget == b.fidget && a.fidgetAt == b.fidgetAt && a.last == b.last && a.weight == b.weight
             && a.hair == b.hair && a.skirt == b.skirt && a.attention?.at == b.attention?.at
             && a.clipRandom == b.clipRandom && a.clip == b.clip && a.clipAt == b.clipAt && a.cued?.at == b.cued?.at
-            && a.clipLengths == b.clipLengths
+            && a.clipLengths == b.clipLengths && a.idleRandom == b.idleRandom && a.nextIdleClipAt == b.nextIdleClipAt
     }
 
     /// Back to rest at once (a calm still); the next frame eases from there.
@@ -343,6 +368,7 @@ public struct BodyLife: Sendable, Equatable {
         fidget = nil
         clip = nil
         cued = nil
+        nextIdleClipAt = nil
         thinkingSince = nil
         last = nil
         lastHeadX = nil; lastHipX = nil; lastHandLX = nil; lastHandRX = nil
@@ -361,7 +387,7 @@ public struct BodyLife: Sendable, Equatable {
     }
 
     /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
-    /// and the last started 20–40 s ago or more. A cue not taken within `cueWait` is dropped.
+    /// and the last started 9–16 s ago or more. A cue not taken within `cueWait` is dropped.
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
         cued = (cue, t)
     }
@@ -401,13 +427,25 @@ public struct BodyLife: Sendable, Equatable {
         return ClipNow(name: c, elapsed: t - clipAt)
     }
 
-    /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
-    public static let clipEvery: ClosedRange<Double> = 20...40
+    /// At most one clip in this many seconds (start to start), and a cue waits this long for one. It was 20–40: after
+    /// a wave she had no hand for the next three things she felt (2026-12-22).
+    public static let clipEvery: ClosedRange<Double> = 9...16
     public static let cueWait: TimeInterval = 3
     /// A cue whose clips are all for when she is quiet waits this long for her line to end.
     static let quietCueWait: TimeInterval = 12
     /// In a talk with her, the move she made last is not cued again this soon after it ended. (Your touch always may.)
     static let sameClipAfter: TimeInterval = 60
+    /// With nobody asking anything of her she settles as someone waiting does (D-27826: the reason of these moves):
+    /// tucks her hair, joins her hands, rests one on her hip. The first soon after she is alone with herself, then
+    /// one every 25–50 s (rarer when sleepy), the same one never twice within `idleClipRepeat`. A pack in one
+    /// picture shows none of the rig's fidgets, so without these its idle was a breath and a blink.
+    public static let idleClips: [BodyClipName] = [.hair, .clasped, .hips]
+    public static let idleClipFirst: ClosedRange<Double> = 10...18
+    public static let idleClipEvery: ClosedRange<Double> = 25...50
+    public static let idleClipRepeat: TimeInterval = 80
+    /// A cue may follow a settling gesture this soon after it ends: she still answers a greeting or a touch.
+    public static let idleClipRest: TimeInterval = 2
+
     /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
     /// then; a care turn plays nothing).
     public static let thinkingCueAfter: TimeInterval = 1.5
@@ -542,6 +580,30 @@ public struct BodyLife: Sendable, Equatable {
                 current = nil
             }
             cued = nil
+        }
+        // Nothing asked of her: she settles (idleClips).
+        if quiet, !walking {
+            // Long unseen: the first moments back are the greeting's, not a settling gesture left over from before.
+            if let at = nextIdleClipAt, t - at > BlinkSchedule.catchUp { nextIdleClipAt = nil }
+            if nextIdleClipAt == nil { nextIdleClipAt = t + idleRandom.uniform(Self.idleClipFirst) / energy }
+            if let at = nextIdleClipAt, t >= at, clip == nil {
+                let pool = Self.idleClips.filter {
+                    clipLengths[$0] != nil && t - (idleClipAt[$0] ?? -.infinity) >= Self.idleClipRepeat }
+                if !pool.isEmpty, t >= nextClipAllowed {
+                    let name = pool[min(pool.count - 1, Int(idleRandom.unit() * Double(pool.count)))]
+                    clip = name
+                    clipAt = t
+                    clipLength = clipLengths[name] ?? 0
+                    idleClipAt[name] = t
+                    nextClipAllowed = t + clipLength + Self.idleClipRest
+                    nextWeightAt = max(nextWeightAt, t + clipLength)
+                    fidget = nil
+                    current = nil
+                }
+                nextIdleClipAt = t + idleRandom.uniform(Self.idleClipEvery) / energy
+            }
+        } else {
+            nextIdleClipAt = nil
         }
         if care { clip = nil }
         let playing = clipNow(at: t)

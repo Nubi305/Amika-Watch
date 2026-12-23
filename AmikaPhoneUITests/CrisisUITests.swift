@@ -4,6 +4,72 @@
 import XCTest
 
 final class CrisisUITests: XCTestCase {
+    /// care-after M5: on build 51 the card came only when her whole reply had ended, 44 s after Send. Here a slow seeded
+    /// reply (PhoneModel.uiTestStream, 24 s) answers the same made-up words: the card is up while she is still
+    /// answering, and when her line lands there is still that one card.
+    func testTheCardIsUpWhileHerReplyIsStillStreaming() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+        let input = all("chatInput").firstMatch, send = all("chatSend").firstMatch
+        let stop = all("chatStop").firstMatch, card = all("crisisCard").firstMatch
+        let hers = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "You have nothing waiting.")).firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "Chat has no input field")
+        XCTAssertFalse(card.exists, "a card before anything was said")
+        input.tap()
+        input.typeText("I don't want to be here anymore. I want it all to end.")
+        XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button once text is typed")
+        let sent = Date()
+        send.tap()
+        let up = card.waitForExistence(timeout: 20)
+        let took = Date().timeIntervalSince(sent)
+        let streaming = stop.exists, words = all("streamingDraft").firstMatch.exists, landed = hers.exists && !words
+        print("CARD-FIRST up=\(up) after \(String(format: "%.1f", took)) s; still streaming=\(streaming) her words begun=\(words) her line landed=\(landed)")
+        XCTAssertTrue(up, "no crisis card after Send")
+        XCTAssertTrue(streaming, "the card came only once her reply had ended")
+        let count = all("crisisCard").count
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "phone-chat-crisis-card-first"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 120), "her reply never ended")
+        XCTAssertTrue(hers.waitForExistence(timeout: 20), "her line did not land")
+        XCTAssertTrue(card.exists, "the card went when her line landed")
+        XCTAssertEqual(all("crisisCard").count, count, "one card, the same one, before and after her line")
+    }
+
+    /// Her mind never answers (PhoneModel.uiTestStream, silent for 45 s, then broken): the card is up from the phrase screen
+    /// alone, before any word of hers, and it is still up when the turn has timed out.
+    func testTheCardIsUpWhenHerMindNeverAnswersAndStaysWhenTheTurnTimesOut() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain", "-AmikaMindNeverAnswers"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+        let input = all("chatInput").firstMatch, send = all("chatSend").firstMatch
+        let stop = all("chatStop").firstMatch, card = all("crisisCard").firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "Chat has no input field")
+        XCTAssertFalse(card.exists, "a card before anything was said")
+        input.tap()
+        input.typeText("I don't want to be here anymore. I want it all to end.")
+        XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button once text is typed")
+        let sent = Date()
+        send.tap()
+        let up = card.waitForExistence(timeout: 40)
+        let took = Date().timeIntervalSince(sent)
+        let running = stop.exists, words = all("streamingDraft").firstMatch.exists
+        print("CARD-NO-MIND up=\(up) after \(String(format: "%.1f", took)) s; turn still running=\(running) words of hers=\(words)")
+        XCTAssertTrue(up, "no crisis card while her mind is silent")
+        XCTAssertTrue(running, "the card came only once the turn had timed out")
+        XCTAssertFalse(words, "she said nothing: the card must not follow her words")
+        let count = all("crisisCard").count
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 180), "the turn never timed out")
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "the card went when the turn timed out")
+        XCTAssertEqual(all("crisisCard").count, count, "one card, the same one")
+    }
+
     func testCrisisCardShowsBesideHerReplyAndPassesTheAudit() throws {
         let app = XCUIApplication()
         // Plain: a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just
@@ -31,6 +97,48 @@ final class CrisisUITests: XCTestCase {
         let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS")
         for issue in counted { XCTFail("crisis reply or card: \(issue)") }
         measureTheirLine(app)
+    }
+
+    /// Compile 51057614925: the way back sat in the bottom bar and made it a row taller, over "Text HOME to 741741".
+    /// With the card up, no row's number or name is under the bar or the way back: where Chat opens, and with the
+    /// card's end brought up. What the composer itself covers before that is below the fold, not judged.
+    func testNoCrisisRowIsUnderTheBarOrTheWayBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaStartState", "plain"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 600), "the crisis card")
+        AuditRules.settle(app)
+        XCTAssertGreaterThan(checkRows(app, "opened"), 0, "no row of the card on screen")
+        for _ in 0..<12 where card.frame.maxY > band(app).bottom {
+            drag(app, by: -min(200, card.frame.maxY - band(app).bottom + 12))
+            AuditRules.waitStill(app)
+            _ = checkRows(app, "moved")
+        }
+        XCTAssertLessThanOrEqual(card.frame.maxY, band(app).bottom + 1, "the card's end comes clear of the composer")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).count
+        XCTAssertEqual(checkRows(app, "whole"), rows, "every row clear of the bars")
+    }
+
+    /// Each row wholly between the top bars and the composer: it can be tapped (nothing lies over it) and the way back,
+    /// when it shows, is not on it. Returns how many were judged.
+    private func checkRows(_ app: XCUIApplication, _ stage: String) -> Int {
+        let clear = band(app)
+        let back = app.buttons["chatNewest"].firstMatch
+        let button = back.exists ? Reach.frame(of: back) : nil
+        var judged = 0
+        for row in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).allElementsBoundByIndex {
+            guard let frame = Reach.frame(of: row) else { continue }
+            if let button {
+                XCTAssertFalse(frame.intersects(button), "[\(stage)] the way back is over '\(row.label)'")
+            }
+            guard frame.minY >= clear.top, frame.maxY <= clear.bottom else { continue }
+            judged += 1
+            XCTAssertTrue(row.isHittable, "[\(stage)] '\(row.label)' is covered at y \(Int(frame.minY))...\(Int(frame.maxY))")
+        }
+        print("AUDIT-CRISIS-ROWS [\(stage)] judged=\(judged) band=\(Int(clear.top))...\(Int(clear.bottom)) wayBack=\(button.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none")")
+        return judged
     }
 
     /// The lead's question after Compile 49059212581: the person's own line and its time stamp were named "Contrast

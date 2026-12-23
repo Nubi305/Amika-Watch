@@ -187,6 +187,9 @@ final class WatchResilience {
         case .active:
             shield.breadcrumbs.foreground()
             shield.cameToFront()
+            WatchCrashShield.cameToFront()  // Safe Mode's one still of her, now that a crash in it would count
+            AliveArtLibrary.shared.recheck()  // art that could not be read before (the first unlock)
+            if !ArtPackFiles.kept.isKnown { Task { await ArtPackReceiver.learnKept() } }  // and its stamp
         case .background:
             shield.breadcrumbs.background()
             shield.ledger.leftFront()
@@ -194,8 +197,12 @@ final class WatchResilience {
         }
         guard !uiTest else { return }
         switch phase {
-        case .active: marker.cameToFront()
-        case .background: marker.leftFront()
+        case .active:
+            marker.cameToFront()
+            model?.sendKeptTurn()  // watch-alone: a turn typed with the iPhone away, once it is back
+        case .background:
+            marker.leftFront()
+            WatchLoneStore.shared.leftFront()  // watch-alone: the crisis screen's model is let go
         default: return  // inactive: still the frontmost app (wrist down, a system sheet)
         }
         saveMarker()

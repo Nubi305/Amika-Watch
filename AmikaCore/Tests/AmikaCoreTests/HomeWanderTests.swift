@@ -150,11 +150,16 @@ import Testing
         #expect(left.weight > 0.9 && right.weight < -0.9)
         #expect(left.hipDrop > 0 && right.hipDrop > 0)
         #expect(left.hipX > 0 && right.hipX < 0)
-        // The drawn figure draws a stepping pose (no crash, every part present).
+        // Her joints follow the stepping pose: the leg off the ground bends, and the other way half a stride on.
         var frame = AliveDirector.still(.idle)
+        frame.body = rest
+        let standing = BodyJoints.posed(frame)
         frame.body = left
-        let parts = Set(BodyFigure.scene(frame).shapes.compactMap(\.part))
-        #expect(parts.contains("leg.left") && parts.contains("foot.right"))
+        let l = BodyJoints.posed(frame)
+        frame.body = right
+        let r = BodyJoints.posed(frame)
+        #expect(l.kneeRight != standing.kneeRight && r.kneeLeft != standing.kneeLeft)
+        #expect(l.hipLeft.x > standing.hipLeft.x && r.hipLeft.x < standing.hipLeft.x)
     }
 
     @Test func theWalkClipLoopsWhileSheWalksAndStopsAfter() {

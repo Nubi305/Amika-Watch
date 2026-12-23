@@ -6,34 +6,42 @@ import AmikaCore
 /// Settings > Her mind: Auto (default), Mac, iPhone.
 struct BrainSettingsSection: View {
     let model: PhoneModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var brain: PhoneBrain { .shared }
     /// Her own mind is on this iPhone (her GGUF ready): the Mac is the optional bigger brain.
     private var herMind: Bool { PhoneHerMind.shared.ready }
 
     var body: some View {
         Section {
-            Picker("Answers", selection: Binding(get: { brain.setting }, set: { brain.set($0) })) {
-                ForEach(BrainSetting.allCases, id: \.rawValue) { Text($0.title(herMind: herMind)).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("brainSetting")
-            Text(brain.setting.explanation(herMind: herMind)).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            answers
+            Text(brain.setting.explanation(herMind: herMind, macPaired: model.macPaired)).font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("brainSettingLine")
             if !herMind, !model.liteAvailability.isAvailable {
                 Text(model.liteAvailability.message).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            LabeledContent("Turns waiting for your Mac", value: "\(brain.outbox.pending.count)")
-        } header: {
-            Text("Her mind")
-        } footer: {
-            Group {
-                if herMind {
-                    Text("A reply made on this iPhone is labelled \"on iPhone\". Her mind and her memory of you are on this iPhone; what you say to her here is kept here, and also filed in her memory on your Mac when it can be reached. Delete All removes both.")
-                } else {
-                    Text("A reply made on this iPhone is labelled \"on iPhone\". She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac.")
-                }
+            if let waiting = brain.outbox.waitingCount(macPaired: model.macPaired) {
+                LabeledContent("Turns waiting for your Mac", value: "\(waiting)").accessibilityIdentifier("brainTurnsWaiting")
             }
+        } header: {
+            Text("Her mind").foregroundStyle(.amikaText)
+        } footer: {
+            Text(BrainSetting.keptLine(herMind: herMind, macPaired: model.macPaired))
             .foregroundStyle(.amikaText)  // palette text, not the system footer grey (run 47514814572: Settings footers 3.33:1)
+        }
+    }
+
+    /// Side by side, or one row each at the accessibility sizes, where a segment has no room for its word.
+    @ViewBuilder private var answers: some View {
+        let picker = Picker("Answers", selection: Binding(get: { brain.setting }, set: { brain.set($0) })) {
+            ForEach(BrainSetting.allCases, id: \.rawValue) { Text($0.title).tag($0) }
+        }
+        .accessibilityIdentifier("brainSetting")
+        if typeSize.isAccessibilitySize {
+            picker.pickerStyle(.inline).labelsHidden()
+        } else {
+            picker.pickerStyle(.segmented)
         }
     }
 }
@@ -46,14 +54,14 @@ struct BrainLabScreen: View {
 
     var body: some View {
         List {
-            Section("Auto now") {
+            Section(amika: "Auto now") {
                 Text(model.brainLabAutoNow).accessibilityIdentifier("brainAutoNow")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Measured on this iPhone, from the end of your message. Probe rows are your Mac timed in the background (her brain's first token for a short fixed prompt, no voice).")
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(BrainKind.allCases, id: \.rawValue) { kind in
-                Section(kind.name) {
+                Section(amika: kind.name) {
                     Text(BrainLab.summary(kind, speed: brain.speed)).fixedSize(horizontal: false, vertical: true)
                     ForEach(BrainLab.turns(kind, speed: brain.speed)) { row in
                         VStack(alignment: .leading) {

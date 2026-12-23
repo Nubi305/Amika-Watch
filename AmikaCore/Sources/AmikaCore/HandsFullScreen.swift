@@ -40,6 +40,30 @@ public enum HandsFullScreen {
         return care
     }
 
+    /// `care`, waited for at most LateFlag.verdictBound (review-62): `unfinished` when the screen did not answer for the
+    /// composed order. Nothing is then booked and she says LateFlag.couldNotFinish, as a deed that waits does.
+    /// `pastBound`: told a crisis the screen reads after that (LateFlag.bounded).
+    public static func boundedCare(heard: String, said: String?, care known: StreamCare?, within seconds: TimeInterval = LateFlag.verdictBound,
+                                   pastBound: LateFlag.PastBound? = nil, screen: @escaping Screen) async -> Read {
+        let read = FlagSeen()  // the card's own notice, kept for `pastBound` (care gives the stream's form of it)
+        guard let found = await LateFlag.bounded(seconds, pastBound: pastBound, flag: { _ in read.care }, {
+            LateFlag.Found(await care(heard: heard, said: said, care: known) { words in read.saw(await screen(words)) })
+        }) else { return .unfinished }
+        return .care(found.value)
+    }
+
+    public enum Read: Sendable, Equatable { case care(StreamCare?), unfinished }
+
+    private final class FlagSeen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var flagged: CareNotice?
+        var care: CareNotice? { lock.withLock { flagged } }
+        func saw(_ care: CareNotice?) -> CareNotice? {
+            lock.withLock { if care?.showsCard == true { flagged = care } }
+            return care
+        }
+    }
+
     /// Hole 10: true when the reply must not run: it holds a deed a late flag can't take back, and the full screen's
     /// verdict on the turn's words (and on the order the slot composed, if any) is a crisis, or did not come within
     /// LateFlag.verdictBound (fails closed). The same wait as PhoneHands.waitsCleared (LateFlag.cleared, D-67002).

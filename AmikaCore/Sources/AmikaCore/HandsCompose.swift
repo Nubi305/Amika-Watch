@@ -199,6 +199,8 @@ public enum HandsCompose {
     // can pick and files `severalHistory` instead; only the word they said themselves, already in their own turn.
     public static let messageReady = "Your message is ready; send it when you're happy with it."
     public static func messagePickRecipient(_ said: String) -> String { "I couldn't find \(said) in your contacts; choose who it goes to in the message." }
+    /// Contacts gave no answer within AwaitBound.personalRead.
+    public static let contactsSlow = "Your contacts aren't answering right now. Try again in a moment."
     public static let callAsked = "Calling once you confirm."
     public static let facetimeAsked = "Starting FaceTime once you confirm."
     public static func notFound(_ said: String) -> String { "I couldn't find \(said) in your contacts." }

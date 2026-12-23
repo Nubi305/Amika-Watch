@@ -2,7 +2,7 @@ import Foundation
 
 // Steal sweep #18 (idea only, R-017): one fixed list of named states that every art pack fills, so a pack is checked
 // against the same list and the person is told, in words, what theirs is missing. A missing state is never an error:
-// she draws it herself (the drawn face's blink, her drawn body's wave). Only `blink` and `talk`'s "a" are required by
+// she goes without it (nothing draws it for her: docs/briefs/one-look.md). Only `blink` and `talk`'s "a" are required by
 // AliveManifest.validate; the rest make her look the way she was made.
 public enum PackState: String, Sendable, CaseIterable, Codable {
     case blink, talk, smile, frown, happyEyes, surprised, body, walk, wave, thinking
@@ -56,8 +56,8 @@ public enum PackState: String, Sendable, CaseIterable, Codable {
     /// Settings' line under a kept pack, or nil when it fills every state.
     public static func missingLine(_ missing: [PackState]) -> String? {
         guard !missing.isEmpty else { return nil }
-        return "This pack has no " + list(missing, joiner: "or") + ". She draws " + (missing.count == 1 ? "that" : "those")
-            + " herself."
+        return "This pack has no " + list(missing, joiner: "or") + ". She goes without " + (missing.count == 1 ? "that" : "those")
+            + "."
     }
 
     static func list(_ states: [PackState], joiner: String = "and") -> String {

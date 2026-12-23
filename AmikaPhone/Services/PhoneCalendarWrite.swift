@@ -17,17 +17,22 @@ extension EventKitCalendarSource {
         if EKEventStore.authorizationStatus(for: .event) == .notDetermined { _ = await requestAccess() }
         let status = EKEventStore.authorizationStatus(for: .event)
         guard status == .fullAccess || status == .writeOnly else { return HandsCalendarAdd.notAllowed }
-        guard let calendar = store.defaultCalendarForNewEvents else { return HandsCalendarAdd.notSaved }
+        // off the main thread (the save is synchronous); no answer in time: it may still be saved, and she says that
+        let saved = await OffMain.read(within: AwaitBound.personalRead) { self.save(draft) }
+        switch saved {
+        case true?: return nil
+        case false?: return HandsCalendarAdd.notSaved
+        case nil: return HandsCalendarAdd.unconfirmed
+        }
+    }
+
+    private func save(_ draft: CalendarDraft) -> Bool {
+        guard let calendar = store.defaultCalendarForNewEvents else { return false }
         let event = EKEvent(eventStore: store)
         event.title = draft.title
         event.startDate = draft.start
         event.endDate = draft.end
         event.calendar = calendar
-        do {
-            try store.save(event, span: .thisEvent, commit: true)
-            return nil
-        } catch {
-            return HandsCalendarAdd.notSaved
-        }
+        return (try? store.save(event, span: .thisEvent, commit: true)) != nil
     }
 }

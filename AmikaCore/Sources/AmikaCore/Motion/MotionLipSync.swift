@@ -7,7 +7,7 @@ import Foundation
 // rising 2d/3 before it, peaking d/2 into it), the plan's first opening SpeechLayer.mouthLead (180 ms, inside
 // MOTION_SPEC's 100-300 ms) ahead of the voice; m, b and p shut the lips over their neighbours.
 //
-// Phoneme to VRM mouth shape, through the Preston Blair set the drawn look uses (LipSyncTimings.swift, Viseme):
+// Phoneme to VRM mouth shape, through the Preston Blair set her art pack uses (LipSyncTimings.swift, Viseme):
 //
 //   Blair   VRM shape   weight      Blair   VRM shape   weight
 //   AI      aa          1.0         U       ou          0.8

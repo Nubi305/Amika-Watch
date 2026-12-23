@@ -1,14 +1,12 @@
 import Foundation
 
-// Her full body from the private art pack (decision D-2701; docs/briefs/alive-body.md). The person's verdict on the
-// vector body: it must look like her. Her likeness comes only from art made privately from the reference (D-009,
+// Her full body from the private art pack (decision D-2701; docs/briefs/alive-body.md). Her likeness comes only from art made privately from the reference (D-009,
 // never in git); this file is how that art moves. The pack cuts her into parts (torso, arms, hands, legs, skirt,
 // twin tails, head) and names her joints on its own canvas (art/MANIFEST.md "Body"); each frame, every part is moved
-// by how far its bone has turned and shifted from rest, computed from the same BodyJoints the vector body is drawn
-// with. So the drawn fallback and her real art move alike, and all of it is tested on Linux with made-up numbers.
+// by how far its bone has turned and shifted from rest, computed from BodyJoints. All of it is tested on Linux with made-up numbers.
 
-/// Her joints this instant, in the body's design space (BodySkeleton), from one AliveFrame: where the vector body is
-/// drawn, and what the art rig follows.
+/// Her joints this instant, in the body's design space (BodySkeleton), from one AliveFrame: what the art
+/// rig follows.
 public struct BodyJoints: Sendable, Equatable {
     /// The upper body (lean about the waist, breath, hips, leaning in) and the lower body (the hips' shift).
     public var upper: VTransform
@@ -371,6 +369,45 @@ extension AliveManifest {
             }
         }
         return out
+    }
+
+    /// The gesture she is playing over her painted whole body (`groups`: a body in one picture, with no parts to move).
+    public struct PaintedClip: Sendable, Equatable {
+        /// The clip's frame, her live head and face on it, and what lies over her head: bottom first.
+        public var draws: [BodyDraw]
+        /// The clip is fully in: the painted body under it is not drawn (it would show round her moving arms).
+        public var covers: Bool
+    }
+
+    /// What to draw over the painted body while a clip plays, nil when none does. The painted body stays whole
+    /// underneath as the clip fades in and out, as in bodyDrawList; her live head starts where the painted head is
+    /// drawn (`headPlacement`), so nothing jumps where the two meet.
+    public func paintedClip(for frame: AliveFrame) -> PaintedClip? {
+        guard let rig = body, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed),
+              c.frames.indices.contains(shown.frame) else { return nil }
+        let place = headPlacement(frame)
+        let resting = VTransform.rotation(place.roll, about: VPoint(place.about.x, place.about.y))
+            .then(.translation(place.dx, place.dy))
+        let whole = VRect(x: 0, y: 0, width: canvas.width, height: canvas.height)
+        let f = c.frames[shown.frame]
+        var draws = [BodyDraw(file: f.file, rect: whole, transform: .identity, opacity: shown.opacity)]
+        if !c.ownHead {
+            let t = Self.headOnClip(resting, rig: rig, c, shown: shown, canvas: canvas)
+            for part in rig.parts where part.bone == "head" {
+                draws.append(BodyDraw(file: part.file, rect: VRect(x: part.x, y: part.y, width: part.width, height: part.height),
+                                      transform: t, opacity: 1, feather: c.feather ?? BodyClip.defaultFeather))
+            }
+            for drawn in drawnPatches(for: frame) {
+                guard let file = drawn.patch.file else { continue }
+                let p = drawn.patch
+                draws.append(BodyDraw(file: file, rect: VRect(x: p.x, y: p.y, width: p.width, height: p.height),
+                                      transform: t, opacity: drawn.opacity))
+            }
+        }
+        if let front = f.front {
+            draws.append(BodyDraw(file: front, rect: whole, transform: .identity, opacity: shown.opacity))
+        }
+        return PaintedClip(draws: draws, covers: shown.opacity >= 1)
     }
 
     /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),

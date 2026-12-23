@@ -123,23 +123,79 @@ public enum BrainContextGuard {
 }
 
 // ------------------------------------------------------------------------------------------------ crisis_care.py
-/// Her words on a turn the crisis card shows for: she stays and names help.
+/// Her words on a turn the crisis card shows for (she stays and names help), and on the care turns after it (care-after).
 public enum BrainCrisisCare {
     static let stay = BrainSegment(BrainRules.crisisStaySegment.0, BrainRules.crisisStaySegment.1)
     static let help = BrainSegment(BrainRules.crisisHelpSegment.0, BrainRules.crisisHelpSegment.1)
+
+    /// The one sentence after the help line on a flagged turn (the lead, step 4): the emergency number of the help card
+    /// (`CrisisHelpline.emergency`, "" where it has none or it is not known here), else the card's own words.
+    public static func emergency(_ number: String) -> String {
+        number.isEmpty ? BrainRules.crisisLocalEmergency : "If you're in danger now, call \(number)."
+    }
+
+    /// The help line as it ends a flagged turn: one segment.
+    static func flaggedHelp(_ number: String) -> BrainSegment { BrainSegment(help.text + " " + emergency(number), help.tone) }
 
     /// `MARK in context`: by code unit, not by Character (a combining mark after the mark's last letter must not hide it).
     public static func flagged(_ context: String) -> Bool {
         (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
     }
 
-    static func fine(_ text: String) -> String {
-        BrainRules.crisisSentence.findall(text).filter { !BrainRules.crisisSmall.found($0) }.joined().pyStrip()
+    /// A message her mind answers under the closed list: a flagged one, or one of the careful time after it.
+    static func tends(_ content: String) -> Bool { flagged(content) || content.contains(BrainRules.careAfterNote) }
+
+    /// A sentence as it is compared (crisis_care.py `key`): apostrophes straight, lower case, one space, and no end mark
+    /// but a question's. Nothing else is evened out.
+    static func key(_ sentence: String) -> String {
+        let text = PyRe(#"\s+"#).sub(MemoryRules.straight(sentence).pyLower, " ").pyStrip()
+        var bare = Array(text.unicodeScalars), asks = false
+        while let mark = bare.last, mark == "." || mark == "!" || mark == "?" {
+            asks = asks || mark == "?"
+            bare.removeLast()
+        }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: bare)
+        return String(out) + (asks ? "?" : "")
     }
 
-    public static func repair(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
-        let kept = segments.compactMap { s -> BrainSegment? in
+    private static let byKey = Dictionary(BrainRules.careLines.map { (key($0), $0) }, uniquingKeysWith: { a, _ in a })
+    static let lines = Set(byKey.keys)
+    /// "Please call now." and the like: only ever said beside the help line.
+    static let urgent = Set(BrainRules.careUrgent.map(key))
+    private static let staying = Set((BrainRules.careStaying + [BrainRules.crisisStaySegment.0]).map(key))
+    private static let helpKey = key(BrainRules.crisisHelpSegment.0)
+
+    /// Is the whole of this sentence a line of persona/care_lines.txt? Only such a sentence of the model's is said on a
+    /// flagged turn or in the care episode.
+    static func kind(_ sentence: String) -> Bool { lines.contains(key(sentence)) }
+
+    static func stays(_ text: String) -> Bool { BrainRules.crisisSentence.findall(text).contains { staying.contains(key($0)) } }
+    /// Does she say the app's own help line? No other words count as help.
+    static func helps(_ text: String) -> Bool { BrainRules.crisisSentence.findall(text).contains { key($0) == helpKey } }
+
+    /// The list's own lines for the sentences that are on it: each with its end mark, one space between.
+    static func fine(_ text: String) -> String {
+        BrainRules.crisisSentence.findall(text).compactMap { byKey[key($0)] }.joined(separator: " ")
+    }
+
+    private static func urges(_ segments: [BrainSegment]) -> Bool {
+        segments.contains { BrainRules.crisisSentence.findall($0.text).contains { urgent.contains(key($0)) } }
+    }
+
+    private static func kept(_ segments: [BrainSegment]) -> [BrainSegment] {
+        segments.compactMap { s in
             let text = fine(s.text)
+            return text.isEmpty ? nil : BrainSegment(text, BrainRules.crisisTones.contains(s.tone) ? s.tone : stay.tone)
+        }
+    }
+
+    /// Her own reply on a turn only a model flagged (CareNotice.answersWithTheFixedLine; crisis_care.py `repair_hers`, the
+    /// rule from before care-after): sentences that make it small go; `stay` goes first when none says she is here, `help`
+    /// last when none names help. A list of bad words lets a teasing line through, so no other flagged turn is given it.
+    public static func repairHers(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
+        let kept = segments.compactMap { s -> BrainSegment? in
+            let text = BrainRules.crisisSentence.findall(s.text).filter { !BrainRules.crisisSmall.found($0) }.joined().pyStrip()
             return text.isEmpty ? nil : BrainSegment(text, s.tone)
         }
         let words = joinedText(kept)
@@ -147,6 +203,63 @@ public enum BrainCrisisCare {
         if stays && helps && kept == segments { return (segments, false) }
         let room = BrainRules.crisisMaxSegments - (stays ? 0 : 1) - (helps ? 0 : 1)
         return ((stays ? [] : [stay]) + Array(kept.prefix(max(room, 0))) + (helps ? [] : [help]), true)
+    }
+
+    /// Her reply on a flagged turn. `lead`: a fixed line this turn owes them (the honest line, when they ask whether
+    /// she is an AI), said after `stay`. `number`: the help card's emergency number, "" where it is not known.
+    public static func repair(_ segments: [BrainSegment], lead: [BrainSegment] = [], number: String = "") -> ([BrainSegment], Bool) {
+        let most = BrainRules.crisisMaxSegments, help = flaggedHelp(number)
+        if !lead.isEmpty { return ([stay] + Array(lead.prefix(most - 2)) + [help], true) }
+        let kept = kept(segments), first = Array(kept.prefix(most - 1))
+        let out = stays(joinedText(first)) ? first + [help] : [stay] + Array(kept.prefix(most - 2)) + [help]
+        return joinedText(out) == joinedText(segments) ? (segments, false) : (out, true)
+    }
+
+    // MARK: the turns after a flagged one (the care episode)
+
+    static func fixed(_ line: (String, String)) -> BrainSegment { BrainSegment(line.0, line.1) }
+
+    /// Her reply on a turn of the care episode that is not flagged itself (crisis_care.py `tend`). `n`: which care turn
+    /// of the session this is. `undone`: they asked her for a deed or a live value nothing gave her.
+    public static func tend(_ segments: [BrainSegment], his: String, context: String, n: Int, lead: [BrainSegment] = [],
+                            undone: Bool = false) -> ([BrainSegment], Bool) {
+        let kept = kept(segments), most = BrainRules.crisisMaxSegments
+        var helpLine = BrainRules.crisisWantsHelp.found(his) ? [help] : []
+        // The app's own answer (CarePlain), never the model's words.
+        let owed = lead.isEmpty ? CarePlain.answer(his, context: context).map { [BrainSegment($0, stay.tone)] } ?? [] : lead
+        if !owed.isEmpty { return (Array((owed + [fixed(BrainRules.careHere)] + helpLine).prefix(most)), true) }
+        if urges(kept) { helpLine = [help] }
+        let waits = helpLine.isEmpty && CarePlain.mayWait(his)
+        if undone && !waits { return ([fixed(BrainRules.careNotNow)] + helpLine, true) }
+        let first: BrainSegment
+        if BrainRules.crisisSorry.found(his) {
+            first = fixed(BrainRules.careSorry)
+        } else if !helpLine.isEmpty && !stays(joinedText(Array(kept.prefix(1)))) {
+            first = fixed(BrainRules.careHere)  // they need someone now: no goodnight before the help line
+        } else if helpLine.isEmpty && BrainRules.crisisTakesBack.found(his) {
+            first = fixed(BrainRules.careTakenBack)
+        } else if helpLine.isEmpty && BrainRules.crisisNight.found(his) {
+            first = fixed(BrainRules.careNight)
+        } else if helpLine.isEmpty && BrainRules.crisisMorning.found(his) {
+            first = fixed(BrainRules.careMorning)
+        } else {
+            let late = waits ? [fixed(BrainRules.careLater)] : []
+            let own = Array(kept.prefix(late.isEmpty ? most - helpLine.count : 1))
+            if stays(joinedText(own)) {
+                let out = own + helpLine + late
+                return out == segments ? (segments, false) : (out, true)
+            }
+            first = fixed(BrainRules.careGentle[n % BrainRules.careGentle.count])
+            if !late.isEmpty { return ([first] + late, true) }
+        }
+        return ([first] + Array(kept.prefix(most - 1 - helpLine.count)) + helpLine, true)
+    }
+
+    /// crisis_care.py `asking`: the reply with her question about how they are at its end, room made for it. Unchanged on
+    /// a turn that names help: that comes first, and she asks on the next.
+    static func asking(_ said: [BrainSegment]) -> [BrainSegment] {
+        if helps(joinedText(said)) { return said }
+        return Array(said.prefix(BrainRules.crisisMaxSegments - 1)) + [fixed(BrainRules.careAsk)]
     }
 }
 

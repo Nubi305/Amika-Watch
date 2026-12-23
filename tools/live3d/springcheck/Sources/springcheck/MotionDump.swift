@@ -43,15 +43,17 @@ enum MotionDump {
     }
 
     static func run(_ name: String, state: PetState, seconds: Double, seed: UInt64, plan: SpeechPlan? = nil,
-                    body: MotionBody = body, madeUpVoice: Bool = true) -> Track {
+                    body: MotionBody = body, loudness: ((Double) -> Double?)? = nil) -> Track {
         var director = MotionDirector(seed: seed, start: 0)
         director.body = body
-        if let plan { director.speak(plan, now: 0) }
+        var told = plan == nil
         var track = Track(name: name, frames: [], playing: [])
         for i in 0...Int(seconds * fps) {
             let t = Double(i) / fps
-            // A made-up voice: syllables at about 4 a second, its pitch wandering.
-            let voice = !madeUpVoice ? nil : plan.map { _ in
+            // The app tells her as the sound starts; the plan of a made-up turn starts at 0.
+            if !told, let plan, t >= plan.start - 1e-6 { told = true; director.speak(plan, now: t) }
+            // Her line's loudness as the stage hears it, or a made-up voice: syllables at about 4 a second, its pitch wandering.
+            let voice = loudness.map { $0(t).map { MotionVoice(loudness: $0) } } ?? plan.map { _ in
                 MotionVoice(loudness: 0.55 + 0.35 * sin(t * 2 * .pi * 3.9) * sin(t * 0.9), pitch: 0.6 * sin(t * 1.7) * sin(t * 0.43))
             }
             let f = director.frame(at: t, input: MotionInput(state: state, voice: voice))
@@ -103,21 +105,29 @@ enum MotionDump {
         var timings: [Token]
     }
 
-    /// Her saying one recorded line, for each seed, from the moment she is told of it, half a second before the voice,
-    /// to a second after it. LINE.json's audio is LINE.wav.
+    /// Her saying one recorded line, for each seed, to a second after it, told as the app tells her (Live3DSpeech,
+    /// Live3DStage): the plan from Kokoro's tokens as the sound starts, half a second in, then the sound's loudness each
+    /// frame. LINE.json's audio is LINE.wav, 24 kHz.
     static func talk(_ line: URL, to url: URL, body: MotionBody) throws {
         let said = try JSONDecoder().decode(Line.self, from: Data(contentsOf: line))
-        let sound = try Data(contentsOf: line.deletingPathExtension().appendingPathExtension("wav")).dropFirst(44)
-        let bytes = [UInt8](sound)
-        let samples = stride(from: 0, to: bytes.count - 1, by: 2).map { Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8) }
+        let bytes = [UInt8](try Data(contentsOf: line.deletingPathExtension().appendingPathExtension("wav")).dropFirst(44))
+        let samples = stride(from: 0, to: bytes.count - 1, by: 2).map { Double(Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8)) }
+        let window = 960  // 40 ms
+        let levels = stride(from: 0, to: samples.count, by: window).map { i in
+            let part = samples[i..<min(samples.count, i + window)]
+            return (part.reduce(0) { $0 + $1 * $1 } / Double(part.count)).squareRoot()
+        }
+        let top = max(1, levels.sorted()[levels.count * 95 / 100])
         // Kokoro's own steps again, rounded where each token ends, so no error adds up.
-        let step = SpeechPlanner.kokoroFrame
-        func at(_ t: Double) -> Int { Int((t / step).rounded()) }
-        let spoken = SpokenLine(text: said.text, tokens: said.timings.map(\.p), durations: said.timings.map { at($0.e) - at($0.s) },
-                                samples: samples, rate: 24_000)
+        func at(_ t: Double) -> Int { Int((t / SpeechPlanner.kokoroFrame).rounded()) }
+        let begins = 0.5
+        let plan = SpeechPlanner.kokoro(text: said.text, tokens: said.timings.map(\.p), durations: said.timings.map { at($0.e) - at($0.s) },
+                                        audioSeconds: said.seconds, start: begins)
         let tracks = ([1, 7, 42, 1234, 98765] as [UInt64]).map { seed in
-            run("line/\(seed)", state: .talking, seconds: SpokenLine.headStart + said.seconds + 1, seed: seed,
-                plan: spoken.starting(at: SpokenLine.headStart), body: body, madeUpVoice: false)
+            run("line/\(seed)", state: .talking, seconds: begins + said.seconds + 1, seed: seed, plan: plan, body: body, loudness: { t in
+                let k = Int((t - begins) * 24_000 / Double(window))
+                return t >= begins && k < levels.count ? min(1, levels[k] / top) : nil
+            })
         }
         try JSONEncoder().encode(tracks).write(to: url)
     }

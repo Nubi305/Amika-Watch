@@ -337,6 +337,19 @@ def test_ui_snapshot_in_a_main_actor_function_or_type_passes(tmp_path):
     assert g.ui_snapshot_on_main_actor(tmp_path) == []
 
 
+def test_an_index_from_a_count_is_refused_in_the_live_chat_tests_only(tmp_path):
+    line = "import XCTest\nfunc f(_ q: XCUIElementQuery) {\n    let n = q.count\n    _ = q.element(boundBy: n - 1).label\n" \
+           "    _ = q.element(boundBy: 0)  // element(boundBy: n)\n}\n"
+    for folder, name in (("AmikaPhoneUITests", "StormBad.swift"), ("AmikaPhoneUITests", "ReleaseProbeUITests.swift"),
+                         ("AmikaWatchUITests", "StormWatchBad.swift"), ("AmikaPhoneUITests", "OtherUITests.swift")):
+        f = tmp_path / folder / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(line)
+    problems = g.no_count_then_index_in_live_chat_tests(tmp_path)
+    assert len(problems) == 3 and all(":4:" in p for p in problems), problems
+    assert not any("OtherUITests" in p for p in problems)
+
+
 def test_a_second_let_of_one_name_in_one_block_is_caught(tmp_path):
     """CI run 47264856704: a second `let pair` in one UI test stopped the iPhone UI build; a Linux parse passes it."""
     bad = tmp_path / "AmikaPhoneUITests" / "Bad.swift"
@@ -649,3 +662,23 @@ def test_a_start_state_inside_debug_or_in_a_comment_passes(tmp_path):
         "    #endif\n"
         "}\n")
     assert g.start_state_only_in_debug(tmp_path) == []
+
+
+def test_her_messages_read_on_an_intents_turn_is_caught(tmp_path):
+    f = tmp_path / "AmikaPhone" / "Services" / "PhoneHands.swift"
+    f.parent.mkdir(parents=True)
+    f.write_text(
+        "// PhoneHerMessages.shared.command(text) in a comment is fine\n"
+        "if let order = PhoneHerMessages.shared.command(text) { }\n"
+        "if !notTheirsTurn, let send = PhoneHerMessages.shared.sendOrder(text) { }\n"
+        "if let send = PhoneHerMessages.shared.sendOrder(text) { }\n")
+    problems = g.her_messages_never_from_an_intents_turn(tmp_path)
+    assert len(problems) == 2, problems
+    assert "PhoneHands.swift:2: PhoneHerMessages.shared.command" in problems[0]
+    assert "PhoneHands.swift:4: PhoneHerMessages.shared.sendOrder" in problems[1]
+
+
+def test_her_messages_guard_passes_on_the_repository():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    assert g.her_messages_never_from_an_intents_turn(root) == []

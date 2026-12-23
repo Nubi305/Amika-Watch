@@ -24,7 +24,7 @@ import Testing
 
     @Test func phoneModelCallsTheDoorWhereItsCodeWas() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(model.contains("@ObservationIgnored private var watchDoor = WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) })"))
+        #expect(model.contains("@ObservationIgnored private var watchDoor = WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) }, wipeStartedAt: DeleteAll.LastStart.read(.standard))"))
         // Not `door`: that name is the iPhone turn door's (DoorTurn); a second `door` is a redeclaration (check_guards).
         #expect(model.contains("@ObservationIgnored private var door: DoorTurn?"))
         #expect(model.contains("private var refusesTurns: Bool { watchDoor.refusesTurns }"))

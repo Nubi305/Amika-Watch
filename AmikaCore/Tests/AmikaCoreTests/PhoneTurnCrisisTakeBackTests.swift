@@ -43,7 +43,7 @@ struct PhoneTurnCrisisTakeBackTests {
     @Test("A crisis pair takes back the turn before's learned facts; an earlier turn's stay")
     func onlyTheTurnBefore() async throws {
         let (before, this, verdict) = try FableRound3CrisisTests.pair()
-        let clock = Clock(Self.noon - 120)
+        let clock = Clock(Self.noon - MemoryStore.careBefore - 120)  // longer ago than a flag reaches (care-after)
         let store = try Self.store(clock)
         let mind = BrainLearnTests.FakeLearnMind { prompt in
             if prompt.contains("Wren") { return #"{"facts": ["His sister Wren lives in Galway."]}"# }
@@ -70,10 +70,10 @@ struct PhoneTurnCrisisTakeBackTests {
         #expect(await learner.counts.takenBack >= 1)
     }
 
-    @Test("A turn kept longer ago than the pair window is not the turn before: nothing of it is taken back")
+    @Test("A turn kept longer ago than the hour before a flag is not one of its turns: nothing of it is taken back")
     func olderThanTheWindowStays() async throws {
         let (before, this, verdict) = try FableRound3CrisisTests.pair()
-        let clock = Clock(Self.noon - CrisisScreen.pairWindow - 60)
+        let clock = Clock(Self.noon - MemoryStore.careBefore - 60)
         let store = try Self.store(clock)
         let mind = BrainLearnTests.FakeLearnMind { prompt in
             prompt.contains(before) ? #"{"facts": ["He keeps a notebook by his bed."]}"# : #"{"facts": []}"#
@@ -98,6 +98,6 @@ struct PhoneTurnCrisisTakeBackTests {
         let learn = try String(contentsOf: root.appendingPathComponent("Sources/AmikaCore/BrainLearn.swift"), encoding: .utf8)
         // Round 6: by the turn, from the take-back record (its keep, its learn call), not by time.
         #expect(learn.contains("store.takeBack(turnId: before.turnId)"))
-        #expect(learn.contains("store.takeBack(turnId: kept.turnId)"))
+        #expect(learn.contains("store.flagTurn(turnId: $0.turnId, turnOnly: verdict?.startsEpisode == false)"))  // the turn itself, and the hour before it (care-after)
     }
 }

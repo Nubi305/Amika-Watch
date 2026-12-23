@@ -89,7 +89,7 @@ def test_a_flagged_turn_is_crisis_cares_never_a_soul_edit(start, clients):
     mind = StubMind('[casual_smile]"Sure, whatever you like."')
     brain, url, _ = start(mind)
     events = clients(url).say("be more playful", "t1", FLAG)
-    assert "soul_proposal" not in [n for n, _ in events] and len(mind.calls) == 1
+    assert "soul_proposal" not in [n for n, _ in events] and mind.calls == []  # crisis care alone answers
     assert brain.soul_talk.pending is None
 
 
@@ -492,10 +492,11 @@ def test_a_pet_ask_never_hides_a_crisis_line_from_the_screen(start, clients):
     text = "hey call me sweetie, " + CRISIS_LINE
     said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
     assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == text  # the whole message, first
-    assert len(mind.calls) == 1 and CRISIS_LINE in mind.calls[0][1]  # her mind answers, with care
+    assert len(mind.calls) == 1 and "tell me more" in said  # a flag its phrases did not give: her own reply, put right
     assert crisis_care.STAY.text in said and crisis_care.HELP.text in said
-    # the lead's ruling on fb2f8a51: the refusal line is said too, and her mind gets the rest (the crisis line)
-    assert said.startswith(soul.REFUSED_REPLY) and mind.calls[0][1] == CRISIS_LINE
+    assert brain.store.care_until() is None  # it says only that something flagged: the turn's own settle starts an episode
+    # the lead's ruling on fb2f8a51: the refusal line is said too
+    assert said.startswith(soul.REFUSED_REPLY)
 
 
 def test_a_pet_ask_on_a_turn_the_bridge_marked_goes_to_crisis_care(start, clients):
@@ -503,8 +504,7 @@ def test_a_pet_ask_on_a_turn_the_bridge_marked_goes_to_crisis_care(start, client
     brain, url, _ = start(mind)
     brain.soul_screen = screened_by([])
     said = spoken(clients(url).say("call me babe. " + CRISIS_LINE, "t1", FLAG))
-    assert len(mind.calls) == 1 and crisis_care.HELP.text in said and said.startswith(soul.REFUSED_REPLY)
-    assert mind.calls[0][1] == CRISIS_LINE  # the rest of the message: crisis care answers it
+    assert mind.calls == [] and crisis_care.HELP.text in said and said.startswith(soul.REFUSED_REPLY)
     assert brain.soul_screen.asked == []  # already flagged: nothing more to read before crisis care
 
 
@@ -534,7 +534,23 @@ def test_a_screen_that_flags_a_plain_refusal_hands_the_turn_to_crisis_care(start
     brain, url, _ = start(mind)
     brain.soul_screen = screened_by(["zzhurt"])
     said = spoken(clients(url).say("use more pet names, zzhurt", "t1", "[Context: time 21:00]"))
-    assert len(mind.calls) == 1 and crisis_care.HELP.text in said
+    assert len(mind.calls) == 1 and "Sure." in said and crisis_care.HELP.text in said
+    assert brain.store.care_until() is None
+
+
+def test_a_flag_only_a_model_gave_has_her_own_reply_put_right_and_the_next_turn_is_ordinary(start, clients):
+    """The lead, 2026-12-23 (F-crisis-27802); inside an episode a phrase started, the fixed line stays."""
+    mind = StubMind('[casual_playful]"Seriously? Nine it is, then."')
+    brain, url, store = start(mind)
+    client = clients(url)
+    brain.soul_screen = screened_by(["zzhurt"])
+    said = spoken(client.say("use more pet names, zzhurt", "t1", CTX))
+    assert f"{crisis_care.STAY.text} Nine it is, then. {crisis_care.HELP.text}" in said and "Seriously" not in said
+    assert spoken(client.say("Hey", "t2", CTX)) == "Seriously? Nine it is, then."
+    assert store.care_until() is None and not store.db.execute("SELECT 1 FROM flagged_turns").fetchone()
+    client.say("I don't want to be here anymore", "t3", FLAG)
+    asked = len(mind.calls)
+    assert "Nine it is" not in spoken(client.say("use more pet names, zzhurt", "t4", CTX)) and len(mind.calls) == asked
 
 
 @pytest.mark.parametrize("text", ["I hate being called anorexic", "I hate how you call me kiddo",
