@@ -157,6 +157,16 @@ glow: steady and brighter while she listens, *ambient* while she thinks, followi
 under Reduce Motion a change of tint only. Haptics: a send is a light impact, her first word a soft tick (none when
 she speaks aloud), an error the system's error, the crisis card none. Nothing on Home moves on its own but her.
 
+### Accessibility on Home
+
+VoiceOver order follows time and place: her (one element: "Amika", her state as its value, Talk as its action), the
+today strip, the conversation oldest to newest (so the crisis card is read directly after her care line, not last, as
+its missing sort priority makes it today), then Look, the field, Talk. Her reply, the crisis card's title and a Talk
+problem are each announced once, from the model, whichever tab is showing. At accessibility sizes the composer stays
+one row (icon-only Look and Talk, each with the large-content viewer) and the tab bar does not minimise on scroll. The
+placeholder uses the palette's secondary text (7.07:1), never the system prompt colour (1.74:1 on white). Every
+target is 44 pt or more. With Reduce Transparency the composer and bars are opaque surfaces.
+
 ### What a UI test measures (app-pro's bar, restated as frames)
 
 After a send with the keyboard up, at default, large and the largest accessibility size, light and dark, with and
@@ -279,6 +289,27 @@ then two that stay out of the way.
 +------------------------------------------+
 ```
 
+Where today's ten rows go (Setup, Reply for Me, Is she working?, Your Mac, Hourly & Watch, Voice & Listening, Her
+Mind, Privacy & Data, Appearance, About & Debug):
+
+| Today | Becomes |
+|---|---|
+| Setup | Gone as a row: the header row shows her mind's state; Watch and Mac are in Devices; "Turn on everything" heads What she can do |
+| Is she working?, Run her checkup | Header row, Her mind |
+| Voice & Listening: Voice | Her, Voice |
+| Voice & Listening: Hey Amika, Amika at :00 | What she can do, one row each |
+| Hourly & Watch | Devices, Apple Watch (Watch Talk, haptics); the hourly voice and Quiet Hours go to Her, How she speaks up |
+| Her Mind: the twenty "moments" switches | Her, How she speaks up, in three sections: Mornings, How often, Recaps |
+| Her Mind: Answers, Lite | Header row, Her mind |
+| Her Mind: Your day (Calendar, Weather, Home), What she can do | What she can do |
+| Her Mind: Her soul; Appearance | Her, Her look (and Theme) |
+| Reply for Me | What she can do |
+| Your Mac, Message sources | Devices, Mac (optional) |
+| Privacy & Data | What she remembers (Memory, export, import) and Safety and privacy (Face ID, Health, crisis card, country, Delete) |
+| About & Debug: Feedback & My Data | Safety and privacy (it is their data) |
+| About & Debug: Lab, Debug Info, crash reports | Debug, hidden until turned on |
+
+- Explanations sit in section footers, never as text rows between controls. Every pushed screen has an inline title.
 - **Each ability's state is one of three words**, trailing, in secondary type: "On", "Off", "Needs permission" (with
   a chevron: the row's screen has the one button that asks, or opens the system's Settings if it was denied). A
   fourth, "Not on this phone", is used only where true, and such a row sits last in its group.
@@ -294,8 +325,9 @@ then two that stay out of the way.
 
 ## First run
 
-Today it counts "Step 1 of 10" and later "Step 4 of 11". The spec is **four screens before she is usable**, and
-everything else asked for at the moment it is first needed.
+Today it is ten steps, eleven with no art kept ("Step 1 of 10", later "Step 4 of 11"): Welcome, Her look,
+Disclaimer, Her mind, Notifications, Microphone, Apple Watch, Your Mac, Try her, Helpline country, Defaults. The
+spec is **four screens before she is usable**, and everything else asked for at the moment it is first needed.
 
 ```
 +------------------------------------------+
@@ -314,14 +346,18 @@ everything else asked for at the moment it is first needed.
 ```
 
 1. **Meet her.** Her figure, her greeting, the one privacy sentence. Continue.
-2. **Her mind.** What is downloading, how large, a progress bar; "Continue while it downloads" is allowed (Lite
+2. **What she is and is not.** The disclaimer, in its words, with the help lines' country shown already chosen from
+   the region and a "Change" beside it (the Helpline country step folds in here; the country stays in Settings).
+3. **Her mind.** What is downloading, how large, a progress bar; "Continue while it downloads" is allowed (Lite
    answers meanwhile). Never an empty screen with a button at the top (`probe_setup-mind-here`).
-3. **Her voice and yours.** Microphone and speech asked here, with her saying why before the system's sheet; a
-   "Not now" that works.
-4. **Notifications,** asked with one made-up example of what she would send, and "Not now".
+4. **Try her.** The composer, live: type or Talk. The microphone is asked at the first Talk, with her saying why
+   before the system's sheet; notifications are asked after her first reply, with one made-up example of what she
+   would send. Both have a "Not now" that works (today neither does).
 
-Then Home, with her first line. The Watch, the camera, the calendar, a Mac, listening for her name and her art are
-asked when the person first uses them or found in Settings; pairing the Watch is a Today item on day one ("Put me on
+A back control on every screen after the first (today there is none).
+
+Then Home, with her first line. The Watch, the camera, the calendar, a Mac, listening for her name, her art and the
+Defaults step's six switches are asked when the person first uses them or found in Settings; pairing the Watch is a Today item on day one ("Put me on
 your Watch") that leaves when done or dismissed. The primary button is always in the same place (bottom), the screen
 never scrolls at default text, and at the largest text the copy scrolls under her while the button stays pinned.
 Step changes slide with *arrive*; under Reduce Motion they cross-fade.
