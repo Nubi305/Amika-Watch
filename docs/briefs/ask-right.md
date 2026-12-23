@@ -188,6 +188,17 @@ In the lead's order. Full account, tables and how to run each check: `evals/ask_
   well, and that quarter is now spent. No ask worse than shipped on the four fresh sets; on dev one, ar-332
   "text Anouk" (shipped: an empty draft; now she asks for the words). After the two fixes the spent quarter led to
   it reads 14 of 22, 0 wrong.
+- **Second part (the lead's 17:50 and 18:00 messages).** A reminder's bare hour that lands in the night (midnight
+  to before 7) is asked about ("6 in the morning or 6 in the evening?") and the next turn sets it; an alarm for one
+  is set with its time said; a calendar add asks first (tests over every hour 1 to 12 at five clocks, three kinds).
+  Two timers asked are two set, or she asks; never their sum. "And add cat food" adds cat food. The judge's plain
+  asks: a timer said in parts, a thing not to forget with its when last, a timer named then cancelled, music to do
+  something, a when then a comma then the thing, an errand with no time. A pinned slot row that set 5am silently
+  changed in its own commit (`331680eac`). New unseen lines (`fresh6`): tuned-on part 46 of 50 right, 0 wrong
+  (shipped 24 and 10); **held-out quarter scored once: 14 of 16 right, 0 wrong, 0 of 6 talk taken** (shipped 10
+  and 1); spent now. Left: "phone the dentist" (a call needs a name), notes, heart rate over a week, a bare
+  "pause", listed in the README. reach's "tell" forms were not touched: its reader must run first for a chosen
+  person. `HandsSlot.turn` takes `timeZone:` (default `.current`); `HandsCalendarFollow.halfOrder` is new.
 - **For the lead.** No Compile was asked for and the app side is not compiled: `PhoneHands` must keep awaiting
   `HandsFullScreen.boundedCare` before `Hands.reply`; a reminder reply may carry `[.book, .cancel]` with `moves`; a
   wordless message is a question with no action; `HandsCalendarFollow.wordless` is new, with a default. The next

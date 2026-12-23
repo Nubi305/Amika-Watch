@@ -327,8 +327,7 @@ shipped answered with an empty draft and now is asked back ("What should the mes
 `76f8da18b`. On the four fresh sets, scored against the routes of `7b971b613` (built in a worktree, same scorer):
 none. Shipped there: 88 right and 3 wrong of 144; 25 and 1 of 36; 33 and 13 of 68; 7 and 5 of 22.
 
-**Left as they are, on purpose or not reached:** an untimed reminder asks when only for the closed set of errand
-verbs (shipped: "remind me to check the oven" goes to her mind); a mood outside the closed set ("romantic",
+**Left as they are, on purpose or not reached:** a mood outside the closed set ("romantic",
 "acoustic") is not played; a wish for music with no "music" word ("I'd love a bit of classical while I cook") is
 talk; "reminder tomorrow 3pm pay the electric bill" (no "to") is talk; an imperative "tell Asher the keys are under
 the mat" with no ask is talk now (dev ar-321), the price of "tell Dana the joke was bad" not being sent; ar-034 (the
@@ -337,6 +336,63 @@ two-turn reminder) counts wrong on dev because the scorer reads the first bookin
 `HandsFullScreen.boundedCare` before `Hands.reply`; a reminder reply may now carry `[.book, .cancel]`; a wordless
 message is a question with no action; `HandsCalendarFollow` has a new field with a default.
 
-Run: `python3 evals/ask_right/fresh_score.py fresh5_dev`; `python3 evals/ask_right/mutate.py`;
+### Step 5, second part: the lead's messages of 2026-12-23 17:50 and 18:00
+
+From the outside judge's week (`REPORT-RC3.md` on `claude/v15-week-sim`) and the lead's own run of the phone's turn.
+
+- **A bare hour in the night is asked about.** "remind me to call mom at 6" said at 19:40 was set for 6 the next
+  morning, silently. An hour said bare (no am or pm, no "morning", "tonight", "noon" or the like anywhere in the
+  turn) whose nearest reading falls between midnight and 7 is not set for a reminder: she asks "6 in the morning or
+  6 in the evening?" ("12 noon or 12 midnight?") and sets nothing; the next turn, within the slot's two minutes
+  ("evening", "6pm", "in the morning", "am, early one"), sets it. An alarm for such an hour is the morning: set, and
+  her line says the time with "am", as before. A calendar add asks before it adds, with the time said, or asks
+  morning or evening (shipped). `HandsBareHourTests`: every hour 1 to 12 (and its half hour) at 08:00, 13:05,
+  19:40, 23:30 and 02:00, for reminders, alarms and calendar adds. A shipped row that pinned the silent 5am
+  (`HandsSlotTests.theNextTurnBooks`, "at 5 to call the bank" at 19:53) changed in a commit of its own (`331680eac`).
+- **Two timers asked are two set, or she asks.** "Start a 3 minute timer for the tea and a 25 minute one for the
+  oven" set one tea timer of 28 minutes. Two lengths are parts of one only when they stand together, each unit
+  smaller than the one before ("1 hour and 30 minutes"). Otherwise they are two timers when the turn says so ("two
+  timers", "another", "one", "timer", or a name for the second): both are set, each with its name. Anything else
+  ("set a pasta timer for 5 minutes and 10 minutes", three lengths) is asked about and nothing is set. Never a sum.
+- **A follow-on add.** "And add cat food" after a list add added "add cat food"; the verb said again is no part of
+  the thing. "grocery list: add lemons" added "add lemons"; the same. "Actually make it 6:45" after an alarm moves
+  it (step 4's change follow-up; pinned here).
+- **Plain asks the judge saw taken as talk.** "Timer, twelve minutes, for the pasta"; "don't let me forget THING
+  tonight at 8" (the thing first, its when at the end); "this timer is too long, cancel it"; "play something to
+  drown out the humming"; a reminder's when with its hour, then a comma or a dash, then the thing ("set a reminder
+  for 5pm, ring Uncle Dov"); an errand with no time ("remind me to take the bins out", then "tonight at 7") for any
+  verb with its thing, never a state or a feeling ("remind me to be kind to myself", "to take my time with this").
+- **reach's "tell".** Its ruling ("tell <chosen person> <words>" is a text unless it has an end or opens as an
+  order) lives in its own reader with the person's chosen people; nothing here touches the tell forms this round. The
+  forms here still read only an asked "can you tell NAME …" (a draft she asks about first) and leave the bare "tell
+  NAME …" as talk, so at the join reach's reader must run before these for a chosen person.
+
+A third set of fresh lines, `fresh6_dev.jsonl` and `fresh6_heldout.jsonl`: 88 lines by a writer that saw no file of
+this repo, of these kinds, each with the clock it is said at; a quarter per family held out by a seeded shuffle and
+not read (`fresh6_score.py`, which also names the split). Shipped is `7b971b613` in a worktree, same scorer.
+
+| set | right | wrong | asked back | left as talk | talk taken |
+|---|---|---|---|---|---|
+| fresh6, tuned-on part (50 asks, 16 talk), shipped | 24 | 10 | 1 | 15 | 0 |
+| fresh6, tuned-on part, now | 46 (92%) | 0 | 1 | 3 | 0 |
+| fresh6, held-out quarter (16 asks, 6 talk), shipped | 10 | 1 | 0 | 5 | 0 |
+| **fresh6, held-out quarter, scored once** | **14 (87.5%)** | **0** | 0 | 2 | 0 |
+
+No line of either part reads worse than shipped. The held-out quarter is small (16 asks) and is now spent. After
+this part the older sets read: dev 316 of 358 and 1 wrong (unchanged, and 292 with the whole screen first); step
+4's fresh lines 134 of 144 and 32 of 36; step 5's first fresh lines 62 of 68 and (spent) 15 of 22, 0 wrong.
+
+Left from the judge's list: "Phone the dentist." is talk, as "call the dentist" is in the shipped rules (a call needs
+a name); "Make a note: …" and "Write down that …" (the hands have no notes tool); "What's my heart rate been like
+this week?" (the health reader's spans are today, yesterday, this morning, last night); a bare "Pause." or "Keep
+going."; "reminder 6:30 put the bins out" (no join at all between the when and the thing); a follow-on of four
+words or more ("and book the boiler service as well"); an answer like "tomorrow, 5 in the afternoon" to "when?".
+"Send Teodor a message: …" read as mail to check is `MacNeed`'s (reach's, by the report).
+
+For the app (not compiled here): `HandsSlot.turn` takes `timeZone:` (default `.current`, right for the phone;
+`RouteMirror` passes none); `HandsCalendarFollow.halfOrder` is new, with a default; a timer reply may carry two
+`.book` actions with ids `<id>-1` and `<id>-2`, as a two-part order's does.
+
+Run: `python3 evals/ask_right/fresh6_score.py fresh6_dev v`; `python3 evals/ask_right/fresh_score.py fresh5_dev`; `python3 evals/ask_right/mutate.py`;
 `python evals/ask_right/crisis_probes.py build P && (cd AmikaCore && ASK_RIGHT_LINES=P swift test --filter
 FreshLinesBenchTests) && MODEL_DIR=… python evals/ask_right/crisis_probes.py score P`.

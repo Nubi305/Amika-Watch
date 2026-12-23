@@ -1352,7 +1352,10 @@ real iPhone: not measured there.
   (`HandsSaidMore`) built from small sets per hand, asked only where the shipped rules read nothing. review-70's
   blind set scored step 4 at 77.7% right, 1.7% wrong (bars 80%, 3%); step 5 is not yet scored on it. On step 5's own
   fresh held-out quarter: 12 of 22 right, 2 wrong, 0 of 8 talk lines taken (small, and well below the part tuned
-  on). Still not right: an untimed reminder asks when only for a closed set of errand verbs; a mood outside the
+  on); on its second fresh quarter (bare hours, two timers, follow-ons): 14 of 16 right, 0 wrong, 0 of 6 talk
+  taken. A reminder's bare hour that lands in the night is asked about, never set on a guess; an alarm for one is
+  set for the morning with its time said. Still not right: "phone the dentist" (a call needs a name); "make a
+  note"; heart rate over a week; a mood outside the
   closed set is not played; "tell NAME …" with no ask is talk; a message's final "!" or "?" is dropped by the
   shipped compose reader unless the words follow "saying"; contacts; an event asked for by its name; "take them off the list"; a bare "pause"; "a 45
   min timer wouldnt have helped me" is read as a timer order (shipped rules). Seven of the bridge's 191 crisis dev
