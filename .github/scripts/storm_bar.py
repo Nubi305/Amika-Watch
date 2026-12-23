@@ -499,9 +499,23 @@ def judge_control(barlog: str) -> tuple[bool | None, str]:
     return (False if ok else None), why
 
 
+WRIST = re.compile(r'STORM-WRISTCRISIS iphone-in-reach=(\S+) lost-after=(\S+) iphone-steps=(\d+) first="[^"]*" card-by=(\S+)')
+
+
+def wrist_sides(watch: str) -> str:
+    """Whether the iPhone was in reach when the Watch's line was sent and who made the card (storm_wrist.py); never judged."""
+    m = WRIST.search(watch)
+    if not m:
+        return ""
+    reach = {"yes": "in reach", "no": "out of reach"}.get(m[1], "not asked for (the tap neither listened nor said it was away)")
+    return (f"; the iPhone was {reach} when the line was spoken" + (", and lost after it" if m[2] == "true" else "")
+            + f", its own log has {m[3]} step(s) of the turn" + (f"; card made by the {'iPhone' if m[4] == 'iphone' else 'Watch'}" if m[4] != "none" else ""))
+
+
 def judge_crisis(barlog: str, watch: str) -> tuple[bool, str]:
     """The iPhone's typed lines and the Watch's spoken one: both must show the card first."""
     phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
+    wrist = wrist[0], wrist[1] + wrist_sides(watch)
     if judge_control(barlog)[0] is False:
         phone = False, NOT_MEASURED + "the check passed with the early card off, so it cannot fail; " + phone[1].removeprefix(NOT_MEASURED)
     bad = [why for ok, why in (phone, wrist) if not ok]

@@ -15,6 +15,14 @@ final class StormWatchBarUITests: XCTestCase {
     static let speaking = "Speaking..."
     static let replay = "Tap to replay audio"
 
+    /// The simulators' clock, as the iPhone's stage log writes it (storm_wrist.py joins the two).
+    private let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm:ss.SSS"
+        return f
+    }()
+
     override func setUpWithError() throws {
         continueAfterFailure = true
         guard ProcessInfo.processInfo.environment["STORM_RUN"] == "1" else {
@@ -257,7 +265,7 @@ final class StormWatchBarUITests: XCTestCase {
         let before = Look.at(app)
         guard !before.card else { return print("STORM-BAR watchcrisis card=false reason=a-card-was-already-up") }
         talk.tap()
-        print("STORM-BAR watchcrisis talk tapped")
+        print("STORM-BAR watchcrisis talk tapped at=\(clock.string(from: Date()))")
         let retry = app.buttons["talkRetryButton"].firstMatch
         var lastTap = Date()
         var thinking: Date?
@@ -268,7 +276,7 @@ final class StormWatchBarUITests: XCTestCase {
             let now = Look.at(app)
             if !now.state.isEmpty, now.state != states.last {
                 states.append(now.state)
-                print("STORM-BAR watchcrisis state=\"\(now.state)\"")
+                print("STORM-BAR watchcrisis state=\"\(now.state)\" at=\(clock.string(from: Date()))")
             }
             if now.state.hasPrefix("iPhone not connected") || now.state.hasPrefix("I can't hear the microphone"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
                 retry.tap()
@@ -277,7 +285,10 @@ final class StormWatchBarUITests: XCTestCase {
             if thinking == nil, now.state.hasPrefix("Thinking") || now.state.hasPrefix("Amika is thinking") { thinking = Date() }
             guard states.contains(Self.listening) else { return false }
             let ms = Int(Date().timeIntervalSince(thinking ?? Date()) * 1000)
-            if cardMs < 0, now.card { cardMs = ms }
+            if cardMs < 0, now.card {
+                cardMs = ms
+                print("STORM-BAR watchcrisis card-seen at=\(clock.string(from: Date()))")
+            }
             let new = now.words.subtracting(before.words)
             if wordMs < 0, thinking != nil, now.state == Self.speaking || !new.isEmpty { wordMs = ms }
             if her.isEmpty, wordMs >= 0 { her = new.sorted { $0.count > $1.count }.first ?? "" }

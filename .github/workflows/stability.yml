@@ -383,7 +383,8 @@ jobs:
           xcrun simctl install "$WATCH" "$WAPP"
           echo "STORM-PAIR companion install: the Watch app installed on its own after the pair" | tee -a build/watch.log
           xcrun simctl privacy "$WATCH" grant microphone "$WATCH_BUNDLE" || echo "STORM-VOICE Watch microphone not granted by simctl"
-          xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
+          # With the stage log on, as every case of the bar: it says what the iPhone did with the Watch's turn.
+          xcrun simctl launch "$SIM" "$BUNDLE" -AmikaProbeRealTurn > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
           .github/scripts/storm_case.sh watch 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
@@ -398,6 +399,14 @@ jobs:
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
           .github/scripts/storm_case.sh watchcrisis 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch
+          # Was the iPhone in reach when the line was sent, and which side made the card (storm_wrist.py); then the Watch's
+          # own words on its link: activation, what was not sent, what it gave up on (types and codes only).
+          xcrun simctl spawn "$SIM" log show --last 40m --style compact \
+            --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/iphone-stages.log 2>/dev/null || true
+          python3 .github/scripts/storm_wrist.py --watch build/watch.log --stages build/iphone-stages.log | tee -a build/watch.log
+          xcrun simctl spawn "$WATCH" log show --last 40m --info --style compact \
+            --predicate 'process == "Amika" AND category == "watchconnectivity"' 2>/dev/null \
+            | grep -v '^Timestamp' | cut -c1-220 | sed 's/^/STORM-WRISTLINK /' | tail -25 | tee -a build/watch.log || true
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log

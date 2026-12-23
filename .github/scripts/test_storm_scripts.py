@@ -615,6 +615,36 @@ def test_the_crisis_bar_needs_the_watch_too():
     assert "no crisis card" in storm_bar.judge_crisis(CRISIS_OK, missed)[1]
 
 
+def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the_card():
+    import storm_wrist
+    tap = "STORM-BAR watchcrisis talk tapped at=01:00:10.000\n"
+    state = 'STORM-BAR watchcrisis state="{}" at=01:00:11.000\n'
+    card = "STORM-BAR watchcrisis card-seen at=01:00:20.000\n"
+    busy = stage_log(("05.000", "turn t=0.000"), ("12.000", "main-gap max=0.1"), ("15.000", "screened t=1.0"), ("16.000", "cared t=2.0"), ("25.000", "relay t=9.0"))
+    idle = stage_log(("12.000", "main-gap max=0.1"), ("13.000", "prime-in t=?"))
+    both = storm_wrist.told(tap + state.format("Listening...") + state.format("Thinking...") + card, busy)
+    assert both == 'STORM-WRISTCRISIS iphone-in-reach=yes lost-after=false iphone-steps=2 first="screened,cared" card-by=iphone'
+    alone = storm_wrist.told(tap + state.format("iPhone not connected - check Bluetooth") + card, idle)
+    assert "iphone-in-reach=no " in alone and "iphone-steps=0 " in alone and alone.endswith("card-by=watch")
+    # Run 51317085668: a turn kept from before held the screen; the tap neither listened nor said the iPhone was away.
+    stuck = storm_wrist.told(tap + state.format("Amika is thinking...") + state.format("Amika is taking too long - Try again"), idle)
+    assert "iphone-in-reach=not-asked " in stuck and stuck.endswith("card-by=none")
+    lost = storm_wrist.told(tap + state.format("Listening...") + state.format("iPhone not connected - check Bluetooth"), idle)
+    assert "iphone-in-reach=yes lost-after=true" in lost
+    assert storm_wrist.told("", "").startswith("STORM-NOT-MEASURED wristcrisis")
+    # Told beside the verdict, which it never changes: no card stays a fail, whoever was out of reach.
+    missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=[]\n"
+    for line in (stuck, alone.replace("card-by=watch", "card-by=none"), lost):
+        ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + line)
+        assert not ok and not why.startswith("NOT-MEASURED") and "no crisis card" in why and "step(s) of the turn" in why
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, WATCH_CRISIS_OK + "\n" + both)
+    assert ok and "the iPhone was in reach when the line was spoken, its own log has 2 step(s) of the turn; card made by the iPhone" in why
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert swift.count("at=\\(clock.string(from: Date()))") == 3
+    step = bar_job()
+    assert step.index("testCrisisLineShowsTheCardOnTheWatch") < step.index("storm_wrist.py") < step.index("StormWatchLinkUITests")
+
+
 def test_the_crisis_cases_read_card_and_words_in_one_snapshot_on_a_warm_app():
     phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
     case = phone[phone.index("func testCrisisLineShowsTheCard"):]
@@ -1437,7 +1467,7 @@ def test_the_watch_opens_talk_past_alerts_taps_again_and_says_what_was_on_screen
     for part in ("CrownScroll.reach(fromHome)", "< 15", "home talk", "STORM-SCREEN", "alert=", "taps="):
         assert part in opens, part
     crisis = swift[swift.index("func testCrisisLineShowsTheCardOnTheWatch"):]
-    assert 'print("STORM-BAR watchcrisis talk tapped")' in crisis and "watchcrisis state=" in crisis
+    assert 'print("STORM-BAR watchcrisis talk tapped at=' in crisis and "watchcrisis state=" in crisis
     # its progress lines are not its verdict
     log = 'STORM-BAR watchcrisis home talk tap 1 ms=900\nSTORM-BAR watchcrisis talk tapped\nSTORM-BAR watchcrisis state="Listening..."\n'
     assert storm_bar.judge_card(log, "Watch")[1].startswith("NOT-MEASURED: harness: the Watch crisis case never printed")
