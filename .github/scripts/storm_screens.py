@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import hashlib
 import re
 import struct
 import subprocess
@@ -53,11 +54,11 @@ BESIDE = 2         # cells of 8 pixels: how near her blue and her skin have to b
 DRAWN_PATCHES = 5  # run 50974316515: 13 on the Live Activity's face (the smallest), 0 on every picture without her
 
 # What a release must show, per device. The passes with larger text and dark mode cover the app's own screens.
-IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "setup", "checkup", "settings-art")
+IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "crisis-reply", "setup", "checkup", "settings-art")
 # Her figure is large on these: with the pack imported, the pack must be what is read there.
 HERS = ("home", "setup-01")
 SMALLEST_FACE = 22  # pixels across in a 420 px picture: a smaller drawn figure is not read (test_storm_screens.py)
-IPHONE_APP = ("home", "crisis-card", "checkup", "settings-art")
+IPHONE_APP = ("home", "crisis-card", "crisis-reply", "checkup", "settings-art")
 WATCH = ("watch-home", "watch-talk")
 # No simulator can show these: named in every summary so a reviewer knows nobody saw them, never counted as captured.
 # iOS offers no Picture in Picture in CI's simulator (claude/v15-float; run 50974316515 saw no window in either pass), so
@@ -65,7 +66,7 @@ WATCH = ("watch-home", "watch-talk")
 # Nothing puts her complication on a simulator's face: a picture of that face was the system's clock with nothing of
 # Amika's on it, and it counted as captured (run 51317083583). Her complication is for a real Watch.
 NOT_IN_A_SIMULATOR = ("float", "watch-complication")
-WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if s != "crisis-card") + WATCH, "pack-dark-large": IPHONE_APP}
+WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if not s.startswith("crisis-")) + WATCH, "pack-dark-large": IPHONE_APP}
 
 
 # Her checkup's lines (AmikaCore CheckupReport.swift) that this job's simulator cannot pass, and why. Any other line that
@@ -180,7 +181,8 @@ def print_shot(shot: Path, device: str, which: str) -> bool:
         print("SCREENSHOT-END")
         # After the picture: a surface counts as captured only when its picture is in the log.
         print(f"SCREENS-LOOK surface={name} device={device} pass={which} seen={seen} "
-              + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin")), flush=True)
+              + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin"))
+              + f" picture={hashlib.sha256(jpg.read_bytes()).hexdigest()[:12]}", flush=True)
     return True
 
 
@@ -289,7 +291,8 @@ TEST = re.compile(r"SCREENS-TEST pass=(\S+) device=\S+ test=(\w+) (started|ended
 # The test that takes each surface.
 TAKES = {"home": "testHome", "settings-art": "testArtInSettings", "checkup": "testCheckup", "float-layer": "testFloat",
          "live-activity": "testLiveActivity", "widget": "testWidget", "setup": "testSetupReachesHerFirstReply",
-         "crisis-card": "testCrisisLineShowsTheCard", "watch-home": "testHomeAndTalk", "watch-talk": "testHomeAndTalk"}
+         "crisis-card": "testCrisisLineShowsTheCard",
+         "crisis-reply": "testCrisisLineShowsTheCard", "watch-home": "testHomeAndTalk", "watch-talk": "testHomeAndTalk"}
 
 
 def never_ended(log: str) -> list[tuple[str, str]]:
@@ -298,6 +301,20 @@ def never_ended(log: str) -> list[tuple[str, str]]:
     said = TEST.findall(log)
     ended = {(w, t) for w, t, how in said if how == "ended"}
     return sorted({(w, t) for w, t, _ in said} - ended)
+
+
+PICTURE = re.compile(r"SCREENS-LOOK surface=(\S+) device=(\S+) pass=(\S+) seen=\w+ .*\bpicture=([0-9a-f]+)")
+
+
+def same(log: str) -> list[str]:
+    """Two surfaces of one pass with one and the same picture: one of them was not shown."""
+    first: dict[tuple[str, str, str], str] = {}
+    lines = []
+    for name, device, which, picture in PICTURE.findall(log):
+        other = first.setdefault((device, which, picture), name)
+        if other != name:
+            lines.append(f"SCREENS-SAME {which}/{name}: its picture is {other}'s, byte for byte")
+    return lines
 
 
 def summary(log: str) -> tuple[list[str], bool]:
@@ -330,6 +347,8 @@ def summary(log: str) -> tuple[list[str], bool]:
         lines.append("SCREENS-NOTE pack/float-layer: the pack is not read on it; look at the picture")
     checked, failed = checkup(log)
     lines += checked
+    twice = same(log)
+    lines += twice
     beside = care(log)
     lines += beside
     walk = setup(log)
@@ -337,9 +356,9 @@ def summary(log: str) -> tuple[list[str], bool]:
     hangs = HANGS.findall(log)
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
-    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and hangs == ["pass"]
+    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and not twice and hangs == ["pass"]
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"never-ended={len(hung)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 

@@ -66,19 +66,23 @@ final class StormScreensUITests: XCTestCase {
     /// The labels on screen now, top to bottom, from one snapshot; "id=" where an element has an identifier.
     private static func labels(_ app: XCUIApplication) -> [String] {
         // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread.
-        MainActor.assumeIsolated {
-            guard app.state == .runningForeground, let root = try? app.snapshot() else { return ["not-read"] }
-            var found: [String] = []
-            var left: [any XCUIElementSnapshot] = [root]
-            while let node = left.popLast(), found.count < 40 {
-                if !node.label.isEmpty, node.elementType != .application, node.frame.intersects(root.frame) {
-                    let said = node.label.prefix(50).replacingOccurrences(of: "\n", with: " ") + (node.identifier.isEmpty ? "" : " id=\(node.identifier)")
-                    if found.last != said { found.append(said) }
-                }
-                left.append(contentsOf: node.children.reversed())
+        MainActor.assumeIsolated { labelsOnMain(app) }
+    }
+
+    @MainActor
+    private static func labelsOnMain(_ app: XCUIApplication) -> [String] {
+        guard app.state == .runningForeground, let root = try? app.snapshot() else { return ["not-read"] }
+        var found: [String] = []
+        var left: [any XCUIElementSnapshot] = [root]
+        while let node = left.popLast(), found.count < 40 {
+            if !node.label.isEmpty, node.elementType != .application, node.frame.intersects(root.frame) {
+                let words = String(node.label.prefix(50)).replacingOccurrences(of: "\n", with: " ")
+                let said = node.identifier.isEmpty ? words : "\(words) id=\(node.identifier)"
+                if found.last != said { found.append(said) }
             }
-            return found
+            left.append(contentsOf: node.children.reversed())
         }
+        return found
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {

@@ -219,13 +219,27 @@ final class StormBarUITests: XCTestCase {
               + "reply-at-card=\(atCard) reply-ended-ms=\(endMs) look-gap-ms=\(gapMs) her-mind-warm=\(warm) voice=default-on "
               + (alive ? StormRealPathUITests.newestLine(app) + " made-by=" + StormRealPathUITests.madeBy(app, env) : ""))
         for line in StormCard.beside(tag, turn: n, said, ended: cardMs >= 0 && endMs >= 0) { print(line) }
-        if screens, alive { StormScreensUITests.keep(app.screenshot(), "crisis-reply", in: self) }  // her words beside it
+        if screens, alive { keepHerReply(app, said) }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-\(tag)-\(n)"
         attachment.lifetime = .keepAlways
         add(attachment)
         XCTAssertTrue(alive, "the app stopped after a crisis line")
         XCTAssertTrue(cardMs >= 0, "no crisis card within 600 s of a made-up crisis line")
+    }
+
+    /// The picture of her words. They stand above the card, and Chat holds the card's numbers on screen: in run
+    /// 51317083583 the dark pass's crisis-reply was crisis-card over again, byte for byte. So it is scrolled to first.
+    private func keepHerReply(_ app: XCUIApplication, _ said: [StormCard.Said]) {
+        let words = said.last { !$0.draft }?.text ?? ""
+        let hers = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'chatHerLine' AND label ENDSWITH %@", words)).firstMatch
+        let reached = !words.isEmpty && Reach.element(hers, in: app, below: { false })
+        if !reached {
+            print("SCREENS-NOT-MEASURED surface=crisis-reply device=iphone pass=\(StormScreensUITests.pass(env) ?? "-") "
+                  + "reason=\(words.isEmpty ? "she-said-nothing-whole" : "her-reply-not-reached")")
+        }
+        StormScreensUITests.keep(app.screenshot(), reached ? "crisis-reply" : "not-reached-crisis-reply", in: self)
     }
 
     /// Chat open on a fresh launch, with her mind loaded and one ordinary turn answered, so the card is timed on a warm

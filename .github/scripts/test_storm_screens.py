@@ -201,13 +201,13 @@ def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(t
     log.write_text(whole_log(drawn=[("none", "widget")]))
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
-    assert "SCREENS-DRAWN none/widget" in out and "missing=0 never-ended=0 drawn=1" in out
+    assert "SCREENS-DRAWN none/widget" in out and "missing=0 never-ended=0 same=0 drawn=1" in out
     log.write_text(whole_log(skip=[("pack", "widget"), ("none", "setup")])
                    + "\nSCREENS-NOT-MEASURED surface=widget device=iphone pass=pack reason=no-edit-button\n")
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
     assert "SCREENS-MISSING pass=pack surface=widget reason=no-edit-button" in out
-    assert "SCREENS-MISSING pass=none surface=setup reason=its-test-never-started" in out and "missing=2 never-ended=0 drawn=0" in out
+    assert "SCREENS-MISSING pass=none surface=setup reason=its-test-never-started" in out and "missing=2 never-ended=0 same=0 drawn=0" in out
     assert screens.main(["summary", "--log", str(tmp_path / "none")]) == 1
 
 
@@ -339,6 +339,27 @@ def test_the_system_clock_is_not_counted_as_a_surface_of_hers(tmp_path, capsys):
     log.write_text(whole_log())
     assert screens.main(["summary", "--log", str(log)]) == 0
     assert "watch-complication" in capsys.readouterr().out.split("never-seen-here=")[1]  # said to be unseen in every summary
+
+
+def test_her_crisis_reply_is_scrolled_to_and_is_not_the_cards_picture_again(tmp_path, capsys, monkeypatch):
+    """Run 51317083583, dark pass: crisis-reply was crisis-card, byte for byte; her words were above the screen."""
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    mine = swift[swift.index("private func keepHerReply("):swift.index("/// Chat open on a fresh launch")]
+    assert mine.index("Reach.element(hers") < mine.index("app.screenshot()") and '"not-reached-crisis-reply"' in mine
+    assert swift.count('"crisis-reply"') == 1 and "keepHerReply(app, said)" in swift
+    assert "crisis-reply" in screens.WANTED["none"] and "crisis-reply" in screens.WANTED["pack-dark-large"]
+    monkeypatch.setattr(screens, "sips", fake_sips)
+    for name, body in (("crisis-card", b"card"), ("crisis-reply", b"card")):
+        (tmp_path / f"screen-{name}.png").write_bytes(body)
+    screens.print_folder(tmp_path, "iphone", "pack-dark-large")
+    log = tmp_path / "s.log"
+    log.write_text(whole_log() + "\n" + capsys.readouterr().out)
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    assert "SCREENS-SAME pack-dark-large/crisis-reply: its picture is crisis-card's" in capsys.readouterr().out
+    (tmp_path / "screen-crisis-reply.png").write_bytes(b"her words")
+    screens.print_folder(tmp_path, "iphone", "pack-dark-large")
+    log.write_text(whole_log() + "\n" + capsys.readouterr().out)
+    assert screens.main(["summary", "--log", str(log)]) == 0
 
 
 def test_a_settings_row_not_reached_shows_what_is_there():
