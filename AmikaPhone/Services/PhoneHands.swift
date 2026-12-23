@@ -56,6 +56,8 @@ final class PhoneHands {
     /// crisis-late (D-67001): turns a crisis flag reached after their 2 s wait. A booking iOS confirms after the flag
     /// is cancelled as it lands.
     private var lateFlagged = LateFlagged()
+    /// card and do (AmikaCore CardAndDo): the turns whose closed order of an allowed kind her hands took, checked when a flag lands.
+    private var besideCard = CardAndDo.Kept()
     /// Whether Stop ended a turn (PhoneModel sets it). A stopped turn does no deed it has not begun; one begun is
     /// finished whole (a move never stops between the new and the old) and said (`stoppedEnd`).
     var stopped: @MainActor (String) -> Bool = { _ in false }
@@ -394,8 +396,16 @@ final class PhoneHands {
         }
         // The crisis audit's hole 3: an order the slot composed from an earlier turn ("send the goodbye letters" with
         // "tonight at 11") is read whole by the turn's full screen before anything is booked (HandsFullScreen.care).
+        // card and do (screen-calm round 3, AmikaCore CardAndDo): the turn's own words are a closed order of an allowed
+        // kind, on this iPhone with the Mac away, typed or spoken by them (never an App Intent's turn, never an answer
+        // to what waited, never an order the slot composed), outside a care episode. When only the screen's model
+        // flagged it, the hands do it beside the card; the card itself was raised before the hands, and stays.
+        let orderAlone = waited == nil && macAway && bridgeCare == nil && !notTheirsTurn
+            && read.map { HandsFullScreen.composed(heard: text, said: $0.1) == nil && CardAndDo.order(text)?.intent == $0.0 } == true
+            && !SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
+        let doneBeside = orderAlone && CardAndDo.does(text, care: screened, careEpisode: false)
         guard case .care(let care) = await HandsFullScreen.boundedCare(
-            heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
+            heard: text, said: read?.1, care: doneBeside ? nil : HandsVet.care(bridge: bridgeCare, screened: screened),
             pastBound: turnId.flatMap { pastBound?($0) }, screen: fullScreen) else {
             slot.forget()  // review-62: no reading in time: nothing is booked, and she says so
             after.forget()
@@ -463,6 +473,15 @@ final class PhoneHands {
         // crisis-late: what cannot be taken back waits for the turn's own verdict (bounded, failing closed). D-67002:
         // the one wait, real-tasks' hole 10 with it: the order the slot composed is read too (hole 3), and a flag
         // holds the whole reply (every part of a two-part ask).
+        // card and do, the belt: a reply with a deed that is not on CardAndDo's list is not done beside a card. One that
+        // passes is noted for its turn, so a model-only flag that lands later leaves it in place (`undo`), and a flag
+        // told before the hands ran does not cancel it as it lands.
+        if orderAlone, CardAndDo.allows(reply), let turnId {
+            besideCard.note(turnId, text)
+            if doneBeside { lateFlagged.clear(turnId) }
+        } else if doneBeside {
+            slot.forget(); after.forget(); return nil
+        }
         reply = LateFlag.stamped(reply, turn: turnId, startedBy: startedBy)  // each booking and place reminder carries its turn (LateFlag.undo)
         switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {
         case .go: break
@@ -722,6 +741,9 @@ final class PhoneHands {
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
     /// (AgentHeld.began: only the next turn may answer it).
+    /// card and do: turn `turn`'s order stays done under this flag (its line in Chat keeps its words, the card beside it).
+    func keptBesideCard(_ turn: String, _ care: CareNotice?) -> Bool { besideCard.keeps(turn, care: care) }
+
     /// crisis-late (D-67001; audit hole 1): turn `turn` was flagged after its 2 s wait. What it booked is cancelled
     /// (reminders, timers, alarms with their follow-ups and their Lock Screen countdown; place reminders), and nothing
     /// waits for their next turn any more (the slot, the undo or confirm, a yes held for ask first, an opened
@@ -730,8 +752,11 @@ final class PhoneHands {
     /// The Fable re-audit, item 4: what iOS would not cancel (an alarm AlarmKit kept) comes back in `refused`, so her
     /// line says what is still set (LateFlag.line(undone:refused:)), never that she stopped it.
     @discardableResult
-    func undo(turn: String) async -> (undone: Bool, refused: [HandsBooking.Kind]) {
-        lateFlagged.flag(turn)
+    /// `care`: the flag. card and do (AmikaCore CardAndDo): a flag only the screen's model gave, on a turn whose closed
+    /// order of an allowed kind the hands took, cancels nothing of that turn; what waited for a yes is still forgotten.
+    func undo(turn: String, care: CareNotice?) async -> (undone: Bool, refused: [HandsBooking.Kind]) {
+        let kept = keptBesideCard(turn, care)
+        if !kept { lateFlagged.flag(turn) }
         slot.forget()
         after.forget()
         undoableLine = nil
@@ -740,6 +765,7 @@ final class PhoneHands {
         placeWait.forget()
         PhoneTomorrow.clear()  // her-morning: the pack may hold what the turn added
         PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
+        if kept { return (false, []) }
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         // item 8: what already rang leaves Notification Centre and the Lock Screen too (the re-audit, item 3: also
         // what rang before the flag, and every delivered notification that carries the turn: a place reminder's)
@@ -945,6 +971,7 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         lateFlagged.forget()
+        besideCard.forget()
         done = HandsDone()
         lastReadTurn = nil
         undoneBookings = []

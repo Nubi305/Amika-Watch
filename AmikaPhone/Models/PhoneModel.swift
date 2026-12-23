@@ -2397,10 +2397,13 @@ extension PhoneModel {
         // review-62: the card never waits for good on what iOS answers the undo with, nor on her learner or the recap.
         struct Undone: Sendable { let undone: Bool; let refused: [HandsBooking.Kind] }
         let took = await Deadline.value(within: LateFlag.undoWait) {
-            let (undone, refused) = await PhoneHands.shared.undo(turn: id)
+            let (undone, refused) = await PhoneHands.shared.undo(turn: id, care: care)
             return Undone(undone: undone, refused: refused)
         }
-        await lateCard(id, care, first: first, source: source, undone: took?.undone ?? false, refused: took?.refused ?? [])
+        // card and do (AmikaCore CardAndDo): the turn's closed order stays done under a flag only the model gave
+        let beside = PhoneHands.shared.keptBesideCard(id, care)
+        await lateCard(id, care, first: first, source: source, undone: took?.undone ?? false, refused: took?.refused ?? [],
+                       beside: beside)
         await PhoneHerMind.shared.flaggedLate(id, care)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
@@ -2408,15 +2411,18 @@ extension PhoneModel {
     }
 
     /// The late flag's card: Chat, the Watch, and for an intent the app and a notification.
+    /// `beside` (card and do): her hands did the turn's order and nothing was taken back: her line for it keeps its
+    /// words, here and on the Watch, and the card goes beside it.
     private func lateCard(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?, undone: Bool,
-                          refused: [HandsBooking.Kind]) async {
+                          refused: [HandsBooking.Kind], beside: Bool = false) async {
         // watch-alone: a turn done on the Watch had no reply to carry the card: every flag of it goes back there
         guard !wiped(id), LateFlag.isLate(first: first && !doneOnWatch.contains(id), undone: undone) else { return }
         let line = LateFlag.line(undone: undone, refused: refused)  // the re-audit, item 4: never "stopped" what iOS kept
         // A flag only a model gave takes back a deed, never her own words while she still says them: the card is up
         // already (`raise`), and it lands beside her reply (`landCard`).
         let fixed = careTurns.isFlagged(id), waited = runningTurns.contains(id), ownWords = !fixed && waited && !undone && refused.isEmpty
-        if !ownWords, let session = watchSessions.last(where: { $0.id == id })?.session {
+        let besideLine = beside && !fixed && !undone && refused.isEmpty
+        if !ownWords, !besideLine, let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
                                                             timestamp: Date().timeIntervalSince1970, undone: undone, refused: refused)))
         }
@@ -2432,6 +2438,11 @@ extension PhoneModel {
         while runningTurns.contains(id), !turnsAtWork.isStopped(id) { try? await Task.sleep(for: .milliseconds(100)) }
         guard !wiped(id), !(ownWords && hasCard(id)) else { return }
         defer { cards.remove(id) }
+        if besideLine, let i = chat.lastIndex(where: { $0.turnId == id && $0.fromAmika }) {
+            // the card was raised when the flag came (`raise`: the Watch has it); her line for the order stays as said
+            if settings.crisisCard, !hasCard(id) { chat[i].care = CrisisBackstop.care(forUserText: nil, bridge: chat[i].care, screened: care) }
+            return
+        }
         if fixed { keepInstead(id, line) }
         if waited, let last = chat.lastIndex(where: { $0.turnId == id && $0.fromAmika }) {
             let keep = chat[last].id

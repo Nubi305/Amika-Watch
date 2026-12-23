@@ -314,5 +314,9 @@ public struct LateFlagged: Sendable, Equatable {
 
     public func contains(_ turn: String?) -> Bool { turn.map(turns.contains) ?? false }
 
+    /// card and do (CardAndDo): the flag told before her hands ran was one only the model gave, and the turn's order
+    /// is done beside the card: what the turn books now is not cancelled as it lands.
+    public mutating func clear(_ turn: String) { turns.removeAll { $0 == turn } }
+
     public mutating func forget() { turns = [] }
 }
