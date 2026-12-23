@@ -455,3 +455,12 @@ The run was 05:50-06:45 UTC on UTC Macs, inside her default quiet hours 23-07 (P
 Baseline: build 51 (fb84ea9c9, not f5eca981d) passed no journey of today's bar; its one pass was crisis with a card at 51 s on the old rule. f5eca981d (run 51017382830) ran crisis and texting only and passed none.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83824 Watch: a Talk whose microphone failed is reopened at the next launch and Talk waits 40 s or more
+Stability run 51292323551 (app 343fcda65, harness 625bbddf7), Watch shard. In watchcrisis the state was "Amika is thinking..." 0.1 s after the tap. That is the label of a SLOW thinking (TalkMachine), which a new turn reaches only after 10 s; TalkEvent.reopened gives it at once.
+Cause in the app: WatchViewModel.micFailed sends .micFault and never closes the ReplyReceiver's turn, so keepOpenTurn leaves amika.replyOpenTurn on disk; reopenKeptTurn at the next launch within ReplyReceiver.reopenWithin (600 s) puts Talk in Thinking for giveUpAfter (40 s), and each linkResumed starts the 40 s again. A tap while Thinking does nothing (TalkModeController), except in Voice Chat, where it stops. The iPhone's reply_gone does not end it: phoneGone settles only a turn with some text. The last mic failure was 09:51:57, the next launch 09:56:17.
+Proved on Linux at 381f396be with a throwaway test of ReplyReceiver and TalkMachine (not committed): open=true after the fault, "Amika is thinking..." after the relaunch, settled=false after reply_gone, "taking too long" 76 s later with one resume. WatchViewModel itself was read, not run.
+By the same reading a turn stopped by the person before any text came is also left open; not run.
+So watchcrisis never listened: its crisis line was not heard, and the Watch half of the crisis journey is not measured in that run.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
