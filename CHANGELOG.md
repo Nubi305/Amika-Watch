@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
+- Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent
+  (`MindGovernor.loadAhead`, asked by `PhonePocket.readyAhead`). Her GPU model is freed each time the app leaves the
+  front, so until now the first message after every return began with the load. Only where the plan for that moment
+  answers with her model (memory, heat and battery allow it) and not in Low Power Mode; nothing is loaded once the
+  app has left the front again; a reply that comes meanwhile waits for the load and uses it; unused for five minutes,
+  it is unloaded as after a Talk; a memory warning frees it. Measured: on the product bar's simulator the load was
+  41.9 s of the first turn's 101 s (Stability 51255795556). Not measured: the load's time on an iPhone, the battery
+  it costs to open the app without writing to her.
+
 ### Her first word, later in a conversation (the lead, 2026-12-23; docs/PHONE_FIRST.md "The learn call beside her turn")
 - On an iPhone with 6.5 GB of memory or more, her learn call (what to remember, after each turn) now runs in a small
   context of its own, so her next turn reads only what is new and not the whole conversation again. It was a Lab

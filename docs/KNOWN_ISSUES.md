@@ -1014,6 +1014,13 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 
 ## Not measured
 
+- **Her model loaded as the app opens (the lead, D-27832, 2026-12-23).** `MindGovernor.loadAhead` loads her model when
+  the app comes to the front and when her download ends. On Linux its rules are tested with stand-in engines (never in
+  the background, gives way to a reply, a Stop or a memory warning during it). Not measured: how long the load takes on
+  an iPhone's GPU, what one load at every return to the app costs in battery and heat, and whether the first reply
+  after opening is sooner on a phone by the load's whole time (the simulator's next product bar says what it is there).
+  A switch for it does not exist: Low Power Mode turns it off.
+
 - **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
   classes A-E. On claude/v15-ci-green, runs 50428334251, 50445764852 and 50462183383 ran every class

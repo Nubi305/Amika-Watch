@@ -113,6 +113,7 @@ struct AmikaPhoneApp: App {
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                         Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
+                        Task { await PhonePocket.shared.readyAhead() }  // D-27832: her model loaded before their first message
                     }
             }
         }
