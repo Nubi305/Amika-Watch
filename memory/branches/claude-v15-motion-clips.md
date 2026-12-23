@@ -290,7 +290,9 @@ Release springcheck `--time-motion` under callgrind for 540,000 idle frames: 10,
 ## F-motion-18202 Talking motion shows only on the 3D stage; drawn Amika is not wired
 The new talking motion (strokes on the stressed word, clasp, feet, weight shifts, thinking and laughing) plays only through AmikaPhone/Live3D/Live3DStage.swift, which uses MotionDirector. No app file passes her spoken line to the drawn figure, so a person on the drawn Amika (the one look) sees nothing new yet. Live3DStage.swift was not edited; the body-wiring patch (after line 168, and in reseed near line 200, `director.body = driver.body`) is written in docs/motion/clips-handoff/README.md for the lead to apply once one-look is on the lead's branch. Without it her feet use standard leg lengths.
 
-<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3134 agent","27b22fcf:L3186 agent"],"by":["claude-code"]} -->
+**Retired 2026-12-23:** Out of date: the drawn figure now follows her spoken line (voice-wire 05034f00a merged; pushed at ff970f4cc).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["27b22fcf:L3134 agent","27b22fcf:L3186 agent"],"by":["claude-code"]} -->
 
 ## F-tests-18201 Mutation check of MotionDirector guards: two guards had no test
 Removing each care and Reduce Motion guard in MotionDirector one at a time (in a copy) showed two that broke no test: a gesture her words name under Reduce Motion (mutant 8) and a fidget during care (mutant 13). Added `underReduceMotionNoneOfItShows` (VoicePerformanceTests.swift) and `inCareSheDoesNotFidget` (MotionBeatsTests.swift). After that every guard removal fails at least one test; six suites, 127 tests pass with none removed.
@@ -388,3 +390,58 @@ Decision: `art/proofpack.py` draws a made-up green block head with one flat colo
 `python3 art/proofpack.py OUT_DIR` writes OUT_DIR/layers/<target>/ for all 8 targets (schema amika-alive/1) and prints `ok 8 targets, 65705 bytes of images`. python3 -m pytest -q art/test_proofpack.py (unverified) gave `13 passed in 12.64s`. The test keeps the colours in AmikaPhoneUITests/ArtProofCheck.swift and Shared/HerLookTestPack.swift in step with art/proofpack.py.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4031 tool","27b22fcf:L4083 agent","27b22fcf:L4135 tool"],"by":["claude-code"]} -->
+
+## D-18221 Her feelings are named sets of layer states in the pack's manifest
+Decision: a feeling (sad, laugh, tender, surprised, shy, thinking, cross) is one named set of states per layer (eyes, brows, mouth, blush) under the manifest key "feelings". A state the pack lacks falls back to the nearest state it has, layer by layer; a layer with none of them stays as it was. A pack with no "feelings" still shows sad and laugh by the nearest states.
+Why: the lead, 2026-12-23 (quoted in PackFeelings.swift): "the person says yes to her drawn feelings one at a time, and a new drawing must need no new app".
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4268 tool","27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## D-18222 No feeling shows in care, on a crisis card's lines, or on a flagged turn
+Decision: her drawn feelings stay off in care, on a crisis card's lines and on any flagged turn, even with the card switched off.
+Why: not stated; the test aFlaggedTurnAndTheCardsLineShowNothing asserts it.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4236 tool","27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## D-18223 Voice-wire merged for her spoken line on the drawn figure
+Decision: her spoken line on the drawn figure comes from voice-wire `05034f00a`, merged in; the Live3DStage patch is not applied.
+Why: voice-wire had already done the wiring, so it was merged instead of written a second time.
+Rejected: writing the wiring again on the motion branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## D-18224 Movement cut short eases to a stop instead of stopping dead
+Decision: movement that is cut short slows down instead of stopping dead; voice-wire's smoothness bounds stand, and 0.4 was not needed.
+Why: voice-wire's own code broke the bounds on 30 of 60 seeds; after the change 0 of 60 break them.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## F-build-18211 Shared/, AmikaPhone/ and AmikaPhoneTests/ cannot be compiled on this Linux PC
+Files under Shared/, AmikaPhone/ and AmikaPhoneTests/ are only syntax-checked on this Linux PC. Their compile and UI tests need a Mac probe (AliveNowPicturesTests, AliveNowUITests, VoiceBodyUITests, ReduceMotionUITests, AliveJourneyUITests). Not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## F-ci-18201 Full gate on claude/v15-motion-clips 1c51e3d02: exit 0
+check_all.sh on 1c51e3d02 exited 0: AmikaCore swift test 5,902 tests in 928 suites passed with 1 known issue; live3d springcheck 22 tests in 8 suites passed. The run took over 30 minutes; the amika-brain pytest step sat quiet for about ten minutes while the other checks ran.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4390 agent","27b22fcf:L4418 tool","27b22fcf:L4425 agent"],"by":["claude-code"]} -->
+
+## F-motion-18207 Idle CPU of the drawn figure with the feelings step
+callgrind on the drawn harness `idle` run (`/home/user/drawn/out/felt.log`): 10,633,020,255 Ir, i.e. 10.63 G, under the 11.19 G bar. Candidate 3's drawn figure measured 3.95 G because its body does not bend. Linux only; not measured on a phone.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4327 tool","27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## F-motion-18208 Lines that do not yet move the drawn figure's body
+Her spoken line moves the drawn figure, but these do not: the opening greeting, the floating window's own voice, a finished job's line, and the presence clip. Nothing on Watch or Mac does either.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4440 agent"],"by":["claude-code"]} -->
+
+## F-tests-18202 CareNotice categories in AmikaCore tests take CrisisCategory, not strings
+`categories: ["self_harm"]` in PackFeelingsTests.swift fails to build: `error: cannot convert value of type 'String' to expected element type 'CrisisCategory'`. Use `categories: [.selfHarm]`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4221 tool","27b22fcf:L4234 agent","27b22fcf:L4240 agent"],"by":["claude-code"]} -->
+
+## F-tests-18203 art/MANIFEST.md JSON fences must be ```text when the block is not JSON
+The first ```json fence in art/MANIFEST.md (line 114) is not valid JSON, so test_manifest_md_example_is_valid fails with `json.decoder.JSONDecodeError: Extra data: line 2 column 11 (char 11)`. Changed it to ```text; the art pytest then passed (299 passed, 4479 passed in the brain run).
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4221 tool","27b22fcf:L4240 agent","27b22fcf:L4247 tool"],"by":["claude-code"]} -->
