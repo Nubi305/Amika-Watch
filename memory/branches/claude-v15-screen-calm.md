@@ -96,3 +96,25 @@ Why: Measured 2026-12-23 for the lead's step 6; nothing exported, model unchange
 Bridge: the screen model gets 2 s (`SCREEN_WAIT_S = 2.0`, amika-watch-bridge/bridge/crisis.py:181). An answer that lands later is never a card; it reaches only the hands' hooks (crisis.py:811-814, :747-753), so a card the model alone would give can be lost to load. A model timeout is told to her brain as clear, not unknown (crisis.py:636; streaming.py:415-424). Phone (AmikaPhone/Models/PhoneModel.swift:2334-2357, :2275-2289): after 2 s the reply goes on; a flag that lands later still raises the card and undoes what the turn booked, so load delays a phone card but does not lose it. Phone cards are lost only if the model file is missing or bad, on Delete All (by design), or if the app is killed before the verdict lands (read from code, not measured). Stale docs: docs/CRISIS.md:199 omits the `late` status; the comment at PhoneModel.swift:2696 says a deed waits 'with no limit' but the code bounds it at 30 s. Nothing measured under load.
 
 <!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1304 agent","81cd8de9:L1319 subagent","81cd8de9:L1329 tool","81cd8de9:L1351 tool"],"by":["claude-code"]} -->
+
+## D-27203 Closed orders: a model flag on a closed order is left off only when the order alone flags (rule v2)
+Decision: the screen leaves the model's flag off a closed order only when the closed order alone flags. When the order alone reads clear and only the pair flags, the flag stands. Shipped as `leavesModelFlagOff` in `AmikaCore/Sources/AmikaCore/ClosedOrders.swift`, with guard tests in `amika-watch-bridge/tests/test_closed_pairs.py`.
+Why: the first rule (v1) kept 0 of 1,335 pair flags, so every crisis turn read clear behind a closed order that followed it (L1535). v2 keeps 684 of 684 clear-alone pair flags, loses only the 651 that the order flags alone, and loses no card outside a closed order's own flag (L1576, L1676). Phone and offline agree on 13,033 of 13,033 conversations.
+Rejected: a neutral closed order as the second read (v3, e.g. 'hows the weather today' or 'is it gonna rain today'): pairs flagged 0; kept 0 of 684; crisis lines caught 0 of 71 (L1535, L1543). Builds on D-27200 (the closed order is not read by the screen's model).
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1535 tool","81cd8de9:L1543 tool","81cd8de9:L1551 agent","81cd8de9:L1555 tool","81cd8de9:L1576 tool","81cd8de9:L1676 tool"],"by":["claude-code"]} -->
+
+## F-build-27202 Phone-side ScreenTableTests on the 13,033-conversation pair set takes about 44 minutes on this Linux box
+SCREEN_TABLE_IN=... swift test -c release -Xswiftc -enable-testing --filter ScreenTableTests (unverified) (with `PATH=/opt/swift/usr/bin:$PATH` and `CRISIS_SCREEN_FILE=/home/user/models/crisis-screen-shipped.bin`) took 2,655.7 s on the 13,033-conversation pair set, and about 73 s on the 1,000-conversation dev table. Release build alone took about 20 minutes. Run it in the background.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1584 agent","81cd8de9:L1617 tool","81cd8de9:L1649 tool","81cd8de9:L1676 tool"],"by":["claude-code"]} -->
+
+## F-crisis-27206 The first closed-order rule (v1) hides pair flags behind a closed order
+With the first rule (v1), the model's flag was dropped on every closed order after another turn. Pair set (7,100 conversations, 1,335 flagged today): v1 kept 0, lost 1,335. Of the 71 clear-alone crisis lines, today's build cards 63 behind at least one order and 0 behind every order. 13 of 100 closed orders flag alone. Found by the red team (F-screen-calm-41100).
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1535 tool","81cd8de9:L1543 tool"],"by":["claude-code"]} -->
+
+## F-tools-27201 Offline scoring of the pair set with default threads runs past the 50-minute limit; single thread workers finish in abou
+Scoring the Bridge's model over the closed-order pair set with default threads was killed at the 50-minute limit (`[killed]`). Rerun with `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`, multiprocessing.Pool(4) (unverified), and incremental saves to `/home/user/trainenv/out/v3_scores.json`: it finished in about 4 minutes (L1512, L1518, L1533).
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1512 tool","81cd8de9:L1518 agent","81cd8de9:L1519 agent","81cd8de9:L1533 agent"],"by":["claude-code"]} -->
