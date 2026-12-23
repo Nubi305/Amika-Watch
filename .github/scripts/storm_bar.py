@@ -319,6 +319,21 @@ WATCH_LINK = re.compile(r'STORM-WATCHLINK iphone wcsession="([^"]*)" paired="([^
                         r'reachable="([^"]*)"')
 
 
+# The Watch simulator's audio input refused to start (kAudioUnitErr_InvalidPropertyValue), or offers a 0 Hz format.
+NO_INPUT = re.compile(r"STORM-WATCHMIC [^\n]*(?:-10851\b|(?<![\d.])0 Hz)")
+
+
+def no_microphone(log: str, taps: int) -> str | None:
+    """Why a microphone that never started on the Watch is this Mac's and not the app's, from the job's own lines; None
+    when they do not say so (it is then a fault of the app, like any other)."""
+    why = []
+    if NO_INPUT.search(log):
+        why.append(f"the Watch simulator's audio input could not start in {taps} tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC)")
+    if silent(log, "words"):
+        why.append("the loopback device gave back no sound for the clip, so there was nothing to hear")
+    return f"{NOT_MEASURED}harness: " + "; ".join(why) if why else None
+
+
 def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = None) -> tuple[bool, str]:
     """A spoken turn on the paired Watch, answered by the iPhone, spoken back (StormWatchBarUITests)."""
     missing = re.search(r"STORM-NOT-MEASURED watch: (.+)", log)
@@ -346,6 +361,8 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
     quiet = silent(log, "words")
     if quiet and listened and not spoke and alive and not crashes:
         return False, quiet
+    mic = len(re.findall(r"STORM-BAR watch mic retry \d+", log))
+    dead_mic = no_microphone(log, mic + 1) if stuck and stuck[1] == "microphone-never-started" and alive and not crashes else None
     if spoke and not idle:
         reasons.append(f'the turn did not end at Tap to Talk (last state "{last}")')
     if not on_iphone:
@@ -361,14 +378,15 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
     retries = len(re.findall(r"STORM-BAR watch retry \d+", log))
     if retries:
         seen.append(f"Retry tapped {retries} time(s) on \"iPhone not connected\"")
-    mic = len(re.findall(r"STORM-BAR watch mic retry \d+", log))
-    if last.startswith("I can't hear the microphone"):
-        seen.append(f"the Watch's microphone did not start, {mic + 1} time(s) tapped, with the loopback playing (not told apart here: "
-                    "the Watch simulator's input or the app's start, AudioManager.swift; STORM-WATCHMIC lines say more)")
+    if last.startswith("I can't hear the microphone") and not dead_mic:
+        seen.append(f"the Watch's microphone did not start, {mic + 1} time(s) tapped, and no line of the job says the Watch "
+                    "simulator's input was at fault (STORM-WATCHMIC, STORM-VOICE silent)")
     link = WATCH_LINK.search(log)
     if link:
         seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "
                     f"reachable {link[4]}")
+    if dead_mic:
+        return False, "; ".join([dead_mic] + seen)
     if reasons or late:
         ok, why = fail(reasons, late, mac)
         return ok, "; ".join([why] + seen)

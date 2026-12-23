@@ -1614,6 +1614,35 @@ def test_a_watch_microphone_that_never_started_is_said_with_its_tries():
     assert not ok and "microphone did not start, 3 time(s) tapped" in why and "microphone-never-started" in why
 
 
+MIC_NEVER = ("STORM-BAR watch mic retry 1 ms=1\n" * 5 + "STORM-BAR watch stuck reason=microphone-never-started states=[]\n"
+             "STORM-BAR watch end listened=false spoke=false speaking-ms=-1 back-to-idle=false made-on-iphone=false her-mind=false "
+             'last="I can\'t hear the microphone - type instead" alive=true ms=1\n')
+MIC_LINES = {  # run 51317085668's own
+    "error": "STORM-WATCHMIC E  Amika[1:2] [com.apple.avfaudio:avae]  AVAudioEngine.mm:192   Engine@0x1: could not initialize, error = -10851\n",
+    "hertz": "STORM-WATCHMIC E  Amika[1:2] [com.apple.coreaudio:aurioc]  AURemoteIO.cpp:1135  failed: 1 (enable 1, outf< 2 ch,      0 Hz, Float32>)\n",
+    "silent": "STORM-VOICE silent clip=words: the loopback device gave back no sound in 3 tries\n"}
+
+
+@pytest.mark.parametrize("line", MIC_LINES)
+def test_a_watch_input_that_cannot_start_or_a_silent_loopback_is_not_measured(line):
+    ok, why = storm_bar.judge_watch(MIC_NEVER + MIC_LINES[line])
+    assert not ok and why.startswith("NOT-MEASURED: harness: ") and "loopback playing" not in why
+    assert ("6 tap(s)" in why) == (line != "silent") and ("no sound for the clip" in why) == (line == "silent")
+    # Neither excuses an app that stopped, or crashed.
+    assert not storm_bar.judge_watch(MIC_NEVER.replace("alive=true", "alive=false") + MIC_LINES[line])[1].startswith("NOT-MEASURED")
+    assert not storm_bar.judge_watch(MIC_NEVER + MIC_LINES[line], crashes=1)[1].startswith("NOT-MEASURED")
+
+
+def test_a_watch_microphone_that_started_and_got_no_answer_still_fails():
+    """The -10851 lines may come from a try before the one that worked: they excuse nothing once she listened."""
+    mute = WATCH_OK.replace("spoke=true", "spoke=false").replace('last="Tap to Talk"', 'last="Thinking..."')
+    for log in (mute, mute + "\n" + MIC_LINES["error"] + MIC_LINES["hertz"]):
+        ok, why = storm_bar.judge_watch(log)
+        assert not ok and not why.startswith("NOT-MEASURED") and "her reply was not spoken on the Watch" in why
+    other = "STORM-WATCHMIC E  Amika[1:2] input 48000 Hz, overload 10 Hz\n"  # a microphone that never started, with no such line
+    assert storm_bar.judge_watch(MIC_NEVER + other)[1].startswith("stopped: microphone-never-started")
+
+
 def test_the_watch_walk_names_an_alert_and_never_turns_the_crown_under_it():
     swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
     assert 'print("STORM-ALERT ' in swift and "taps < buttons.count * 2" in swift
