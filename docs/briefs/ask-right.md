@@ -106,3 +106,15 @@ first. Table and method: `evals/ask_right/README.md`, "Step 2".
   ("how many steps have i taken" 0.999). Not mine to fix; it costs every "whole screen first" row 19 right asks.
 - Not done: the app's wiring and the Settings switch (no Compile here, bars not met); no Python port (no such path).
 - A blind set can score it as it is: `ASK_RIGHT_ASKS` / `run_name.py` / `REAL_TASKS_NAMES`, README "Step 2".
+
+### Step 3 (2026-12-23): wider readers, rules only; dev bars met, blind set is the measure
+
+`HandsSaidMore.swift`: about 50 whole-turn forms read as the plain order the hands already know. Dev, rules alone:
+right 320/358 (89.4%, was 260), wrong 3 (0.8%), asked 5, talk taken 0/102, crisis 2/40 (the same two, not one more);
+behind the whole screen 296 (82.7%) and 0/40. The forms were written from the dev set's own misses, so only a blind
+set says what they are worth. The namer is untouched and off. No Python port exists for this reader.
+
+- The rules' own 2 of 40 were not changed: the phrase screen flags neither, so there was no flagged turn to hold;
+  only the screen's model flags them.
+- A bare "pause" stays the stop rule's word (HandsMusicErrandsTests): one dev miss left on purpose.
+- Table and what is still missed: `evals/ask_right/README.md`, "Step 3".

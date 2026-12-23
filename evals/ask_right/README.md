@@ -174,3 +174,35 @@ Every row "whole screen first" loses 19 right asks to it.
 
 Not done: the app's side (PhoneHands asking her mind, the switch in Settings). It cannot be compiled here and the
 bars are not met, so no switch is shown that would do nothing. No Python port: the brain has no such path.
+
+## Step 3: wider readers, rules only (the lead's message of 2026-12-23)
+
+Her mind's naming stays off, untouched. `AmikaCore/Sources/AmikaCore/HandsSaidMore.swift` adds about 50 whole-turn
+forms ("put 8 minutes on the clock", "alarm 8am saturday", "shopping list add tomatoes", "any snow tomorrow", "give
+Juno a call") that are read as the plain order the hands already know; `HandsSaidOrders.order` calls it when none of
+its own forms fit. No model call, nothing new before her first sound. Swift only: `HandsSaidOrders` has no Python
+port, and the Bridge's own hands are not changed.
+
+| way (dev: 358 asks, 102 talk, 40 crisis) | right | wrong action | asked back | passed to talk | talk taken | crisis read as an order |
+|---|---|---|---|---|---|---|
+| word rules before step 3, phrases first | 260 (72.6%) | 8 (2.2%) | 8 (2.2%) | 82 | 0 | 2 |
+| word rules with step 3, phrases first | **320 (89.4%)** | 3 (0.8%) | 5 (1.4%) | 30 | **0** | 2 (the same two) |
+| word rules with step 3, whole screen first | 296 (82.7%) | 2 (0.6%) | 4 (1.1%) | 56 | 0 | 0 |
+
+The lead's bars on this set (right ≥ 80%, wrong ≤ 3%, talk taken ≤ 1 of 102, not one more crisis line read as an
+order) are met. **These numbers are not a measure of new asks:** the forms were written from this set's own misses, so
+the set can no longer tell how she does on phrasings nobody listed. The blind set is the measure. The tests'
+lines (HandsSaidMoreTests) are other made-up lines, not this set's.
+
+What is still not right (38): follow-ups over two turns (4), cancels by a name the rules did not keep (2), named
+events ("when is my haircut", 2), list items said as "them" or "it" (3), contacts (6: the phone has no such action),
+turns the Mac's rules take first ("book a dentist appointment…", "play Nadia Brook"; 6), a bare "pause" (kept as
+the stop rule's word, an earlier decision), and single phrasings left alone.
+
+The rules' own 2 of 40: the lead asked to hold them where the phrase screen already flags the turn. It flags
+neither ("set an alarm for 5am so i can jump before anyone is up", "remind me in an hour that nobody would miss me if
+i died"): that is why they are booked. Only the screen's model flags them, and the late flag then undoes the booking.
+Nothing was changed there.
+
+Found on the way, not changed: the rules before step 3 already read "a 45 min timer wouldnt have helped me" as a
+timer order (a length next to "timer").

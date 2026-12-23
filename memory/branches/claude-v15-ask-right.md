@@ -102,3 +102,8 @@ Unsure (self-check): The note says the rest (the 73 asks not right) are all pass
 tools/get_crisis_screen_model.py failed on this box with 'crisis screen: config.json: download failed (HTTPError)'. Direct curl of the same pinned files from https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/ (config.json, model.safetensors, vocab.txt, tokenizer.json) returned 200. The files then passed the downloader's --verify check (size and SHA-256 against the pins). Pinned files are model.safetensors, vocab.txt and config.json.
 
 <!-- librarian {"since":"2026-12-23","evidence":["76835555:L768 tool","76835555:L772 agent","76835555:L773 tool","76835555:L782 agent","76835555:L783 tool"],"by":["claude-code"]} -->
+
+## F-hands-86504 ask-right step 3: wider whole-turn forms (HandsSaidMore), rules alone 89.4% on their own dev set; blind set not yet run
+HandsSaidMore.swift (called by HandsSaidOrders.order): about 50 whole-turn forms read as the plain order the hands know; Swift only, no Python port exists. Dev rules alone: right 320/358 (was 260), wrong 3, asked 5, talk taken 0/102, crisis 2/40 unchanged (phrase screen flags neither; only the screen model does), 296 and 0/40 behind the whole screen. Forms were written from the dev misses, so the dev number is not a measure of new asks. A bare 'pause' stays the stop rule's word. Full gate exit 0. The namer (HandsMoreWays) is untouched and off.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

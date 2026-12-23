@@ -16,14 +16,15 @@ import Testing
         #expect(got.details.first?["secs"] == "600")
     }
 
-    @Test func aNamedTurnBooksWhatTheySaidAndAnUnnamedOneIsHerMinds() {
-        let line = "put 8 minutes on the clock"
+    @Test func aNamedTurnReachesTheHandsAndAnUnnamedOneIsHerMinds() {
+        let line = "can you sort the timer thing for the eggs"
         var plain = RouteMirror(paired: false)
         let unnamed = plain.route(line, now: Self.now)
         #expect(unnamed.route.path == .her && unnamed.actions.isEmpty)  // the rules alone: her mind's turn
         var mirror = RouteMirror(paired: false)
         let got = mirror.route(line, now: Self.now, named: .timer)
-        #expect(got.actions == ["book:timer"] && got.details.first?["secs"] == "480")
+        // no length in their words: the hands ask, and book nothing
+        #expect(got.route.path == .hands && got.actions.isEmpty && !got.acted && got.route.line?.isEmpty == false)
     }
 
     /// Talk her mind did not name stays talk; talk it did name wrongly books nothing they did not say.

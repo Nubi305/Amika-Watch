@@ -1246,3 +1246,7 @@ real iPhone: not measured there.
   the action and the hands read the slots (`HandsMoreWays`), measured on Linux only. On its dev set it is right on
   75.7% of asks (bar 80%) and takes 2 of 102 talk lines as orders (bar 1), so the app does not call it. The crisis
   screen's model also flags 39 of that set's 358 ordinary asks (evals/ask_right/README.md, "Step 2").
+- **She reads more ways of asking, measured only on the set they were written from** (ask-right step 3): about 50
+  whole-turn forms (`HandsSaidMore`), 89.4% right on their own dev set. No blind set has scored them yet. Still not
+  read: contacts, an event asked for by its name, "take them off the list", a bare "pause". "a 45 min timer wouldnt
+  have helped me" is read as a timer order (it was before step 3 too).

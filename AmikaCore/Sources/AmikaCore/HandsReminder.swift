@@ -32,6 +32,8 @@ struct HandsPattern: @unchecked Sendable {
         regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
     }
 
+    init(regex: NSRegularExpression) { self.regex = regex }
+
     struct Match {
         let range: NSRange
         let groups: [String?]
