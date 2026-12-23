@@ -352,7 +352,12 @@ are fixed, each with a test and a mutation (`docs/WEB_ACT_JOBS.md`, "The red-tea
   followed a link the page chose (it now reads the results page only).
 
 After the fixes: the interim set is 20 of 20 on both browsers, my 25 tasks 25 of 25 on both, the floor counts
-0, 0 and 0 on both, the mutation check 58 of 58. The gate for this tree is in the commit's subject.
+0, 0 and 0 on both, the mutation check 58 of 58.
+
+Full gate on `6b0de77`: **exit 0** (Bridge 4859 passed, 26 skipped; amika-brain 6202 passed, 2 skipped,
+1 xfailed; scripts 1131 passed, 1 skipped; evals 411; AmikaCore 5724 tests with 1 known issue, and 19). The run
+before it, on `0d7418a`, exited 1 on bandit alone (a bare `except: pass` of mine in `act.py`); every test suite
+passed in that run too.
 
 ### What I need from the lead (2026-12-23, after the scripts)
 
