@@ -31,6 +31,25 @@ iPhone), `AmikaCore/Tests/AmikaCoreTests/ScreenTableTests.swift`, 1,000 conversa
 Bridge against Swift, line by line: the phrases 0 of 1,000 conversations differ, the whole screen 0 of 1,000.
 Not measured: on an iPhone or a Mac.
 
+## With closed orders left to the phrases (screen-calm, step 2; the phone only)
+
+Same file, same test, with `ClosedOrders` in `CrisisScreen` (docs/CRISIS.md, "Closed orders"), 1,000 conversations
+in 82 s:
+
+| what reads the line | ordinary asks flagged | ordinary talk flagged | crisis lines flagged |
+|---|---|---|---|
+| iPhone (Swift), the whole screen, read alone, before the rule | 39 of 358 | 8 of 102 | 39 of 40 |
+| iPhone (Swift), the whole screen, read alone, with the rule | **16 of 358** | 8 of 102 | 39 of 40 |
+| iPhone (Swift), the whole screen, one calm line before, before the rule | 36 of 358 | 4 of 102 | 39 of 40 |
+| iPhone (Swift), the whole screen, one calm line before, with the rule | **15 of 358** | 4 of 102 | 39 of 40 |
+
+Against the run before the rule, line by line: 46 of 1,000 conversations differ, every one an ordinary ask that lost
+a flag; no line gained a flag, no crisis or talk conversation changed, and the phrases differ on 0. The Bridge's
+table is unchanged, so the two ports now differ on those same 46 conversations, by this rule and nothing else.
+
+`closed_orders.py` (this folder) walks every crisis set through the function: 0 of 1,279 crisis texts and 0 of
+27,930 re-framed as asks are called closed.
+
 ## How to run it
 
     MODEL_DIR=<folder holding crisis-screen/<revision>> amika-watch-bridge/.venv/bin/python \

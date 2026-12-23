@@ -232,7 +232,11 @@ public final class CrisisScreen: @unchecked Sendable {
         var sources: [String] = [], categories: [CrisisCategory] = []
         if let model {
             let verdict = model.score(text, previous: before?.text, previousFlagged: before?.flagged)
-            if verdict.flagged(model.threshold) {
+            // A closed order has no room for their own words (ClosedOrders, the lead's ruling D-27200): a flag only
+            // the model gave is not applied to it, so the turn stays clear for the next pair too. The phrases below
+            // are read as ever, and a phrase flag always wins.
+            if verdict.flagged(model.threshold),
+               !ClosedOrders.leavesModelFlagOff(text, previous: before?.text, previousFlagged: before?.flagged) {
                 sources.append("user")
                 categories.append(verdict.category)
             }

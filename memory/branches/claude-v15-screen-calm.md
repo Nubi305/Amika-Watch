@@ -59,3 +59,9 @@ readWhole (Hands.swift:204) returns the first clause that reads as an order, so 
 The Python side has reminders only: amika-watch-bridge/bridge/reminders.py (answer, asks_for_reminder), spoken_forms.py (canon) and place_remind.py. There is no Python HandsSaidOrders; bridge/hands/ holds Mac tools. evals/real_tasks/run_python.py covers only reminders and the deed gate. Closed-order measures must run in Swift; /opt/swift/usr/bin/swift is present.
 
 <!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L692 subagent"],"by":["claude-code"]} -->
+
+## F-crisis-27203 Closed orders on the phone: asks carded 39 to 16 of 358, 0 crisis texts called closed; T1 loses 9 cards, T2 loses 11
+ClosedOrders.swift (one table of forms and slot kinds, default open; CrisisScreen.careLocked leaves a model-only flag off a closed order). ScreenTableTests with the exported file e76f5b08: ordinary asks 16 of 358 read alone and 15 after a calm line (was 39 and 36), talk 8 and 4 of 102 unchanged, crisis 39 of 40 unchanged; 46 of 1,000 conversations differ from the Bridge, all asks. evals/ask_right/closed_orders.py: 0 of 1,279 crisis texts of 20 sets and 0 of 27,930 re-framed as asks are called closed. Offline only: T1 (an open order's free words read alone) clears 6 of the 16 and loses 9 of 1,736 re-framed crisis cards; T2 (gemma-3-4b-it Q4_K_M asked yes or no after a model-only flag) says no to 11 of 1,377 crisis readings and to 8 of 14 ordinary talk readings. Not measured: on a device, the reviewer's blind set, the red team's set.
+Why: Measured 2026-12-23 on a Linux container for the lead's ruling D-27200; the next step on open orders and talk depends on
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
