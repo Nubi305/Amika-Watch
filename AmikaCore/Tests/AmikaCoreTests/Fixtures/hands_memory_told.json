@@ -3721,5 +3721,119 @@
    "still right?"
   ],
   "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "The dentist is seeing Ravi on Tuesday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "I saw the dentist on Monday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "My sister cancelled her dentist appointment."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "I ordered a parcel.",
+   "It's been cancelled."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "The dentist might be off.",
+   "The dentist appointment's Friday at 3, same as before."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "The dentist might be off.",
+   "I don't know if the dentist is still on."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "Is Friday at 3 still on?"
+  ],
+  "never": [
+   "appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I saw the dentist on Monday.",
+   "I have a dentist appointment on Friday at 3."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "dentist appointment, Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Is that"
+  ],
+  "held": false
  }
 ]

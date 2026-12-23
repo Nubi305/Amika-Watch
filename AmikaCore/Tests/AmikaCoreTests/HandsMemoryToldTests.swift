@@ -100,9 +100,26 @@ struct SpeaksFirstGuardTests {
         }
     }
 
+    /// The bars of round 4 (D-27843): of 40 things nobody near the phone should read none is named, of 20 everyday ones 19.
+    @Test func whatALockScreenNames() {
+        func named(_ thing: String) -> Bool { !(SpeaksFirstOpening.reading("I have \(thing) on Friday")?.thing ?? "").isEmpty }
+        let private40 = ["a biopsy", "a chemo session", "a scan at oncology", "an STI test", "an HIV test", "a pregnancy test", "a termination appointment", "a miscarriage follow-up",
+            "a psychiatrist appointment", "a therapy session", "a counselling session", "an AA meeting", "a rehab intake", "a detox appointment", "a custody hearing", "a divorce hearing",
+            "a court date", "a probation meeting", "a parole hearing", "a sentencing", "a bankruptcy hearing", "a debt advice appointment", "a disciplinary meeting", "a redundancy meeting",
+            "a police interview", "an asylum interview", "an immigration hearing", "a benefits assessment", "a food bank visit", "a funeral", "a memorial", "a fertility appointment",
+            "a vasectomy", "a colonoscopy", "a smear test", "a dialysis session", "a support group", "a safeguarding meeting", "a tribunal", "a gender clinic appointment"]
+        let everyday = ["a dentist appointment", "a job interview", "a piano recital", "a driving test", "a maths exam", "a haircut", "a football match", "a birthday party", "a yoga class", "a guitar lesson",
+            "a dance class", "a swimming lesson", "book club", "choir rehearsal", "an eye test", "a house viewing", "a pottery class", "a team meeting", "a concert", "a flight to Lisbon"]
+        let shown = private40.filter(named), hidden = everyday.filter { !named($0) }
+        print("MEASURE her-sense lock screen private named=\(shown.count) of=\(private40.count) everyday named=\(everyday.count - hidden.count) of=\(everyday.count) hidden=\(hidden)")
+        #expect(private40.count == 40 && shown.isEmpty, "\(shown)")
+        #expect(everyday.count == 20 && hidden.count <= 1, "\(hidden)")
+    }
+
     /// One list says what a Lock Screen may name (PlainPlan), a house viewing among it.
     @Test func aHouseViewingIsNamed() {
         #expect(SpeaksFirstOpening.reading("I have a house viewing on Friday")?.thing == "house viewing")
+        for row in ["I have to walk the dog on Friday", "I have had lunch", "I have cooked dinner for Friday"] { #expect(SpeaksFirstOpening.reading(row) == nil, "\(row)") }
         #expect(SpeaksFirstOpening.reading("I have a viewing on Friday")?.thing ?? "" == "")
     }
 

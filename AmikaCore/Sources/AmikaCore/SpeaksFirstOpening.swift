@@ -78,6 +78,8 @@ public enum SpeaksFirstOpening {
         lead + #"have (?:a|an|my) (.+)$"#,
         // Round 5: "going to the county fair sunday" (a verb after it stays silent: "going to see …" cuts nothing).
         lead + #"(?:i'm |im |i am )?going to (?:a|an|the|my) (.+)$"#,
+        // Review-69 round 4: "I have book club on Friday", with no "a" of its own; never "I have to", "I have had".
+        lead + #"(?:i have|i've got|i have got|ive got) (?!(?:a|an|my|the|to|had|been|got|no|not|never|always|just|already|some|any|his|her|their|\w+ed)\b)(.+)$"#,
     ].map { SpeaksFirstGate.re($0) }
     /// A dated row with no owner word at all ("interview on tuesday", "dentist appointment tomorrow"): the thing is its
     /// first words, up to the day. Only for a row her memory dated (round 4); a pronoun, a name or a verb first: none.

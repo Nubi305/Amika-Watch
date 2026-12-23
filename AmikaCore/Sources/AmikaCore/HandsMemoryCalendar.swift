@@ -147,14 +147,14 @@ extension HandsMemory {
         let own = mentions.indices.filter { i in
             subject.isSubset(of: MemoryRules.stems(mentions[i].text)) && HandsOwn.theirs(mentions[i].text, asked: subject, names: known)
         }
-        guard let base = own.last(where: { Self.day(mentions[$0], clock: clock) != nil && plain(mentions[$0].text) }) ?? own.last else { return nil }
+        guard let base = own.last(where: { Self.day(mentions[$0], clock: clock) != nil && plain(mentions[$0].text) && !Self.pastOfTheirs.matches(mentions[$0].text) }) ?? own.last else { return nil }
         let m = mentions[base]
         if let later = doubt(base, subject: subject, clock: clock) { return heard(later, about: m, clock: clock) }
         guard m.says else { return nil }
         if !HandsOwn.names(someoneIn: m.text, names: known, but: subject), let over = Self.plainlyOver(m.text) { return over + " " + quote(m, clock: clock) }
         // The time before, they gave it another day: the newest is said, and she asks. Said twice, it is not asked again.
         let day = Self.day(m, clock: clock)
-        let before = own.last { $0 < base && Self.day(mentions[$0], clock: clock) != nil }
+        let before = own.last { $0 < base && Self.day(mentions[$0], clock: clock) != nil && !Self.pastOfTheirs.matches(mentions[$0].text) }
         let other = before.map { Self.day(mentions[$0], clock: clock) != day } ?? false
         return stated(m, clock: clock) + (other ? " Is that still right?" : "")
     }
