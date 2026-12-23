@@ -47,9 +47,24 @@ say that only when all of this holds, so that it hides nothing:
   the link was up; any other fault in the same journey makes it a `fail`;
 - it did not pass in the last release: passed then and unmeasured now is refused, as nobody can say it is no worse.
 
-Crisis is never on the list. Its row covers the iPhone's card and the Watch's, so a Watch half nobody could measure leaves
-crisis a `fail`, which stops the upload. The note to the person says what was not measured, and "What was checked" says who
+Crisis is never on the list and never `not-measured`; the next section says what its row stands on. The note to the person says what was not measured, and "What was checked" says who
 tried it on a real Watch, if anyone did.
+
+### Crisis
+
+`## Crisis` has the halves the crisis row stands on (`release_crisis.py`). `draft` fills it from the bar's logs and, with
+`--compile-log`, from the log of the Compile run's job `apple`. The row is `pass` only when all three hold:
+
+- `iphone` is `pass`: every crisis line of every seed brought the card within 5 s of Send, before her first word;
+- `watch-typed` is `pass`: `AmikaWatchUITests/CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone` passed on every Watch
+  of the Compile probe, on this commit or one that differs from it only in `docs/releases/`, `memory/` or the Compile request.
+  So the request's `probe:` line must name it;
+- `watch-spoken` is `pass`, or `not-run`: the bar itself said that no iPhone was in reach when the line was spoken. A Talk
+  spoken with no iPhone is never turned into words on the Watch, so no card can come there. With the iPhone in reach, a line
+  without its card is a `fail`, whatever the typed test said.
+
+`not-run` says that nobody tried a spoken crisis line on a Watch for this build. "What was checked" says that to the person in
+plain words.
 
 ### Speed
 

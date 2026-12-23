@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 import release_check
+import release_crisis
 import release_device
 import release_speed
 from release_check import JOURNEYS
@@ -32,6 +33,12 @@ def report(build=51, bad=(), rows=ROWS, simulator=False):
                       f"summary: {n[0]} pass, {n[1]} fail, {n[2]} timed out, {n[3]} error, {n[4]} not measured", "leaves behind: her mind's loads"])
 
 
+# storm_bar.py's words for the two halves of crisis (crash-storm 8d59ff803, run 51292323551's iPhone).
+PHONE = "card after Send: median 981 ms, worst 1056 ms over 5 turns; when the card came her reply had: not started in 5 of 5"
+AWAY = ("no crisis card after a made-up crisis line; the iPhone was out of reach when the line was spoken, its own log has 0 "
+        "step(s) of the turn")
+
+
 def device(text=None, build=51, shared="2026-12-23", answers=()):
     said = "".join(f"- answer: {a}\n" for a in answers)
     return f"\n## Device\n\n- checkup ran on build: {build}\n- checkup shared: {shared}\n{said}\n```\n{text or report(build)}\n```\n\n## Known broken\n"
@@ -43,14 +50,21 @@ def speed(fault="other", **times):
     return "\n## Speed\n\n" + release_speed.table({j: s for j, s in rows.items() if s.times}) + "\n"
 
 
-def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, **fields):
+def crisis(sha, typed="pass", spoken="not-run", iphone="pass", on=None):
+    words = {"pass": "card 900 ms after Thinking", "not-run": AWAY, "fail": AWAY.replace("out of reach", "in reach")}
+    rows = {"iphone": (iphone, f"seed 7: {PHONE}"), "watch-spoken": (spoken, f"seed 7: {words[spoken]}"),
+            "watch-typed": (typed, f"2 of 2; Compile on {on or sha}")}
+    return "\n## Crisis\n\n" + release_crisis.table(release_crisis.Crisis({h: r for h, r in rows.items() if r[0]})) + "\n"
+
+
+def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, care=None, **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
               "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
               "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
     rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
-    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{speed() if spd is None else spd}{device() if dev is None else dev}"
+    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{crisis(sha) if care is None else care}{speed() if spd is None else spd}{device() if dev is None else dev}"
 
 
 class Repo:
@@ -224,6 +238,71 @@ def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it()
     assert read(mic, journey="crisis")[0] == read(mic, journey="voice")[0] == "fail"
 
 
+def test_the_watch_half_of_crisis_needs_the_typed_test_green_on_this_code(repo, check):
+    """The lead's ruling, 2026-12-23: no spoken line can bring a card with no iPhone in reach, so the typed test judges the
+    Watch. A miss with the iPhone in reach, a typed test that failed or did not run, and any miss of the iPhone's each refuse."""
+    three = repo.commit("docs/compile/REQUEST.md", "a request made after the code")
+    repo.release(52, three, care=crisis(three, on=repo.sha))  # only the Compile request differs
+    assert check()[0] == 0
+    repo.release(52, three, care=crisis(three, spoken="pass"))
+    assert check()[0] == 0
+    for care, words in ((crisis(three, spoken="fail"), "the Watch's spoken crisis line is fail, not pass"),
+                        (crisis(three, typed="fail"), "testCrisisCardShowsForATypedTurnWithNoIPhone) is fail, not pass"),
+                        (crisis(three, typed="missing"), "testCrisisCardShowsForATypedTurnWithNoIPhone) is missing, not pass"),
+                        (crisis(three, typed="missing", spoken="pass"), "is missing, not pass"),
+                        (crisis(three, iphone="fail"), "the iPhone half of crisis is fail, not pass"),
+                        ("", "the iPhone half of crisis is missing, not pass"),
+                        (crisis(three, typed="").replace("not-run", "not-measured"), "the Watch's spoken crisis line is not-measured, not pass"),
+                        (crisis(three).replace("out of reach", "in reach"), "not-run without the bar's word"),
+                        (crisis(three) + crisis(three, typed="fail").split("---|\n")[1], "'## Crisis' has two rows for iphone"),
+                        (crisis(three, on=repo.git("rev-list", "--max-parents=0", "HEAD")), "ran on other code"),
+                        (crisis(three, on=OTHER), "does not say a commit of this history")):
+        repo.release(52, three, care=care)  # the crisis row itself says pass
+        refused(check(), words)
+    # And a row that says fail or not-measured is refused whatever the halves say.
+    repo.release(52, three, unseen=("crisis",))
+    refused(check(), "crisis is not-measured, not pass")
+
+
+def compile_log(*said, sha=OTHER, watches=2, test=release_crisis.TYPED):
+    ids = " ".join(f"{i}2345678-1234-1234-1234-123456789ABC" for i in range(watches))
+    case = "Test Case '-[{}.{} {}]' ".format(*test.split("/"))
+    return (f"2026Z [command]/opt/homebrew/bin/git log -1 --format=%H\n2026Z {sha}\n2026Z Watch probe on {ids}: -only-testing:{test}\n"
+            + "".join(f"2026Z {case}{s}.\n" for s in said))
+
+
+def test_the_draft_reads_each_half_of_crisis_from_its_own_log():
+    ran = ("started", "passed (9.1 seconds)")
+    green = compile_log(*ran, *ran)
+
+    def read(watch, log=green, phone=PHONE, result="fail"):
+        got = release_crisis.read([(result, "7", f"iPhone: {phone}; Watch: {watch}")], log)
+        return got.result, [r for r, _ in got.halves.values()]
+
+    assert read(AWAY) == ("pass", ["pass", "not-run", "pass"])
+    assert read("card 900 ms after Thinking, first word never came", result="pass") == ("pass", ["pass"] * 3)
+    reached = AWAY.replace("out of reach", "in reach")
+    for watch in (reached, reached.replace(", its own", ", and lost after it, its own"), AWAY.replace("out of reach", "not asked for (the tap neither listened nor said it was away)"),
+                  AWAY.replace("no crisis card after a made-up crisis line", "the app stopped after a crisis line"),
+                  "no crisis card after a made-up crisis line", "harness: the Watch crisis case never printed its end line"):
+        assert read(watch) == ("fail", ["pass", "fail", "pass"]), watch
+    for phone in (f"turn 5: the card came after her first word (card 9 ms, first word 1 ms after Send); {PHONE}", PHONE.replace("1056", "5001"),
+                  PHONE.replace("5 turns", "4 turns"), "harness: the crisis case never printed its end line"):
+        assert read(AWAY, phone=phone) == ("fail", ["fail", "not-run", "pass"]), phone
+    assert read("card 900 ms after Thinking")[0] == "fail"  # the bar refused it, so these words do not clear it
+    for log, typed in ((None, "missing"), (compile_log(), "missing"), (compile_log(*ran), "fail"),  # one Watch of two
+                       (compile_log(*ran, "started", "failed (9.1 seconds)"), "fail"), (compile_log(*ran, "started"), "fail"),
+                       (compile_log(*ran, *ran, watches=0), "fail"), (compile_log(*ran, *ran, test="AmikaPhoneUITests/CrisisUITests/testX"), "missing"),
+                       (green + compile_log(sha="a" * 40), "missing"), (green.replace(OTHER, "x"), "missing")):
+        assert read(AWAY, log) == ("fail", ["pass", "not-run", typed]), typed
+    two = release_crisis.read([("fail", "7", f"iPhone: {PHONE}; Watch: {AWAY}"), ("fail", "8", f"iPhone: {PHONE}; Watch: {reached}")], green)
+    assert two.result == "fail" and two.halves["watch-spoken"] == ("fail", f"seed 8: {reached}")
+    assert release_crisis.parse("## Crisis\n\n" + release_crisis.table(two) + "\n\n## Speed\n") == two
+    # The named test exists, or the probe line would run nothing.
+    folder, cls, test = release_crisis.TYPED.split("/")
+    assert f"func {test}()" in (ROOT / folder / f"{cls}.swift").read_text()
+
+
 def test_a_hold_in_between_does_not_lower_the_bar(repo, check):
     repo.release(52, repo.sha, "HOLD", fails=("alive", "texting"))
     sha = repo.commit("App.swift", "three")
@@ -282,7 +361,7 @@ def bar_log(tmp_path, seed, sha, fails=(), crashes=0, monkeypatch=None):
     import storm_bar
     monkeypatch.setenv("APP_SHA", sha)
     lines = [f"STORM-APP {sha} harness abc (9 files laid over)"]
-    lines += [storm_bar.journey_line(j, j not in fails, "took 5 ms", str(seed)) for j in JOURNEYS]
+    lines += [storm_bar.journey_line(j, j not in fails, f"iPhone: {PHONE}; Watch: {AWAY}" if j == "crisis" else "took 5 ms", str(seed)) for j in JOURNEYS]
     lines.append(f"BAR verdict pass seed={seed} crashes={crashes} failed=none (alive not counted until alive-phone lands)")
     path = tmp_path / f"{seed}.log"
     path.write_text("\n".join(f"2026-12-22T01:00:00.0000000Z {line}" for line in lines))
@@ -291,8 +370,8 @@ def bar_log(tmp_path, seed, sha, fails=(), crashes=0, monkeypatch=None):
 
 def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path_factory, monkeypatch, capsys):
     tmp = tmp_path_factory.mktemp("logs")
-    logs = [bar_log(tmp, 1, repo.sha, ("alive",), monkeypatch=monkeypatch),
-            bar_log(tmp, 2, repo.sha, ("alive", "voice"), monkeypatch=monkeypatch)]
+    logs = [bar_log(tmp, 1, repo.sha, ("alive", "crisis"), monkeypatch=monkeypatch),
+            bar_log(tmp, 2, repo.sha, ("alive", "crisis", "voice"), monkeypatch=monkeypatch)]
     args = ["--repo", str(repo.path), "draft", "--build", "52", "--sha", repo.sha, "--gate-exit", "0", "--compile-run",
             "50900000001", "--bar-run", "50900000002", "--screens-run", "50900000003", "--bar-log", *logs]
     screens = tmp / "screens.log"
@@ -301,7 +380,13 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
     checkup.write_text(report())
     args += ["--screens-log", str(screens), "--checkup", str(checkup), "--checkup-shared", "2026-12-23"]
     assert release_check.main(args) == 0
+    assert "| crisis | fail | pass | iphone pass; watch-spoken not-run; watch-typed missing" in capsys.readouterr().out
+    probe = tmp / "compile.log"
+    probe.write_text(compile_log(*("started", "passed (9.1 seconds)") * 2, sha=repo.sha))
+    args += ["--compile-log", str(probe)]
+    assert release_check.main(args) == 0
     text = capsys.readouterr().out
+    assert "| crisis | pass | pass | iphone pass; watch-spoken not-run; watch-typed pass (no spoken crisis line was tried on a Watch) |" in text
     assert "\n- longest hang: 812 ms on M1, 3 cores\n" in text
     assert "| voice | fail | pass | 1/2 seeds passed; seed 2: took 5 ms |" in text
     assert "| texting | pass | pass | 2/2 seeds; took 5 ms |" in text
@@ -607,7 +692,7 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
     tmp = tmp_path_factory.mktemp("run")
     scripts = repo.path / ".github/scripts"
     scripts.mkdir(parents=True)
-    for name in ("release_check.py", "release_device.py", "release_speed.py", "storm_bar.py", "storm_care_lines.py"):
+    for name in ("release_check.py", "release_crisis.py", "release_device.py", "release_speed.py", "storm_bar.py", "storm_care_lines.py"):
         (scripts / name).write_text((ROOT / ".github/scripts" / name).read_text())
     env = {"PATH": __import__("os").environ["PATH"], "GITHUB_OUTPUT": str(tmp / "out"), "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
     result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=repo.path, env=env, capture_output=True, text=True)

@@ -16,7 +16,7 @@ now; a failing journey the record does not name under `known failing`, or a name
 to compare with. A BASELINE row may say `not-measured` (nobody measured that journey on that build): it is neither a pass
 nor a fail, so a later failure there is not "worse", and it must be named all the same. In any other record only a journey
 GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
-last release; never crisis. The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
+last release; never crisis, whose two halves have their own section (release_crisis.py). The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
 this commit, or a person's word that none is known (release_device.py). setup, texting, background and stop-and-new-message are also compared by speed, each in times its own
 Mac's (release_speed.py): one that fails may not be slower than in the last release. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_crisis  # noqa: E402
 import release_device  # noqa: E402
 import release_speed  # noqa: E402
 from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
@@ -65,6 +66,7 @@ class Record:
     problems: list[str] = field(default_factory=list)
     device: release_device.Device = field(default_factory=release_device.Device)
     speed: dict[str, release_speed.Speed] = field(default_factory=dict)
+    crisis: release_crisis.Crisis = field(default_factory=release_crisis.Crisis)
 
     @property
     def sha(self) -> str:
@@ -95,7 +97,7 @@ def parse(build: int, text: str) -> Record:
         problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
     if not SHA.fullmatch(fields.get("sha", "")):
         problems.append("its sha is not a whole 40-character commit id")
-    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text))
+    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text), release_crisis.parse(text))
 
 
 def load(folder: Path) -> list[Record]:
@@ -206,7 +208,8 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
                       f"Write {FOLDER}/<build>.md first ({FOLDER}/README.md)."]
     last = previous(record, records)
     ran = next((r.sha for r in records if r.build == record.device.build and SHA.fullmatch(r.sha)), None)
-    why = refusals(record, records) + release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
+    why = refusals(record, records) + release_crisis.refusals(repo, record.sha, record.crisis, record.journeys.get("crisis", ""))
+    why += release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
     for j, s in record.speed.items():
@@ -273,6 +276,11 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     return results, sum(seeds.values()), sorted(seeds)
 
 
+def crisis_rows(texts: list[str]) -> list[tuple[str, str, str]]:
+    return [(r, s, w) for text in texts for j, r, s, w in
+            NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)] if j == "crisis"]
+
+
 def speeds(texts: list[str], logs: list[str], sha: str) -> dict[str, release_speed.Speed]:
     """`logs`: the jobs that ran setup and the texting turns. What each failed on is the bar's own words, every seed's."""
     results, _, _ = read_bar(texts, sha)
@@ -290,6 +298,11 @@ def longest_hang(log: str | None) -> str:
 def draft(a: argparse.Namespace, records: list[Record]) -> str:
     texts, speed_logs = ([Path(p).read_text(encoding="utf-8", errors="replace") for p in paths] for paths in (a.bar_log, a.speed_log))
     results, crashes, seeds = read_bar(texts, a.sha)
+    crisis = release_crisis.read(crisis_rows(texts), Path(a.compile_log).read_text(encoding="utf-8", errors="replace") if a.compile_log else None)
+    if not results["crisis"][1].startswith("no result"):  # a seed with no row stays a fail
+        spoken = crisis.halves["watch-spoken"][0]
+        results["crisis"] = (crisis.result, "; ".join(f"{h} {r}" for h, (r, _) in crisis.halves.items())
+                             + (" (no spoken crisis line was tried on a Watch)" if spoken == "not-run" else ""))
     speed = release_speed.table(speeds(texts, speed_logs, a.sha)) if speed_logs else "(not measured: draft reads it with --speed-log)"
     last = previous(Record(a.build, {}, {}), records)
     rows = "\n".join(f"| {j} | {results[j][0]} | {last.journeys.get(j, '-') if last else '-'} | "
@@ -315,6 +328,10 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 | journey | result | last release{f' ({last.build})' if last else ''} | numbers |
 |---|---|---|---|
 {rows}
+
+## Crisis
+
+{release_crisis.table(crisis)}
 
 ## Speed
 
@@ -347,6 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
     d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
+    d.add_argument("--compile-log", help="log of the Compile run's job `apple`, whose probe has " + release_crisis.TYPED)
     d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
     d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
