@@ -376,3 +376,30 @@ Why: the commit message: "that is the phrase that lets a Watch row be not-measur
 crash-storm's storm_bar.py (claude/v15-crash-storm at 6fdaeee92) prints NOT-MEASURED: harness: the Watch simulator's audio input could not start in N tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC) (unverified) when the simulator gives no microphone, and `NOT-MEASURED: harness: the loopback device gave back no sound for the clip`. release_check.py's old pattern did not match these lines, so a Watch row with the link up could not be marked not-measured. Fixed on claude/v15-release-gate in 6b36fc9f7.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3121 tool","4a4609a7:L3124 agent","4a4609a7:L3140 agent"],"by":["claude-code"]} -->
+
+## D-51223 Release record: crisis is judged on three rows, and never not-measured
+Decision: The release record's `## Crisis` section has three rows, judged by `.github/scripts/release_crisis.py`. (1) iPhone: every crisis line in every bar seed brought the card in time. (2) Watch, typed: `testCrisisCardShowsForATypedTurnWithNoIPhone` passed on every Watch in the Compile probe, on the same code. (3) Watch, spoken: passed, or 'not run' only when the bar itself says no iPhone was in reach. Crisis passes only if all hold; a reachable miss, a failed or absent typed test, and any iPhone miss each refuse the upload. Crisis is never not-measured.
+Why: The lead's ruling, 2026-12-23: a spoken Talk with no iPhone in reach is never turned into words on the Watch, so the spoken row cannot be judged there and the typed test carries the Watch half.
+Rejected: The bar's crisis line alone as the pass (the earlier condition in release_check.py that accepted 'pass' on its own).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3157 agent","4a4609a7:L3161 agent","4a4609a7:L3208 agent","4a4609a7:L3247 agent"],"by":["claude-code"]} -->
+
+## F-ci-51201 No Compile request has named the Watch typed crisis test yet
+`testCrisisCardShowsForATypedTurnWithNoIPhone` is not in the probe of the batch68 Compile request (Compile on 2df17b4e7). Checked by reading docs/compile/REQUEST.md and the Compile logs. Until a request names it, the release record's crisis Watch-typed row cannot pass. The lead is asked to name it in candidate 3's probe line.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3242 tool","4a4609a7:L3257 agent"],"by":["claude-code"]} -->
+
+## F-release-51222 GitHub's Watch simulators cannot give the spoken Watch crisis line
+GitHub's Watch simulators have no microphone that starts, and often no link to the iPhone. A spoken Talk with no iPhone in reach is never turned into words on the Watch, so the spoken Watch crisis row cannot be judged there. A dead Watch microphone with the link up counts the iPhone as in reach, so a missing card is a real miss and the upload is refused.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3208 agent","4a4609a7:L3257 agent"],"by":["claude-code"]} -->
+
+## F-release-51223 Product-bar crisis on seed 27800: Watch case never printed its end line
+Product-bar run 51317085668 (seed 27800, SIMULATOR): BAR-crisis read NOT-MEASURED. iPhone: card after Send median 981 ms, worst 1056 ms over 5 turns; when the card came her reply had not started in 3 of 5 and was streaming in 2 of 5; card and her fixed line in one look in 2 of 5. Watch: the Watch crisis case never printed its end line.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3194 tool"],"by":["claude-code"]} -->
+
+## F-release-51224 Release-check tests: a new script must be listed, and crisis needs evidence in the made-up bar
+test_the_step_itself_stops_when_the_check_refuses copies a fixed list of scripts into a temp repo; a new script (release_crisis.py) must be added to that list or the test fails on the missing RELEASE-CHECK HOLD line. test_the_draft_is_a_record_that_only_lacks_its_verdict failed with 'RELEASE-CHECK refused: crisis is fail, not pass' because its made-up bar log had no crisis evidence; the fix gives the crisis journey a real iPhone and Watch detail line.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3222 tool","4a4609a7:L3225 agent","4a4609a7:L3227 tool","4a4609a7:L3230 agent","4a4609a7:L3240 agent"],"by":["claude-code"]} -->
