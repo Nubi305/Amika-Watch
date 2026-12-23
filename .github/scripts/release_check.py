@@ -55,6 +55,10 @@ ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MU
 # 51137359054, so a link that is down stays a failure. So does a loopback with no sound: that is the harness's.
 # The words are storm_bar.py's (no_microphone), which gives them only with the audio system's own error in the job.
 SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: harness: the Watch simulator's audio input could not start in \d+ tap")}
+# The audio system's error in the job comes from the app's own audio engine too, so an app that sets its session up wrongly
+# gives the same line (release-qa, MUST 1). A row that says not-measured needs one of these beside it, `watch microphone`:
+BARE = re.compile(r"a bare input probe with no app of ours could not start either(?: \([^;)]*\))?")  # the bar's words, before the app runs
+REAL_WATCH = re.compile(r"real Watch: (\d{4}-\d\d-\d\d), build (\d+): \S.*")  # a spoken turn there: what was said and what came back
 LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
 
@@ -144,6 +148,12 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     if unseen != told:
         why.append(f"'not measured' names {', '.join(sorted(told)) or 'nothing'}; the rows that say not-measured: "
                    f"{', '.join(sorted(unseen)) or 'none'}")
+    if "watch" in unseen:
+        proof = record.fields.get("watch microphone", "")
+        real = REAL_WATCH.fullmatch(proof)
+        if not BARE.fullmatch(proof) and not (real and int(real[2]) < record.build):
+            why.append(f"watch is not-measured and 'watch microphone' is '{proof or 'missing'}': only an input probe without the app, or a "
+                       "turn spoken on a real Watch, says that the app was not at fault")
     last = previous(record, records)
     if last is None:
         why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
@@ -281,6 +291,14 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     return results, sum(seeds.values()), sorted(seeds)
 
 
+def microphone(texts: list[str]) -> str:
+    """The bar's word on a bare input probe, from every seed whose Watch heard nothing; empty when one of them has none."""
+    whys = [w for text in texts for j, _, _, w in NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)]
+            if cannot(j, w)]
+    said = [BARE.search(w) for w in whys]
+    return said[0][0] if said and all(said) else ""
+
+
 def crisis_rows(texts: list[str]) -> list[tuple[str, str, str]]:
     return [(r, s, w) for text in texts for j, r, s, w in
             NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)] if j == "crisis"]
@@ -324,6 +342,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - crashes: {crashes}
 - screens run: {a.screens_run}
 - longest hang: {longest_hang(a.screens_log)}
+- watch microphone: {microphone(texts)}
 - floating window: {release_float.read(compiled)}
 - known failing: 
 - not measured: 

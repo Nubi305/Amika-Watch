@@ -30,7 +30,7 @@ The file's number is used for order: it must be higher than the last release's.
 The `- name: value` lines above the first `##` heading: `build`, `sha` (all 40 characters), `gate exit`, `Compile run`,
 `bar run`, `crashes`, `screens run`, `longest hang` (`812 ms on Apple M1 (Virtual), 3 cores`: the next release's screens
 run fails when its longest main-thread stop is over twice this on the same kind of Mac; without it that run says
-"no baseline"), `floating window` (`release_float.py`), `known failing`, `not measured`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`
+"no baseline"), `watch microphone`, `floating window` (`release_float.py`), `known failing`, `not measured`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`
 (or, for what a simulator cannot do, `not-measured`: below).
 
 `floating window` is what no simulator can show: `pack shown: ...; Compile on <commit>` when
@@ -50,6 +50,10 @@ say that only when all of this holds, so that it hides nothing:
   iPhone is not on it: simulators have shown it up, so a link that is down is a `fail`;
 - the bar itself gave that reason (`BAR-watch fail NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) ...`) and
   the link was up; any other fault in the same journey makes it a `fail`;
+- `watch microphone` says that the app was not at fault, for the audio system's error comes from the app's own engine too. It is
+  `a bare input probe with no app of ours could not start either` (the bar's words, from a probe on the same simulator before the
+  app runs; `draft` copies them when every such seed has them), or `real Watch: 2026-12-23, build 51: <what was said to her and
+  what came back>`, a spoken turn on a real Watch, on an earlier build;
 - it did not pass in the last release: passed then and unmeasured now is refused, as nobody can say it is no worse.
 
 Crisis is never on the list and never `not-measured`; the next section says what its row stands on. The note to the person says what was not measured, and "What was checked" says who
