@@ -44,7 +44,7 @@ public struct MotionDirector: Sendable, Equatable {
     private var calmNow = false
     /// Loudness only (take 6, TalkingHead's idea): a new loudness peak may kick her head up; it relaxes to a slight dip.
     private var kick = VoiceKick()
-    private var emotion = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    private var emotion = MotionExpression.none
     /// The upper lids' floor as the eyes look down, smoothed at the eyes' pace (take 4).
     private var lid = MotionSmoother(acceleration: MotionSmoother.eyeAcceleration)
     /// Her reply's tone on her face (take 3), the last tone cue taken, and what showed last frame.
@@ -54,8 +54,8 @@ public struct MotionDirector: Sendable, Equatable {
     private var inCare = false
     /// When care last arrived, and the expression weights showing then: they ease to 0 over careClear.
     private var careAt: TimeInterval = 0
-    private var careFrom = [Double](repeating: 0, count: MotionExpression.allCases.count)
-    private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    private var careFrom = MotionExpression.none
+    private var shown = MotionExpression.none
     /// A blink the tone held shut-free: it stays at 0 to the end of its cycle, so no half-closed lid pops back.
     private var blinkMuted = false
     /// When she stopped talking and what her mouth showed then: the tone's mouth part eases back in from it.
@@ -174,14 +174,14 @@ public struct MotionDirector: Sendable, Equatable {
         let hands = calm || performing == 0 ? .zero : speech.performance.handsPose(at: t, over: pose, holding: held)
 
         // Breath always; the rest only when she may move.
-        pose.add(BreathLayer.pose(breath.value(at: t)))
+        BreathLayer.add(breath.value(at: t), to: &pose)
         let stands = weight.stance(at: t, allowed: !calm && !care)
         if !calm {
-            pose.add(sway.pose(at: t), weight: care ? 0.5 : 1)
-            pose.add(drift.pose(at: t), weight: care ? 0.5 : 1)
+            sway.add(at: t, to: &pose, weight: care ? 0.5 : 1)
+            drift.add(at: t, to: &pose, weight: care ? 0.5 : 1)
             // WeightShiftLayer keeps its own timing (MOTION_SPEC: every 20-60 s); a mirrored idle (take 5) mirrors only
             // the idle's own pose, or her weight would cross twice as often as the spec allows.
-            pose.add(WeightShiftLayer.pose(stands.weight, pop: stands.pop))
+            WeightShiftLayer.add(stands.weight, pop: stands.pop, to: &pose)
             pose.add(fidget.pose(at: t, allowed: !care && phase != .talking,
                                  hands: (1 - min(1, held.leftUnder + held.rightUnder + held.leftOnHip + held.rightOnHip)) * (1 - thought)))
             // Her words' beats, her nods and her reaction are not for a care turn (crisis audit 2026-12-20, hole 13).
@@ -223,7 +223,7 @@ public struct MotionDirector: Sendable, Equatable {
 
         // Everything that moves her hips is in: her legs now reach from there to where her feet stand. Under Reduce Motion
         // her hips are at rest, and her legs with them.
-        if !calm { pose = MotionLegs.planted(pose, on: body, left: stands.left, right: stands.right) }
+        if !calm { MotionLegs.plant(&pose, on: body, left: stands.left, right: stands.right) }
 
         // Gaze last: the eyes counter-turn against everything else the head did, so the gaze lands where planned.
         let shifts = gaze.update(at: t, phase: calm ? .idle : phase, speechEnd: speech.plan?.end, calm: calm)
@@ -231,12 +231,12 @@ public struct MotionDirector: Sendable, Equatable {
         // A blink at some of her pauses.
         for at in speech.blinksDue(at: t) where !care && !calm { blinks.pull(to: at) }
         let turn = Self.headTurn(pose)
-        pose.add(gaze.pose(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch,
-                           follow: 1 - 0.3 * thought))
+        gaze.add(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch,
+                 follow: 1 - 0.3 * thought, to: &pose)
         let (gazeYaw, gazePitch) = gaze.world(at: t)
 
         // Expressions: her emotion easing in and out, then blink and mouth.
-        var expressions = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var expressions = MotionExpression.none
         // A new tone cue starts its blend; in a care turn her face takes none (it stays neutral).
         if input.tone != lastTone {
             lastTone = input.tone
@@ -248,7 +248,7 @@ public struct MotionDirector: Sendable, Equatable {
         // Her state's emotion; a face her mind tagged in this turn holds while she speaks. In a care turn, neutral.
         var target = Self.emotion(for: input.state)
         if talking, let face = speech.plan?.face { target = Self.emotion(face) }
-        if care { target = [Double](repeating: 0, count: MotionExpression.allCases.count) }
+        if care { target = MotionExpression.none }
         var blending = false
         var brow = 0.0, cheek = 0.0
         for e in Self.emotions {
@@ -412,14 +412,14 @@ public struct MotionDirector: Sendable, Equatable {
 
     /// One face at the strength her tagged faces show (GestureTags), under the cap.
     static func emotion(_ face: MotionExpression) -> [Double] {
-        var w = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var w = MotionExpression.none
         if emotions.contains(face) { w[face.rawValue] = min(emotionCap, 0.7) }
         return w
     }
 
     /// Her emotion's expression weights by state (AliveDirector's states; step 4 refines them).
     static func emotion(for state: PetState) -> [Double] {
-        var w = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var w = MotionExpression.none
         switch state {
         case .happy: w[MotionExpression.happy.rawValue] = 0.7
         case .sad: w[MotionExpression.sad.rawValue] = 0.6

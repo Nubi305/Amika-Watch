@@ -98,9 +98,9 @@ struct EmoteLayer: Sendable, Equatable {
     private var setAt: TimeInterval = 0
     private var began: TimeInterval = 0
     private var blend: TimeInterval = 1
-    private var from = [Double](repeating: 0, count: MotionExpression.allCases.count)
-    private var target = [Double](repeating: 0, count: MotionExpression.allCases.count)
-    private(set) var value = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    private var from = MotionExpression.none
+    private var target = MotionExpression.none
+    private(set) var value = MotionExpression.none
 
     /// Showing a tone (or easing back from one).
     var active: Bool { tone != nil }
@@ -119,7 +119,7 @@ struct EmoteLayer: Sendable, Equatable {
         let k = min(1, intensity)
         from = value
         if !active { for e in Self.owned { from[e.rawValue] = shown[e.rawValue] } }
-        target = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        target = MotionExpression.none
         for (e, w) in tone.targets { target[e.rawValue] = w * k }
         self.tone = tone
         setAt = t
@@ -136,7 +136,7 @@ struct EmoteLayer: Sendable, Equatable {
         for o in Self.owned { value[o.rawValue] = from[o.rawValue] + (target[o.rawValue] - from[o.rawValue]) * e }
         if self.tone == .neutral, p >= 1 {
             self.tone = nil
-            value = [Double](repeating: 0, count: MotionExpression.allCases.count)
+            value = MotionExpression.none
             return nil
         }
         return value

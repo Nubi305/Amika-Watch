@@ -73,7 +73,7 @@ extension MotionClip {
     /// straight down and turned so the palms face the thighs, the elbows bent about 15°, the shoulders down. The arm
     /// angles in this file were solved on the VRoid sample for where the elbow and wrist land (springcheck's motion
     /// tests): here the wrist hangs beside the thigh, 4 cm in front of the hip line.
-    static var armsDown: MotionPose {
+    static let armsDown: MotionPose = {
         var p = MotionPose()
         p[.leftShoulder] = BoneAngles(roll: -3)
         p[.rightShoulder] = BoneAngles(roll: 3)
@@ -86,7 +86,7 @@ extension MotionClip {
         p.leftFingers = .relaxed
         p.rightFingers = .relaxed
         return p
-    }
+    }()
 
     private static let clasped = ArmShape.clasp.over(armsDown, right: 1, left: 1, body: 0)
     private static let rubbed = ArmShape.rub.over(armsDown, right: 1, left: 1, body: 0)
@@ -311,7 +311,8 @@ struct IdleSchedule: Sendable, Equatable {
 
     /// How long the crossfade into the current idle takes.
     private var fade: TimeInterval {
-        [current, previous ?? current].contains { MotionClip.baseIdles[$0].kind == .handsFront } ? Self.claspFade : Self.crossfade
+        let clasps = MotionClip.baseIdles[current].kind == .handsFront || MotionClip.baseIdles[previous ?? current].kind == .handsFront
+        return clasps ? Self.claspFade : Self.crossfade
     }
 
     /// The base pose at `t`: the current idle, crossfading in from the previous one.

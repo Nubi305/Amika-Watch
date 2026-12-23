@@ -115,17 +115,21 @@ struct BreathLayer: Sendable, Equatable {
     /// The chest and shoulders rise, visibly at full-body size (the chest pitches about 2°, the shoulders lift about
     /// 2.4°); the neck and head take the chest's pitch back, so her eyes stay level, and the upper arms take the
     /// shoulders' lift back, so the arms hang where they did.
+    static func add(_ b: Double, to p: inout MotionPose, weight k: Double = 1) {
+        p[.spine] = p[.spine] + BoneAngles(pitch: -0.5 * b) * k
+        p[.chest] = p[.chest] + BoneAngles(pitch: -2.0 * b) * k
+        p[.upperChest] = p[.upperChest] + BoneAngles(pitch: -1.4 * b) * k
+        p[.neck] = p[.neck] + BoneAngles(pitch: 2.3 * b) * k
+        p[.head] = p[.head] + BoneAngles(pitch: 1.6 * b) * k
+        p[.leftShoulder] = p[.leftShoulder] + BoneAngles(roll: 2.4 * b) * k
+        p[.rightShoulder] = p[.rightShoulder] + BoneAngles(roll: -2.4 * b) * k
+        p[.leftUpperArm] = p[.leftUpperArm] + BoneAngles(roll: -2.4 * b) * k
+        p[.rightUpperArm] = p[.rightUpperArm] + BoneAngles(roll: 2.4 * b) * k
+    }
+
     static func pose(_ b: Double) -> MotionPose {
         var p = MotionPose()
-        p[.spine] = BoneAngles(pitch: -0.5 * b)
-        p[.chest] = BoneAngles(pitch: -2.0 * b)
-        p[.upperChest] = BoneAngles(pitch: -1.4 * b)
-        p[.neck] = BoneAngles(pitch: 2.3 * b)
-        p[.head] = BoneAngles(pitch: 1.6 * b)
-        p[.leftShoulder] = BoneAngles(roll: 2.4 * b)
-        p[.rightShoulder] = BoneAngles(roll: -2.4 * b)
-        p[.leftUpperArm] = BoneAngles(roll: -2.4 * b)
-        p[.rightUpperArm] = BoneAngles(roll: 2.4 * b)
+        add(b, to: &p)
         return p
     }
 }
@@ -171,16 +175,14 @@ struct SwayLayer: Sendable, Equatable {
         chest = MotionWave(seed: r.next(), frequency: r.uniform(0.27...0.36))
     }
 
-    func pose(at t: TimeInterval) -> MotionPose {
+    func add(at t: TimeInterval, to p: inout MotionPose, weight k: Double = 1) {
         let a = hips.value(t), b = spine.value(t), c = chest.value(t)
-        var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: 0.012 * a, z: Self.forward * b)
-        p[.hips] = BoneAngles(pitch: Self.tip * b, yaw: 1.2 * b, roll: 0.8 * a)
-        p[.spine] = BoneAngles(pitch: 0.5 * c, yaw: -0.6 * b, roll: -0.5 * a)
-        p[.chest] = BoneAngles(roll: 0.7 * c)
-        p[.neck] = BoneAngles(roll: -0.4 * c)
-        p[.head] = BoneAngles(pitch: 0.5 * b, roll: 0.6 * c)
-        return p
+        p.hipsOffset = p.hipsOffset + MotionOffset(x: 0.012 * a, z: Self.forward * b) * k
+        p[.hips] = p[.hips] + BoneAngles(pitch: Self.tip * b, yaw: 1.2 * b, roll: 0.8 * a) * k
+        p[.spine] = p[.spine] + BoneAngles(pitch: 0.5 * c, yaw: -0.6 * b, roll: -0.5 * a) * k
+        p[.chest] = p[.chest] + BoneAngles(roll: 0.7 * c) * k
+        p[.neck] = p[.neck] + BoneAngles(roll: -0.4 * c) * k
+        p[.head] = p[.head] + BoneAngles(pitch: 0.5 * b, roll: 0.6 * c) * k
     }
 }
 
@@ -209,15 +211,13 @@ struct IdleSineLayer: Sendable, Equatable {
     }
 
     /// The head's share goes 40/60 to neck and head; the body's 40/60 to spine and chest.
-    func pose(at t: TimeInterval) -> MotionPose {
+    func add(at t: TimeInterval, to p: inout MotionPose, weight k: Double = 1) {
         let y = Self.headYaw.degrees * yaw.value(t), x = Self.headPitch.degrees * pitch.value(t)
         let z = Self.headRoll.degrees * roll.value(t), b = Self.bodyYaw.degrees * body.value(t)
-        var p = MotionPose()
-        p[.spine] = BoneAngles(yaw: 0.4 * b)
-        p[.chest] = BoneAngles(yaw: 0.6 * b)
-        p[.neck] = BoneAngles(pitch: 0.4 * x, yaw: 0.4 * y, roll: 0.4 * z)
-        p[.head] = BoneAngles(pitch: 0.6 * x, yaw: 0.6 * y, roll: 0.6 * z)
-        return p
+        p[.spine] = p[.spine] + BoneAngles(yaw: 0.4 * b) * k
+        p[.chest] = p[.chest] + BoneAngles(yaw: 0.6 * b) * k
+        p[.neck] = p[.neck] + BoneAngles(pitch: 0.4 * x, yaw: 0.4 * y, roll: 0.4 * z) * k
+        p[.head] = p[.head] + BoneAngles(pitch: 0.6 * x, yaw: 0.6 * y, roll: 0.6 * z) * k
     }
 }
 
@@ -385,13 +385,17 @@ struct WeightShiftLayer: Sendable, Equatable {
 
     /// The legs follow from where this puts the hips (MotionLegs): the side she stands on is high and its leg straight,
     /// the other hip drops and its knee bends, more with the hip out.
+    static func add(_ s: Double, pop: Double = 0, to p: inout MotionPose, weight k: Double = 1) {
+        p.hipsOffset = p.hipsOffset + MotionOffset(x: reach * s + 0.008 * pop, y: -0.004 * abs(s)) * k
+        p[.hips] = p[.hips] + BoneAngles(yaw: -2 * s, roll: 4.4 * s + 2.4 * pop) * k
+        p[.spine] = p[.spine] + BoneAngles(yaw: 0.8 * s, roll: -2.4 * s - 1.4 * pop) * k
+        p[.chest] = p[.chest] + BoneAngles(yaw: 1.2 * s, roll: -2.0 * s - 1.0 * pop) * k
+        p[.neck] = p[.neck] + BoneAngles(roll: -0.3 * s) * k
+    }
+
     static func pose(_ s: Double, pop: Double = 0) -> MotionPose {
         var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop, y: -0.004 * abs(s))
-        p[.hips] = BoneAngles(yaw: -2 * s, roll: 4.4 * s + 2.4 * pop)
-        p[.spine] = BoneAngles(yaw: 0.8 * s, roll: -2.4 * s - 1.4 * pop)
-        p[.chest] = BoneAngles(yaw: 1.2 * s, roll: -2.0 * s - 1.0 * pop)
-        p[.neck] = BoneAngles(roll: -0.3 * s)
+        add(s, pop: pop, to: &p)
         return p
     }
 }
@@ -679,22 +683,20 @@ struct GazeLayer: Sendable, Equatable {
 
     /// Eyes (each eye's yaw and pitch) and head-follow (split 40/60 between neck and head).
     /// `follow`: how much of its share the head takes, less with a hand against her face; the eyes do the rest.
-    func pose(at t: TimeInterval, extraHeadYaw: Double, extraHeadPitch: Double, follow: Double = 1) -> MotionPose {
+    func add(at t: TimeInterval, extraHeadYaw: Double, extraHeadPitch: Double, follow: Double = 1, to p: inout MotionPose) {
         let (gy, gp) = world(at: t)
         let turn = head(at: t), (hy, hp) = (turn.0 * follow, turn.1 * follow)
         let eyeYaw = max(-Self.eyeYawLimit, min(Self.eyeYawLimit, gy - hy - extraHeadYaw))
         let eyePitch = max(-Self.eyePitchLimit, min(Self.eyePitchLimit, gp - hp - extraHeadPitch))
-        var p = MotionPose()
         // The turn spread down the chain, so body, head and eyes go together: the body a quarter of the yaw, the
         // neck and head the rest, 40/60. The sum is the same, so the eyes' counter-turn above still lands the gaze.
         let body = Self.bodyShare * hy, upper = hy - body
-        p[.spine] = BoneAngles(yaw: 0.4 * body)
-        p[.chest] = BoneAngles(yaw: 0.6 * body)
-        p[.neck] = BoneAngles(pitch: 0.4 * hp, yaw: 0.4 * upper)
-        p[.head] = BoneAngles(pitch: 0.6 * hp, yaw: 0.6 * upper)
-        p[.leftEye] = BoneAngles(pitch: eyePitch, yaw: eyeYaw)
-        p[.rightEye] = BoneAngles(pitch: eyePitch, yaw: eyeYaw)
-        return p
+        p[.spine] = p[.spine] + BoneAngles(yaw: 0.4 * body)
+        p[.chest] = p[.chest] + BoneAngles(yaw: 0.6 * body)
+        p[.neck] = p[.neck] + BoneAngles(pitch: 0.4 * hp, yaw: 0.4 * upper)
+        p[.head] = p[.head] + BoneAngles(pitch: 0.6 * hp, yaw: 0.6 * upper)
+        p[.leftEye] = p[.leftEye] + BoneAngles(pitch: eyePitch, yaw: eyeYaw)
+        p[.rightEye] = p[.rightEye] + BoneAngles(pitch: eyePitch, yaw: eyeYaw)
     }
 }
 

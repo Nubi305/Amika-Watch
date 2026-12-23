@@ -66,18 +66,22 @@ enum MotionLegs {
     /// ground, then each leg solved to its foot, the knee bending the way the toes point.
     static func planted(_ pose: MotionPose, on body: MotionBody, left: FootPlace = FootPlace(), right: FootPlace = FootPlace()) -> MotionPose {
         var out = pose
+        plant(&out, on: body, left: left, right: right)
+        return out
+    }
+
+    static func plant(_ pose: inout MotionPose, on body: MotionBody, left: FootPlace, right: FootPlace) {
         let hips = Turn(pose[.hips])
-        let legs = [Leg(body.left, hips, left, out: 1), Leg(body.right, hips, right, out: -1)]
+        let one = Leg(body.left, hips, left, out: 1), other = Leg(body.right, hips, right, out: -1)
         // The hips can be no higher than either leg reaches, nor than the pose has them; a soft lowest of the three.
         let at = SIMD3(pose.hipsOffset.x, 0, pose.hipsOffset.z)
-        let limits = [pose.hipsOffset.y] + legs.map { $0.highest(hips: at) }
-        let low = limits.min() ?? 0
-        let y = low - soft * log(limits.reduce(0) { $0 + exp((low - $1) / soft) })
-        out.hipsOffset.y = y
+        let a = pose.hipsOffset.y, b = one.highest(hips: at), c = other.highest(hips: at)
+        let low = min(a, b, c)
+        let y = low - soft * log(exp((low - a) / soft) + exp((low - b) / soft) + exp((low - c) / soft))
+        pose.hipsOffset.y = y
         let place = SIMD3(at.x, y, at.z)
-        (out[.leftUpperLeg], out[.leftLowerLeg], out[.leftFoot]) = legs[0].solved(hips: place, turn: hips)
-        (out[.rightUpperLeg], out[.rightLowerLeg], out[.rightFoot]) = legs[1].solved(hips: place, turn: hips)
-        return out
+        (pose[.leftUpperLeg], pose[.leftLowerLeg], pose[.leftFoot]) = one.solved(hips: place, turn: hips)
+        (pose[.rightUpperLeg], pose[.rightLowerLeg], pose[.rightFoot]) = other.solved(hips: place, turn: hips)
     }
 
     /// One leg this frame, all from the hips' rest place.

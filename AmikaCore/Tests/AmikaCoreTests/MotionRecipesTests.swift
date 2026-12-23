@@ -20,7 +20,8 @@ struct MotionIdleRecipeTests {
         #expect(abs(layer.body.frequency - 1 / 15.5345) < 1e-12)
         var most = (yaw: 0.0, pitch: 0.0, roll: 0.0, body: 0.0)
         for i in 0..<6000 {
-            let p = layer.pose(at: Double(i) / 10)
+            var p = MotionPose()
+            layer.add(at: Double(i) / 10, to: &p)
             most.yaw = max(most.yaw, abs(p[.neck].yaw + p[.head].yaw))
             most.pitch = max(most.pitch, abs(p[.neck].pitch + p[.head].pitch))
             most.roll = max(most.roll, abs(p[.neck].roll + p[.head].roll))
@@ -95,7 +96,8 @@ struct MotionIdleRecipeTests {
         for i in 0..<(300 * 20) {
             let t = Double(i) / 20
             _ = gaze.update(at: t, phase: .thinking, speechEnd: nil, calm: false)
-            let p = gaze.pose(at: t, extraHeadYaw: 0, extraHeadPitch: 0)
+            var p = MotionPose()
+            gaze.add(at: t, extraHeadYaw: 0, extraHeadPitch: 0, to: &p)
             let total = MotionDirector.headTurn(p).yaw, body = p[.spine].yaw + p[.chest].yaw
             if abs(total) > 4 {
                 #expect(abs(body - GazeLayer.bodyShare * total) < 1e-9)

@@ -332,11 +332,13 @@ struct SpeechLayer: Sendable, Equatable {
         return t <= peak ? motionEase((t - from) / (peak - from)) : 1 - motionEase((t - peak) / (lips.upperBound - peak))
     }
 
+    private static let shut = [Double](repeating: 0, count: MotionExpression.mouth.count)
+
     /// The five mouth weights (aa ih ou ee oh) at `t`: each sound's shape on its own envelope, the first opening
     /// `mouthLead` ahead of the voice, and shut where the lips close.
     func mouth(at t: TimeInterval) -> [Double] {
-        var out = [Double](repeating: 0, count: MotionExpression.mouth.count)
-        guard let plan else { return out }
+        guard let plan else { return Self.shut }
+        var out = Self.shut
         let first = plan.visemes.first
         for span in plan.visemes {
             let d = span.end - span.start

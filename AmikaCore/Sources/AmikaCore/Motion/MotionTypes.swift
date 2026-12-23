@@ -67,9 +67,9 @@ public struct BoneAngles: Sendable, Equatable {
     /// The rotation as a unit quaternion (x, y, z, w), built as yaw * pitch * roll.
     public var quaternion: (x: Double, y: Double, z: Double, w: Double) {
         let toRad = Double.pi / 360  // half angle, in radians
-        let (sy, cy) = (sin(yaw * toRad), cos(yaw * toRad))
-        let (sp, cp) = (sin(pitch * toRad), cos(pitch * toRad))
-        let (sr, cr) = (sin(roll * toRad), cos(roll * toRad))
+        // Most bones turn about one or two axes only.
+        func turn(_ degrees: Double) -> (Double, Double) { degrees == 0 ? (0, 1) : (sin(degrees * toRad), cos(degrees * toRad)) }
+        let (sy, cy) = turn(yaw), (sp, cp) = turn(pitch), (sr, cr) = turn(roll)
         // qYaw = (0, sy, 0, cy), qPitch = (sp, 0, 0, cp), qRoll = (0, 0, sr, cr)
         // qYaw * qPitch = (cy*sp, sy*cp, -sy*sp, cy*cp)
         let (ax, ay, az, aw) = (cy * sp, sy * cp, -sy * sp, cy * cp)
@@ -139,7 +139,13 @@ public struct MotionPose: Sendable, Equatable {
     public var leftFingers = FingerPose.zero
     public var rightFingers = FingerPose.zero
 
-    public init(angles: [BoneAngles] = Array(repeating: .zero, count: MotionBone.allCases.count),
+    /// Every new pose shares this until something is written to it: a frame makes a dozen.
+    public static let restAngles = [BoneAngles](repeating: .zero, count: MotionBone.allCases.count)
+
+    /// Where they lie, kept for good by `restAngles`: a pose whose angles are still there has nothing to add.
+    private static let restAddress = Int(bitPattern: restAngles.withUnsafeBufferPointer { $0.baseAddress })
+
+    public init(angles: [BoneAngles] = MotionPose.restAngles,
                 hipsOffset: MotionOffset = .zero) {
         self.angles = angles
         self.hipsOffset = hipsOffset
@@ -155,7 +161,13 @@ public struct MotionPose: Sendable, Equatable {
     /// Adds `other` times `weight`, bone by bone (the additive layers).
     public mutating func add(_ other: MotionPose, weight: Double = 1) {
         guard weight != 0 else { return }
-        for i in angles.indices { angles[i] = angles[i] + other.angles[i] * weight }
+        // Read and written without a check at every bone: this runs a dozen times a frame.
+        other.angles.withUnsafeBufferPointer { theirs in
+            guard Int(bitPattern: theirs.baseAddress) != Self.restAddress else { return }
+            angles.withUnsafeMutableBufferPointer { own in
+                for i in 0..<min(own.count, theirs.count) { own[i] = own[i] + theirs[i] * weight }
+            }
+        }
         hipsOffset = hipsOffset + other.hipsOffset * weight
         leftFingers = leftFingers + other.leftFingers * weight
         rightFingers = rightFingers + other.rightFingers * weight
@@ -190,6 +202,9 @@ public struct MotionPose: Sendable, Equatable {
 /// The VRM 1.0 expression presets MotionDirector sets.
 public enum MotionExpression: Int, CaseIterable, Sendable {
     case blink, aa, ih, ou, ee, oh, happy, sad, surprised, relaxed, angry
+
+    /// A weight of 0 for each.
+    static let none = [Double](repeating: 0, count: allCases.count)
 
     /// The VRMC_vrm expression preset name.
     public var vrmPreset: String { MotionExpression.presets[rawValue] }
