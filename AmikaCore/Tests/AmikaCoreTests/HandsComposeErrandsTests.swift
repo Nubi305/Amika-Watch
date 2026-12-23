@@ -54,6 +54,15 @@ struct HandsComposeErrandsTests {
         let answered = slot.turn("running late, start without me", now: t0.addingTimeInterval(8))
         let second = try #require(answered)
         #expect(say(second.text)?.actions == [.compose(ComposeOrder(kind: .message, to: "Priya Rao", body: "running late, start without me"))])
+        // their words to the last mark: a message that ends "!" or asks something is kept whole
+        for words in ["Happy birthday, see you Saturday!", "are you free tonight?"] {
+            var s = HandsSlot()
+            _ = s.turn("send a text to Priya Rao", now: t0)
+            let next = s.turn(words, now: t0.addingTimeInterval(8))
+            let whole = try #require(next)
+            #expect(say(whole.text)?.actions == [.compose(ComposeOrder(kind: .message, to: "Priya Rao", body: words))], "\(words)")
+        }
+        #expect(say("should I text Priya saying sorry?") == nil)
         // "never mind" is no message, and neither is a turn after the slot has closed
         for (words, after) in [("never mind", 8.0), ("forget it", 8.0), ("running late, start without me", 400.0)] {
             var s = HandsSlot()

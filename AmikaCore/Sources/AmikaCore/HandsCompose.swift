@@ -92,14 +92,16 @@ public enum HandsCompose {
 
     static func said(_ text: String) -> String {
         var s = MemoryRules.straight(text)
-        while let last = s.last, "?!".contains(last) { s.removeLast() }
+        // ask-right step 5: after "saying" the words are theirs to the last mark ("…saying see you Saturday!").
+        while !s.lowercased().contains(" saying "), let last = s.last, "?!".contains(last) { s.removeLast() }
         if s.hasSuffix("."), !s.lowercased().contains(" that "), !s.lowercased().contains(" saying ") { s.removeLast() }
         return s.trimmingCharacters(in: .whitespaces)
     }
 
     public static func order(_ text: String) -> ComposeOrder? {
         // A question is talk: "should I text Sam?" never matches the lead; a bare "text Sam?" is a question too.
-        if text.trimmingCharacters(in: .whitespaces).hasSuffix("?") { return nil }
+        // Step 5: not after "saying": "…saying are you free tonight?" is a message that asks, not a question to her.
+        if text.trimmingCharacters(in: .whitespaces).hasSuffix("?"), !text.lowercased().contains(" saying ") { return nil }
         // Real tasks round 6: a number said digit by digit is the number.
         let s = digitsSaid(said(text))
         let low = s.lowercased()

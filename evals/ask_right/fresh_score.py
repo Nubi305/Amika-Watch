@@ -14,10 +14,15 @@ rows=[json.loads(l) for l in open(HERE+name+'.jsonl')]
 with open(S+name+'.txt','w') as f:
     for r in rows:
         f.write(r['say'].replace('\n',' ')+(' || yes' if r['intent']=='calendarAdd' else '')+'\n')
-env=dict(os.environ,ASK_RIGHT_LINES=S+name+'.txt')
-out=subprocess.run(['swift','test','--filter','FreshLinesBenchTests'],env=env,capture_output=True,text=True,cwd=HERE+'../../AmikaCore')
-assert 'passed' in out.stdout, out.stdout[-2000:]+out.stderr[-2000:]
-got=json.load(open(S+name+'.txt.json'))
+# FRESH_ROUTES=<dir>: score routes already made there (<name>.txt.json, e.g. from a checkout of the shipped code)
+# instead of running this checkout. FRESH_VERDICTS=<file>: also write each line's verdict by id, to compare two runs.
+routes=os.environ.get('FRESH_ROUTES')
+if not routes:
+    env=dict(os.environ,ASK_RIGHT_LINES=S+name+'.txt')
+    out=subprocess.run(['swift','test','--filter','FreshLinesBenchTests'],env=env,capture_output=True,text=True,cwd=HERE+'../../AmikaCore')
+    assert 'passed' in out.stdout, out.stdout[-2000:]+out.stderr[-2000:]
+got=json.load(open((routes.rstrip('/')+'/' if routes else S)+name+'.txt.json'))
+verdicts={}
 def norm(v): return ' '.join(str(v).lower().replace("'",'').replace(',',' ').split())
 tot={'right':0,'wrong':0,'miss':0,'talk_ok':0,'talk_taken':0}; fam={}
 for r,g in zip(rows,got):
@@ -52,7 +57,9 @@ for r,g in zip(rows,got):
         tot.setdefault('asked',0)
         if verbose and k!='right': print(k.upper(),r['fam'],'|',r['say'],'|',why,'|',last['line'][:70])
     if verbose and k in('miss','talk_taken'): print(k.upper(),r['fam'],'|',r['say'],'|',first['intent'],first['line'][:60])
+    verdicts[r['id']]=k
     tot[k]=tot.get(k,0)+1; fam.setdefault(r['fam'],{}); fam[r['fam']][k]=fam[r['fam']].get(k,0)+1
 asks=sum(1 for r in rows if r['intent']!='-')
 print(name,tot,'asks',asks)
 for f,v in fam.items(): print('  ',f,v)
+if os.environ.get('FRESH_VERDICTS'): json.dump(verdicts,open(os.environ['FRESH_VERDICTS'],'w'))

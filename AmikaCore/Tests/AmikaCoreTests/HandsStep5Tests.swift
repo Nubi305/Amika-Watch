@@ -161,6 +161,12 @@ struct HandsStep5Tests {
         let sat = booked("remind me to ring the vet at 4pm on sat")
         #expect(sat.map { clock.calendar.component(.weekday, from: Date(timeIntervalSince1970: $0.fireAt)) } == 7)
         #expect(sat?.text.lowercased().contains("sat") == false)
+        // "the sun at 5pm" is no Sunday: the thing is kept and it is set for today (a Tuesday)
+        let sun = booked("remind me to check the sun at 5pm")
+        #expect(sun?.text == "check the sun")
+        #expect(sun.map { clock.calendar.component(.weekday, from: Date(timeIntervalSince1970: $0.fireAt)) } == 3)
+        // a short day the rules would leave in the thing stays as they said it
+        #expect(booked("remind me at 4pm to ring the vet sat")?.text == "ring the vet sat")
     }
 
     /// (c) "Tell Dana …" is an order only when asked for; a report or a wish to tell is talk.
@@ -204,9 +210,13 @@ struct HandsStep5Tests {
     @Test func aNameIsNotSplitAndAnHourIsNotGuessed() {
         #expect(HandsCompose.order("text Sam I'm running late") == ComposeOrder(kind: .message, to: "Sam", body: "I'm running late"))
         #expect(HandsCompose.order("text Dana Okafor I'm running late") == ComposeOrder(kind: .message, to: "Dana Okafor", body: "I'm running late"))
+        #expect(HandsCompose.order("send a text to Dana I'm outside") == ComposeOrder(kind: .message, to: "Dana", body: "I'm outside"))
+        // two numbers said: which is the hour is not guessed. She asks, or books the 6 they said, never the 2.
         let two = reply("set an alarm friday for the 2 of us at 6")
         if case .book(let b)? = two?.actions.first {
-            #expect(clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt)) != 14)
+            #expect([6, 18].contains(clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt))))
+        } else {
+            #expect(two?.actions.isEmpty != false)
         }
     }
 
