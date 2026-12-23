@@ -747,3 +747,9 @@ Why: The lead, 2026-12-23 18:30 to 18:50 UTC: 'osascript get volume settings' on
 Why: The lead's run d1223n, 2026-12-23 18:38 UTC (device_more.py): Mac unmuted at volume 85 beside the phone, 'say' at 165 wo
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27811 The list for the next time the phone is connected to the Mac
+1 Their own voice: Talk, two sentences with a pause, while the script reads what she writes and iph syslog records the attempt (why the transcript is empty). 2 Take back the three test cards left in Chat ('Tell me a fun fact about the moon.', 'He likes the moon', 'His interest in the moon is lasting'). 3 Twenty seconds of Home untouched with her face in view, at 2 frames a second, to judge blink, breath and sway (the first idle recording caught only her skirt). 4 Does she speak aloud: Settings > Voice & Listening, her voice file ('not installed' in the checkup), one reply with the phone off silent. 5 Watch: with Amika open on the Watch, Try again, then one typed turn from the wrist. 6 A one-minute timer watched to its end, and whether the crisis card comes again on that ask. 7 A two-minute reminder with the app closed: the banner's words, and what opening it shows. 8 Her checkup again, the report kept. 9 On the next TestFlight build: the whole session again for before and after (sums, what she can do, hearing, the reminder's words, Home with the keyboard up, the next morning's line). 10 Scripts never leave the app again (a recording caught the Home Screen once). Running now without the phone: Compile 51404824691 (second ask), candidate 3's product bar = Stability run 51414103536 (crash-storm, harness 5d366aa74); release-screens to dispatch when the Compile's Mac jobs have run.
+Why: The lead, 2026-12-23 19:10 UTC, after the person unplugged the phone; they asked whether a list exists. Scripts: ~/Amika
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
