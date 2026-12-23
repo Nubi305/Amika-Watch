@@ -104,3 +104,18 @@ In the reach gate run 2, `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread` (Her
 In the reach worker session `send_message` to the lead was refused with elevated_session_untrusted_device. Results go in commit subjects and the final report message.
 
 <!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1407 agent"],"by":["claude-code"]} -->
+
+## D-44905 A text to send is never left to the mail rule (reach pin, e2a9957)
+Decision: reach's block is asked before the route, so a text to send is never left to the Mac-need mail rule; the test aTextToSendIsNeverLeftToTheMailRule in ReachWiringTests pins it and also fails if the mail rule stops calling these lines mail. 'write to <chosen person> that ...' is read as a text through the new writeForm in Reach.swift; 'write to' for someone she does not answer is left alone, since it may be mail. Why: the outside judge saw a message to send read as mail to check (BrainChoice.swift:196), per the lead's message; the first run of the new test failed on 'write to Rowan that I'm late' (ReachWiringTests.swift:167), which took 'to Rowan' as the name, and the order of the alternatives was fixed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1417 agent","95bbb99b:L1493 agent","95bbb99b:L1494 tool","95bbb99b:L1503 agent","95bbb99b:L1504 agent","95bbb99b:L1512 agent"],"by":["claude-code"]} -->
+
+## F-reach-44901 The Mac-need word rule calls many send-a-message lines mail
+MacNeed.of (BrainChoice.swift, the afterMail word rule) takes many send-a-message lines as mail and not as a text: 'read my texts', 'reply to that', 'check my messages', 'write to Rowan that I'm late' (measured with a throwaway probe test, since deleted). Reach and her hands are asked before the route, so a hands line wins with the Mac there or away.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1455 agent","95bbb99b:L1456 agent","95bbb99b:L1526 agent"],"by":["claude-code"]} -->
+
+## F-reach-44902 Reach day eval must run from evals/reach
+Running `python3 evals/reach/score.py evals/reach/runs/step2.json` from the repo root failed with FileNotFoundError: [Errno 2] No such file or directory: '/home/user/Amika-Watch/evals/reach/evals/reach/runs/step2.json'. Worked: cd into evals/reach, run `./run.sh step2`, then `python3 score.py runs/step2.json --md table.md`; result all right 87, asks back 0, can't 3, nothing 0, wrong 0 of 90.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1493 agent","95bbb99b:L1505 tool"],"by":["claude-code"]} -->
