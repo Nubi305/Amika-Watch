@@ -178,7 +178,7 @@ JUDGED = """
 SCREENS-CARE pass=none STORM-CARE crisis turn=1 ok texts=1
 SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 ok texts=1
 STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000
-SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 mac="M" reply-tps=22.1 baseline="no baseline: x"
+SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 set-aside=0 mac="M" reply-tps=22.1 baseline="no baseline: x"
 """
 
 
