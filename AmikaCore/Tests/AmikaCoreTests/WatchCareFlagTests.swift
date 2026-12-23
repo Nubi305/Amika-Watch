@@ -190,6 +190,24 @@ struct WatchCareFlagTests {
         #expect(decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
     }
 
+    /// Written by ba3350b9e, with the told flags as bare ids: the hold and the check-in are still known, and so is the turn.
+    @Test func aLedgerThatHeldOnlyTheIdsStillReads() throws {
+        var ledger = SpeaksFirstLedger()
+        ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 7, 21, 0)), at: at(2026, 12, 7, 23, 0), calendar: cal)
+        var stored = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(ledger)) as? [String: Any])
+        #expect((stored["watchFlags"] as? [[String: Any]])?.first?["id"] as? String == "w", "today's shape")
+        stored["watchFlags"] = ["v", "w"]
+        let defaults = MemoryDefaults()
+        defaults.set(try JSONSerialization.data(withJSONObject: stored), forKey: SpeaksFirstBook.ledgerKey)
+        let book = SpeaksFirstBook(defaults: defaults, notifier: FakeCenter())
+        #expect(book.ledger.careHold && book.ledger.lastFlaggedAt == ledger.lastFlaggedAt && book.ledger.startedAt == ledger.startedAt)
+        #expect(book.ledger.watchFlags?.map(\.id) == ["v", "w"] && book.ledger.flagTold("v", care: Self.phraseCard))
+        #expect(!book.flaggedOnWatch(Self.flag("w", at(2026, 12, 7, 21, 0)), at: at(2026, 12, 8, 9, 0), calendar: cal), "a copy")
+        // and what it writes next is today's shape
+        book.update { $0.lastClearAt = nil }
+        #expect(book.ledger.watchFlags?.count == 2 && book.ledger.careHold)
+    }
+
     @Test func theLast64ToldTurnsAreKnown() {
         var ledger = SpeaksFirstLedger()
         let start = at(2026, 12, 7, 9, 0)
