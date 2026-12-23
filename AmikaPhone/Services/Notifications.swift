@@ -211,6 +211,7 @@ final class AmikaNotifications: NSObject {
             // to 8") or close it ("done") (PhoneHands.reminderOpened, RemindMeContext)
             PhoneNeedsYou.shared.attach(model)
             PhoneHands.shared.reminderOpened(item: item)
+            PhoneReminderSaid.opened(item: item, model: model)  // awake-2 step 6 (D-27852): she opens on that line
             AppNavigator.shared.tab = .chat
         case .talk(let text):
             // speaks-first: the person's answer to her first word (the app is in front: `.foreground`): her line goes into Chat
@@ -285,7 +286,12 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         }
         // alive-phone step 3: her line or a reminder rang with the app open: she comes to the front and waves.
         let identifier = request.identifier, thread = request.content.threadIdentifier
-        Task { @MainActor in PhoneAttention.rang(identifier: identifier, thread: thread) }
+        Task { @MainActor in
+            PhoneAttention.rang(identifier: identifier, thread: thread)
+            // awake-2 step 6 (D-27852): a reminder came due with the app open: she says it in Chat, aloud with her voice on
+            let me = AmikaNotifications.shared
+            PhoneReminderSaid.rang(identifier: identifier, model: me.model) { me.speech.speak($0) }
+        }
     }
 
     /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).

@@ -74,6 +74,7 @@ struct AmikaPhoneApp: App {
                             await PhoneOpenGreeting.opened(model: model)
                             #if DEBUG
                             await PhoneAttention.uiTestCall(model: model)  // -AmikaUITestCall only
+                            await PhoneReminderSaid.uiTestDue(model: model)  // -AmikaUITestReminderDue only
                             #endif
                         }
                 }

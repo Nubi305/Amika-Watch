@@ -113,3 +113,24 @@ The harness does not press the nudge's two buttons; those are in `LeaveAnswersTe
 New app files a Mac build must compile: `PhoneWhereabouts.swift`, `PhoneMoveWakes.swift`, `PhoneKeptLines.swift`,
 `AwakeViews.swift`; changed: `PhoneLeaveTime.swift`, `Notifications.swift`, `MemoryNightTask.swift`,
 `AmikaPhoneApp.swift`, `PhoneHands.swift`, `PhoneModel.swift`, `PlaceRemindViews.swift`, `Info.plist`.
+
+## Step 6 (ruling D-27852): a reminder that comes due says its own words
+
+From the person's iPhone (build 51): a reminder set for 11:20 came due with Amika open, and only a banner reading
+"Amika has a reminder for you." showed. That sentence is the placeholder iOS puts in place of a body it hides: the
+banner can only read so when iOS's own Show Previews hides it, and the app cannot change what iOS shows then.
+
+- (a) The switch is "Her reminders on the Lock Screen: show the words" (`HerReminder.wordsKey`). Unset, it used to
+  follow iOS's Show Previews; now unset means shown (`HerReminder.hidesWords`). "Keep her words off the locked
+  screen" and the switch set to hide still hide them. The same default now holds for leave nudges and the
+  how-it-went ask, which read the same rule.
+- (b) When it comes due with the app open she says it in Chat as a line of hers: "It's 11:20. This is a test."
+  (`ReminderSaid`, `PhoneReminderSaid`), aloud when her voice is on, once, and it stays in Chat. This is what fixes
+  the case above whatever iOS shows in the banner.
+- (c) With the app closed, a tap on the banner opens Chat on that line.
+- Care: the reminder's words were screened when it was set (a flagged turn books nothing, D-138), and a reminder they
+  set still rings in a care episode. The Chat line has no flourish; in a care episode it is shown and not spoken.
+- Not done: the line is not filed in her memory or her model's history (Chat only). Not measured on a device.
+- UI test for a Mac probe: `ReminderSaidUITests.testAReminderThatComesDueIsSaidInChatWithItsWords`. AmikaCore:
+  `ReminderSaidTests`, `ReminderSaidSourceTests`, `RemindMeTests`.
+

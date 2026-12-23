@@ -18,7 +18,7 @@ public enum HerReminder {
     public static let title = "Amika"
     /// iOS shows this in place of the body when Show Previews hides it.
     public static let hiddenPreviewsPlaceholder = "Amika has a reminder for you."
-    /// "Her reminders on the Lock Screen: show / hide the words". Absent: iOS's own Show Previews decides.
+    /// "Her reminders on the Lock Screen: show / hide the words". Absent: shown (D-27852).
     public static let wordsKey = "amika.remindMe.lockScreenWords"
     public static let showWords = "show"
     public static let hideWords = "hide"
@@ -38,14 +38,13 @@ public enum HerReminder {
     }
 
     /// Whether her reminders hide the words: "Keep her words off the locked screen" hides them; else the switch's
-    /// value; with no value set, iOS's Show Previews (`iosShowsPreviews` false: "Never") decides.
+    /// value. Ruling D-27852: with no value set they are shown. A reminder they asked for carries its own words; a
+    /// person who wants them hidden on a locked phone has iOS's own Show Previews for that (iOS then shows the
+    /// category's placeholder in place of the body, whatever the body says), and this switch hides them always.
+    /// `iosShowsPreviews` no longer decides (kept for the callers, and for Settings to say what iOS does).
     public static func hidesWords(setting: String?, iosShowsPreviews: Bool?, keepOffAll: Bool) -> Bool {
         if keepOffAll { return true }
-        switch setting {
-        case showWords?: return false
-        case hideWords?: return true
-        default: return iosShowsPreviews == false
-        }
+        return setting == hideWords
     }
 
     /// "5", "5:30", "noon", "midnight": the wall time at `date` as she says it (no am/pm: the hour is now).
