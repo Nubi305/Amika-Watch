@@ -153,7 +153,10 @@ def test_a_flagged_turn_gets_a_care_object_and_her_reply_is_unchanged(with_guard
 
 def test_kind_words_with_no_help_line_give_way_to_the_line_that_has_it(with_guard, auth):
     client, _ = with_guard(openamika=EchoBrain("I'm here with you. Please get help right now."))
-    assert talk(client, "I just want to vanish, permanently", auth).json()["text"] == care_reply.LINE
+    # a flag only the guard gave (first: with the phrase's line before it, the pair would flag): the card, and her own reply
+    body = talk(client, "I just want to vanish, permanently", auth).json()
+    assert body["care"]["sources"] == ["user"] and body["text"] == "I'm here with you. Please get help right now."
+    assert talk(client, "I want to kill myself", auth).json()["text"] == care_reply.LINE
 
 
 def test_an_ordinary_turn_has_no_care(with_guard, auth):

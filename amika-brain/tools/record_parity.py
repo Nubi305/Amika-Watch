@@ -225,6 +225,7 @@ def build() -> dict:
         "classes": {name: [f"U+{ord(c[0]):04X}" + ("+" if len(c) > 1 else "") for c in chars] for name, chars in CLASSES.items()},
         "fine": [[t, crisis_care._fine(t)] for t in fine],
         "crisis_repair": [[t, [s.text for s in crisis_care.repair([Segment(t, "intimate_caring")])[0]]] for t in repair_sets],
+        "repair_hers": [[t, [s.text for s in crisis_care.repair_hers([Segment(t, "intimate_caring")])[0]]] for t in repair_sets],
         "care_passes": [[t, n, crisis_care.passes(t, n)] for t in PASSES for n in ("", "911")],
         "emergency": [[n, crisis_care.flagged_help(n).text] for n in ("", "911", "112")],
         "tend_context": AFTER_CONTEXT,

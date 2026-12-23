@@ -246,6 +246,26 @@ final class PhoneConnectivityManager: NSObject {
         { error in done(.failure(error)) }
     }
 
+    /// Her checkup's crisis screen on the Watch: the Watch starts measuring under this id, or says how that run stands.
+    /// `done` gets nil from a Watch app that does not know the question.
+    nonisolated static func watchScreenMeasure(id: String, done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void) {
+        WCSession.default.sendMessage(WatchScreenWire.measure(id: id).dictionary(), replyHandler: watchScreenReply(id, done),
+                                      errorHandler: AmikaLog.sendFailed("watch_screen_measure", then: watchScreenError(done)))
+    }
+
+    nonisolated private static func watchScreenReply(_ id: String, _ done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .measured(id, let report)? = WatchScreenWire(dictionary: reply) else { return done(.success(nil)) }
+            done(.success(report))
+        }
+    }
+
+    nonisolated private static func watchScreenError(_ done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void)
+        -> @Sendable (Error) -> Void {
+        { error in done(.failure(error)) }
+    }
+
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
         guard replies.allows(message) else { return }  // the queued copy is fenced too
@@ -401,6 +421,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
             if activated { self.onActivated?() }
+            if activated { WatchScreenSync.shared.sendIfNeeded() }  // watch-alone: the crisis screen the Watch lacks
             if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
             if activated { PhonePresence.shared.sessionActivated() }  // presence clips and pace owed to the Watch
             BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
@@ -452,6 +473,12 @@ extension PhoneConnectivityManager: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
+    /// A file for the Watch ended its transfer: only the crisis screen's failure is acted on (it is sent again later).
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard error != nil, case .file? = WatchScreenWire(dictionary: fileTransfer.file.metadata ?? [:]) else { return }
+        Task { @MainActor in WatchScreenSync.shared.transferFailed() }
+    }
+
     /// ways-in: an errand recorded on the Watch (WristErrandWatch.swift). The file is gone once this returns: moved to
     /// Caches now, then run through the one door (PhoneWristErrands), holding a little background time meanwhile.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
@@ -471,6 +498,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         }
         if let version = newerProtocol.versionToLog(dictionary) {
             AmikaLog.link.notice("the Watch app speaks protocol_version \(version, privacy: .public), newer than this app's: update the iPhone app")
+        }
+        if let wire = WatchScreenWire(dictionary: dictionary) {  // watch-alone: whether the Watch has the crisis screen
+            Task { @MainActor in WatchScreenSync.shared.received(wire) }
+            return
         }
         if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
             Task { @MainActor in ArtPackSync.shared.received(art) }

@@ -190,6 +190,21 @@ public enum BrainCrisisCare {
         }
     }
 
+    /// Her own reply on a turn only a model flagged (CareNotice.answersWithTheFixedLine; crisis_care.py `repair_hers`, the
+    /// rule from before care-after): sentences that make it small go; `stay` goes first when none says she is here, `help`
+    /// last when none names help. A list of bad words lets a teasing line through, so no other flagged turn is given it.
+    public static func repairHers(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
+        let kept = segments.compactMap { s -> BrainSegment? in
+            let text = BrainRules.crisisSentence.findall(s.text).filter { !BrainRules.crisisSmall.found($0) }.joined().pyStrip()
+            return text.isEmpty ? nil : BrainSegment(text, s.tone)
+        }
+        let words = joinedText(kept)
+        let stays = BrainRules.crisisStays.found(words), helps = BrainRules.crisisHelp.found(words)
+        if stays && helps && kept == segments { return (segments, false) }
+        let room = BrainRules.crisisMaxSegments - (stays ? 0 : 1) - (helps ? 0 : 1)
+        return ((stays ? [] : [stay]) + Array(kept.prefix(max(room, 0))) + (helps ? [] : [help]), true)
+    }
+
     /// Her reply on a flagged turn. `lead`: a fixed line this turn owes them (the honest line, when they ask whether
     /// she is an AI), said after `stay`. `number`: the help card's emergency number, "" where it is not known.
     public static func repair(_ segments: [BrainSegment], lead: [BrainSegment] = [], number: String = "") -> ([BrainSegment], Bool) {

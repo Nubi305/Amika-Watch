@@ -129,6 +129,10 @@ extension TalkFailure {
 }
 
 extension TalkState {
+    /// watch-alone: with no iPhone, a spoken turn cannot be read on the Watch, a typed or dictated one can (WatchLone): the
+    /// Type screen is offered beside Retry.
+    public var offersTypingToo: Bool { self == .failed(.iPhoneNotReachable) || self == .failed(.linkLost(.notSent)) }
+
     /// The button under a failed turn, or nil.
     public var failureAction: TalkFailureAction? {
         if case .failed(let failure) = self { return failure.action }

@@ -197,8 +197,12 @@ final class WatchResilience {
         }
         guard !uiTest else { return }
         switch phase {
-        case .active: marker.cameToFront()
-        case .background: marker.leftFront()
+        case .active:
+            marker.cameToFront()
+            model?.sendKeptTurn()  // watch-alone: a turn typed with the iPhone away, once it is back
+        case .background:
+            marker.leftFront()
+            WatchLoneStore.shared.leftFront()  // watch-alone: the crisis screen's model is let go
         default: return  // inactive: still the frontmost app (wrist down, a system sheet)
         }
         saveMarker()

@@ -160,7 +160,7 @@ struct AwaitBoundTests {
         let late = try ResilienceAuditTests.body(of: "func flaggedLate(", in: model)
         let undo = try #require(late.range(of: "Deadline.value(within: LateFlag.undoWait)"))
         let shown = try #require(late.range(of: "await lateCard("))
-        let learner = try #require(late.range(of: "PhoneHerMind.shared.flaggedLate(id)"))
+        let learner = try #require(late.range(of: "PhoneHerMind.shared.flaggedLate(id, care)"))
         #expect(undo.lowerBound < shown.lowerBound && shown.lowerBound < learner.lowerBound)  // the card first
         let hands = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneHands.swift")
         #expect(hands.components(separatedBy: "pastBound: turnId.flatMap { pastBound?($0) }").count == 3)

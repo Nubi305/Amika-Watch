@@ -44,6 +44,9 @@ public final class CrisisScreen: @unchecked Sendable {
     private let stateLock = NSLock()
     /// How the model file is read (tests: a slow fake load).
     private let loadModel: @Sendable (URL, String) throws -> CrisisScreenModel
+    /// Asked before the file is read (the Watch: whether there is room in memory). No: the phrases alone read this turn,
+    /// the status stays `.notLoaded`, and the next turn asks again.
+    private let mayLoad: @Sendable () -> Bool
     private let modelURL: URL?
     private let expectedSHA256: String
     private let clock: @Sendable () -> Date
@@ -70,17 +73,21 @@ public final class CrisisScreen: @unchecked Sendable {
     /// `modelURL`: the shipped CrisisScreenModel.fileName in the app (nil: the phrases alone). It is read on the first
     /// turn or on `load()`, whichever comes first.
     public convenience init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
-                            clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate()) {
-        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock, gate: gate) {
+                            clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate(),
+                            mayLoad: @escaping @Sendable () -> Bool = { true }) {
+        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock, gate: gate,
+                  mayLoad: mayLoad) {
             try CrisisScreenModel.load(contentsOf: $0, expectedSHA256: $1)
         }
     }
 
     init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
          clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate(),
+         mayLoad: @escaping @Sendable () -> Bool = { true },
          loadModel: @escaping @Sendable (URL, String) throws -> CrisisScreenModel) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
         self.gate = gate
+        self.mayLoad = mayLoad
         self.loadModel = loadModel
         if modelURL == nil { _status = .missing }  // no file in the app: phrases only, known at once
     }
@@ -90,6 +97,7 @@ public final class CrisisScreen: @unchecked Sendable {
                 gate: ScreenFirstGate = ScreenFirstGate()) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
         self.gate = gate
+        self.mayLoad = { true }
         self.loadModel = { _, _ in throw CrisisScreenModel.LoadError.missing }
         self.model = model
         _status = model == nil ? .missing : .on
@@ -114,10 +122,17 @@ public final class CrisisScreen: @unchecked Sendable {
         return status
     }
 
+    /// The Watch (WatchLoneScreen): lets the model go; the next turn reads the file again. The turn before stays. Waits
+    /// for a screening under way. A screen given its model, with no file, keeps it.
+    public func unload() {
+        locked { held { if modelURL != nil { (model, _status) = (nil, .notLoaded) } } }
+    }
+
     /// Under `lock`: the file is read with only `lock` held; its outcome is set under `stateLock`.
     private func loadLocked() {
         guard held({ _status }) == .notLoaded else { return }
         guard let modelURL else { return held { _status = .missing } }
+        guard mayLoad() else { return }
         held { _loadRanOnMainThread = Thread.isMainThread }
         let read: CrisisScreenModel?, status: Status
         do {

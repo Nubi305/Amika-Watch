@@ -117,6 +117,7 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
             memory.names = [after != before ? after : ""]
             model.deltas = turn["deltas"] as? [String] ?? []
             memory.asked = []
+            model.given = []
             memory.care = turn["care"] as? Bool ?? false
             let got: BrainTurnResult
             if let drive {
@@ -130,12 +131,15 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
                 report.miss("recall-args", label)
             }
             // the prompt, byte for byte: her system message, her example exchanges, then the conversation and his message
+            // A care turn (flagged, or in the episode) has none: neither brain asks her mind.
+            let unasked = turn["messages"] is NSNull
+            if unasked != model.given.isEmpty { report.miss("prompt", "\(label): her mind asked: swift \(!model.given.isEmpty) / python \(!unasked)") }
             let system = turn["system"] as? Int ?? -1
             let want = (system >= 0 ? [systems[system]] : []) + examples
                 + (turn["messages"] as? [[String: Any]] ?? []).map { $0["content"] as? String ?? "" }
             let roles = (turn["messages"] as? [[String: Any]] ?? []).map { $0["role"] as? String ?? "" }
             let gotRoles = Array(got.messages.dropFirst(1 + examples.count).map(\.role))
-            if got.messages.map(\.content) != want || gotRoles != roles {
+            if !unasked, got.messages.map(\.content) != want || gotRoles != roles {
                 let firstDiff = zip(got.messages.map(\.content), want).enumerated().first { $0.1.0 != $0.1.1 }
                 report.miss("prompt", "\(label): message \(firstDiff?.offset ?? -1): \(firstDiff.map { "swift \($0.1.0.suffix(160).debugDescription) / python \($0.1.1.suffix(160).debugDescription)" } ?? "count \(got.messages.count) vs \(want.count)")")
             }

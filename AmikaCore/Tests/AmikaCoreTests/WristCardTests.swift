@@ -166,7 +166,10 @@ struct WristCardTests {
         #expect(try body(of: "private func wipeThisWatch() {", in: model).contains("cardMoment(.deletedAll)"))
         #expect(!model.contains("clearCare()"))  // the idea's copy goes with the card (WristCardStore)
         #expect(try body(of: "private func startListening() {", in: model).contains("newTurnForCard(talkId)"))
-        #expect(try body(of: "func sendTyped(_ draft: String) -> Bool {", in: model).contains("newTurnForCard(talkId)"))
+        #expect(try body(of: "func sendTyped(_ draft: String, keeps: Bool = false) -> Bool {", in: model).contains("beginTypedTurn(UUID().uuidString)"))
+        // a turn kept from before (watch-alone) is no turn begun now: its answer takes no card down
+        #expect(try body(of: "private func beginTypedTurn(_ id: String, kept: Bool = false) {", in: model)
+            .contains("if kept { lastCare = nil } else { newTurnForCard(talkId) }"))
         #expect(model.contains("real: !replyFallback && r.error.isEmpty && !replyText.isEmpty))"))
         let views = try CrisisLateWatchTests.source("AmikaWatch/Views/WatchViews.swift")
         #expect(views.components(separatedBy: "onClose: { model.closeCrisisCard() })").count == 5)  // Home twice, Talk twice: also in care-after's layout under way
