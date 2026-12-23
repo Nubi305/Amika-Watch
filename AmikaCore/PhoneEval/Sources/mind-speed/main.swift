@@ -151,6 +151,27 @@ print(MindLlamaEngine.systemInfo.trimmingCharacters(in: .whitespacesAndNewlines)
 
 // One engine and one governor for all three, so each reads from the same loaded model; (a) asks the engine itself
 // while no reply is in the governor.
+// --her-turn 1: the checkup's whole-turn rows (CheckupHerTurn) on this machine, and nothing else. The first cold
+// turn finds no state file and reads her whole prefix; the second round restores it.
+if arg("her-turn", "0") == "1" {
+    let governor = MindGovernor(engine: MindLlamaEngine(config: config()),
+                                policy: MindPolicy(threads: threads, hotThreads: threads, gpuAvailable: false))
+    let prime = persona.primeRequest()
+    for round in 1...2 {
+        for stage in CheckupHerStage.allCases {
+            if stage == .back {  // on a phone the GPU model goes; here (CPU) only the wait and what a return finds
+                governor.appWillResignActive()
+                try await Task.sleep(nanoseconds: UInt64(CheckupHerStage.awaySeconds * 1_000_000_000))
+                governor.appDidBecomeActive()
+            }
+            try CheckupHerTurn.prepare(stage, governor: governor, prime: prime)
+            let n = try CheckupHerTurn.ask(stage, governor: governor, prime: prime, ticket: nil)
+            for row in CheckupHerTurn.rows(stage, n) { print("round \(round): \(row.line)") }
+        }
+    }
+    exit(0)
+}
+
 let engine = MindLlamaEngine(config: config())
 let governor = MindGovernor(engine: engine, policy: MindPolicy(threads: threads, hotThreads: threads, gpuAvailable: false))
 let firstLoad = Int(arg("first-load", String(threads))) ?? threads

@@ -159,6 +159,9 @@ final class PhonePocket {
     /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
     func answeredHere(_ id: String) { open[id]?.here = true }
 
+    /// A Watch turn whose answer has not ended yet (PhoneConnectivityManager.replyLink).
+    func isOpen(_ id: String) -> Bool { open[id] != nil }
+
     private func apply(_ actions: [PocketWake.Action]) {
         // The reason the task ends, if it does in this batch: a turn told before it closes with that reason.
         let ending: PocketWake.EndReason? = actions.lazy.compactMap { if case .end(let r) = $0 { r } else { nil } }.first

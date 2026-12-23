@@ -383,6 +383,18 @@ public final class MindGovernor: @unchecked Sendable {
         return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
             + "prefix=\(r.prefixUse.rawValue) side=\(r.sideSequence) "
             + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
+            + Self.prefixTimes(r)
+    }
+
+    /// speed-root: on a reply that built or restored her prefix, where the time before `prefillMs` went: reading the
+    /// prefix's own tokens (`buildMs`), saving its state and reading it back (`saveMs`), reading the state file
+    /// (`restoreMs`). Nothing on any other reply, so those lines read as they did.
+    static func prefixTimes(_ r: MindTurnRecord) -> String {
+        var s = ""
+        if let build = r.prefixBuildMs { s += String(format: " buildMs=%.0f", build) }
+        if let save = r.prefixSaveMs { s += String(format: " saveMs=%.0f", save) }
+        if r.prefixUse == .restored || r.prefixUse == .built { s += String(format: " restoreMs=%.0f", r.restoreMs) }
+        return s
     }
 
     /// The wrote line (speed-root): how many tokens her engine wrote and how fast by its own clock, on how many
