@@ -1182,13 +1182,14 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
   hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
   Since round 6 such a sentence is never read as an event of theirs either.
-- **What she says from memory is only what they told her (her-sense, review-69 round 3):** a later word with nothing in
+- **What she says from memory is only what they told her (her-sense, review-69 rounds 3 and 4):** a later word with nothing in
   it that points at the thing ("I'd forgotten I'm in Leeds, so the back man will have to wait." after a chiropractor
   appointment; "I quit my job." after a meeting) is not seen as doubt: she still says what they told her and when, with
   no question. A sentence with no subject ("Dentist Friday at 3") or with "the" as its subject is not taken as theirs,
   and she says nothing of it. "When is my driving test?" (no "appointment" or "meeting") is not a hand's question at all:
-  her model answers it, by its own rules. Any "it" or "they" in their next few messages brings the question, also when
-  it was about something else.
+  her model answers it, by its own rules. What counts as a change is a list of words (HandsMemoryDoubt.change): one said
+  in a word that is not on it is not heard, and she still says what they told her, with no question. On three fresh lots
+  that happened in 4 of 40 changed plans; those four are in the list or the rules now, the next new word is not.
 - **She speaks first about their events by default (her-sense; it had been closed after round 7):** her lines about a
   thing the person told her (a word on its morning, how it went after) are on (SpeaksFirstPlan.eventLinesDefault, pinned
   by SpeaksFirstOffTests), inside the person's daily number ("Speaks first" in Settings > Moments, 0 to 12, 4 at first; 0 turns them off)

@@ -19,8 +19,12 @@ text only.
   PhoneModel.swift:2434, was only read). Should: the sentence is gone; test it end to end.
 Review-69, round 3 (the lead's ruling): an answer from memory is never a fact of now. She says what they told her and
 when ("You told me on Tuesday: dentist appointment, Friday at 3."); only an "I / my / we / our" sentence is theirs;
-another's thing is given only when that one is asked about; any later word on it is given instead, with "Is Friday at 3
-still on?"; and who someone is works the same way. Lines: Fixtures/hands_memory_told.json.
+another's thing is given only when that one is asked about; and who someone is works the same way.
+Round 4 (D-27843): a later line is doubt only when it is about that thing AND says a change (moved, cancelled, might, not
+sure, off ...) or gives another day or time for it; then it is given, with "Is Friday at 3 still on?". A neutral later word
+on it, a line about anything else and "yes, still on" are no doubt, and a plain fact is answered whole, "noon" and "morning"
+kept. Her hands, her own lines and her morning use the one rule (HandsMemoryDoubt.swift).
+Lines: Fixtures/hands_memory_told.json, hands_memory_fresh.json.
 Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
 sent to the web.
 

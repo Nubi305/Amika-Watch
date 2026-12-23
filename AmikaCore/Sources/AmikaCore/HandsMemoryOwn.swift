@@ -163,6 +163,7 @@ enum HandsOwn {
                 if person(w) {
                     if asked == nil {
                         if i + 1 < rest.count, verbs.contains(rest[i + 1].low) || (rest[i + 1].low.hasSuffix("s") && !isWhen(rest[i + 1].low) && !determiners.contains(rest[i + 1].low)) { return false }
+                    } else if i > end, i > 0, ["to", "from", "in"].contains(rest[i - 1].low) {  // "a train to Leeds": where it goes
                     } else if !(together && i > end) { return false }
                 }
                 // "a check-up for the twins"

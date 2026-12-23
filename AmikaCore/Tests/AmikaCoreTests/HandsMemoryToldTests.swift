@@ -70,11 +70,14 @@ struct HandsMemoryToldTests {
     @Test func theQuarterHeldOut() throws { try score(held: true) }
 }
 
-/// Fixtures/hands_memory_fresh.json: 52 more, written after round 4's rules. 1: a plain fact alone; 2: with a later
-/// line that is no doubt on it; 3: with one that is.
+/// Fixtures/hands_memory_fresh.json, three lots written after round 4's rules. 1: a plain fact alone; 2, 4 and 6: with a later
+/// line that is no doubt on it; 3, 5 and 7: with one that is. First scores, before anything was changed for them: 1: 25 of 30
+/// (three said "at 9" for "at 9.30"), 2: 9 of 12, 3: 10 of 10; the second lot, 4: 17 of 20, 5: 9 of 10 (one day stated
+/// that had changed); the third, 6: 9 of 9, 7: 17 of 20 (three stated: "stopped", "pulled out" and "away" were not on the
+/// list of changes). A change said in a word that is not on it is still not heard: docs/KNOWN_ISSUES.md.
 @Suite("her-sense, review-69 round 4: a fresh lot")
 struct HandsMemoryFreshTests {
-    @Test(arguments: [1, 2, 3]) func score(rule: Int) throws {
+    @Test(arguments: [1, 2, 3, 4, 5, 6, 7]) func score(rule: Int) throws {
         let url = try #require(Bundle.module.url(forResource: "hands_memory_fresh", withExtension: "json", subdirectory: "Fixtures"))
         let all = try JSONDecoder().decode([Told].self, from: Data(contentsOf: url)).filter { $0.rule == rule }
         #expect(!all.isEmpty)
