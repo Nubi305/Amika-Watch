@@ -1014,6 +1014,13 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 
 ## Not measured
 
+- **The learn call's own context holds 512 tokens (the lead, D-27831, 2026-12-23; crash-storm's reading of
+  MindLlamaEngine.reply).** The learn call runs beside her conversation only when its prompt and its 200 tokens of
+  reply room fit: the fixed prompt is about 145 tokens, so what they said and what she said may be about 165 tokens
+  together (about 650 characters). A longer exchange runs the learn call in her context as before, and her next turn
+  reads the whole conversation again. Counted here by characters, not by her tokenizer. The stage log's prompt-read
+  line now says `side=` and `prefix=` for every call, so a product bar shows how often it fits. Not measured: an
+  iPhone; a larger context (768 or 1,024) against the memory bar (peak at most 1.05x).
 - **Her model loaded as the app opens (the lead, D-27832, 2026-12-23).** `MindGovernor.loadAhead` loads her model when
   the app comes to the front and when her download ends. On Linux its rules are tested with stand-in engines (never in
   the background, gives way to a reply, a Stop or a memory warning during it). Not measured: how long the load takes on

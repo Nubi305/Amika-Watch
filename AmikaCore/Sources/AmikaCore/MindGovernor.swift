@@ -344,10 +344,14 @@ public final class MindGovernor: @unchecked Sendable {
         TurnStages.mark("cut-reading-prompt", String(format: "s=%.1f", clock().timeIntervalSince(from)))
     }
 
-    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record).
+    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record), how her
+    /// prefix was used (none, built, restored, reused) and whether the call ran beside her conversation (`side`: on a
+    /// learn call, true means her next turn keeps what she had read; false, with the learn call's own context on,
+    /// means its prompt and reply room did not fit that context and her next turn reads everything again).
     static func promptReadDetail(_ record: MindTurnRecord?, compute: MindCompute, attempt: Int) -> String {
         guard let r = record else { return "compute=\(compute) attempt=\(attempt) record=none" }
         return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
+            + "prefix=\(r.prefixUse.rawValue) side=\(r.sideSequence) "
             + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
     }
 

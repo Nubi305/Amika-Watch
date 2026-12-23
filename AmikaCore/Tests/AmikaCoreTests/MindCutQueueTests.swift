@@ -133,7 +133,11 @@ struct MindCutQueueTests {
                                     firstTokenMs: 97_400, decodeTokensPerSecond: 10, compute: .cpu, metal: false, kvBytes: 0,
                                     sideSequence: false, stop: .end)
         #expect(MindGovernor.promptReadDetail(record, compute: .cpu, attempt: 2)
-                == "compute=cpu attempt=2 prompt=900 cached=300 read=600 prefillMs=97000 firstTokenMs=97400")
+                == "compute=cpu attempt=2 prompt=900 cached=300 read=600 prefix=none side=false prefillMs=97000 firstTokenMs=97400")
+        var beside = record
+        beside.prefixUse = .reused
+        beside.sideSequence = true
+        #expect(MindGovernor.promptReadDetail(beside, compute: .gpu, attempt: 1).contains(" prefix=reused side=true "))
         #expect(MindGovernor.promptReadDetail(nil, compute: .gpu, attempt: 1) == "compute=gpu attempt=1 record=none")
         let source = try? String(contentsOf: PhoneHandsTurnBeginsWiringTests.root
             .appendingPathComponent("AmikaCore/Sources/AmikaCore/MindGovernor.swift"), encoding: .utf8)
