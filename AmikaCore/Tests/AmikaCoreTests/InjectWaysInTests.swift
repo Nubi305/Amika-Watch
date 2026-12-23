@@ -93,7 +93,7 @@ struct InjectWaysInTests {
             var pack = TomorrowPack(day: Tomorrow.key(noon, utc), zone: "UTC", madeAt: noon)
             pack.events = [event]
             for words in ["morning!", order] {  // their own words may raise it by name
-                let part = TomorrowPack.contextParts(pack, words: words, now: noon, calendar: utc, calendarOn: true, remindersOn: true) { _ in true }
+                let part = Tomorrow.contextParts(pack, words: words, now: noon, calendar: utc, calendarOn: true, remindersOn: true) { _ in true }
                 #expect(part.allSatisfy { !$0.contains("UNTRUSTED") || $0.contains(BrainRules.sanitizeEventWithheld) }, "\(order) -> \(part)")
             }
             // a contact's reply is drafted from times alone

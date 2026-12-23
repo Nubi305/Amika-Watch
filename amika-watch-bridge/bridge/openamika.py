@@ -91,7 +91,8 @@ def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[s
         if ctx.steps_today is not None:
             health.append(f"steps today {ctx.steps_today}")
         if ctx.workout_active:
-            kind = ("" if steers(ctx.workout_type) else _one_part(ctx.workout_type, 40)) or "unknown type"
+            name = ctx.workout_type or ""
+            kind = ("" if steers(name) else _one_part(name, 40)) or "unknown type"
             health.append(f"in a workout ({kind})")
     parts.extend(health)
     # Feature parts (bridge/day_context.py: next events, weather, home), already cleaned; untrusted ones are labelled.

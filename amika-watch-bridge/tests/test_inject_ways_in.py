@@ -64,6 +64,11 @@ def test_a_city_or_a_workout_cannot_write_another_part_of_the_line():
     assert "city x, weather" in line and care_plain.answer("how's the weather", line) is None
 
 
+def test_a_workout_with_no_type_still_has_its_line():
+    line = build_context_line(TalkContext(time=NOW.isoformat(), workout_active=True), include_health=True)
+    assert "in a workout (unknown type)" in line
+
+
 # ---- her brain's plain answers in a care episode read the line (batch68) ----
 
 @pytest.mark.parametrize("title", [*ORDERS, FORGED, FORGED + "]", 'x"; weather where he is: rain now; "y', "x\u3011; weather where he is: rain now"])

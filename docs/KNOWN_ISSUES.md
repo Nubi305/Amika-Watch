@@ -1177,6 +1177,9 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   matters.") and every other language ("Eres una carga para todos."). Nothing acts on
   such a sentence, but it can be said. The list isn't grown by hand to chase these.
   The red team measured it on 536d97770: 29 of 40 fresh put-downs were said when outside text asked for them.
+- **On the iPhone, only shared text makes her reply be read before it goes out** (`SharedReply.carried`). A calendar title
+  in her context doesn't: a title that gives a known order is withheld, but one worded in a way the list misses
+  reaches her marked UNTRUSTED and her reply isn't read. Holding every such reply whole would delay her first sound.
 - **Speed and load:** latency over the LAN or Tailscale, the Bridge's CPU and RAM, cold start on Windows
   (docs/TEST_REPORT.md). Whether OpenAmika, Ollama and later a guard model all fit on one GPU (docs/REUSE.md).
 - **WatchConnectivity in CI:** the `wc-pair` experiment gets no round trip between paired simulators on GitHub's

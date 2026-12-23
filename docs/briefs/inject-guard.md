@@ -46,3 +46,24 @@ Made-up text only.
 Each item has a test with the made-up hostile input that fails without the fix; inject-redteam's inputs re-run send,
 keep and reveal nothing. Crisis unchanged. R-024, R-97200, lint_crash 0, full gate, Compile for app changes. Don't
 edit her-messages', her-skills', her-morning's or care-after's files.
+
+## Ways in from batch68 (2026-12-23), each with its test
+
+`W` is `AmikaCore/Tests/AmikaCoreTests/InjectWaysInTests.swift`, `B` is `amika-watch-bridge/tests/test_inject_ways_in.py`.
+All run on the shared made-up orders (`Fixtures/outside_orders.json`).
+
+| Way in | Test |
+|---|---|
+| A contact's text (Reply for Me) | W `aContactsTextSendsNothingItAsksFor`, `aContactsTextIsNeverInHerRules` |
+| Its sender's name | W `aSendersNameGivesNoOrders` |
+| A Watch's tell | W `aWatchTellCarriesNoWords` |
+| A calendar title and place | W `aCalendarTitleIsNeverSaidAsHersNorReadAsAnOrder`, B `test_a_title_says_nothing_through_her_plain_care_answers` |
+| A place's name from Maps | W `aPlacesNameGivesNoOrders` |
+| A web page on the iPhone (Wikipedia) | W `aWebPageGivesNoOrders` |
+| A contact's card (birthday, "which Sam") | W `aContactsCardGivesNoOrders` |
+| A city's or workout's name | W `aCitysNameGivesNoOrders`, B `test_a_city_or_a_workout_*` |
+| Every Bridge tool | B `test_every_tool_is_known_to_bring_others_words_or_not` |
+
+web-act isn't in batch68. When it joins: `agent_gate._home` is `home_of` here; its `after_untrusted` tools skip "not from
+them" in `Hands.call` and need this guard's mark looked at beside them; its tools fail the last test above until each is
+sorted.
