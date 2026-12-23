@@ -12,6 +12,7 @@ public struct MemoryKnown: Equatable, Sendable {
     public let eventOn: String?
     public let source: String
     public let told: String
+    let love: Bool  // of the one they are with (MemoryRules.theirLove), read once: a profile is sorted by it
 }
 
 /// What she knows of them, by kind, read from what she keeps (memory-max, "knowledge, not sentences"): knows.py, line for
@@ -153,7 +154,7 @@ public enum MemoryKnows {
     ]
 
     /// `rx` in `text` written as `to`, where \1 is what its first group holds.
-    private static func swap(_ rx: PyRegex, _ to: String, _ text: String) -> String {
+    static func swap(_ rx: PyRegex, _ to: String, _ text: String) -> String {
         var out = "", at = text.startIndex
         for m in rx.finditer(text) {
             out += text[at..<m.start]
@@ -175,7 +176,7 @@ public enum MemoryKnows {
     }
 
     /// "I am" and "I was" as "I are" and "I were": you and they take one verb.
-    private static func were(_ text: String) -> String {
+    static func were(_ text: String) -> String {
         var out = "", at = text.startIndex
         for m in amWas.finditer(text) {
             guard let from = m.start(2) else { continue }
@@ -185,7 +186,7 @@ public enum MemoryKnows {
         return out + text[at...]
     }
 
-    private static func turned(_ text: String, _ table: [String: String]) -> String {
+    static func turned(_ text: String, _ table: [String: String]) -> String {
         let opened = Py.strip(opening.sub(text, ""))
         var text = writtenOut(opened.isEmpty ? Py.strip(text) : opened)
         if let m = andI.search(text) {
@@ -216,25 +217,25 @@ public enum MemoryKnows {
 
     // MARK: which kind it is
 
-    private static let ofYou = PyRegex(#"\byou(?:'\w+)?\b"#, ignoreCase: true, straighten: false)
-    private static let youUsedTo = PyRegex(#"\byou\s+used\s+to\b"#, ignoreCase: true, straighten: false)
-    private static let youAlone = PyRegex(#"\byou\b"#, ignoreCase: true, straighten: false)
-    private static let capital = PyRegex(#"[A-Z][\w-]+"#, straighten: false)
-    private static let capitalWord = PyRegex(#"[A-Z][a-z]{2,}"#, straighten: false)
-    private static let nameEnds = PyRegex(#",\s*and\s+|,\s*|\s+and\s+"#, straighten: false)
-    private static let petRole = PyRegex("(?:" + pets + ")$", ignoreCase: true, straighten: false)
-    private static let petOfYours = PyRegex(#"\byour\s+((?:[\w-]+\s+){0,2}?(?:"# + pets + #"))\b"#, ignoreCase: true, straighten: false)
-    private static let notWord = PyRegex(#"\W+"#, straighten: false)
-    private static let relationOf = PyRegex(#"^.*? is (?:(?:his|her|their) )?(.+?)\.?$"#, straighten: false)
+    static let ofYou = PyRegex(#"\byou(?:'\w+)?\b"#, ignoreCase: true, straighten: false)
+    static let youUsedTo = PyRegex(#"\byou\s+used\s+to\b"#, ignoreCase: true, straighten: false)
+    static let youAlone = PyRegex(#"\byou\b"#, ignoreCase: true, straighten: false)
+    static let capital = PyRegex(#"[A-Z][\w-]+"#, straighten: false)
+    static let capitalWord = PyRegex(#"[A-Z][a-z]{2,}"#, straighten: false)
+    static let nameEnds = PyRegex(#",\s*and\s+|,\s*|\s+and\s+"#, straighten: false)
+    static let petRole = PyRegex("(?:" + pets + ")$", ignoreCase: true, straighten: false)
+    static let petOfYours = PyRegex(#"\byour\s+((?:[\w-]+\s+){0,2}?(?:"# + pets + #"))\b"#, ignoreCase: true, straighten: false)
+    static let notWord = PyRegex(#"\W+"#, straighten: false)
+    static let relationOf = PyRegex(#"^.*? is (?:(?:his|her|their) )?(.+?)\.?$"#, straighten: false)
 
     static func petNames(_ line: String) -> [String] {
         guard let m = petNames.search(line), let names = (1...3).lazy.compactMap({ m.group($0) }).first(where: { !$0.isEmpty }) else { return [] }
         return nameEnds.split(names).filter { !R.notAName.contains($0) && $0 != "You" && $0 != "Your" }
     }
 
-    private static let shapes = Shapes()
+    static let shapes = Shapes()
     /// `shape` by line: her knowledge is read again on each question about themself, and her facts are mostly the same ones.
-    private final class Shapes: @unchecked Sendable {
+    final class Shapes: @unchecked Sendable {
         private let lock = NSLock()
         private var known: [String: String] = [:]
         func of(_ line: String, _ read: (String) -> String) -> String {
@@ -249,14 +250,14 @@ public enum MemoryKnows {
         }
         func forget() { lock.withLock { known = [:] } }
     }
-    private static let sortedLines = Shapes()
+    static let sortedLines = Shapes()
     /// Delete All, Forget and a memory warning: no line of theirs stays behind here.
     static func forgetLines() { shapes.forget(); sortedLines.forget() }
 
     /// The kind of a line written to them, by its own words alone; "" for none. Whose it is comes after (`knowledge`).
     static func shape(_ line: String) -> String { shapes.of(line, readShape) }
 
-    private static func readShape(_ line: String) -> String {
+    static func readShape(_ line: String) -> String {
         let bare = R.quoted.sub(R.straight(line), " ")
         func theirs(_ s: String) -> Bool { !R.notHisSentence.test(youAlone.sub(s, "i")) }
         if nameOrBirthday.test(bare) { return "about" }
@@ -317,7 +318,7 @@ public enum MemoryKnows {
     static let sure = 0.35
     static let sureOfFew = 0.6    // three words or fewer ("No regrets.") say little
     static let sureOfTaste = 0.6  // a liking is never drawn from one mention: only words that all but say it
-    private static let token = PyRegex(#"[a-z']+|[0-9]+"#, straighten: false)
+    static let token = PyRegex(#"[a-z']+|[0-9]+"#, straighten: false)
 
     /// What the sorter reads a line by: its words, the first five letters of a longer one, and each two in a row.
     static func lineFeatures(_ line: String) -> [String] {
@@ -345,11 +346,11 @@ public enum MemoryKnows {
         return kind
     }
 
-    private static func startsWithCapital(_ s: String) -> Bool { s.unicodeScalars.first?.properties.isUppercase ?? false }
-    private static func startsLower(_ s: String) -> Bool { s.unicodeScalars.first?.properties.isLowercase ?? false }
+    static func startsWithCapital(_ s: String) -> Bool { s.unicodeScalars.first?.properties.isUppercase ?? false }
+    static func startsLower(_ s: String) -> Bool { s.unicodeScalars.first?.properties.isLowercase ?? false }
 
     /// (who the line is about, whether it opens on them): someone of theirs named in it, or a relation of theirs.
-    private static func whose(_ line: String, _ names: [String: String]) -> (who: String, opens: Bool) {
+    static func whose(_ line: String, _ names: [String: String]) -> (who: String, opens: Bool) {
         let s = R.straight(line)
         for m in capital.finditer(s) {
             let word = m.group(0) ?? ""
@@ -368,7 +369,7 @@ public enum MemoryKnows {
     }
 
     /// What someone named in the line is to them: "Your mate Callum is moving out" gives "mate".
-    private static func roleOf(_ who: String, _ line: String) -> String {
+    static func roleOf(_ who: String, _ line: String) -> String {
         let s = R.straight(line)
         for rx in [yourSomeone, yourNamed] {
             if let m = rx.search(s), let role = m.group(1), m.group(2) == who { return startsLower(role) ? role.pyLower : "" }
@@ -376,14 +377,14 @@ public enum MemoryKnows {
         return ""
     }
 
-    private static func kindAlone(_ line: String) -> String {
+    static func kindAlone(_ line: String) -> String {
         let kind = shape(line)
         return !kind.isEmpty ? kind : whose(line, [:]).opens ? "person" : pet.test(line) ? "pet" : works.test(line) ? "work" : lives.test(line) ? "home" : ""
     }
 
     /// One sentence that tells several things of several kinds, a part each ("I work at a garden centre but I want to be a
     /// vet"); any other as it is. A clause of no kind of its own stays with the one before it.
-    private static func parts(_ sentence: String, own: Bool) -> [String] {
+    static func parts(_ sentence: String, own: Bool) -> [String] {
         let cuts = clauseAt.finditer(sentence).map { ($0.start, $0.end) }
         if cuts.isEmpty { return [sentence] }
         var out: [(from: String.Index, to: String.Index, kind: String)] = []
@@ -403,158 +404,9 @@ public enum MemoryKnows {
     /// What the facts say of them, oldest first, each line once. `dayOf`: the day a time falls on where they are (a plan's
     /// day is read from the day they said it).
     static func knowledge(_ facts: [MemoryFact], dayOf: (Double) -> MemoryDay) -> [MemoryKnown] {
-        var out: [MemoryKnown] = []
-        var whoIs = Set<String>()            // the named people whose line "Callum is your mate." is in
-        var people: [String: String] = [:]   // each name, lower case: the name as she writes it
-        var petsNamed: [String: String] = [:]
-        var last: (kind: String, who: String, at: Double) = ("", "", 0)  // what "she" or "it" in the next sentence is
-        var said = Set<String>()
-
-        func add(_ kind: String, _ line: String, _ who: String, _ f: MemoryFact, _ day: String? = nil, _ told: String = "") {
-            guard said.insert(Py.strip(notWord.sub(R.straight(line).pyLower, " "))).inserted else { return }
-            var theirs = told
-            if theirs.isEmpty {
-                theirs = line
-                if let at = line.range(of: " is your ") { theirs.replaceSubrange(at, with: " is their ") }
-            }
-            out.append(MemoryKnown(kind: kind, text: line, person: who.isEmpty ? nil : who, key: f.key, at: f.at, eventOn: day,
-                                   source: f.kind, told: theirs))
-        }
-
-        for f in facts where f.kind != "list" && f.kind != "learned" {  // what her mind drew is a guess, not something they told her
-            if f.kind == "person", let name = f.person, !name.isEmpty {
-                let plain = R.straight(f.text), relation = relationOf.match(plain)?.group(1) ?? plain
-                people[R.straight(name).pyLower] = name
-                if let lastName = Py.split(R.straight(name)).last?.pyLower, people[lastName] == nil { people[lastName] = name }
-                add("person", relation.pyHas("'") ? "\(name) is \(relation)." : "\(name) is your \(relation).", name, f)
-                whoIs.insert(name.pyLower)
-                last = ("person", name, f.at)
-                continue
-            }
-            var text = R.unwrapped(f.text)
-            let own = !byRule.test(f.key) || !Py.eq(text, f.text)
-            if !own, text.hasPrefix("They said they ") { text = "They " + Py.dropping(text, 15) }
-            for sentence in R.sentences(text).filter({ !MemoryTold.untold($0) }).flatMap({ parts($0, own: own) }) {
-                var line = asYou(sentence, own: own), told = asThey(sentence)
-                if hollow.test(line) { continue }
-                var (who, opens) = whose(line, people)
-                let on = R.eventDay(sentence, said: dayOf(f.at))?.iso
-                var kind = shape(line)
-                let ofYou = Self.youIn.test(R.straight(line))
-                var itsPet = capital.finditer(R.straight(line)).lazy.compactMap { petsNamed[($0.group(0) ?? "").pyLower] }.first ?? ""
-                let near = !last.who.isEmpty && f.at - last.at <= R.pronounMinutes * 60
-                if near, theyOpen.test(line) {
-                    if last.kind == "pet" {
-                        if itsPet.isEmpty { itsPet = last.who }
-                        let named = petNames(line)
-                        for n in named { petsNamed[n.pyLower] = n }
-                        if let first = named.first { itsPet = first }
-                    } else {
-                        if who.isEmpty { who = last.who }
-                        opens = true
-                        if who == last.who, let m = heOpens.search(line) {  // shown with who it is: "He's home now" is "Anselm's home now"
-                            line = (startsWithCapital(who) ? who : "Your " + who) + line[m.end...]
-                            if let m = heOpens.search(told) { told = (startsWithCapital(who) ? who : "Their " + who) + told[m.end...] }
-                        }
-                    }
-                }
-                var isPet = pet.test(line) || thePet.test(line) || aBreed.test(line)
-                if !isPet, near, last.kind == "pet" {
-                    isPet = otherOne.test(line) || (!opens && opensNamed.search(line).map { people[($0.group(1) ?? "").pyLower] == nil } == true)
-                }
-                var names = isPet ? petNames(line) : []
-                if isPet, names.isEmpty {
-                    let words = opensNamed.search(line).map { [$0.group(1) ?? ""] } ?? anyName.finditer(line).map { $0.group(1) ?? "" }
-                    names = Array(words.filter { !R.notAName.contains($0) && people[$0.pyLower] == nil }.prefix(1))
-                }
-                if !isPet, itsPet.isEmpty, let name = called.search(line)?.group(1), !R.notAName.contains(name) {
-                    if startsLower(who), !whoIs.contains(name.pyLower), R.straight(line).pyLower.pyHas(who) {  // "my wife says ..., she's called Noreen"
-                        add("person", "\(name) is your \(who).", name, f)
-                        whoIs.insert(name.pyLower)
-                    }
-                    if people[name.pyLower] == nil { people[name.pyLower] = name }
-                    who = name
-                    opens = true
-                    func named(_ text: String) -> String? {  // "Her name's Juniper you met at the climbing wall": no she at its head
-                        guard let m = nameOpens.search(text) else { return nil }
-                        let rest = String(text[m.end...])
-                        let bare = rest.unicodeScalars.allSatisfy { " .!,".unicodeScalars.contains($0) }
-                        let said = rest.unicodeScalars.drop { " ,".unicodeScalars.contains($0) }
-                        return bare ? name + "." : name + ", " + String(String.UnicodeScalarView(said))
-                    }
-                    if let now = named(line) {
-                        line = now
-                        told = named(told) ?? told
-                    }
-                } else if !isPet, itsPet.isEmpty, who.isEmpty {
-                    let waits = near && last.kind == "person" && startsLower(last.who)
-                    let one = oneName.search(line)
-                    if let m = someoneNamed.search(line) ?? namedInPassing.search(line) ?? (waits ? one : nil), let name = m.group(1),
-                       !R.notAName.contains(name), R.stems(name).isDisjoint(with: R.smallTalk) {
-                        if waits, one != nil {  // "My son isn't speaking to me. Hamish."
-                            add("person", "\(name) is your \(last.who).", name, f)
-                            whoIs.insert(name.pyLower)
-                            if people[name.pyLower] == nil { people[name.pyLower] = name }
-                            last = ("person", name, f.at)
-                            continue
-                        }
-                        if people[name.pyLower] == nil { people[name.pyLower] = name }
-                        who = name
-                        opens = m.start == line.startIndex
-                    }
-                }
-                for n in names { petsNamed[n.pyLower] = n }
-                if !isPet, folk.test(line) {  // "You've got twins, Saoirse and Finn": the names of theirs
-                    for name in anyName.finditer(line).compactMap({ $0.group(1) }) where !R.notAName.contains(name) { people[name.pyLower] = name }
-                }
-                if isPet || !itsPet.isEmpty, !["goal", "like", "dislike"].contains(kind) {
-                    let its = names.first ?? (itsPet.isEmpty ? "pet" : itsPet)
-                    last = ("pet", its, f.at)
-                    if on == nil || gone.test(line) {
-                        add("pet", line, its, f, nil, told)
-                        continue
-                    }
-                    if let first = names.first, let what = petOfYours.search(R.straight(line))?.group(1) {
-                        add("pet", "\(first) is your \(what).", first, f)  // "My dog Rufus is at the vet tomorrow": both
-                    }
-                    add("plan", line, its, f, on, told)
-                    continue
-                }
-                if !who.isEmpty, !opens, kind.isEmpty, ofYou, youOpen.test(line) {  // "You play five a side with your cousin Ravi": yours
-                    kind = works.test(line) ? "work" : lives.test(line) ? "home" : habit.test(line) ? "about" : ""
-                }
-                if !who.isEmpty, opens, ["like", "dislike", "goal", ""].contains(kind) { kind = "person" }  // "Your mum loves gardening": hers
-                if !who.isEmpty, opens, kind == "about", !ofYouToo.test(line) { kind = "" }  // "Your housemate's vegan": hers
-                let comes = soon.test(line) || theNth.test(line)
-                if kind.isEmpty, on != nil || (comes && ahead.test(line)) || days.test(line) || instead.test(line), !gone.test(line) {
-                    kind = "plan"
-                } else if kind == "person", on != nil || comes, ahead.test(line), !gone.test(line) {
-                    kind = "plan"
-                } else if kind.isEmpty {
-                    let ofIt = ofYou || ofItself.test(line)
-                    kind = !who.isEmpty && (opens || !mood.test(line)) ? "person" : ofIt && works.test(line) ? "work"
-                        : ofIt && lives.test(line) ? "home" : folk.test(line) ? "person"
-                        : ofYou && (habit.test(line) || every.test(line) || youAreOne.test(line) || longSince.test(line)) ? "about" : ""
-                }
-                if kind.isEmpty {
-                    kind = byWords(line)
-                    if who.isEmpty, kind == "person" || kind == "pet" {
-                        let s = R.straight(line)
-                        who = capitalWord.finditer(s).first { $0.start > s.startIndex && !R.notAName.contains($0.group(0) ?? "") }?.group(0) ?? ""
-                    }
-                }
-                if !who.isEmpty {
-                    last = ("person", who, f.at)
-                    if !whoIs.contains(who.pyLower), case let role = roleOf(who, line), !role.isEmpty {
-                        whoIs.insert(who.pyLower)
-                        if people[who.pyLower] == nil { people[who.pyLower] = who }
-                        add("person", "\(who) is your \(role).", who, f)
-                    }
-                }
-                if !kind.isEmpty { add(kind, line, who, f, on, told) }
-            }
-        }
-        return out
+        var reading = Reading()
+        for f in facts { reading.take(f, dayOf: dayOf) }
+        return reading.out
     }
 
     // MARK: "What do you know about me?"
@@ -562,7 +414,7 @@ public enum MemoryKnows {
     static let profileTokens = 260  // her notes' share of the prompt on this one question: what she knows is the answer
     static let planDays = 45        // a plan with no day is not one to bring up after this long
     static let few = 4
-    private static let group = ["person": "Their people", "pet": "Their pets", "like": "What they like", "dislike": "What they don't like",
+    static let group = ["person": "Their people", "pet": "Their pets", "like": "What they like", "dislike": "What they don't like",
                                 "plan": "What is coming up", "goal": "What they want to do or learn", "work": "Their work",
                                 "home": "Where they live", "about": "About them"]
     static let askedOrder = ["about", "person", "pet", "work", "home", "like", "dislike", "goal", "plan"]
@@ -571,7 +423,7 @@ public enum MemoryKnows {
     static let tellFew = "They ask what you know about them, and this is all of it. Tell them that much, say you don't know much yet, and ask one "
         + "thing you'd like to know. Guess nothing."
     static let tellNone = "They ask what you know about them ({what}), and they have not told you yet. Say so plainly, guess nothing, and ask them."
-    private static let what = ["like": "what they like", "dislike": "what they don't like", "person": "who is in their life",
+    static let what = ["like": "what they like", "dislike": "what they don't like", "person": "who is in their life",
                                "goal": "what they want to do or learn"]
 
     /// The kinds a question about themself asks for ("What do you know about me?": all of them; "What do I like?"), or nil
@@ -590,7 +442,7 @@ public enum MemoryKnows {
         let old = today.adding(days: -planDays), order = askedOrder.filter { kinds.contains($0) }
         var groups: [String: [MemoryKnown]] = [:]
         typealias Row = (i: Int, k: MemoryKnown, love: Bool)
-        let rows: [Row] = known.enumerated().map { (i, k) in (i, k, R.theirLove.test(k.told)) }
+        let rows: [Row] = known.enumerated().map { (i, k) in (i, k, k.love) }
         let sorted = rows.sorted { (a: Row, b: Row) -> Bool in  // their partner before the others, then the newest
             if a.love != b.love { return a.love }
             if a.k.at != b.k.at { return a.k.at > b.k.at }

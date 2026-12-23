@@ -150,12 +150,19 @@ extension MemoryStore {
         }
     }
 
-    /// What she knows of them, by kind (MemoryKnows): read from her facts each time, so a Forget or a Fix of the fact is one
-    /// of the knowledge too. memory.py's `knowledge`.
+    /// What she knows of them, by kind (MemoryKnows): always what her facts say now, so a Forget or a Fix of the fact is one
+    /// of the knowledge too. memory.py's `knowledge`. Asked again, only the notes from the first that changed are read. The
+    /// first time after a launch reads them all (`warmKnowledge`), and a talk beside it is not kept waiting for the store.
     public func knowledge() throws -> [MemoryKnown] {
-        lock.lock(); defer { lock.unlock() }
-        return MemoryKnows.knowledge(try facts(), dayOf: day)
+        let (facts, knows) = try { () throws -> ([MemoryFact], MemoryKnows.Kept) in
+            lock.lock(); defer { lock.unlock() }
+            return (try self.facts(), try factIndex().knows)
+        }()
+        return knows.knowledge(facts, dayOf: day)
     }
+
+    /// Reads what she knows ahead of being asked, off the turn's path.
+    public func warmKnowledge() { _ = try? knowledge() }
 
     /// memory.py `_about_me`: "What do you know about me?", "What do I like?": what she knows of them, by kind, and what to
     /// do with it; nil for any other question. `nothingElse`: her notes had nothing that fits either.

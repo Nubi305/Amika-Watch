@@ -261,6 +261,8 @@ final class PhoneHerMind {
             Self.log.error("her mind: memory store not opened")  // never his words or a path
         }
         if let store { PhoneForget.listen(store) }  // memory-see: every Forget reaches Chat, her history, the queue
+        // what she knows of them is read from every note once a launch: now, off the main actor, not when they ask
+        if let store { Task.detached(priority: .utility) { store.warmKnowledge() } }
         return store
     }
 

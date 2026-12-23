@@ -691,7 +691,6 @@ extension MemoryStore {
     /// The "She learned" card of a turn: what it told her about them, in lines written to them ("You love jazz."); nil when
     /// that is nothing: a question, an order, small talk, a note of the day, or what she knew already get no card.
     public func learnedCard(turnId: String) throws -> MemoryLearnedCard? {
-        lock.lock(); defer { lock.unlock() }
         let kept = try keptBy(turnId: turnId)
         guard !kept.isEmpty else { return nil }
         let known = try learnedLines()
@@ -718,7 +717,6 @@ extension MemoryStore {
     /// What the cards still up may say after a Forget, by key; "" for a line that went with it. One note can hold two
     /// things ("Wren keeps bees. I love jazz."): a Forget of one takes the note, so the other line must not stay shown.
     public func stillLearned(_ shown: [MemoryEntry]) throws -> [String: String] {
-        lock.lock(); defer { lock.unlock() }
         let known = try learnedLines()
         let kept = Dictionary(try entries().map { ($0.key, $0.text) }, uniquingKeysWith: { a, _ in a })
         return Dictionary(shown.map { e in (e.key, kept[e.key] == nil ? "" : known[e.key] ?? (kept[e.key] == e.text ? e.text : "")) },

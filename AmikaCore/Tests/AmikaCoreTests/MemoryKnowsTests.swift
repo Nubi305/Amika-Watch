@@ -71,6 +71,54 @@ struct MemoryKnowsParityTests {
     }
 }
 
+/// The reading is kept between two askings (MemoryKnows.Kept): whatever was added, changed or taken, it says what a reading
+/// from the start says. Made up.
+@Suite("Knowledge, not sentences: read on from what changed")
+struct MemoryKnowsKeptTests {
+    static func facts() throws -> [MemoryFact] {
+        var out: [MemoryFact] = []
+        for t in try MemoryKnowsParityTests.table().talks.prefix(120) {
+            for f in t.facts {
+                var at = 0.0
+                if case .number(let n) = f[3] { at = n }
+                out.append(MemoryFact(key: "\(out.count):" + (f[0].string ?? ""), kind: f[1].string ?? "", text: f[2].string ?? "",
+                                      at: at + Double(out.count) * 60, eventOn: nil, person: f[4].string))
+            }
+        }
+        return out
+    }
+
+    @Test("Any note added, changed, taken or put in between: the same as read from the start")
+    func same() throws {
+        var facts = Array(try Self.facts().prefix(150)), r = HeadingOnePropertyTests.Rng(state: 7)
+        let spare = try Self.facts().dropFirst(150), kept = MemoryKnows.Kept(), day = MemoryKnowsParityTests.day
+        #expect(kept.knowledge(facts, dayOf: day) == MemoryKnows.knowledge(facts, dayOf: day))
+        for step in 0..<24 {
+            let at = r.int(facts.count), other = r.pick(Array(spare))
+            switch step % 4 {
+            case 0: facts.append(other)
+            case 1: facts.remove(at: at)
+            case 2: facts[at].text = other.text
+            default: facts.insert(other, at: at)
+            }
+            #expect(kept.knowledge(facts, dayOf: day) == MemoryKnows.knowledge(facts, dayOf: day), "step \(step)")
+        }
+        #expect(kept.knowledge([], dayOf: day).isEmpty)
+    }
+
+    @Test("One more note reads one note, not all of them; a Forget of a late one reads few")
+    func few() throws {
+        var facts = Array(try Self.facts().prefix(150))
+        let kept = MemoryKnows.Kept(), day = MemoryKnowsParityTests.day, last = facts.removeLast()
+        _ = kept.knowledge(facts, dayOf: day)
+        #expect(kept.lastRead == 149)
+        _ = kept.knowledge(facts + [last], dayOf: day)
+        #expect(kept.lastRead == 1)
+        _ = kept.knowledge(facts, dayOf: day)
+        #expect(kept.lastRead < 32)
+    }
+}
+
 /// Lines no rule reads are sorted by their words (kind_words.txt, tools/kind_words.py). Made up.
 @Suite("Knowledge, not sentences: the words that sort what no rule reads")
 struct MemoryKindWordsTests {

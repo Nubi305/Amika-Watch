@@ -1790,7 +1790,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// The facts as the table has them now: every one read the first time, then only those written since.
-    private func factIndex() throws -> FactIndex {
+    func factIndex() throws -> FactIndex {
         let db = try conn()
         let written = try db.query("SELECT DISTINCT id FROM facts_written").compactMap(\.first?.int)
         if !written.isEmpty { try db.query("DELETE FROM facts_written") }
@@ -2669,6 +2669,8 @@ final class FactIndex {
     private var off: Set<Int64>?
     /// Made from the entries when asked, until they change.
     var ordered: [MemoryFact]?
+    /// What she knows from them (MemoryStore.knowledge): kept, and read on from the first note that changed.
+    let knows = MemoryKnows.Kept()
     var peopleMap: OrderedMap<String>?
 
     static func fact(_ row: [MemoryValue]) -> MemoryFact {
