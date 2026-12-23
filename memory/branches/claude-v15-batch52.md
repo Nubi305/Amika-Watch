@@ -443,3 +443,9 @@ Why: Four retrained candidates each lost 30 to 59 of 1,728 crisis card readings 
 Why: review-70's blind set: the model flags 9.6% of ordinary asks and 11.7% of ordinary talk; a fixed care line on one chat l
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27831 The learn call gets its own context by default where the iPhone has 6.5 GB or more
+2026-12-23, the lead. Stability 51255795556 on care-after 74bc890cc (simulator, compute=cpu threads=2): first-token median 16.9 s, p90 20.7 s, 7.1 s on turn 3, 15.3 s on turn 20, 26.3 s on turn 35; 11.7 tokens a second written. MindLearnContext was off by default (the learn call ran in her context, her next turn read about 2,400 tokens where about 110 are new; docs/PHONE_FIRST.md), waiting on a Device day report from the person's phone that never came. Prompt builder measured on Linux: 92 to 93% of a turn's prompt equals the turn before's from the start. Now MindLearnContext.isOnHere(): on at 6.5 GB or more, the Lab's switch decides once touched. On claude/v15-batch67 (whole AmikaCore suite 5334 pass, guard shown to bite; apps not compiled yet). Earlier measure for the switch: peak memory 1.0313x, every reply the same (Linux preview). Not measured: an iPhone. crash-storm asked to print MindTurnRecord per turn in the bar.
+Why: The product bar showed her first word growing from 7 s to 26 s over a conversation; the whole conversation was read agai
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
