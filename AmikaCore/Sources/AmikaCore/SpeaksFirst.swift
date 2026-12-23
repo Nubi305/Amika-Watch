@@ -285,9 +285,8 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         watchFlags = Array(((watchFlags ?? []).filter { $0.id != flag.id } + [flag]).suffix(64))
         let said = min(Date(timeIntervalSince1970: flag.saidAt), now)
         if let last = care.startsEpisode ? started : lastFlaggedAt, said <= last { return false }
-        // a check-in that rang late enough after it was this flag's too: it gets no second one
-        let rung = bookings.contains { $0.kind == .checkIn && $0.fireDate <= now
-            && $0.fireDate >= said.addingTimeInterval(SpeaksFirstCheckIn.minimumGap) }
+        // a check-in that rang after the words was this flag's too: never two mornings for it (the lead, 2026-12-23)
+        let rung = bookings.contains { $0.kind == .checkIn && $0.fireDate <= now && $0.fireDate >= said }
         let over = MemoryStore.careEnds(flaggedAt: said, calendar: calendar).addingTimeInterval(SpeaksFirstCheckIn.unansweredFor)
         turnEnded(.flagged, at: care.startsEpisode && !rung && now >= over ? now : said, counted: false, turnOnly: !care.startsEpisode,
                   fixedLine: care.answersWithTheFixedLine, turn: flag.id, calendar: calendar)

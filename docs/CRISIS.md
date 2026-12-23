@@ -595,7 +595,7 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   iPhone's Delete All is dropped there, also when the iPhone's app was started again in between.
 - **On the iPhone a flag the phrases gave starts the care episode from when they said it:** her booked lines are taken back
   and the fixed check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
-  later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.
+  later flag's episode, or a check-in that rang after the words, already covers gets no second check-in.
   When the words come later, the iPhone's own flag on them moves nothing, unless the Watch's was only its model's and the
   phrases flag them here: then that starts the episode, as any phrase flag does when it lands.
 - **A flag only the Watch's model gave starts no episode**, as on the iPhone ("What a flag only a model gave does", below;
