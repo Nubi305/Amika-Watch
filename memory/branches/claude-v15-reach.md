@@ -37,3 +37,24 @@ Worked: create the folder first; run.sh now runs mkdir -p for its runs folder, a
 curl to developer.apple.com/tutorials/data/documentation/<path>.json returned HTTP 200 for the CallKit, WatchKit and MapKit pages (CXCall, CXCallObserver, CXCallObserverDelegate, openSystemURL, MKDirectionsTransportType, calculateETA, openInMaps), so the pages can be read as text without a browser.
 
 <!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L234 tool","95bbb99b:L245 tool"],"by":["claude-code"]} -->
+
+## D-44902 Reach step 2: a proposed send, call or route waits for a yes that is the very next thing
+Decision: a send, a call or a route she proposes happens only on a yes to her question, said as the very next thing within the patience window; anything else drops it. Another person's words are read to the person and never filed in her history.
+Why: docs/briefs/reach.md step 2, as the ReachDesk.swift header states: reach asks she read as nothing or wrongly must not act on stale or other people's words.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L593 agent"],"by":["claude-code"]} -->
+
+## F-phone-44901 Call-end offers are not built: PhoneProactive has no CXCallObserver delegate
+PhoneProactive reads CXCallObserver for presence only and has no delegate, so the reach table's call-end rows (ce1, ce3, ce6) read nothing. Apple's CXCallObserver page (fetched 2026-12-23) says setDelegate(_:queue:) sets the delegate that receives call changes, and any app can create a CXCallObserver. Not built yet.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L735 tool","95bbb99b:L835 agent"],"by":["claude-code"]} -->
+
+## F-phone-44902 openInMaps(launchOptions:) returns a Bool
+Apple's page (fetched 2026-12-23) says openInMaps(launchOptions:) returns true if the Maps app opens the map item and false on an error. The Watch's call left that result unused; it is now assigned to _ (L840) so the compiler stays quiet. Not compiled here.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L836 tool","95bbb99b:L840 agent"],"by":["claude-code"]} -->
+
+## F-tests-44901 Reach go form read 'take me home' and 'back to when we were kids' as a route
+Linux test failures on ReachTests: "Expectation failed: (Self.read("take me home") → .go(Optional("home"), AmikaCore.ReachAsk.Mode.drive)) == nil", and the same for "back to when we were kids" and "seriously". The go form's trailing group was changed to take only there or home, and the failing test lines were changed to match; ReachTests then passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L651 tool","95bbb99b:L658 agent","95bbb99b:L680 agent"],"by":["claude-code"]} -->
