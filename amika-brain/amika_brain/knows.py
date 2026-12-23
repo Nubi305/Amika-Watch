@@ -185,7 +185,7 @@ _BAD_KIND = _R(_KINDS_OF + r"(?:worst|awful|terrible|horrible|disgusting|boring|
                r"|\b(?:freaks?|stresses?|creeps?|grosses?)\s+you\s+out\b|\b(?:winds?|messes)\s+you\s+up\b|\b(?:gets?|getting)\s+on\s+your\s+(?:nerves|wick|last\s+nerve)\b|\b(?:bores?|annoys?|irritates?|terrif(?:y|ies)|scares?)\s+you\b|\b(?:puts?)\s+you\s+off\b"
                r"|\byou(?:'ve)?" + _ADV + r"\s+(?:avoid|dread)\s+(?!(?:it|that|this|him|her|them)\b)\w|\byou\s+(?:don'?t|can'?t)\s+(?:get|see|understand)\s+(?:the\s+(?:fuss|hype|point)|what\s+(?:people|everyone))\b", _I)
 _IF_THEYD_LET = _R(r"\b(?:if\s+(?:they|you|someone|anyone)(?:'d|\s+would)?\s+(?:let|allowed)\s+you|no\s+idea\s+what\s+that\s+says\s+about\s+you)\b", _I)
-_WOULD = _R(r"\byou(?:'d|\s+would)" + _ADV + r"\s+(?:like|love|prefer|hate)\b", _I)
+_WOULD = _R(r"\byou(?:'d|\s+would)" + _ADV + r"\s+(?:like|love|prefer|hate|adore|enjoy|fancy|appreciate|(?:kill|die|murder|go)\s+for|murder|dread|detest|loathe)\b", _I)
 _TRIVIAL = (r"(?:go\s+(?:to\s+(?:bed|sleep)|home|back|out|now)|sleep|cry|scream|know|see\s+(?:it|that|you|if)|talk|chat|eat|have\s+(?:a\s+)?(?:nap|bath|shower|drink|coffee|tea|lunch|dinner|chat|look)|be\s+(?:alone|left|honest|sick)|"
             r"say|ask|tell|hear|die|disappear|hide|curl|lie\s+down|sit|stay\s+(?:in|home)|leave|get\s+(?:up|out|home|back|some\s+sleep)|do\s+(?:it|that|this|nothing|anything|something)|make\s+sure|order|watch|check|call|text|thank|apologi[sz]e|"
             r"believe|think|punch|throw|give\s+up|end|hurt|kill|stop\s+(?:talking|thinking|feeling|being))\b")

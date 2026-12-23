@@ -339,10 +339,26 @@ def test_another_persons_thing_is_never_sorted_as_theirs(line, sorted_as):
     assert knows.sorted_kind(line)[0] == sorted_as and knows._by_words(line) in ("", "person")
 
 
-@pytest.mark.parametrize("line", ["You'd love a coffee.", "You like it.", "No regrets.", "No offence.", "You went bowling last night.", "You bloody love it."])
+@pytest.mark.parametrize("line", ["You'd love a coffee.", "You would adore a week of sunshine.", "You like it.", "No regrets.", "No offence.", "You went bowling last night.", "You bloody love it."])
 def test_the_words_alone_give_them_no_liking_they_did_not_say(line):
     assert knows._by_words(line) not in ("like", "dislike")
     assert not any(k in ("like", "dislike") for k, _ in of(line.replace("You'd", "I'd").replace("You", "I")))
+
+
+@pytest.mark.parametrize("line, sorted_as", [
+    ("You're expecting!", "about"),                                    # three words or fewer
+    ("Bramble hates heights too.", "dislike"),                         # a taste, half sure: the pet's
+    ("You get awful nerves talking to groups.", "dislike"),            # half sure: not one they said
+    ("You coach the under 9s football on sundays, only cos no one else would.", "like"),
+    ("Back on normal milk now, oat gives you a belly ache.", "dislike")])  # hardly sure
+def test_a_line_its_words_are_not_sure_of_is_not_sorted(line, sorted_as):
+    kind, sure = knows.sorted_kind(line)
+    assert kind == sorted_as and sure > 0.25 and knows._by_words(line) == ""
+
+
+def test_a_line_of_another_kind_its_words_are_not_sure_of_is_not_sorted():
+    kind, sure = knows.sorted_kind("You are studying for your C1 german exam it is on 6 february.")
+    assert kind == "plan" and 0.2 < sure < knows._SURE and knows._by_words("You are studying for your C1 german exam it is on 6 february.") == ""
 
 
 def test_the_word_list_is_the_one_its_lines_make():
