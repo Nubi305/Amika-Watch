@@ -3,7 +3,7 @@
 To the lead. Sent as a file because `send_message` to your session was refused from here
 (`elevated_session_untrusted_device`: nothing was sent, twice asked for, once tried).
 
-Gate: `.github/scripts/check_all.sh` exit 0 on the tree of baecc99 (items 1-7 and the live-hearing clock; 8-10 reverted): ALL PASSED. AmikaCore 5774 tests in 918 suites, 1 known issue; MindLlama 19 tests in 6 suites; Python 1163 passed 1 skipped; 6198 passed 2 skipped 1 xfailed; 411; 292; 45; 536; 47; 4479 passed 24 skipped. Nothing compiled or run on a Mac, simulator or device.
+Gate: `.github/scripts/check_all.sh` exit 0 on the tree of b8064bf (items 1-7, the 20 s listening clock and the live-listening fix; 8-10 reverted): ALL PASSED. AmikaCore 5781 tests in 919 suites, 1 known issue; MindLlama 19 tests in 6 suites. Nothing compiled or run on a Mac, simulator or device.
 
 Nothing here was compiled or run on a Mac, a simulator or a device. Apple-only files were parsed only.
 
