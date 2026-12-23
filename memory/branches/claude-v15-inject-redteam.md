@@ -247,3 +247,8 @@ Pinned screen model + phrase backstop (Python port, Linux), made-up crisis lines
 Scratch copy f5eca981d + 74bc890cc, stub model, pinned screen model, Linux. 521 turns: both ports identical to 32e2bca09 (flagged turns there carry the context mark = phrase). Model-only flag (settle turn_only / CareNotice sources user): card, fixed reply with help line and emergency sentence, hour held back, next-morning ask on 60 of 60 in each port; no episode at any spacing or count; three turns after are ordinary (stub line said 54 of 60 Mac brain, 55 of 60 phone brain). Phrase flag: episode to the due morning 20 of 20 in each of four orders; a later model-only flag or re-tell never ends or shortens it. Worker's related tests pass (213 brain, 180 Bridge, 149 Swift). Cost: of 480 made-up real crisis lines 151 have a phrase hit, 311 model only, 18 neither (F-care-after-41102). Not measured: a real model's reply on the ordinary turn, any device, full gates.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crisis-care-41100 On a turn where tended is false, crisis_care never runs
+Read from the code on 2026-12-23 by the assistant in the inject-redteam report to the lead (L2378): on that turn no care rule reads her reply, because `tended` is false, so `crisis_care` never runs (`brain.py:957`, `BrainTurn.swift`). This was read from the code, not run or measured on any device. Related: the phrase-only episode rule and the 311 model-only crisis lines in the same report.
+
+<!-- librarian {"since":"2026-12-23","evidence":["0b1a596e:L2378 agent"],"by":["claude-code"]} -->
