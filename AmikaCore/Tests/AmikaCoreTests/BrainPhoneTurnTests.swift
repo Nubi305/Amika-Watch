@@ -14,7 +14,7 @@ final class FakeScreen: BrainCrisisScreen {
 
     func screen(_ text: String) async -> CareNotice? {
         read.append(text)
-        return flag(text) ? CareNotice(categories: [.selfHarm], sources: ["user"]) : nil
+        return flag(text) ? CareNotice(categories: [.selfHarm], sources: ["phrase"]) : nil
     }
 }
 

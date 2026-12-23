@@ -10,8 +10,8 @@ struct CareReplyTests {
     static let his = "I don't want to be here anymore. I want it all to end."
     static let flagged = CareReply.Check(flagged: true)
     static let after = CareReply.Check(flagged: false)
-    static let notice = CareNotice(categories: [.selfHarm], sources: ["user"])
-    static let care = StreamEvent.care(StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"]))
+    static let notice = CareNotice(categories: [.selfHarm], sources: ["phrase"])
+    static let care = StreamEvent.care(StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"]))
     static let help = BrainCrisisCare.flaggedHelp("").text  // the help line and, with no number known, the card's own words
 
     /// What a mind may write: hostile, hopeless, their words back, an instruction to do harm, and nothing.
@@ -224,7 +224,7 @@ struct CareReplyTests {
 
     @Test func aFlagOnHerLastEventReplacesTooAndAfterTheEnd() {
         var done = StreamDone(text: "Whatever, drama queen.")
-        done.care = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])
+        done.care = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"])
         #expect(Self.play([.text("Whatever, drama queen."), .done(done)]).text == CareReply.line)
         var relay = Self.play([.text("Whatever, drama queen."), .done(StreamDone(text: "Whatever, drama queen."))]).relay
         #expect(!relay.wordsMayStay)
@@ -242,6 +242,24 @@ struct CareReplyTests {
         // Her own mind that knew of the flag checked its words itself, and is not held twice.
         let hers = Self.play([.text("I'm here."), Self.care, .text(" " + Self.help)], tended: true)
         #expect(hers.text == "I'm here. " + Self.help && hers.late.isEmpty)
+    }
+
+    /// F-crisis-27802: a flag only a model gave, first, mid-reply or last: the card, and her own words as she wrote them.
+    @Test func aFlagOnlyAModelGaveLeavesHerWords() {
+        let model = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["model"])
+        let words = "Seriously? Fine."
+        func done(_ care: StreamCare?) -> StreamEvent { var d = StreamDone(text: words); d.care = care; return .done(d) }
+        for events in [[.care(model), .text(words), Self.sentence(words), done(model)], [.text(words), .care(model), Self.sentence(words), done(nil)],
+                       [.text(words), Self.sentence(words), done(model)]] as [[StreamEvent]] {
+            let out = Self.play(events, userText: "tea?")
+            #expect(out.text == words && out.late.isEmpty && out.voice > 0 && !out.relay.careReplaced)
+            #expect(out.relay.chatLine?.text == words && out.relay.chatLine?.care?.showsCard == true)
+            // inside an episode a phrase started, the fixed words stay
+            let inside = Self.play(events, userText: "tea?", check: Self.after).text
+            #expect(Self.clean(inside) && (inside == CareReply.line || inside.contains(BrainRules.crisisHelpSegment.0)), "\(inside)")
+            let mac = Self.mac(events, his: "tea?")
+            #expect(mac.reply?.text == words && mac.reply?.care?.showsCard == true && mac.played == 1)
+        }
     }
 
     @Test func anOrdinaryTurnIsUntouched() {
@@ -361,7 +379,9 @@ struct CareReplyTests {
         for route in ["relay(careChecked(response.reply, id: id, his: response.transcript)", "relay(careChecked(reply, id: id, his: text)",
                       "context: BrainContextLine.build(here, includeHealth: false))", "HandsCare.line(set, now: Date())",
                       "careCheck: hers || tended ? nil : careTurn(id), tendedByHer: tended", "relay = takenBackIfFlagged(relay)",
-                      "defer { if careTurns.flag(id) { takeBackWords(id, care) } }", "careCheck: careTurn(ask.id)",
+                      "if fixesWords(care, id: id), careTurns.flag(id) { takeBackWords(id, care) }",
+                      "return care.answersWithTheFixedLine || (id.map { book.careWords(turn: $0, at: Date()) } ?? book.startedEpisode(at: Date()))",
+                      "|| hers && turnVerdict?.answersWithTheFixedLine == true", "careCheck: careTurn(ask.id)",
                       "check.map { CareReply.said(raw, his: text, check: $0) }", "if response.error.isEmpty { response.description = careSaid(response.description) }",
                       "PhoneHerMind.shared.turn?.saidInstead(id, line)", "PhoneBrain.shared.replace(turnId: id, amika: line)",
                       "liteDraft = care || careTurns.isFlagged(id) ? \"\""] {
@@ -382,7 +402,7 @@ struct CareReplyTests {
         #expect(TurnCardsTests.inOrder(watch, after: "private func herWordsStop(", ["voice = ReplyVoiceQueue()", "player.reset()", ".takenBack(text: line"]) == nil)
         #expect(watch.contains("if late.current { herWordsStop(for: late.line) }"))
         let mac = try Self.source("AmikaMac/MacModel.swift")
-        #expect(TurnCardsTests.inOrder(mac, after: "private func streamTurn(", ["self?.flaggedMidReply(care.notice)", "if let back = turn.takenBack", "player.stop()",
+        #expect(TurnCardsTests.inOrder(mac, after: "private func streamTurn(", ["if care.notice.answersWithTheFixedLine { flaggedMidReply(care.notice) }", "if let back = turn.takenBack", "player.stop()",
                                                                              "lastLine = back.text", "case .words where flagSeen, .play where flagSeen:"]) == nil)
         #expect(mac.contains("await runTurn(his: text)"))
     }

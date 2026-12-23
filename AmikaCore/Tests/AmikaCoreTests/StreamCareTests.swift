@@ -9,7 +9,7 @@ import Testing
 struct StreamCareTests {
     static let plain = "I'm going to kill myself tonight"   // made-up text
     static let everyday = "this commute is killing me"
-    static let flagged = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])
+    static let flagged = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"])
 
     private func done(_ text: String, care: StreamCare? = nil, error: String = "") -> StreamEvent {
         var done = StreamDone(text: text, error: error)

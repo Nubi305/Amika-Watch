@@ -30,12 +30,12 @@ struct LeaveTimeTests {
         let n = try #require(plan.book.first)
         #expect(plan.book.count == 1 && plan.cancel.isEmpty && plan.kept == plan.book)
         #expect(n.fireAt == at("2026-12-03T14:25:00-05:00"))  // 15:00 - 25 min - 10 min
-        #expect(LeaveTime.line(n, timeZone: ny) == "Leave in 10 to be at the dentist by 3.")
+        #expect(LeaveTime.line(n, timeZone: ny) == "Leave in 10 to be at \"dentist\" by 3.")
         #expect(LeaveTime.line(n, timeZone: ny, hideWords: true) == "Leave in 10 to be there by 3.")
         #expect(n.identifier.hasPrefix(ReminderPlan.prefix) && !n.identifier.contains("dentist"))
         let note = LeaveTime.notification(n, timeZone: ny)
         #expect(note.title == "Amika" && note.interruption == .timeSensitive && note.fireDate == n.fireAt)
-        #expect(note.body == "Leave in 10 to be at the dentist by 3." && note.identifier == n.identifier)
+        #expect(note.body == "Leave in 10 to be at \"dentist\" by 3." && note.identifier == n.identifier)
     }
 
     // Review 52, MUST 2 (ruling D-65701): both sides of a care episode.

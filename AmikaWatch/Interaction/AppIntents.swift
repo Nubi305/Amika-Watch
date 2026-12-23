@@ -26,10 +26,12 @@ struct QuickIdeaIntent: AppIntent {
     /// is not kept: the intent says the fixed crisis reply (IntentDoor.crisisReply) and the Watch shows its card.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let arrival = QuickIdeaDoor.arrive(idea, at: Date())
+        let wipe = WatchLoneStore.shared.wipes
+        let arrival = await IdeaStore.shared.arrive(idea)  // watch-alone: read here in full when no iPhone is in reach
         let settings = IdeaStore.cachedSettings()
         switch arrival {
-        case .keep(let kept): IdeaStore.shared.save(kept)
+        case .keep(let kept):
+            if WatchLoneStore.shared.wipes == wipe { IdeaStore.shared.save(kept) }  // not after a Delete All in between
         case .care(let notice): IdeaStore.shared.flagged(notice)
         case .nothing: break
         }

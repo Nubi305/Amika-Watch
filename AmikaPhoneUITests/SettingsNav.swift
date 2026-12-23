@@ -43,7 +43,29 @@ enum SettingsNav {
             guard back.exists, back.isHittable else { break }
             back.tap()
         }
+        // Compile 51238146493: the tab was tapped, and 600 s later Settings had still not shown its list. What is there
+        // instead is printed, and the tab is tapped again (on Settings already, that changes nothing); bounded.
+        if !first.exists {
+            state(app, "Settings' list not shown after its tab was tapped")
+            let started = Date()
+            var taps = 0
+            while !first.waitForExistence(timeout: 5), Date().timeIntervalSince(started) < 600 {
+                let tab = app.tabBars.buttons["Settings"].firstMatch
+                if tab.exists, tab.isHittable { tab.tap(); taps += 1 }
+            }
+            state(app, "after \(taps) more tap(s) and \(Int(Date().timeIntervalSince(started))) s, list shown=\(first.exists)")
+        }
         XCTAssertTrue(first.exists, "Settings did not show its root list", file: file, line: line)
+    }
+
+    /// What is on the screen, in one line of the run's log ("MEASURE " passes compile.yml's filter).
+    private static func state(_ app: XCUIApplication, _ when: String) {
+        let tabs = app.tabBars.buttons.allElementsBoundByIndex.map { "\($0.label)\($0.isSelected ? " (selected)" : "")" }
+        let bars = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(12).map { String($0.label.prefix(40)) }
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        print("MEASURE settings-nav \(when): app state \(app.state.rawValue), tabs \(tabs), bars \(bars), "
+            + "alerts \(app.alerts.count), sheets \(app.sheets.count), system alert \(system.exists ? system.label : "none"), texts \(texts)")
     }
 
     /// Opens one group's screen from the Settings tab.

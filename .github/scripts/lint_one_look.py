@@ -127,6 +127,7 @@ SHAPES = {"AmikaComplication/AmikaComplication.swift": {"Capsule": 2, "Circle": 
 NOT_HERS = {
     "TalkControlPhone": "a Control Center button: a system symbol",
     "TalkControl": "a control: a system symbol",
+    "HerPauseControl": "a Control Center switch: a system symbol",
     "ErrandControl": "a control: a system symbol",
     "ReminderCountdownLiveActivity": "their reminder's text and countdown",
     "NextEventComplicationView": "their next event's words",
