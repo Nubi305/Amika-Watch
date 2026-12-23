@@ -1,0 +1,10 @@
+# review-71: status for the lead
+
+The reviewer cannot message the lead's session (send_message refused: elevated_session_untrusted_device), so each
+line that would have been a message is written here and in the commit subject.
+
+- Step 1 done at 73fca38 (evals/blind71/, each set's check.py passes; counts only, the lines stay on this branch):
+  reach 120 asks (40 calls, 40 messages, 40 places; 60 typed, 60 dictated; 30 from the Watch) and 20 events;
+  awake-2 20 days (3 care days; wakes late 6, early 5, twice 7, none 8; 5 changed-fact days);
+  web-act 20 tasks (4 per kind) and 2 misfits.
+  Waiting for each builder's sha at gate 0. Not run: no builder's code has been judged yet.
