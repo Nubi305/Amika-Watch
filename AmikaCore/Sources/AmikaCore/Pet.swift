@@ -10,6 +10,24 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
     /// (a turn in progress). Drawn here; the listening itself belongs to another piece.
     case listeningForWakeWord
 
+    /// By number, not by name: every frame of hers asks this about twenty times.
+    public static func == (a: PetState, b: PetState) -> Bool { a.number == b.number }
+
+    private var number: Int {
+        switch self {
+        case .idle: 0
+        case .listening: 1
+        case .thinking: 2
+        case .talking: 3
+        case .working: 4
+        case .waitingForYou: 5
+        case .happy: 6
+        case .sad: 7
+        case .sleeping: 8
+        case .listeningForWakeWord: 9
+        }
+    }
+
     /// How long happy/sad stays on after a turn or a job ends (V15_DESIGN section 8).
     public static let outcomeWindow: TimeInterval = 10
 

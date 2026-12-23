@@ -11,6 +11,13 @@ struct PetStateTests {
         PetState.derive(talk: talk, jobs: jobs, approvals: approvals, quietHours: quiet, lastOutcome: outcome, now: now)
     }
 
+    @Test func eachStateIsOnlyItself() {
+        for (i, a) in PetState.allCases.enumerated() {
+            for (j, b) in PetState.allCases.enumerated() { #expect((a == b) == (i == j)) }
+        }
+        #expect(Set(PetState.allCases).count == PetState.allCases.count)
+    }
+
     @Test func precedenceFollowsTheContract() {
         let happy = PetOutcome(success: true, at: now)
         // Each rung beats everything below it.

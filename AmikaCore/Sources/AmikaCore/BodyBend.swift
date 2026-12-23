@@ -332,20 +332,36 @@ public enum BodyBend {
         /// The most each number may be, at the film's size: (least, most). Lengths are scaled by `Measures.scale`.
         /// The field holds every pose inside them (`Field.init`), so no caller can fold her.
         public static let limits: [(path: WritableKeyPath<Pose, Double> & Sendable, range: ClosedRange<Double>, length: Bool)] = [
-            (\.hipShift, -26...26, true), (\.sink, -9...12, true), (\.lean, -24...24, true), (\.leanIn, 0...1, false),
+            (\.hipShift, -26...26, true), (\.sink, sinkLimit, true), (\.lean, leanLimit, true), (\.leanIn, 0...1, false),
             (\.breath, 0...1, false), (\.shrug, -3...9, true), (\.pelvis, -3...3, false), (\.shoulders, -3...3, false),
             (\.turn, -12...12, false), (\.nod, -9...9, false), (\.roll, -5...5, false), (\.headX, -8...8, true),
             (\.headY, -5...5, true), (\.hair, -16...16, true), (\.skirt, -12...12, true),
         ]
+        static let sinkLimit = -9.0...12.0
+        static let leanLimit = -24.0...24.0
 
-        /// This pose held inside `limits` for a figure of `scale`.
+        /// This pose held inside `limits` for a figure of `scale`. Written out: it runs several times a frame, and going
+        /// through the table's key paths was a third of all her idle work (BodyBendTests hold the two equal).
         public func limited(scale: Double) -> Pose {
-            var out = self
-            for limit in Self.limits {
-                let k = limit.length ? scale : 1
-                let v = out[keyPath: limit.path]
-                out[keyPath: limit.path] = v.isFinite ? min(limit.range.upperBound * k, max(limit.range.lowerBound * k, v)) : 0
+            @inline(__always) func hold(_ v: Double, _ least: Double, _ most: Double, _ k: Double = 1) -> Double {
+                v.isFinite ? min(most * k, max(least * k, v)) : 0
             }
+            var out = self
+            out.hipShift = hold(hipShift, -26, 26, scale)
+            out.sink = hold(sink, -9, 12, scale)
+            out.lean = hold(lean, -24, 24, scale)
+            out.leanIn = hold(leanIn, 0, 1)
+            out.breath = hold(breath, 0, 1)
+            out.shrug = hold(shrug, -3, 9, scale)
+            out.pelvis = hold(pelvis, -3, 3)
+            out.shoulders = hold(shoulders, -3, 3)
+            out.turn = hold(turn, -12, 12)
+            out.nod = hold(nod, -9, 9)
+            out.roll = hold(roll, -5, 5)
+            out.headX = hold(headX, -8, 8, scale)
+            out.headY = hold(headY, -5, 5, scale)
+            out.hair = hold(hair, -16, 16, scale)
+            out.skirt = hold(skirt, -12, 12, scale)
             return out
         }
     }
@@ -374,12 +390,12 @@ public enum BodyBend {
     public struct Field: Sendable, Equatable {
         public let measures: Measures
         /// The pose inside its limits.
-        public let pose: Pose
+        public private(set) var pose: Pose
         let pelvisSin: Double, pelvisCos1: Double
         let shouldersSin: Double, shouldersCos1: Double
         let rollSin: Double, rollCos1: Double
         let lift: Double, widen: Double, grow: Double
-        let headDX: Double, headDY: Double
+        private(set) var headDX: Double, headDY: Double
         let faceDX: Double, faceDY: Double
 
         public init(measures: Measures, pose: Pose) {
@@ -400,6 +416,17 @@ public enum BodyBend {
             faceDY = measures.nodReach * sin(p.nod * .pi / 180)
             headDX = BodyBend.headPerDegree * measures.scale * p.turn + p.headX
             headDY = BodyBend.nodShare * faceDY + p.headY
+        }
+
+        /// The same field with her body and her head put somewhere else: nothing turns, so no sine is worked out again.
+        func moved(lean: Double, sink: Double, headX: Double, headY: Double) -> Field {
+            var pose = self.pose
+            (pose.lean, pose.sink, pose.headX, pose.headY) = (lean, sink, headX, headY)
+            var out = self
+            out.pose = pose.limited(scale: measures.scale)
+            out.headDX = BodyBend.headPerDegree * measures.scale * out.pose.turn + out.pose.headX
+            out.headDY = BodyBend.nodShare * faceDY + out.pose.headY
+            return out
         }
 
         public var isIdentity: Bool { pose.isRest }
@@ -452,11 +479,13 @@ public enum BodyBend {
                 dx += head * (-rollCos1 * nx - rollSin * ny + headDX)
                 dy += head * (rollSin * nx - rollCos1 * ny + headDY)
             }
-            let hair = BodyBend.ramp(m.hairTopY, m.hairEndY, q.y) * (1 - BodyBend.ramp(m.hairEndY, m.hairTailY, q.y))
-                * BodyBend.ramp(m.hairInner, (m.hairInner + m.hairOuter) / 2, fx)
-                * (1 - BodyBend.ramp(m.hairOuter, 1.3 * m.hairOuter, fx))
-            dx += pose.hair * hair
-            if m.skirtHalf > 0 {
+            if fx > m.hairInner, q.y > m.hairTopY, q.y < m.hairTailY {
+                let hair = BodyBend.ramp(m.hairTopY, m.hairEndY, q.y) * (1 - BodyBend.ramp(m.hairEndY, m.hairTailY, q.y))
+                    * BodyBend.ramp(m.hairInner, (m.hairInner + m.hairOuter) / 2, fx)
+                    * (1 - BodyBend.ramp(m.hairOuter, 1.3 * m.hairOuter, fx))
+                dx += pose.hair * hair
+            }
+            if m.skirtHalf > 0, q.y > m.skirtTopY, q.y < m.skirtTailY {
                 let hx = abs(q.x - m.hipX)
                 let hem = BodyBend.ramp(m.skirtTopY, m.skirtHemY, q.y) * (1 - BodyBend.ramp(m.skirtHemY, m.skirtTailY, q.y))
                     * (0.35 + 0.65 * BodyBend.ramp(0.3 * m.skirtHalf, 0.8 * m.skirtHalf, hx))
@@ -486,14 +515,15 @@ public enum BodyBend {
 
         /// Where the picture's point `p` is drawn: `source` turned round, each step by fixed-point steps (each is a
         /// contraction while the field does not fold). For measuring her motion; the players only need `source`.
-        public func drawn(_ p: VPoint) -> VPoint {
-            func undo(_ target: VPoint, _ step: (VPoint) -> VPoint) -> VPoint {
+        /// `within`: canvas px a step may still move it when it stops.
+        public func drawn(_ p: VPoint, within: Double = 1e-7) -> VPoint {
+            @inline(__always) func undo(_ target: VPoint, _ step: (VPoint) -> VPoint) -> VPoint {
                 var q = target
                 for _ in 0..<24 {
                     let next = target + step(q)
                     let moved = abs(next.x - q.x) + abs(next.y - q.y)
                     q = next
-                    if moved < 1e-7 { break }
+                    if moved < within { break }
                 }
                 return q
             }
@@ -733,6 +763,10 @@ public enum BodyBend {
         public private(set) var wandered = VPoint(0, 0)
         public private(set) var nudge = VPoint(0, 0)
         private var drawnBefore: [Marks] = []
+        /// Where the wander's own path was last frame.
+        private var pathBefore = VPoint(0, 0)
+        /// How exactly the hold needs to know where a point is drawn, canvas px.
+        static let nearEnough = 1e-3
         private struct Marks: Equatable, Sendable { var at: TimeInterval; var left, right, face: VPoint }
 
         public init(measures: Measures, headTurnLimit: Double, seed: UInt64) {
@@ -855,37 +889,44 @@ public enum BodyBend {
             let path = drift(at: t)
             let marks = (left: VPoint(m.spineX - m.shoulderHalf, m.shoulderY), right: VPoint(m.spineX + m.shoulderHalf, m.shoulderY),
                          face: VPoint(m.faceX, m.faceY))
-            func place(_ w: VPoint, _ n: VPoint) -> Field {
-                pose.lean = lean + w.x
-                pose.sink = sink + w.y
-                pose.headX = trail + n.x
-                pose.headY = n.y
-                return Field(measures: m, pose: pose)
+            var field = Field(measures: m, pose: pose), held = VPoint(.nan, .nan), nudged = held
+            /// The field with her there. Asked again for the same place, it is the one there is.
+            func place(_ w: VPoint, _ n: VPoint) -> Bool {
+                guard w != held || n != nudged else { return false }
+                (held, nudged) = (w, n)
+                field = field.moved(lean: lean + w.x, sink: sink + w.y, headX: trail + n.x, headY: n.y)
+                return true
             }
+            func drawn(_ p: VPoint) -> VPoint { field.drawn(p, within: Self.nearEnough) }
             /// The wander held where her lean and sink are inside the pose's limits.
             func inside(_ w: VPoint) -> VPoint {
-                func hold(_ v: Double, _ base: Double, _ path: WritableKeyPath<Pose, Double>) -> Double {
-                    guard let r = Pose.limits.first(where: { $0.path == path })?.range else { return v }
-                    return min(r.upperBound * m.scale - base, max(r.lowerBound * m.scale - base, v))
+                func hold(_ v: Double, _ base: Double, _ r: ClosedRange<Double>) -> Double {
+                    min(r.upperBound * m.scale - base, max(r.lowerBound * m.scale - base, v))
                 }
-                return VPoint(hold(w.x, lean, \.lean), hold(w.y, sink, \.sink))
+                return VPoint(hold(w.x, lean, Pose.leanLimit), hold(w.y, sink, Pose.sinkLimit))
             }
-            func remember(_ field: Field) {
-                drawnBefore.append(Marks(at: t, left: field.drawn(marks.left), right: field.drawn(marks.right), face: field.drawn(marks.face)))
+            func remember(_ now: Marks, _ w: VPoint, _ n: VPoint) {
+                (pose.lean, pose.sink, pose.headX, pose.headY) = (lean + w.x, sink + w.y, trail + n.x, n.y)
+                drawnBefore.append(now)
                 // Keep one frame at least `holdWindow` old, and all newer.
                 while drawnBefore.count > 1, t - drawnBefore[1].at >= Self.holdWindow { drawnBefore.removeFirst() }
             }
+            func marked() -> Marks { Marks(at: t, left: drawn(marks.left), right: drawn(marks.right), face: drawn(marks.face)) }
+            defer { pathBefore = VPoint(path.x, path.y) }
             guard dt > 0, dt < 1, !drawnBefore.isEmpty else {
                 (wandered, nudge) = (VPoint(path.x, path.y), VPoint(0, 0))
                 drawnBefore = []
-                remember(place(wandered, nudge))
+                _ = place(wandered, nudge)
+                remember(marked(), wandered, nudge)
                 return
             }
             // Her body: along its own path, pulled back to it.
-            let past = drift(at: t - dt)
+            let past = pathBefore
             var w = wandered + VPoint(path.x - past.x, path.y - past.y)
             w = inside(w + (VPoint(path.x, path.y) - w) * min(1, Self.wanderReturn * dt))
             var n = nudge * max(0, 1 - Self.nudgeFade * dt)
+            /// Where the marks are drawn with her at `w` and `n`, once known.
+            var known: Marks?
             if let before = drawnBefore.first, t - before.at >= Self.holdWindow - 1e-6 {
                 let need = Self.holdReach
                 func unit(_ v: VPoint, else other: VPoint) -> VPoint {
@@ -896,11 +937,14 @@ public enum BodyBend {
                 var aside: VPoint?
                 let start = w
                 for _ in 0..<12 {
-                    let field = place(w, n)
-                    let (l, r) = (field.drawn(marks.left) - before.left, field.drawn(marks.right) - before.right)
+                    _ = place(w, n)
+                    let (left, right) = (drawn(marks.left), drawn(marks.right))
+                    known = Marks(at: t, left: left, right: right, face: VPoint(.nan, .nan))
+                    let (l, r) = (left - before.left, right - before.right)
                     let near = l.length <= r.length ? l : r
                     guard near.length < need, (w - start).length < Self.pushMost else { break }
                     let way = unit(near, else: w - wandered), size = 1.05 * (need - near.length) + 0.01
+                    known = nil
                     let on = inside(w + (aside ?? way) * size)
                     if aside == nil, (on - w).length < 0.6 * size {
                         let along = VPoint(-way.y, way.x), home = VPoint(path.x, path.y) - w
@@ -913,13 +957,17 @@ public enum BodyBend {
                 }
                 // Her head: its own shift, until the middle of her face is not either.
                 for _ in 0..<6 {
-                    let moved = place(w, n).drawn(marks.face) - before.face
+                    if place(w, n) { known = nil }
+                    let face = drawn(marks.face), moved = face - before.face
+                    known?.face = face
                     guard moved.length < need else { break }
+                    known = nil
                     n = n + unit(moved, else: w - wandered) * (1.05 * (need - moved.length) + 0.01)
                 }
             }
             (wandered, nudge) = (w, n)
-            remember(place(w, n))
+            if place(w, n) { known = nil }
+            remember(known.flatMap { $0.face.x.isNaN ? nil : $0 } ?? marked(), w, n)
         }
     }
 }

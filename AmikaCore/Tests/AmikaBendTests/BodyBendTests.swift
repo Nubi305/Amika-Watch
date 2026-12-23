@@ -66,6 +66,31 @@ struct BodyBendFieldTests {
         }
     }
 
+    /// `limited` is written out for speed: it holds exactly what the table says, both ways and for what is no number.
+    @Test func thePoseIsHeldToTheTablesLimits() {
+        for scale in [0.4, 1, 1.7] {
+            for limit in BodyBend.Pose.limits {
+                let k = limit.length ? scale : 1
+                for (v, held) in [(-1e6, limit.range.lowerBound * k), (1e6, limit.range.upperBound * k), (0.3 * k, 0.3 * k), (.nan, 0), (.infinity, 0)] {
+                    var pose = BodyBend.Pose()
+                    pose[keyPath: limit.path] = v
+                    var want = BodyBend.Pose()
+                    want[keyPath: limit.path] = held
+                    #expect(pose.limited(scale: scale) == want)
+                }
+            }
+        }
+    }
+
+    @Test func herBodyPutElsewhereIsTheFieldOfThatPose() throws {
+        let m = try Self.figure()
+        var pose = BodyBend.Pose()
+        (pose.turn, pose.nod, pose.roll, pose.hipShift, pose.breath, pose.lean) = (7, -3, 2, 9, 0.6, 4)
+        let field = BodyBend.Field(measures: m, pose: pose)
+        (pose.lean, pose.sink, pose.headX, pose.headY) = (-90, 3, 2, -1)
+        #expect(field.moved(lean: -90, sink: 3, headX: 2, headY: -1) == BodyBend.Field(measures: m, pose: pose))
+    }
+
     @Test func belowHerAnklesNothingMovesWhateverThePose() throws {
         let m = try Self.figure()
         let feet = stride(from: m.ankleY, through: m.feetY, by: 6).flatMap { y in
