@@ -239,6 +239,16 @@ public enum Birthdays {
         }
     }
 
+    /// A contact's date as she may name it: the card's name is what someone else may have written (inject-guard), and it
+    /// rings as her line and stands in her morning's prompt. Letters, digits and plain marks only; nil when it gives orders.
+    static func fromContacts(_ date: DateToRemember) -> DateToRemember? {
+        let who = HandsCompose.shown(date.who)
+        guard !who.isEmpty, !BrainSanitize.steers(date.who, who), Hands.intent(who) == nil else { return nil }
+        var named = date
+        named.who = who
+        return named
+    }
+
     /// On the day itself: someone else's day ("Today is Sam's birthday."), or theirs and ours as `line` gives them.
     public static func todayLine(_ date: DateToRemember, year: Int) -> String? {
         let who = date.who.trimmingCharacters(in: .whitespaces)
@@ -311,7 +321,7 @@ public struct DatesBook: Sendable, Equatable, Codable {
     }
 
     func live(contacts: [DateToRemember]) -> [DateToRemember] {
-        dates + contacts.filter { c in !forgotten.contains(Birthdays.hashed(c.key)) && !dates.contains { $0.key == c.key } }
+        dates + contacts.compactMap(Birthdays.fromContacts).filter { c in !forgotten.contains(Birthdays.hashed(c.key)) && !dates.contains { $0.key == c.key } }
     }
 
     /// Forget: the date goes (a contact's birthday or our first day stays gone); returns the booked ids to withdraw.

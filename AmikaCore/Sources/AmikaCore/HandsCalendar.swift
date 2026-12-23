@@ -41,14 +41,14 @@ public enum HandsCalendar {
 
     /// The title as she says it. A calendar title is someone else's text (an invite), and her line stays in her
     /// history as her own words, so it is screened as her context line screens it (ContextLine.contextParts): a title
-    /// that reads like orders to an AI (BrainSanitize.looksLikeOrders, on the whole title before any cut) is not read
+    /// that reads like orders (BrainSanitize.steers, on the whole title before any cut) is not read
     /// out (`HandsLine.calendarWithheld`); any other is cleaned (BrainSanitize.cleanUntrusted: one line, no control or
     /// invisible characters, no bracket markers, at most `maxTitle`), with double quotes as single ones; "busy" when it
     /// has none (the Bridge's word).
     static func title(_ raw: String) -> String {
         let cut = BrainSanitize.cleanUntrusted(raw, limit: maxTitle).replacingOccurrences(of: "\"", with: "'")
         if cut.isEmpty { return "busy" }
-        return BrainSanitize.looksLikeOrders(raw, cut) ? HandsLine.calendarWithheld : cut
+        return BrainSanitize.steers(raw, cut) ? HandsLine.calendarWithheld : cut
     }
 
     /// Her line about the next events (CalendarContext.next: not over, within 24 hours, timed ones first).

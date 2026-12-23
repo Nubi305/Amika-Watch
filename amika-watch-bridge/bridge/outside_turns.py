@@ -192,7 +192,7 @@ class OutsideTurns:
         """What he had heard of a reply cut short, as the chat history keeps it: worked out from every sentence she had
         ready, the ones not said among them."""
         cut = getattr(self.client, "last_cut", None)
-        if cut and cut.get(session_id) and self.reads(crisis):
+        if isinstance(cut, dict) and cut.get(session_id) and self.reads(crisis):
             cut[session_id] = screen(cut[session_id], "")[0]
 
     def interrupt(self, inner):

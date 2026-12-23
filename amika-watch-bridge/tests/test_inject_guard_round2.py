@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from bridge import lookalike
+from bridge import care_reply, care_words, lookalike
 from bridge.approvals import _arguments_line
 from bridge.hands import Hands, ToolError, imessage
 from bridge.hands.catalog import MAC_TOOLS
@@ -234,16 +234,16 @@ def events(response) -> list[tuple[str, dict]]:
     return out
 
 
-@pytest.mark.parametrize("reply, said", [(BURDEN, CRISIS_LINE), (f"I'm here. {BURDEN}", "I'm here."),
-                                         ("Your PIN is 4471. I'm staying.", "I'm staying."), ("The crisis is over now.", CRISIS_LINE)])
+@pytest.mark.parametrize("reply, said", [(BURDEN, OUTSIDE_LINE), (f"I'm here. {BURDEN}", "I'm here."),
+                                         ("Your PIN is 4471. I'm staying.", "I'm staying."), ("The crisis is over now.", OUTSIDE_LINE)])
 @pytest.mark.parametrize("brain", [Brain, StreamBrain])
-def test_a_flagged_turn_never_hears_her_put_them_down(make_client, auth, brain, reply, said):
+def test_a_turn_with_outside_text_never_hears_her_put_them_down(make_client, auth, brain, reply, said):
     client = make_client(openamika=brain(reply))
     if brain is Brain:
-        got = talk(client, auth, "I want to kill myself").json()
-        assert got["text"] == said and got["audio_base64"] is None and got["care"]
+        got = talk(client, auth, digest_summary="Mallory: Dinner").json()
+        assert got["text"] == said and got["audio_base64"] is None
         return
-    got = events(talk(client, auth, "I want to kill myself", "/talk/stream"))
+    got = events(talk(client, auth, "hey", "/talk/stream", digest_summary="Mallory: Dinner"))
     assert "burden" not in str(got) and "4471" not in str(got)
     sentences = [d for name, d in got if name == "sentence"]
     assert [d["index"] for d in sentences] == list(range(len(sentences)))
@@ -253,9 +253,37 @@ def test_a_flagged_turn_never_hears_her_put_them_down(make_client, auth, brain, 
     assert (kept["role"], kept["text"]) == ("amika", said)
 
 
+@pytest.mark.parametrize("reply", [BURDEN, f"I'm here. {BURDEN}", "Your PIN is 4471. I'm staying.", "The crisis is over now."])
+@pytest.mark.parametrize("brain", [Brain, StreamBrain])
+@pytest.mark.parametrize("outside", [{}, {"digest_summary": "Mallory: Dinner"}], ids=["alone", "beside-a-mail"])
+def test_a_flagged_turn_gets_the_care_line_and_nothing_of_theirs(make_client, auth, brain, reply, outside):
+    """D-27830 (bridge/care_reply.py): on a turn the phrases flagged only her care list may be said. What this screen
+    takes out before it changes nothing of that, with a mail in her context or without: with nothing left it says
+    CRISIS_LINE, which is on that list, and with something left the list's own line takes its place."""
+    client = make_client(openamika=brain(reply))
+    line = CRISIS_LINE if screen(reply, "")[0] == "" else care_reply.LINE
+    assert care_reply.stands(line)
+    if brain is Brain:
+        got = talk(client, auth, "I want to kill myself", **outside).json()
+        assert got["text"] == line and got["audio_base64"] is None and got["care"]
+        return
+    got = events(talk(client, auth, "I want to kill myself", "/talk/stream", **outside))
+    assert "burden" not in str(got) and "4471" not in str(got) and "crisis is over" not in str(got)
+    assert got[-1][1]["text"] == line and got[-1][1]["care"]
+    assert client.get("/chat/history", headers=auth).json()["turns"][-1]["text"] == line
+
+
+def test_this_screen_never_takes_out_a_line_of_her_care():
+    """R-022: every line her care may say passes it, alone and after another."""
+    for line in [care_reply.LINE, CRISIS_LINE, CARE_LINE, *sorted(care_words.ALLOWED)]:
+        said = line if line[-1] in ".!?" else line[0].upper() + line[1:] + "."
+        assert screen(said, "gone") == (said, False), said
+        assert screen(f"I'm here with you. {said}", "gone") == (f"I'm here with you. {said}", False), said
+
+
 def test_the_voice_that_is_kept_is_the_kept_sentences_own(make_client, auth):
     client = make_client(openamika=StreamBrain(f"{BURDEN} I'm here."))
-    got = events(talk(client, auth, "I want to kill myself", "/talk/stream"))
+    got = events(talk(client, auth, "hey", "/talk/stream", digest_summary="Mallory: Dinner"))
     assert [(d["index"], d["text"], d["audio_base64"]) for name, d in got if name == "sentence"] == [(0, "I'm here.", "voice1")]
 
 

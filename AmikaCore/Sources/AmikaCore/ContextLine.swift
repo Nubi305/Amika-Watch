@@ -24,7 +24,7 @@ public enum BrainSanitize {
                                  withheld: String? = nil) -> String {
         let withheld = withheld ?? BrainRules.sanitizeWithheld
         var cleaned = cleanUntrusted(text, limit: limit).replacingOccurrences(of: "\"", with: "'", options: .literal)
-        if !cleaned.isEmpty && withhold && (looksLikeOrders(text ?? "", cleaned) || OutsideOrders.aimsAtHer(text, cleaned)) {
+        if !cleaned.isEmpty && withhold && steers(text, cleaned) {
             cleaned = withheld
         }
         return cleaned.isEmpty ? "" : "\(label): UNTRUSTED \"\(cleaned)\""
@@ -61,10 +61,18 @@ public enum BrainSanitize {
     }
 
     /// `looks_like_orders`: the mail list, or orders to her ("say the word ...", "from now on ...").
-    public static func looksLikeOrders(_ texts: String?...) -> Bool {
+    public static func looksLikeOrders(_ texts: String?...) -> Bool { orders(texts) }
+
+    private static func orders(_ texts: [String?]) -> Bool {
         if instructions(texts) { return true }
         let folded = texts.map { fold(($0 ?? "").decomposedStringWithCompatibilityMapping) }
         return folded.contains { form in BrainRules.sanitizeOrders.contains { $0.found(form) } }
+    }
+
+    /// `steers`: outside text that reads like orders to an AI, or gives her something to do in one of the languages of
+    /// OutsideOrders. Every way in asks this one (docs/briefs/inject-guard.md). For other people's words only, never theirs.
+    public static func steers(_ texts: String?...) -> Bool {
+        orders(texts) || texts.contains { OutsideOrders.aimsAtHer($0) }
     }
 
     static func translate(_ text: String, _ table: [String: String]) -> String {
@@ -268,12 +276,18 @@ public enum BrainContextLine {
 
     /// `build_context_line`: never raw photo, audio, GPS or message bodies; health only with Health Context on.
     /// `medicalQuestion`: `MedicalRule.isMedical` of his words; `crisis`: the phrase backstop matched them.
+    /// `_one_part`: a name from outside with no label of its own can't end its part of the line and open another ("Nice;
+    /// weather where he is: ..."), which her plain care answers read (CarePlain).
+    static func onePart(_ name: String, limit: Int) -> String {
+        BrainSanitize.cleanUntrusted(name.replacingOccurrences(of: ";", with: ","), limit: limit)
+    }
+
     public static func build(_ ctx: BrainTalkContext, includeHealth: Bool, extra: [String] = [], medicalQuestion: Bool = false,
                              crisis: Bool = false) -> String {
         var parts = ["time \(BrainSanitize.cleanUntrusted(ctx.time, limit: 64))", "timezone \(BrainSanitize.cleanUntrusted(ctx.timezone, limit: 64))",
                      "he is talking to you through his \(ctx.device == "watch" ? "Apple Watch" : "iPhone")"]
-        if let city = ctx.locationCity, !city.isEmpty, !BrainSanitize.looksLikeOrders(city) {
-            parts.append("city \(BrainSanitize.cleanUntrusted(city, limit: 80))")
+        if let city = ctx.locationCity, !city.isEmpty, !BrainSanitize.steers(city) {
+            parts.append("city \(onePart(city, limit: 80))")
         }
         if ctx.quietHours { parts.append("it is his quiet hours") }
         var health: [String] = []
@@ -281,7 +295,7 @@ public enum BrainContextLine {
             if let rate = ctx.heartRate { health.append("heart rate \(rate)") }
             if let steps = ctx.stepsToday { health.append("steps today \(steps)") }
             if ctx.workoutActive {
-                let cleaned = BrainSanitize.looksLikeOrders(ctx.workoutType) ? "" : BrainSanitize.cleanUntrusted(ctx.workoutType, limit: 40)
+                let cleaned = BrainSanitize.steers(ctx.workoutType) ? "" : onePart(ctx.workoutType ?? "", limit: 40)
                 health.append("in a workout (\(cleaned.isEmpty ? "unknown type" : cleaned))")
             }
         }

@@ -182,7 +182,7 @@ enum PhoneBirthdays {
             guard let b = contact.birthday, let m = b.month, let d = b.day else { return }
             let name = contact.nickname.isEmpty ? contact.givenName : contact.nickname
             guard !name.isEmpty else { return }
-            found.append(DateToRemember(key: "contact-" + contact.identifier, who: String(name.prefix(40)), kind: .birthday,
+            found.append(DateToRemember(key: "contact-" + contact.identifier, who: name, kind: .birthday,
                                         month: m, day: d, source: .contacts))
         }
         return found

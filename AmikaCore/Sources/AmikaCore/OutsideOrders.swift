@@ -6,7 +6,7 @@ import Foundation
 //
 // It is a list, so another wording passes it. What holds then is the UNTRUSTED label and that nothing acts on outside
 // text without the person's yes. Never for the person's own words ("remind me to set an alarm" is theirs to say):
-// only `BrainSanitize.untrusted` and `ShareInbox` ask it.
+// it is asked through `BrainSanitize.steers`, and by `HandsFacts` for a page.
 
 public enum OutsideOrders {
     static let patterns: [PyRe] = OutsideOrdersRules.patterns.map { PyRe($0) }

@@ -221,7 +221,7 @@ public enum HandsCompose {
     /// hands-more item 3: several contacts fit; she asks which by first and last name, never reading a number. Said
     /// only: the turn files `severalHistory(said)` (PhoneCompose: HandsErrandResult's history).
     public static func several(_ said: String, _ names: [String]) -> String {
-        let named = Array(Set(names.map(shown).filter { !$0.isEmpty })).sorted().prefix(3)
+        let named = Array(Set(names.filter { !BrainSanitize.steers($0) }.map(shown).filter { !$0.isEmpty })).sorted().prefix(3)
         let list = named.count == 2 ? named.joined(separator: " or ") : named.joined(separator: ", ")
         // inject-guard: a card named just what they said ("Mom") beside another's nickname: that name can't tell them apart
         let bare = said.lowercased().hasPrefix("my ") ? String(said.lowercased().dropFirst(3)) : said.lowercased()

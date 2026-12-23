@@ -165,7 +165,7 @@ public enum HandsPlaces {
     static func name(_ raw: String) -> String? {
         let cut = BrainSanitize.cleanUntrusted(raw, limit: 60).replacingOccurrences(of: "\"", with: "'")
         // A name that reads like orders, or that her own grammar would take as an order, is never said.
-        if cut.isEmpty || BrainSanitize.looksLikeOrders(raw, cut) || Hands.intent(cut) != nil { return nil }
+        if cut.isEmpty || BrainSanitize.steers(raw, cut) || Hands.intent(cut) != nil { return nil }
         return cut
     }
 

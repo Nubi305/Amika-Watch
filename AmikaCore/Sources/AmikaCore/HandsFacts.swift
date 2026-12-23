@@ -152,7 +152,7 @@ public enum HandsFacts {
         guard let raw = s.extract, !raw.isEmpty else { return "Wikipedia has no summary for \(ask.topic)." }
         let cut = BrainSanitize.cleanUntrusted(raw, limit: 2000).replacingOccurrences(of: "\"", with: "'")
         let short = sentences(cut, max: 2, limit: maxSaid)
-        if short.isEmpty || BrainSanitize.looksLikeOrders(raw, cut) || Hands.intent(short) != nil { return withheld }
+        if short.isEmpty || BrainSanitize.looksLikeOrders(raw, cut) || OutsideOrders.aimsAtHer(short) || Hands.intent(short) != nil { return withheld }
         // The lead's review, MUST 1 (c): the harm screen (backstop.py harm_detail) over the whole extract, not only what
         // she would say: a page that names a means and how it harms is never read out.
         if CrisisBackstop.harmDetail(raw) || CrisisBackstop.harmDetail(cut) { return harmWithheld }

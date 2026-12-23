@@ -128,7 +128,7 @@ struct SharedReplyTests {
         let share = try appSource("AmikaPhone/Services/PhoneShare.swift")
         #expect(share.contains("SharedReply.shared.carried = !notes.isEmpty"))
         let model = try appSource("AmikaPhone/Models/PhoneModel.swift")
-        let notes = try #require(model.range(of: "let sharedNotes = PhoneShare.shared.notes()"))
+        let notes = try #require(model.range(of: "sharedNotes = PhoneShare.shared.notes()"))
         let run = try #require(model.range(of: "await PhoneBrainTurn.run("))
         #expect(notes.lowerBound < run.lowerBound)
         #expect(!model.contains("shared: false"))
