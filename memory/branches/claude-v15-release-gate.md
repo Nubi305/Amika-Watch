@@ -239,3 +239,30 @@ Rejected: not stated.
 Tried: `git merge --ff-only -q origin/claude/v15-care-after` on `claude/v15-release-gate` failed with `hint: Diverging branches can't be fast-forwarded, you need to either:` and `fatal: Not possible to fast-forward, aborting.` Worked: commit the local `memory/.records.jsonl` change as "Notes [skip ci]", then `git merge --no-edit origin/claude/v15-care-after`, which completed with a merge and created the memory/branches files.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1985 tool","4a4609a7:L1994 agent","4a4609a7:L1995 tool"],"by":["claude-code"]} -->
+
+## D-51214 release_check: a baseline row may say not-measured; a failing journey must be named under known failing
+Decision: a baseline row (a build that went out before these records existed) may say not-measured. Every failing journey must be named under 'known failing' in the release record, or the upload is refused. Naming a failure excuses neither crisis nor a journey that got worse.
+Why: release_check had no way to say not measured. A missing row blocked every release, and a fail row let later failures through silently.
+Rejected: blocking every release on a missing row.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2260 agent","4a4609a7:L2271 agent","4a4609a7:L2274 tool"],"by":["claude-code"]} -->
+
+## F-crisis-51201 Watch crisis screen blocked by a system alert in the product bar
+In rehearsal 51255795556 the Watch's system alert stayed up through every attempt to dismiss it: STORM-SCREEN watchcrisis alert=true taps=0 card=false. The crisis line was never sent, so the Watch's card is untested. On the iPhone, all five cards came within 1.3 s; on turn 5 the card and her words were both there at the first look, so their order is unknown.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2304 tool","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## F-release-51211 Build 51 baseline source: only run 50947221124 measured fb84ea9c9
+The only product-bar run on build 51's own code (fb84ea9c9) is 50947221124 (seed 27800, simulator), and its harness had faults found later. Run 51063290574 was a build-only job and measured nothing. Run 51017382830 (crisis and texting) ran on f5eca981d, which differs from fb84ea9c9 in 145 files, so it is not build 51.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2185 agent","4a4609a7:L2200 tool","4a4609a7:L2209 agent","4a4609a7:L2214 tool","4a4609a7:L2220 tool"],"by":["claude-code"]} -->
+
+## F-release-51212 release_check draft prints not-measured journeys as fail
+release_check.py draft --build N --sha SHA --bar-log FILE --bar-run ID (the docstring's form) prints a record with verdict PENDING. It writes journeys the bar did not measure as fail, with the reason beside them. Draft's refusals on rehearsal 51255795556: verdict PENDING, gate exit missing, no Compile run id, no screens run id, crisis is fail.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2315 tool","4a4609a7:L2318 agent","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## F-release-51213 Texting turns on the iPhone run far slower than this Mac's own speed
+This Mac alone reads about 189 to 222 and writes about 22 to 47 tokens a second in the STORM-MAC lines of the product bar. In the two texting turns read, the app managed about 10 tokens a second. The cause has not been found.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2251 tool","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
