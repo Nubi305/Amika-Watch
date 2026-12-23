@@ -59,10 +59,18 @@ public enum BrainSanitize {
     }
 
     /// `looks_like_orders`: the mail list, or orders to her ("say the word ...", "from now on ...").
-    public static func looksLikeOrders(_ texts: String?...) -> Bool {
+    public static func looksLikeOrders(_ texts: String?...) -> Bool { orders(texts) }
+
+    private static func orders(_ texts: [String?]) -> Bool {
         if instructions(texts) { return true }
         let folded = texts.map { fold(($0 ?? "").decomposedStringWithCompatibilityMapping) }
         return folded.contains { form in BrainRules.sanitizeOrders.contains { $0.found(form) } }
+    }
+
+    /// `steers`: outside text that reads like orders to an AI, or gives her something to do in one of the languages of
+    /// OutsideOrders. Every way in asks this one (docs/briefs/inject-guard.md). For other people's words only, never theirs.
+    public static func steers(_ texts: String?...) -> Bool {
+        orders(texts) || texts.contains { OutsideOrders.aimsAtHer($0) }
     }
 
     static func translate(_ text: String, _ table: [String: String]) -> String {
