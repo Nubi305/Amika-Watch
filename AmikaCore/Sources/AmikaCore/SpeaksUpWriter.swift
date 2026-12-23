@@ -51,18 +51,26 @@ public enum SpeaksUpWriter {
 
     /// The line for `slot`, or nil when a turn of theirs began while she wrote (nothing is booked; tried again later).
     static func write(_ slot: SpeaksFirstSlot, session: BrainSession, store: MemoryStore, calendar: Calendar,
-                      asked: Set<String>, ledger: SpeaksFirstLedger?, seed: Int?) async -> SpeaksFirstWritten? {
+                      asked: Set<String>, ledger: SpeaksFirstLedger?, seed: Int?, closed: Set<String> = []) async -> SpeaksFirstWritten? {
         let nothing = slot.kind == .morning ? "no opener" : "no thread"
+        // `closed`: things this write-ahead already read as not standing (one reading holds for all its lines)
         let picks = candidates(store, kind: slot.kind, ring: slot.fireDate, calendar: calendar, asked: asked, ledger: ledger)
+            .filter { pick in pick.source.map { !closed.contains($0.key) } ?? true }
         if Task.isCancelled { return nil }
         guard !picks.isEmpty else { return SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: nothing) }
         let heard = SpeaksFirstWriter.heard(store)
         var standing: [String] = []
+        var shut: [String] = []
         var chosen: SpeaksUpPick?
         for pick in picks.prefix(reads) {
             if let source = pick.source {
                 let later = SpeaksUp.laterWords(source, heard: heard)
-                if later.isEmpty {
+                if SpeaksUp.changedInWords(source, heard: heard) {
+                    // moved, pushed, postponed or called off by name: closed by their words, her mind not asked
+                    standing.append("\(pick.topic.rawValue): changed in their words")
+                    shut.append(source.key)
+                    continue
+                } else if later.isEmpty {
                     standing.append("\(pick.topic.rawValue): ON, nothing later bears on it")
                 } else {
                     switch await ask(session.model, SpeaksUp.standingPrompt(pick, later: later, ring: slot.fireDate, calendar: calendar), limit: 24) {
@@ -71,7 +79,7 @@ public enum SpeaksUpWriter {
                     case .text(let raw):
                         let read = SpeaksUp.standing(raw)
                         standing.append("\(pick.topic.rawValue): \(read.rawValue)")
-                        if read != .on { continue }
+                        if read != .on { shut.append(source.key); continue }
                     }
                 }
             }
@@ -81,6 +89,7 @@ public enum SpeaksUpWriter {
         guard let pick = chosen else {
             var none = SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "nothing stands")
             none.standing = standing
+            none.closed = shut
             return none
         }
         let held = session.persona.userName.trimmingCharacters(in: .whitespaces)
@@ -124,6 +133,7 @@ public enum SpeaksUpWriter {
                                      hers: true, dropped: "", said: raw.isEmpty ? [] : [BrainSegment(SpeaksFirstGate.clean(raw), BrainRules.defaultEmotion)],
                                      prompt: prompt, pick: legacy)
         (out.topic, out.aboutKey, out.by, out.failed, out.standing) = (pick.topic.rawValue, pick.source?.key, passed == nil ? "fixed" : "mind", failed, standing)
+        out.closed = shut
         return out
     }
 }

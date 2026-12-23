@@ -1263,6 +1263,8 @@ public struct SpeaksFirstWritten: Sendable, Equatable {
     public var failed: [SpeaksUpFailed] = []
     /// What her mind said of whether the thing still stands, per candidate read ("" when it was not asked).
     public var standing: [String] = []
+    /// The things (source keys) this write read as not standing: closed for the rest of the write-ahead.
+    public var closed: [String] = []
 }
 
 /// A line her mind wrote that the check dropped, and the rule that dropped it (for the eval's report; the app logs neither).
@@ -1375,7 +1377,7 @@ public enum SpeaksFirstWriter {
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
                              clock: HourClock, closedMorning: Bool = false, asked: Set<String> = [],
-                             seed: Int? = nil, ledger: SpeaksFirstLedger? = nil) async -> SpeaksFirstWritten {
+                             seed: Int? = nil, ledger: SpeaksFirstLedger? = nil, closed: Set<String> = []) async -> SpeaksFirstWritten {
         // The check-in is fixed: her model never writes it. It is outside the day's budget.
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         // An asked follow-up: the frame fixed when it was planned (their words, unchanged). It counts toward the 2.
@@ -1400,7 +1402,7 @@ public enum SpeaksFirstWriter {
                 // speaks-up (D-27851): the closed rules pick, her mind says whether it stands and writes inside the
                 // frame, the check holds her line to their words, and a fixed plain line stands in for one that fails.
                 out.set(await SpeaksUpWriter.write(slot, session: session, store: store, calendar: calendar, asked: asked,
-                                                   ledger: ledger, seed: seed) ?? yielded)
+                                                   ledger: ledger, seed: seed, closed: closed) ?? yielded)
             }
         }.value
         return out.value ?? SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "memory closed")
@@ -1416,10 +1418,13 @@ extension SpeaksFirstWriter {
                                 ledger: SpeaksFirstLedger? = nil) async -> [SpeaksFirstWritten] {
         var asked = asked
         var ledger = ledger
+        var closed = Set<String>()
         var out: [SpeaksFirstWritten] = []
         for slot in slots.sorted(by: { $0.fireDate < $1.fireDate }) {
-            let got = await write(slot, turn: turn, now: now, calendar: calendar, clock: clock, asked: asked, seed: seed, ledger: ledger)
+            let got = await write(slot, turn: turn, now: now, calendar: calendar, clock: clock, asked: asked, seed: seed, ledger: ledger,
+                                  closed: closed)
             out.append(got)
+            closed.formUnion(got.closed)  // read once as off, moved, done or unsure: no later line of this call names it
             if got.yielded { break }
             if got.text != nil, let key = got.slot.thread?.key { asked.insert(key) }
             // what this call wrote counts for its next line: never two lines about one thing in a day

@@ -418,6 +418,56 @@ struct SpeaksUpWriterTests {
         #expect(w2.text == nil && off.prompts.isEmpty)
     }
 
+    /// Found on her real mind (the eval's changed-pushed state): it read "today" as OFF and "how it went" as ON for the
+    /// same later line. Now a change that names the thing closes it by rule, her mind not asked; and whatever her mind
+    /// reads as not standing is closed for every later line of the same write-ahead.
+    @Test func aThingPushedBackInTheirWordsIsClosedForEveryLineWithoutAskingHerMind() async throws {
+        let model = Mind(stands: "ON", line: #"[casual_smile]"How did the launch go?""#)
+        let (turn, store, clock) = try setUp(model, says: [("the launch is on Tuesday", at(2026, 12, 7, 19, 0)),
+                                                           ("they pushed the launch back, no date", at(2026, 12, 7, 21, 0))])
+        let now = Date(timeIntervalSince1970: clock.now)
+        let all = await SpeaksFirstWriter.writeAll([morning(8), morning(9)], turn: turn, now: now, calendar: cal, clock: .twelve)
+        #expect(all.map(\.text) == [nil, nil] && model.prompts.isEmpty)
+        #expect(all.first?.standing == ["today: changed in their words"])
+        #expect(SpeaksUpToday.bearing(store, now: at(2026, 12, 8, 8, 0), calendar: cal).isEmpty)
+        let src = SpeaksFirstSource(key: "k", text: "the launch is on Tuesday", eventOn: "2026-12-08", at: 100)
+        func later(_ text: String) -> [SpeaksFirstHeard] { [SpeaksFirstHeard(text: text, at: 200)] }
+        for moved in ["they pushed the launch back, no date", "the launch got postponed", "launch is delayed again", "they cancelled the launch",
+                      "the launch was moved to next month", "we called the launch off"] {
+            #expect(SpeaksUp.changedInWords(src, heard: later(moved)), "\(moved)")
+        }
+        for same in ["the launch slides are done", "I moved the sofa", "so nervous about the launch", "they pushed my other deadline back"] {
+            #expect(!SpeaksUp.changedInWords(src, heard: later(same)), "\(same)")
+        }
+    }
+
+    /// Her model answers the standing question differently each time it is asked: the first reading holds.
+    final class Wavering: BrainModel, @unchecked Sendable {
+        var answers = ["OFF", "ON", "ON"]
+        private(set) var asks = 0
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            let standing = messages.first?.content.contains("exactly one word") == true
+            if standing { asks += 1 }
+            let reply = standing ? answers.removeFirst() : #"[casual_smile]"How did the interview go?""#
+            return AsyncThrowingStream { out in out.yield(reply); out.finish() }
+        }
+    }
+
+    @Test func oneReadingOfHerMindHoldsForTheWholeWriteAhead() async throws {
+        let says = [("I have a job interview on Tuesday.", at(2026, 12, 7, 19, 0)), ("ugh, the interview people emailed, it is all up in the air", at(2026, 12, 7, 21, 0))]
+        let model = Wavering()
+        let (turn, _, clock) = try setUp(model, says: says)
+        let now = Date(timeIntervalSince1970: clock.now)
+        let all = await SpeaksFirstWriter.writeAll([morning(8), morning(9)], turn: turn, now: now, calendar: cal, clock: .twelve)
+        #expect(all.map(\.text) == [nil, nil] && model.asks == 1)
+        // the guard bites: asked alone, the second morning's wavering ON would have spoken
+        let alone = Wavering()
+        alone.answers = ["ON"]
+        let (turn2, _, clock2) = try setUp(alone, says: says)
+        let one = await SpeaksFirstWriter.write(morning(9), turn: turn2, now: Date(timeIntervalSince1970: clock2.now), calendar: cal, clock: .twelve)
+        #expect(one.text == "How did the interview go?")
+    }
+
     @Test func aFlaggedTurnsThingIsNeverSpokenOf() async throws {
         let model = Mind(stands: "ON", line: #"[casual_smile]"Your hearing is today. I'm thinking of you.""#)
         let (turn, store, clock) = try setUp(model, says: [("I have the hearing about the flat on Tuesday.", at(2026, 12, 7, 19, 0))])
