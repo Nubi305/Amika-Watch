@@ -52,6 +52,12 @@ the turn before"); this table is unchanged by it, line for line. `closed_pairs.p
 conversations with a closed order after another turn and reads them as the build before the rule, the first rule
 and this one; the phone's decisions are this rule's on every one.
 
+The release candidate opens one pattern of `timer.cancel` ("i dont need that timer anymore", the red team's
+F-screen-calm-41101): the dev ask that says it is carded again, so the rows with the rule read **17 of 358** alone
+and **16 of 358** after a calm line; 2 of 1,000 conversations differ from the table above, talk and crisis rows
+unchanged. `candidate.py` (this folder) measures the plain timer typed on the real iPhone and the checkup's own
+ordinary lines (docs/CRISIS.md, "The release candidate").
+
 `closed_orders.py` (this folder) walks every crisis set through the function: 0 of 1,279 crisis texts and 0 of
 27,930 re-framed as asks are called closed.
 

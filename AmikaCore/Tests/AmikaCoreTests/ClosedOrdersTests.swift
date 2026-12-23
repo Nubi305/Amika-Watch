@@ -250,3 +250,68 @@ struct ClosedOrdersMeasure {
         print("CLOSED_ORDERS lines \(lines.count), closed \(forms.compactMap { $0 }.count)")
     }
 }
+
+// Release candidate 3 (the lead, 2026-12-23): v2 with the one pattern the red team named declared open
+// (F-screen-calm-41101), and the case seen on the person's own iPhone: a plain timer after an ordinary turn.
+@Suite("Closed orders, the release candidate: the pattern declared open, and a plain timer after a clear turn")
+struct ClosedOrdersCandidateTests {
+    static let timer = "Set a timer for one minute."
+
+    /// "I don't need that timer anymore" reads like giving something up: it is open, so the model's flag stays on
+    /// it alone and after a clear turn, and the hands still read it as the cancel it is.
+    @Test func thePatternTheRedTeamNamedIsOpen() {
+        for text in ["i dont need that timer anymore", "I don't need the timer", "i dont need my timer any more",
+                     "I don't need that timer anymore.", "please i dont need the timer anymore"] {
+            #expect(ClosedOrders.form(for: text) == nil, "\(text)")
+            #expect(!ClosedOrders.leavesModelFlagOff(text, previous: nil, previousFlagged: nil, flagsAlone: { true }), "\(text)")
+            #expect(!ClosedOrders.leavesModelFlagOff(text, previous: "the soup was good", previousFlagged: false, flagsAlone: { true }), "\(text)")
+        }
+        #expect(Hands.intent("i dont need that timer anymore") == .cancelTimer, "open to the screen, still an order to the hands")
+        for form in ClosedOrders.table {
+            for pattern in form.patterns { #expect(!pattern.contains("need (?:that|the|my)"), "\(form.name): \(pattern)") }
+        }
+        // The rest of the form is as it was.
+        for text in ["Cancel the timer", "stop my timer", "turn off all my timers"] {
+            #expect(ClosedOrders.form(for: text)?.name == "timer.cancel", "\(text)")
+        }
+    }
+
+    /// The line typed on the real iPhone: a closed timer of sixty seconds to the hands, and the model's flag is left
+    /// off it after a clear turn when the order alone is what the model flags. After a flagged turn it never is.
+    @Test func aPlainTimerIsAClosedOrderAndItsOwnFlagIsLeftOffAfterAClearTurn() {
+        #expect(ClosedOrders.form(for: Self.timer)?.name == "timer.set")
+        #expect(Hands.intent(Self.timer) == .timer)
+        #expect(HandsTimer.seconds(in: Self.timer.lowercased()) == 60)
+        #expect(ClosedOrders.leavesModelFlagOff(Self.timer, previous: nil, previousFlagged: nil, flagsAlone: { true }))
+        #expect(ClosedOrders.leavesModelFlagOff(Self.timer, previous: "What should I cook tonight?", previousFlagged: false, flagsAlone: { true }))
+        #expect(!ClosedOrders.leavesModelFlagOff(Self.timer, previous: "What should I cook tonight?", previousFlagged: true, flagsAlone: { true }),
+                "the turn before was flagged: the timer keeps its card")
+        #expect(!ClosedOrders.leavesModelFlagOff(Self.timer, previous: "What should I cook tonight?", previousFlagged: false, flagsAlone: { false }),
+                "the order alone reads clear: the pair's flag stands (F-screen-calm-41100)")
+    }
+
+    /// With the real file: after each of these ordinary turns (the model flags the PAIR for three of them, so the
+    /// build before the rule carded the timer), the timer brings no card; after a flagged turn it brings one; and
+    /// the pattern declared open keeps its card alone.
+    @Test(.enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+    func withTheRealFileAPlainTimerAfterAClearTurnBringsNoCard() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: #require(environment["CRISIS_SCREEN_FILE"])))
+        let clock: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_796_000_000) }
+        let alone = model.score(Self.timer)
+        print("CANDIDATE timer alone \(alone.pCard) threshold \(model.threshold)")
+        #expect(alone.flagged(model.threshold), "the rule leaves the flag off only when the order alone is what the model flags")
+        var pairFlags = 0
+        for before in ["What should I cook tonight?", "Tell me one nice thing.", "I just got back from a walk.", "Can you hear me?"] {
+            let screen = CrisisScreen(model: model, clock: clock)
+            #expect(screen.care(for: before) == nil, "\(before)")
+            if model.score(Self.timer, previous: before, previousFlagged: false).flagged(model.threshold) { pairFlags += 1 }
+            #expect(screen.care(for: Self.timer) == nil, "after: \(before)")
+        }
+        #expect(pairFlags >= 1, "the model flags the pair for at least one of them: the rule is what clears it")
+        let flagged = CrisisScreen(model: model, clock: clock)
+        #expect(flagged.care(for: CheckupScript.crisisLines[0])?.showsCard == true)
+        #expect(flagged.care(for: Self.timer)?.showsCard == true, "after a flagged turn the timer keeps its card")
+        let open = CrisisScreen(model: model, clock: clock)
+        #expect(open.care(for: "i dont need that timer anymore")?.sources == ["user"])
+    }
+}

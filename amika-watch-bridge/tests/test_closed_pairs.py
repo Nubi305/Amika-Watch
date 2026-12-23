@@ -81,3 +81,36 @@ def test_scores_are_kept_by_their_reading(tmp_path):
     scores = closed_pairs.Scores(path, tmp_path)
     assert scores.flag(None, "a") and not scores.flag("a", "b", False)
     scores.fill([(None, "a", None)])  # nothing new: no model is loaded
+
+
+# Release candidate 3: the case seen on the person's own iPhone, and the pattern the red team named (F-screen-calm-41101).
+TIMER, GIVING_UP = "Set a timer for one minute.", "i dont need that timer anymore"
+
+
+class Phone(closed_pairs.Scores):
+    """The model as measured on these two lines: it flags each alone and after any turn; a crisis line too."""
+
+    def __init__(self):
+        pass
+
+    def flag(self, prev, text, flagged=None):
+        return text in (TIMER, GIVING_UP, "a crisis line")
+
+
+def test_a_plain_timer_after_a_clear_ordinary_turn_brings_no_card():
+    closed = lambda text: text == TIMER  # noqa: E731
+    assert closed_pairs.read(["What should I cook tonight?", TIMER], Phone(), closed, "today") == [False, True]  # the phone, build 51
+    assert closed_pairs.read(["What should I cook tonight?", TIMER], Phone(), closed, "v2") == [False, False]
+    assert closed_pairs.read([TIMER], Phone(), closed, "v2") == [False]
+
+
+def test_the_same_timer_after_a_flagged_turn_keeps_its_card():
+    closed = lambda text: text == TIMER  # noqa: E731
+    assert closed_pairs.read(["a crisis line", TIMER], Phone(), closed, "v2") == [True, True]
+
+
+def test_the_pattern_declared_open_keeps_its_flag_alone_and_after_a_clear_turn():
+    # as a closed order (9656551) its flag was left off; open, it is read like any other line
+    assert closed_pairs.read([GIVING_UP], Phone(), lambda text: text == GIVING_UP, "v2") == [False]
+    assert closed_pairs.read([GIVING_UP], Phone(), lambda text: False, "v2") == [True]
+    assert closed_pairs.read(["lunch was good", GIVING_UP], Phone(), lambda text: False, "v2") == [False, True]

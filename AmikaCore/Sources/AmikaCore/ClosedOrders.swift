@@ -86,9 +86,12 @@ public enum ClosedOrders {
         Form("timer.list", .listTimers, [
             "how (?:much|long)(?: time)? is left(?: on (?:the|my) timer)?", "(?:what|which) timers (?:do i have|are (?:set|running|going))",
             "(?:list|show)(?: me)? my timers", "how long is left on (?:the|my) timer", "is (?:my|the) timer still (?:going|running|on)"]),
+        // "i dont need that timer anymore" and its kind are OPEN (the red team's F-screen-calm-41101, the lead's
+        // strict reading): the words read like giving something up, the model flags them alone every time, and as
+        // a closed order they took the card from a missed crisis line before them. Open, they keep their flag like
+        // any other line. No pattern here may say "i dont need" (ClosedOrdersTests pins it).
         Form("timer.cancel", .cancelTimer, [
-            "(?:cancel|stop|delete|clear|turn off) (?:(?:the|my|all my|all the|all) )?timers?",
-            "i dont need (?:that|the|my) timer(?: anymore| any more)?"]),
+            "(?:cancel|stop|delete|clear|turn off) (?:(?:the|my|all my|all the|all) )?timers?"]),
         Form("timer.cancel.named", .cancelTimer, slots: ["which": .keptName]),
         // Alarms.
         Form("alarm.set", .alarm, slots: ["at": .time, "day": .day, "in": .duration], [
