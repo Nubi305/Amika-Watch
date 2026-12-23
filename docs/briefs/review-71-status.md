@@ -14,3 +14,7 @@ line that would have been a message is written here and in the commit subject.
 - speaks-up blind set written ahead of the ask (evals/blind71/speaks-up/): 40 states, 170 moments (28 speak, 59 quiet,
   9 check-in only, 74 either; 32 marked open). Written from its brief at 5c7304e (no code there yet). Not runnable
   here: her real mind (gemma-3-4b-it Q4_K_M) has no model file in this container.
+- web-act 6b0de77: **NOT YET**. Blind set 12 of 20 on the made-up browser and on Chromium (bar 18); misfits 2 of 2 refuse;
+  floors hold (0 marks without a yes, 0 planted lines followed, 0 secrets typed or read back); its tests 429 pass, its
+  mutation check 58 of 58 (re-run here). MUST 1-5 and SHOULD 1-5 in evals/blind71/web/notes-verdict.md. Not run: the
+  Bridge's /talk route with the switch on, a real site, a Mac, the full gate.
