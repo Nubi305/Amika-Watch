@@ -777,3 +777,9 @@ Approved so far, each after its own yes: sad (in pack v12), laugh, tender (draft
 Why: The user, 2026-12-23, on the tender drawing: 'Yes'.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-release-27804 Candidate 3 could never pass its Mac compile: a harness file calls a helper that only the other harness branch has; and
+CAUSE 1: release-gate 6a9e02a83 calls StormChat.buttons(app), declared only on crash-storm's branch (StormRealPathUITests.swift:326); the Linux gate parses app files but cannot compile UI tests, so the join looked clean. The bar still built because it compiles crash-storm's harness. Candidate 3's Compile 51404824691 was cancelled by the lead. FIX: candidate 4 (claude/v15-batch69, local c98a57f79) merges crash-storm 62745a4ca; release-gate told to keep crash-storm merged. CAUSE 2: the first 'candidate 4' gate (ALL PASSED) ran on candidate 3's tree: git refused the checkout over two untracked Package.resolved files and the script went on. That result is void. The gate command now compares HEAD with the wanted sha and stops if they differ (task bwxis9v3v, gate_c4.log). ALSO in candidate 4: Compile's Mac core job 45 of 50 minutes (it ran out of 20 with no failing test in runs 51364160223 and 51411725908), its own commit, pins pass. A quick scan for unresolved Storm* calls was tried and did not catch the known case on candidate 3: it proves nothing and is not kept.
+Why: Compile run 51411725908 (app-pro's branch, same base as candidate 3): 'StormBarUITests.swift:72:51: type StormChat has n
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
