@@ -256,3 +256,19 @@ The forget_spoken replay in AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swi
 A full gate on claude/v15-her-sense after merging batch68 failed: `Test run with 5624 tests in 914 suites failed after 448.916 seconds with 4 issues (including 1 known issue).` Three real failures: 292 memory-parity rows no longer matched memory.py, and two morning lines were wrong (see the decision on 'course' and 'sentencing'). Fixed in local commit dcb7b4d07; the affected suites then passed and parity showed 0 mismatches (brain and evals).
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3020 tool","d044ffb1:L3028 agent","d044ffb1:L3072 agent","d044ffb1:L3085 agent"],"by":["claude-code"]} -->
+
+## D-28714 A later word of theirs is doubt on a thing only when it is about that thing and says it changed (D-27843)
+Decision: when a later word of theirs is doubt on a thing they told her, it counts only if it is about that thing AND says it changed: a word of change, or another day or time for it. A neutral word on the thing ("Bought shoes for the interview") or a line about anything else is no doubt. Shared by the hands, the morning pack and the first lines, in AmikaCore/Sources/AmikaCore/HandsMemoryDoubt.swift.
+Why: review-69's round 4 ruling on her-sense's doubt rule (docs/briefs/her-sense.md), sent to her-sense as a cross-session message to merge batch68 first, then turn each new guard off one at a time.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3126 tool","d044ffb1:L3188 agent"],"by":["claude-code"]} -->
+
+## F-her-sense-28702 Round 4 told-set scores before the last test fixes
+Held-out quarter after the round-4 doubt rule: 19 of 19 right, silent 0, asks the hands take 18 (MEASURE line). The full told set before the last edits: 127 of 134 right, silent 0. Five tests were still failing at that run (HandsMemoryToldTests.swift:57, TomorrowPackTests.swift:66, HandsMemoryTests.swift:104 and :115). Rerun needed before any number is reported as final.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3218 tool","d044ffb1:L3224 agent","d044ffb1:L3225 tool"],"by":["claude-code"]} -->
+
+## F-merge-28702 Merge of a lead branch refuses to start while memory/.records.jsonl has uncommitted changes
+Merging origin/claude/v15-batch68 (7b971b613) into claude/v15-her-sense with memory/.records.jsonl modified failed with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl` and `Please commit your changes or stash them before you merge.` What worked: `git add memory; git commit`, then the merge. The merge then conflicted in five files (BrainMemoryStore.swift, brain.json, evals.json, PhoneHands.swift, brain.py, docs/compile/REQUEST.md) and was resolved keeping both sides.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3138 tool","d044ffb1:L3155 agent","d044ffb1:L3157 tool","d044ffb1:L3170 agent"],"by":["claude-code"]} -->
