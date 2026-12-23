@@ -480,3 +480,12 @@ storm_clock.py: the zone was taken. The app's own log had 09:45 local at 12:45 U
 The bar's Watch crisis line is spoken. watch-alone in batch68 reads typed words only (`WatchViewModel.typed`/`takeAlone`), so with the iPhone out of reach no card is expected from Talk (read, not run). In run 51317085668 attempt 6 Talk never listened to the line: an open turn kept from an earlier microphone failure (F-crash-storm-83824).
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83827 Candidate 3's bar is Stability run 51414103536; what the harness now refuses to excuse
+Release candidate 3 is `claude/v15-batch68` at `7b0a736f6`. Its one bar request (`product-bar`, seed 27800, seeds 1) is Stability run `51414103536`, from `claude/v15-crash-storm` at `314d2f0b1`; the harness is the merge `5d366aa74` (gate 0).
+
+Of release-qa's seven ways the harness could excuse a real failure, fixed here: 1, the Watch microphone is NOT-MEASURED only when `.github/scripts/storm_mic.sh` (a program outside the app) also cannot start input on the Watch while the iPhone's control hears the clip; 5, `talk_taps` in `storm_bar.py` fails a Home Talk that needs a second tap, unless an alert was over it. In release-gate's files: 2 and 3 (`release_speed.py`), 4 (`storm_hangs.py`), 6 and 7 (`storm_screens.py`), and the walker in `StormWatchScreensUITests.swift`.
+
+`storm_mic.sh` had never run on a Mac before this run. A silent loopback alone no longer excuses a Watch input that never started. A retry on "iPhone not connected" has no cap; the row prints the count. The bar does not read the Compile probe `CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone`: check it separately.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
