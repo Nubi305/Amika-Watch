@@ -378,3 +378,13 @@ In `AmikaCore/Tests/AmikaBendTests/BodyBendTests.swift`, `#require(BodyBend.Meas
 `video.py` (drawn-video render) left `out/near.mp4` unfinished for 11 minutes: `ffprobe` reported `moov atom not found` and `Invalid data found when processing input`. Cause: `p.stdin.close()` ran inside the `ProcessPoolExecutor` block, and the pool workers still held the ffmpeg pipe open, so ffmpeg never reached end of input. Fix: close stdin after the pool block (`print('ffmpeg',p.wait())` after it). The same render then finished: 963 video frames and 707 audio frames.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3929 tool","27b22fcf:L3954 tool","27b22fcf:L3963 agent","27b22fcf:L3965 tool"],"by":["claude-code"]} -->
+
+## D-18220 Made-up proof pack in git; her real art stays private
+Decision: `art/proofpack.py` draws a made-up green block head with one flat colour per eye and mouth state, standard library only, for the art-pack proof tests and the Mac probe. Its colours are kept in step with the Swift copies by `art/test_proofpack.py`. Why: the lead asked for "A made-up proof pack with the seven feelings (art/proofpack.py) for the tests and the Mac probe; her real drawings never enter the repo (D-009)."
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4000 tool","27b22fcf:L4031 tool","27b22fcf:L4130 agent","27b22fcf:L4135 tool"],"by":["claude-code"]} -->
+
+## F-art-18218 Proof pack output and its checks
+`python3 art/proofpack.py OUT_DIR` writes OUT_DIR/layers/<target>/ for all 8 targets (schema amika-alive/1) and prints `ok 8 targets, 65705 bytes of images`. python3 -m pytest -q art/test_proofpack.py (unverified) gave `13 passed in 12.64s`. The test keeps the colours in AmikaPhoneUITests/ArtProofCheck.swift and Shared/HerLookTestPack.swift in step with art/proofpack.py.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L4031 tool","27b22fcf:L4083 agent","27b22fcf:L4135 tool"],"by":["claude-code"]} -->
