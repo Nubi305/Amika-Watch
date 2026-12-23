@@ -120,7 +120,8 @@ enum PhoneLeaveTime {
             note.interruption = level
             note.fireDate = at
             // Review 52 re-check, MUST 3: committed once iOS took it, released when it refused or did not answer
-            let (content, trigger) = ReminderBooking.request(note)
+            // awake-2 step 5: "On my way" and "10 more minutes", on the Lock Screen and the Watch's mirror
+            let (content, trigger) = ReminderBooking.request(note, tag: (LeaveNotification.category, [LeaveNotification.keyKey: nudge.key]))
             let took = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             if PhoneIntentDoor.deleting {
                 // Delete All began while iOS answered: this pass's bookings go, and nothing is kept (wipe() emptied it)
@@ -129,7 +130,13 @@ enum PhoneLeaveTime {
             }
             if took { booked.append(nudge) }
         }
-        kept = booked
+        // step 5: an answer tapped while this pass ran (`answered`) stands: its event is theirs, and a nudge this
+        // pass booked for it after "On my way" is withdrawn
+        let answeredNow = kept.filter { $0.answer != nil }
+        let undone = booked.filter { b in answeredNow.contains { $0.key == b.key && $0.answer == .onMyWay } && plan.book.contains { $0.key == b.key } }
+        center.removePendingNotificationRequests(withIdentifiers: undone.map(\.identifier))
+        kept = booked.filter { b in b.answer != nil || !answeredNow.contains { $0.key == b.key } }
+            + answeredNow.filter { a in !booked.contains { $0.key == a.key && $0.answer != nil } }
         if lines != linesBefore { PhoneKeptLines.kept = lines }
     }
 
@@ -154,6 +161,30 @@ enum PhoneLeaveTime {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: plan.cancel)
         PhoneProactive.forget(plan.cancel)
         kept = plan.kept
+    }
+
+    /// awake-2 step 5: "On my way" or "10 more minutes" on a nudge (the Lock Screen or the Watch's mirror), through
+    /// AmikaCore LeaveAnswers. "On my way": what is pending for that event goes, and no wake plans it again. "10 more
+    /// minutes": the one more nudge ten minutes on, under the same identifier and with the same two answers; not in
+    /// a care episode (an extra, D-65701), and never once the event has begun.
+    static func answered(_ key: String, _ answer: LeaveAnswer, now: Date = Date()) async {
+        guard !PhoneIntentDoor.deleting else { return }
+        let outcome = LeaveAnswers.apply(answer, key: key, booked: kept, now: now)
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: outcome.cancel)
+        PhoneProactive.forget(outcome.cancel)
+        kept = outcome.kept
+        guard let again = outcome.book, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
+        let sore = await PhoneTomorrow.sore()
+        let hide = HerReminder.hidesWords(setting: UserDefaults.standard.string(forKey: HerReminder.wordsKey),
+                                          iosShowsPreviews: await center.notificationSettings().showPreviewsSetting != .never,
+                                          keepOffAll: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+        guard !PhoneIntentDoor.deleting else { return }
+        let note = LeaveAnswers.notification(again, timeZone: .current, hideWords: hide, care: sore)
+        let (content, trigger) = ReminderBooking.request(note, tag: (LeaveNotification.category, [LeaveNotification.keyKey: again.key]))
+        // they asked for this one a moment ago: it is theirs, not one more thing she says first (no gate, no budget)
+        try? await center.add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
+        if PhoneIntentDoor.deleting { center.removePendingNotificationRequests(withIdentifiers: [note.identifier]) }
     }
 
     /// Delete All: what is kept here (the notifications go with ReminderBooking.wipe).

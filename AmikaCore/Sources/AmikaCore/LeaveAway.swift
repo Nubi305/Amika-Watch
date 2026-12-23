@@ -119,18 +119,30 @@ public enum LeaveAway {
     ///   `eta` answers from `origin.place`.
     public static func plan(on: Bool, care: Bool, events: [CalendarEvent]?, origin: Origin?, booked: [LeaveNudge],
                             now: Date, eta: any LeaveTimeETA) async -> Outcome {
-        let pending = booked.filter { $0.fireAt > now }
-        guard on else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: pending.map(\.identifier), kept: []), held: nil) }
-        if care { return Outcome(plan: LeaveTime.inCare(booked: booked, now: now), held: nil) }
-        guard let origin else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: [], kept: pending), held: .noPlace) }
-        guard let events else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: [], kept: pending), held: .noCalendar) }
+        // step 5 (LeaveAnswers): an event they answered ("On my way", "10 more minutes") is theirs until it starts:
+        // no wake plans it again, and the one more nudge they asked for is not moved
+        let answered = booked.filter { $0.answer != nil && $0.start > now }
+        let pending = booked.filter { $0.fireAt > now && $0.answer == nil }
+        let asked = answered.filter { $0.fireAt > now }.map(\.identifier)
+        guard on else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: pending.map(\.identifier) + asked, kept: []), held: nil) }
+        if care {
+            // nothing rings in a care episode (LeaveTime.inCare); "On my way" is still remembered after it
+            var plan = LeaveTime.inCare(booked: booked, now: now)
+            plan.kept += answered.filter { $0.answer == .onMyWay }
+            return Outcome(plan: plan, held: nil)
+        }
+        guard let origin else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: [], kept: pending + answered), held: .noPlace) }
+        guard let events else { return Outcome(plan: LeaveTime.Plan(book: [], cancel: [], kept: pending + answered), held: .noCalendar) }
         var plan = LeaveTime.Plan()
         let live = LeaveTime.candidates(events, now: now)
         let liveKeys = Set(live.map(LeaveTime.key))
         // The event is gone, moved or out of reach: a fact the calendar gave, never a missing fix.
         plan.cancel = pending.filter { !liveKeys.contains($0.key) }.map(\.identifier)
+        plan.cancel += answered.filter { !liveKeys.contains($0.key) && $0.fireAt > now }.map(\.identifier)
+        plan.kept = answered.filter { liveKeys.contains($0.key) }
         for event in live {
             let key = LeaveTime.key(event)
+            if answered.contains(where: { $0.key == key }) { continue }
             let address = (event.location ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let old = pending.first { $0.key == key && $0.address == address }
             if old == nil, let other = pending.first(where: { $0.key == key }) { plan.cancel.append(other.identifier) }

@@ -24,6 +24,8 @@ public struct LeaveNudge: Codable, Sendable, Equatable {
     public var fromAt: Date? = nil
     /// awake-2: what the line says about that place (an old one, home by the hour) or the time left; nil: nothing.
     public var note: LeaveAway.Note? = nil
+    /// awake-2 step 5 (LeaveAnswers): what they answered on the nudge; nil: nothing yet.
+    public var answer: LeaveAnswer? = nil
 
     /// The notification's id, under ReminderPlan's prefix so Delete All (ReminderBooking.wipe) removes it.
     public var identifier: String { ReminderPlan.prefix + "leave-" + key }

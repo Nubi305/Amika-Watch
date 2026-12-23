@@ -198,6 +198,8 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .leaveAnswered(let key, let answer):
+            await PhoneLeaveTime.answered(key, answer)  // awake-2 step 5: "On my way" / "10 more minutes" (also from the Watch's mirror)
         case .habitDone(let habit):
             PhoneHabits.shared.done(habit)  // round 3: Done on a habit's check-in (the Lock Screen or the Watch's mirror)
         case .needsYou(let item, let answer):

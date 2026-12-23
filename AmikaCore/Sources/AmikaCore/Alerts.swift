@@ -288,6 +288,10 @@ public enum NotificationCatalog {
         // Round 3: a habit's check-in, Done without opening the app (on the Lock Screen and the Watch's mirror).
         NotificationCategorySpec(identifier: HabitNotification.category,
                                  actions: [NotificationActionSpec(HabitNotification.doneAction, "Done")]),
+        // awake-2 step 5: the leave nudge, answered without opening the app (the Lock Screen and the Watch's mirror).
+        NotificationCategorySpec(identifier: LeaveNotification.category,
+                                 actions: LeaveNotification.buttons.map { NotificationActionSpec($0.0, $0.1) },
+                                 hiddenPreviewsPlaceholder: HerReminder.hiddenPreviewsPlaceholder),
         // Her mind runs in the foreground (the GPU is not hers in the background), so Reply opens the app.
         NotificationCategorySpec(identifier: first, actions: [
             NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
@@ -328,6 +332,8 @@ public enum NotificationRoute: Sendable, Equatable {
     case reminderOpened(item: String)
     /// Round 3: Done on a habit's check-in, for the habit `habit` (the day is the iPhone's day when it is tapped).
     case habitDone(habit: String)
+    /// awake-2 step 5: "On my way" or "10 more minutes" on a leave nudge, for the event `key` (LeaveTime.key).
+    case leaveAnswered(key: String, LeaveAnswer)
     /// speaks-first: the person answered her first word; the app opens and sends it as a turn with her.
     case talk(text: String)
     case open(deepLink: String)
@@ -403,6 +409,11 @@ public enum NotificationRouter {
             }
             if action == HabitNotification.doneAction { return .habitDone(habit: habit) }
             return tap ? .open(deepLink: link ?? "amika://home") : .ignore
+        case LeaveNotification.category:
+            guard let key = userInfo[LeaveNotification.keyKey], !key.isEmpty, let answer = LeaveNotification.answer(action: action) else {
+                return tap ? .open(deepLink: link ?? "amika://home") : .ignore
+            }
+            return .leaveAnswered(key: key, answer)
         default:
             return tap ? .open(deepLink: link ?? "amika://home") : .ignore
         }
