@@ -107,7 +107,7 @@ struct WatchLoneTests {
         private var list: [CareNotice] = []
         let came = DispatchSemaphore(value: 0)
         var all: [CareNotice] { lock.withLock { list } }
-        func add(_ care: CareNotice) { lock.withLock { list.append(care) }; came.signal() }
+        func add(_ reading: WatchLone.Reading) { lock.withLock { if let care = reading.care { list.append(care) } }; came.signal() }
     }
 
     /// Waits off the cooperative pool; bounded at 600 s (R-97200).
@@ -175,6 +175,26 @@ struct WatchLoneTests {
         #expect(!WatchLone.maySend(during: .thinking(since: 0, slow: false)) && !WatchLone.maySend(during: .speaking(text: "hi", fallback: false)))
     }
 
+    @Test func aTurnToAnswerGoesOnlyInFrontAndFreeAndOneDoneHereAtAnyTime() {
+        func next(done: Bool = false, reachable: Bool = true, front: Bool = true, talk: TalkState = .idle, voice: Bool = false) -> WatchLone.Next {
+            var turn = Self.turn("a")
+            if done { turn.done = WatchDone(deedId: "d", kind: .timer, fireAt: 1, line: "l") }
+            return WatchLone.next(turn, reachable: reachable, inFront: front, talk: talk, voiceChat: voice)
+        }
+        #expect(next() == .turn && next(done: true) == .done)
+        #expect(next(reachable: false) == .nothing && next(done: true, reachable: false) == .nothing)
+        #expect(next(front: false) == .nothing, "she never starts to speak unasked")
+        #expect(next(talk: .speaking(text: "hi", fallback: false)) == .nothing && next(voice: true) == .nothing)
+        #expect(next(done: true, front: false, talk: .thinking(since: 0, slow: false), voice: true) == .done)
+        #expect(WatchLone.next(nil, reachable: true, inFront: true, talk: .idle, voiceChat: false) == .nothing)
+    }
+
+    @Test func onlyATurnTheWatchDidNotReadMovesTheUnreadStamp() {
+        #expect(WatchLone.unreadStamp(turn: "talk", readHere: "typed", before: 5, now: 9) == 9)
+        #expect(WatchLone.unreadStamp(turn: "typed", readHere: "typed", before: 5, now: 9) == 5)
+        #expect(WatchLone.unreadStamp(turn: "", readHere: "typed", before: nil, now: 9) == nil)
+    }
+
     @Test func typingIsOfferedBesideRetryOnlyWithNoIPhone() {
         #expect(TalkState.failed(.iPhoneNotReachable).offersTypingToo && TalkState.failed(.linkLost(.notSent)).offersTypingToo)
         #expect(!TalkState.failed(.linkLost(.unknown)).offersTypingToo, "the iPhone may have it all")
@@ -216,7 +236,7 @@ struct WatchLoneTests {
         #expect(kept.lowerBound < read.lowerBound)
         #expect(take.contains("store.wipes == wipe"), "nothing shows after Delete All")
         let send = try QuickIdeaCareTests.body(model, "func sendKeptTurn()")
-        #expect(send.contains("applicationState == .active") && send.contains("WatchLone.maySend(") && send.contains("onAcked: { store.confirmed(turn.id) }"))
+        #expect(send.contains("applicationState == .active") && send.contains("WatchLone.next(store.outbox.next") && send.contains("onAcked: { store.confirmed(turn.id) }"))
         #expect(send.contains("id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at"))
         #expect(try QuickIdeaCareTests.body(model, "private func wipeThisWatch()").contains("WatchLoneStore.shared.wipe()"))
         // an errand's choice answers a question that may be gone later: never kept

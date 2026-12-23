@@ -273,3 +273,34 @@ Why: the reviewer's review-69 finding on watch-alone (cross-session message, L23
 Finding (Linux probe, ZProbe.swift): 'set a timer for 10 minutes, then how tall is Everest' and 'how tall is Everest, then set a timer for 10 minutes' (and the 'and also' forms) all read as intent `timer` with 2 actions. The reply is 'Okay. Your timer for 10 minutes starts now. I couldn't reach Wikipedia just now.' Order does not change the result. Measured on Linux only; the iPhone was not checked.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2505 tool"],"by":["claude-code"]} -->
+
+## D-63622 Watch-raised crisis flag: iPhone confirms only once kept; a lost confirmation repairs itself
+Decision: the iPhone sends `careFlagAck` for a Watch-raised crisis flag only once it has kept the flag. If the confirmation is lost, the Watch tells the flag again and the iPhone answers again.
+Why: the agent's reading when it wrote the code: a lost confirmation repairs itself, because the Watch tells the flag again and the iPhone answers again.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2687 agent","64a08754:L2703 agent"],"by":["claude-code"]} -->
+
+## F-build-63610 AmikaCore full swift test on the watch-alone branch before the pin fixes: 5418 tests, 4 issues
+`swift test --skip-build` on AmikaCore with the watch-alone changes: 5418 tests in 890 suites, failed after 440.003 seconds with 4 issues (including 1 known issue). Three were source-text pins: QuickIdeaCareTests.swift:141 (theWatchIdeaScreenScreensBeforeSaving), WatchLoneDeedsTests.swift:250 (theCardNeverWaitsForTheLinkAndALateTurnCarriesTheTimeItWasSaid), and a third in aFlagOfATurnDoneHereTakesItsTimerBackBeforeAnyOtherLateFlagIsRead. Fixed by changing the pinned text to the new wiring; the focused run was then rerun.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2634 tool","64a08754:L2638 agent","64a08754:L2644 agent"],"by":["claude-code"]} -->
+
+## F-tests-63605 Watch-alone guards checked by mutation: each switched-off guard fails a named test
+Mutation check on the watch-alone tests (WatchCareFlagTests, WatchLoneTests, WatchLoneDeedsTests; 62 tests in 3 suites) used an MU env switch over 31 one-line mutants. Early mutants survived, so tests were added. After the source fix in the final smut.py run, the nine mutants shown each fail a named test: mutants 0 to 7 fail theWatchTellsEveryFlagWhateverBecomesOfTheWords, mutant 8 fails theIPhoneConfirmsAFlagOnlyOnceItIsKeptAndTake...
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2654 agent","64a08754:L2655 tool","64a08754:L2662 tool","64a08754:L2674 agent","64a08754:L2677 tool"],"by":["claude-code"]} -->
+
+## D-63623 Clean AmikaCore build before each gate after a merge
+Decision: after a merge that changed AmikaCore sources, `rm -rf AmikaCore/.build` before running `check_all.sh`. Why: the gate's AmikaCore `swift test` died with `Exited with unexpected signal code 11` on an incremental build; the clean run from scratch passed 5,418 tests in 890 suites with 1 known issue.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2754 agent","64a08754:L2760 agent","64a08754:L2797 agent","64a08754:L2886 agent"],"by":["claude-code"]} -->
+
+## D-63624 Fix the test's read, not the Bridge stream
+Decision: change the test to read the card from the `done` event, leave the Bridge code as is. Why: the reply's final event carries the card every time; the extra `care` event arriving after it is what the test misread.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2886 agent"],"by":["claude-code"]} -->
+
+## F-tests-63606 test_learn_verdict stream test reads the wrong event under load
+amika-watch-bridge/tests/test_learn_verdict.py::test_a_card_from_the_pair_settles_flagged_and_the_turn_before_clear[/talk/stream] (unverified) failed intermittently under parallel load with `KeyError: 'care'`. The stream's `done` event carries the card, and its `care` event can arrive just after `done` on a busy machine. The test read the last `data:` line, so it got the wrong event. Fix: read the JSON after `event: done`. After the fix, 60 of 60 runs passed under parallel load.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2849 tool","64a08754:L2858 agent","64a08754:L2860 tool","64a08754:L2868 agent","64a08754:L2875 agent","64a08754:L2881 tool"],"by":["claude-code"]} -->

@@ -35,6 +35,9 @@ public enum WCMessage: Sendable, Equatable {
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
+    /// watch-alone (review-69): a crisis flag the Watch raised by itself, and the iPhone's "I have it".
+    case careFlag(WatchCareFlag)
+    case careFlagAck(id: String, timestamp: TimeInterval)
     /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
     /// every other store the Watch keeps (DeleteAll.swift).
     case deleteAll(id: String, timestamp: TimeInterval)
@@ -92,6 +95,8 @@ public enum WCMessage: Sendable, Equatable {
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
+        case .careFlag: "care_flag"
+        case .careFlagAck: "care_flag_ack"
         case .deleteAll: "delete_all"
         case .speechEnded: "speech_ended"
         case .turnJudged: "turn_judged"
@@ -163,6 +168,8 @@ public struct TextRequest: Sendable, Equatable {
     /// watch-alone: the Watch did this turn by itself: the iPhone files it, screens it, and never runs or answers it. Key
     /// "done_on_watch", absent on every other turn.
     public var doneOnWatch: WatchDone?
+    /// watch-alone (review-69): the Watch flagged these words: the iPhone takes the flag before the turn. Key "care_flag".
+    public var flaggedOnWatch: WatchCareFlag?
 
     public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
         self.id = id
@@ -464,6 +471,7 @@ extension WCMessage {
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
             if let done = m.doneOnWatch { d["done_on_watch"] = done.wire() }
+            if let flag = m.flaggedOnWatch { d["care_flag"] = flag.wire() }
         case .talkReply(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
                   "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
@@ -533,7 +541,10 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
+        case .careFlag(let flag):
+            d += flag.wire()
+            d["timestamp"] = flag.saidAt
+        case .quickIdeaAck(let id, let timestamp), .careFlagAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
              .turnJudged(let id, let timestamp), .pauseHeld(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
@@ -598,6 +609,10 @@ extension WCMessage {
             }
             if case .textRequest(var request) = self, let done = d["done_on_watch"] {
                 request.doneOnWatch = WatchDone(wire: done as? [String: Any] ?? [:])  // unreadable, still never run again
+                self = .textRequest(request)
+            }
+            if case .textRequest(var request) = self, let flag = d["care_flag"] as? [String: Any] {
+                request.flaggedOnWatch = WatchCareFlag(wire: flag)
                 self = .textRequest(request)
             }
         case "talk_reply":
@@ -705,6 +720,12 @@ extension WCMessage {
         case "quick_idea_ack":
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
+        case "care_flag":
+            guard let flag = WatchCareFlag(wire: d) else { return nil }
+            self = .careFlag(flag)
+        case "care_flag_ack":
+            guard !id.isEmpty else { return nil }
+            self = .careFlagAck(id: id, timestamp: ts)
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
         case "speech_ended":

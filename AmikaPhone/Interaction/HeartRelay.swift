@@ -257,12 +257,29 @@ enum SpeaksFirstPhone {
     /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
     /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
-        book.turnEnded(reading, at: date, counted: false)
+        book.turnEnded(reading, at: date, counted: false, told: doorClock.isTold(at: date))
         if reading == .flagged { Task { await planCheckIn() } }  // the next morning's check-in is booked now
         AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
     private static var doorClock = SpeaksFirstDoorClock()
+
+    /// watch-alone (review-69): the Watch flagged their words with no iPhone, and says when they were said. Her first
+    /// words are held and the check-in is booked from that time, whether or not the words ever come.
+    /// In her ledger when this returns; the caller then runs `planCheckIn`.
+    static func watchFlagged(_ flag: WatchCareFlag, now: Date = Date()) {
+        guard book.flaggedOnWatch(flag, at: now) else { return }
+        PhoneNeedsYou.shared.flagged(flag.id)
+        AliveCareSource.refresh()
+    }
+
+    /// Runs a Watch turn: when the Watch told its flag before, its own flag here is no new one (it would move the check-in).
+    static func watchTurn(_ id: String, _ work: () async -> Void) async {
+        guard book.flagTold(id) else { return await work() }
+        doorClock.toldTurnBegins(id, at: Date())
+        await work()
+        doorClock.toldTurnEnds(id, at: Date())
+    }
 
     /// A Watch Talk or typed line was said at `timestamp` (the Watch's clock), told as it arrives: queued on the wrist
     /// it can come an hour later, and words said before the check-in rang are no answer to it.
@@ -281,7 +298,7 @@ enum SpeaksFirstPhone {
                          now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source,
-                       saidAt: doorClock.saidAt(turnId))
+                       saidAt: doorClock.saidAt(turnId), told: book.flagTold(turnId))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
         // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)

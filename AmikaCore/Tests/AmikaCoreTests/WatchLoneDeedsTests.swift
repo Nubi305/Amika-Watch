@@ -29,7 +29,7 @@ struct WatchLoneDeedsTests {
 
     @Test func nothingElseIsDoneAlone() {
         for text in ["set an alarm for 3am", "wake me up at 7", "remind me to take my pills in 20 minutes", "cancel my timer", "how long is left on my timer",
-                     "set a timer", "set a timer for 10 minutes and an alarm for 7am", "add milk to my list", "text Sam I'm late", "10 minutes",
+                     "set a timer", "set a timer for 10 minutes and an alarm for 7am", "set a timer for 10 minutes and add milk to my list", "add milk to my list", "text Sam I'm late", "10 minutes",
                      "I set a timer for 10 minutes yesterday", "What should I cook tonight?"] {
             #expect(Self.timer(text) == nil, "\(text)")
         }
@@ -238,7 +238,7 @@ struct WatchLoneDeedsTests {
         let undo = try Self.body("undo", in: Self.source("AmikaWatch/Services/WatchLoneStore.swift"))
         #expect(undo.contains("let gone = deeds.undo(turn: turn)\n        withdraw(gone)\n        save()"))
         let kept = try Self.body("sendKeptTurn", in: model)
-        let marked = try #require(kept.range(of: "if store.outbox.next?.done != nil { return sendDoneTurn() }"))
+        let marked = try #require(kept.range(of: "case .done: return sendDoneTurn()"))
         let ordinary = try #require(kept.range(of: "store.takeNext(now: now)"))
         #expect(marked.lowerBound < ordinary.lowerBound, "else it would go as an order to run")
     }
@@ -247,7 +247,7 @@ struct WatchLoneDeedsTests {
     @Test func theCardNeverWaitsForTheLinkAndALateTurnCarriesTheTimeItWasSaid() throws {
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
         let typed = try Self.body("sendTyped", in: model)
-        let card = try #require(typed.range(of: "if let care = WatchLone.phrases(text).care { aloneCare(care) }"))
+        let card = try #require(typed.range(of: "if let care = phrases.care { aloneCare(care) }"))
         let send = try #require(typed.range(of: "connectivity.send(.textRequest(request))"))
         #expect(card.lowerBound < send.lowerBound)
         #expect(typed.contains("text: text, at: request.timestamp)"), "given up on and kept: still its own time")

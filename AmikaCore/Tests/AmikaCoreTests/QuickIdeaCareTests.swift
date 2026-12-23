@@ -138,7 +138,7 @@ struct QuickIdeaCareTests {
         #expect(!store.contains("func save(_ text: String)"))
         // both go through the door; with no iPhone in reach the full screen on the Watch reads the words first (watch-alone)
         let door = try Self.body("AmikaWatch/Interaction/QuickIdea.swift", "func arrive(_ text: String) async")
-        #expect(door.contains("await WatchLoneStore.shared.read(text)") && door.contains("QuickIdeaDoor.arrive(text, at: at, read: reading.care)"))
+        #expect(door.contains("lone = WatchLoneStore.shared") && door.contains("await lone.read(text)") && door.contains("QuickIdeaDoor.arrive(text, at: at, read: reading.care)"))
     }
 
     @Test func theIPhoneAwaitsTheFullScreenBeforeKeeping() throws {

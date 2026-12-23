@@ -7,6 +7,7 @@ import AmikaCore
 import Foundation
 import Observation
 import UserNotifications
+import WatchConnectivity
 import WatchKit
 import os
 
@@ -18,6 +19,8 @@ final class WatchLoneStore {
     private(set) var outbox: WatchLoneOutbox
     /// The timers the Watch started by itself (WatchDeedLedger), on disk.
     private(set) var deeds: WatchDeedLedger
+    /// The crisis flags the iPhone has not confirmed (WatchCareFlags), on disk.
+    private(set) var flags: WatchCareFlags
     /// The kept turn on its way to the iPhone now, and what its `sentAt` was before.
     @ObservationIgnored private var sending: WatchLoneTurn?
     /// Counts Delete Alls: a read begun before one shows nothing after it.
@@ -38,12 +41,37 @@ final class WatchLoneStore {
             .flatMap { try? JSONDecoder().decode(WatchLoneOutbox.self, from: $0) } ?? WatchLoneOutbox()
         deeds = (Self.saves ? defaults.data(forKey: WatchDeedLedger.storageKey) : nil)
             .flatMap { try? JSONDecoder().decode(WatchDeedLedger.self, from: $0) } ?? WatchDeedLedger()
+        flags = (Self.saves ? defaults.data(forKey: WatchCareFlags.storageKey) : nil)
+            .flatMap { try? JSONDecoder().decode(WatchCareFlags.self, from: $0) } ?? WatchCareFlags()
+    }
+
+    // MARK: a crisis flag told to the iPhone (review-69)
+
+    /// The iPhone hears of the flag whatever becomes of the words. On disk first, then handed to the system, which
+    /// delivers it with Amika closed here. Nothing when `reading` shows no card.
+    func tellFlag(_ id: String, saidAt: TimeInterval, _ reading: WatchLone.Reading) {
+        guard let flag = WatchCareFlag(id: id, saidAt: saidAt, reading: reading), flags.add(flag) else { return }
+        save()
+        sendFlags()
+    }
+
+    /// Every flag that waits and is not in the system's queue already: at launch, on each change of the link, in front.
+    func sendFlags() {
+        guard Self.saves, !flags.waiting.isEmpty, WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let carried = WCSession.default.outstandingUserInfoTransfers.map(\.userInfo)
+            .filter { $0["type"] as? String == "care_flag" }.compactMap { $0["id"] as? String }
+        for flag in flags.toSend(carried: Set(carried)) { WCSession.default.transferUserInfo(WCMessage.careFlag(flag).dictionary()) }
+    }
+
+    func flagConfirmed(_ id: String) {
+        flags.confirmed(id)
+        save()
     }
 
     // MARK: their words read
 
     /// Off the main thread, at most WatchLone.readBound. `late`: the full screen's flag, when it came after the answer.
-    func read(_ text: String, late: @escaping @MainActor @Sendable (CareNotice) -> Void) async -> WatchLone.Reading {
+    func read(_ text: String, late: @escaping @MainActor @Sendable (WatchLone.Reading) -> Void) async -> WatchLone.Reading {
         let wipe = wipes
         let reading = await WatchLone.read(text, with: screen, on: queue, late: Self.onMain(late) { [weak self] in self?.wipes == wipe })
         let screen = screen
@@ -53,9 +81,9 @@ final class WatchLoneStore {
     }
 
     /// Built off the main actor: the screen's queue calls it (docs/ISOLATION.md).
-    nonisolated private static func onMain(_ late: @escaping @MainActor @Sendable (CareNotice) -> Void,
-                                           if current: @escaping @MainActor @Sendable () -> Bool) -> @Sendable (CareNotice) -> Void {
-        { care in Task { @MainActor in if current() { late(care) } } }
+    nonisolated private static func onMain(_ late: @escaping @MainActor @Sendable (WatchLone.Reading) -> Void,
+                                           if current: @escaping @MainActor @Sendable () -> Bool) -> @Sendable (WatchLone.Reading) -> Void {
+        { reading in Task { @MainActor in if current() { late(reading) } } }
     }
 
     /// The model's about 118 MB are let go; the turn before stays, in memory only.
@@ -166,8 +194,10 @@ final class WatchLoneStore {
         sending = nil
         withdraw(deeds.items)
         deeds.removeAll()
+        flags = WatchCareFlags()
         defaults.removeObject(forKey: WatchLoneOutbox.storageKey)
         defaults.removeObject(forKey: WatchDeedLedger.storageKey)
+        defaults.removeObject(forKey: WatchCareFlags.storageKey)
         let screen = screen
         queue.async {  // after a read under way
             screen.forget()
@@ -179,6 +209,7 @@ final class WatchLoneStore {
         guard Self.saves else { return }
         put(outbox.turns.isEmpty ? nil : outbox, WatchLoneOutbox.storageKey)
         put(deeds == WatchDeedLedger() ? nil : deeds, WatchDeedLedger.storageKey)  // a cancelled timer keeps its turn
+        put(flags.waiting.isEmpty ? nil : flags, WatchCareFlags.storageKey)
     }
 
     private func put(_ value: (some Encodable)?, _ key: String) {

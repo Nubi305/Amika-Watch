@@ -578,14 +578,25 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
 **With no iPhone in reach** (watch-alone step 2, `AmikaCore WatchLone.swift`, `AmikaWatch/Services/WatchLoneStore.swift`):
 
 - **What the Watch can read:** a turn typed or dictated into the Type screen, and a Quick Idea (screen and Siri). **Not a
-  spoken Talk:** its sound becomes words only on the iPhone. A Talk that fails with no iPhone offers **Type instead**
-  beside Retry.
+  spoken Talk:** its sound becomes words only on the iPhone, so with no iPhone a spoken Talk is never screened, and a
+  crisis said aloud then shows no card. A Talk that fails with no iPhone offers **Type instead** beside Retry.
 - **Who reads:** the full screen above when its file is here and there is room, else the phrases alone. Watch Settings
   says which. A phrase flag shows the card at once; the full screen has 10 seconds, its load included, then the phrases'
-  verdict stands, and its flag still shows the card when it comes.
+  verdict stands, and its flag still shows the card when it comes. The file comes from the iPhone once: until then the
+  read is the phrases alone, which miss most of what the model finds.
 - **Flagged:** the fixed crisis reply and the card with the helplines, on the Watch. It stays until they
   close it, or until a real reply to a turn they began after it (`WristCard`); the answer to an older kept turn never
   takes it down. A flagged idea is not kept.
+- **The flag is told to the iPhone by itself** (review-69, `AmikaCore WatchCareFlag.swift`): the turn's id, when they said
+  it, whether the phrases hit, and whether the words are a flag alone or only beside the turn before. Never a word of
+  theirs. It is saved, then handed to the system's own queue (`transferUserInfo`), which needs neither app in front. It
+  goes for a turn that is kept, for the 21st that is not, for one too old to send again and for a Quick Idea. No limit
+  and no age: only the iPhone's answer or Delete All removes it.
+- **On the iPhone it starts the care episode from when they said it:** her booked lines are taken back and the fixed
+  check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
+  later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.
+  When the words come later, the iPhone's own flag on them moves nothing. Any flag told starts an episode today; the two
+  marks are there for the iPhone to decide by.
 - **Every typed turn is kept** (at most 20, on disk, Delete All removes them), flagged or not, before it is read. When the
   iPhone is back and Amika is open on the Watch, they go one at a time under their own ids; the iPhone reads each with its
   full pipeline and answers it. One goes from the Watch only when the iPhone says that it has it. One that may have

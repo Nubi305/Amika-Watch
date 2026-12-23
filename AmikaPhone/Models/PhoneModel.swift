@@ -184,6 +184,8 @@ final class PhoneModel {
     /// device. Nothing of his words is kept.
     private(set) var busyNotice = DeleteAll.Notice()
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
+    /// Watch flags (review-69) said after Delete All was pressed: taken once it ends.
+    @ObservationIgnored private var heldFlags: [WatchCareFlag] = []
     /// watch-link step 9: which Quick Ideas were taken (acked) or are being screened (AmikaCore QuickIdeaArrivals).
     @ObservationIgnored private var ideaArrivals = QuickIdeaArrivals()
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
@@ -626,8 +628,9 @@ final class PhoneModel {
             // her hands, as an errand is: no said time is told, so it never answers a check-in (R-27805); a flag counts.
             if request.doneOnWatch == nil { SpeaksFirstPhone.watchSaid(request.id, at: request.timestamp) }
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date(), turnId: request.id))
+            if let flag = request.flaggedOnWatch { takeWatchFlag(flag) }  // before the turn, whose own flag is then no new one
             if let done = request.doneOnWatch {  // watch-alone: done there with no iPhone: filed and screened, never run or answered
-                Task { await fileDoneOnWatch(request, done) }
+                Task { await SpeaksFirstPhone.watchTurn(request.id) { await fileDoneOnWatch(request, done) } }
                 break
             }
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
@@ -643,7 +646,9 @@ final class PhoneModel {
                 } else {
                     let askedAt = Date(timeIntervalSince1970: request.timestamp)  // watch-alone: a turn kept on the Watch comes long after
                     if HandsLate.isLate(askedAt, now: Date()) { PhoneHands.shared.askedAt[request.id] = askedAt }
-                    await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                    await SpeaksFirstPhone.watchTurn(request.id) {
+                        await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                    }
                 }
             }
         case .talkStart(let id, let sessionId, let startedAt):
@@ -733,6 +738,7 @@ final class PhoneModel {
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
                 ackIdea(idea.id)
             }
+        case .careFlag(let flag): takeWatchFlag(flag)  // watch-alone (review-69): sent with no words, at any time
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
         case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
@@ -1504,6 +1510,9 @@ extension PhoneModel {
                 let held = heldIdeas
                 heldIdeas = []
                 held.forEach(acceptIdea)
+                let flags = heldFlags
+                heldFlags = []
+                flags.forEach(takeWatchFlag)
             }
             background.end()
         }
@@ -1560,6 +1569,24 @@ extension PhoneModel {
             ackIdea(idea.id)
         case .nothing:
             ackIdea(idea.id)
+        }
+    }
+
+    /// A crisis flag the Watch raised with no iPhone. Answered only once it is in her ledger, or dropped by Delete All;
+    /// one said while Delete All runs waits for its end. iOS may have woken the app for it alone: the check-in is booked
+    /// under an expiring activity, also for a copy (the first may have been cut short).
+    private func takeWatchFlag(_ flag: WatchCareFlag) {
+        switch flag.arrival(wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
+        case .hold: heldFlags.append(flag)
+        case .drop: connectivity.sendOrQueue(.careFlagAck(id: flag.id, timestamp: Date().timeIntervalSince1970))
+        case .forward:
+            SpeaksFirstPhone.watchFlagged(flag)
+            let handover = PocketHandover(reason: "amika.watch.careflag")
+            Task {
+                await SpeaksFirstPhone.planCheckIn()
+                connectivity.sendOrQueue(.careFlagAck(id: flag.id, timestamp: Date().timeIntervalSince1970))
+                handover.end()
+            }
         }
     }
 

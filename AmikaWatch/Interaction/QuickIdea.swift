@@ -51,10 +51,18 @@ final class IdeaStore {
     /// watch-alone: the door, with the words read by the full crisis screen here first when no iPhone is in reach (in
     /// reach, the iPhone's reads them on arrival). A flag that comes after the answer still shows its card.
     func arrive(_ text: String) async -> QuickIdeaDoor.Arrival {
-        let at = Date()
+        let at = Date(), id = UUID().uuidString, lone = WatchLoneStore.shared, wipe = lone.wipes
         guard !WatchConnectivityManager.shared.isReachable,
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return QuickIdeaDoor.arrive(text, at: at) }
-        let reading = await WatchLoneStore.shared.read(text) { [weak self] care in self?.flagged(care) }
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            // a flagged idea is not sent, so the iPhone hears of the flag (review-69)
+            lone.tellFlag(id, saidAt: at.timeIntervalSince1970, WatchLone.phrases(text))
+            return QuickIdeaDoor.arrive(text, at: at)
+        }
+        let reading = await lone.read(text) { [weak self] late in
+            lone.tellFlag(id, saidAt: at.timeIntervalSince1970, late)
+            if let care = late.care { self?.flagged(care) }
+        }
+        if lone.wipes == wipe { lone.tellFlag(id, saidAt: at.timeIntervalSince1970, reading) }
         return QuickIdeaDoor.arrive(text, at: at, read: reading.care)
     }
 

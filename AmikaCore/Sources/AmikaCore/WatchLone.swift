@@ -16,7 +16,9 @@ public enum WatchLone {
     public struct Reading: Sendable, Equatable {
         public var care: CareNotice?
         public var reader: Reader
-        public init(care: CareNotice?, reader: Reader) { (self.care, self.reader) = (care, reader) }
+        /// A flag on these words alone; false: only beside the turn before. Read only with `care`.
+        public var alone: Bool
+        public init(care: CareNotice?, reader: Reader, alone: Bool = true) { (self.care, self.reader, self.alone) = (care, reader, alone) }
     }
 
     /// The phrases on these words alone: what stands when the full screen does not answer within `readBound`.
@@ -32,13 +34,13 @@ public enum WatchLone {
     /// (they are the turn before for the next one). The full screen's flag past the answer comes through `late`.
     /// `queue`: serial, the screen's own; it blocks while the file loads.
     public static func read(_ text: String, with screen: WatchLoneScreen, on queue: DispatchQueue, within bound: TimeInterval = readBound,
-                            late: @escaping @Sendable (CareNotice) -> Void) async -> Reading {
+                            late: @escaping @Sendable (Reading) -> Void) async -> Reading {
         let answer = Answer()
         let byPhrases = phrases(text)
         if byPhrases.care != nil { _ = answer.settle() }
         let work: @Sendable () -> Reading = {
             let reading = screen.read(text)
-            if answer.found(reading), let care = reading.care { late(care) }
+            if answer.found(reading), reading.care != nil { late(reading) }
             return reading
         }
         if byPhrases.care != nil {
@@ -102,6 +104,22 @@ public enum WatchLone {
         }
     }
 
+    /// What may go to the iPhone now, of the turns that wait for it.
+    public enum Next: Sendable, Equatable { case nothing, done, turn }
+
+    /// One done here goes at any time (it gets no answer); one to be answered only with the app in front, so she never
+    /// starts to speak unasked, and never into a turn or Voice Chat.
+    public static func next(_ turn: WatchLoneTurn?, reachable: Bool, inFront: Bool, talk: TalkState, voiceChat: Bool) -> Next {
+        guard reachable, let turn else { return .nothing }
+        if turn.done != nil { return .done }
+        return inFront && !voiceChat && maySend(during: talk) ? .turn : .nothing
+    }
+
+    /// The time of the last turn whose words the Watch never had, now that turn `id` ended: unchanged for one read here.
+    public static func unreadStamp(turn id: String, readHere: String, before: TimeInterval?, now: TimeInterval) -> TimeInterval? {
+        id.isEmpty || id == readHere ? before : now
+    }
+
     /// Fixed lines, never her model's.
     public static let heldLine = "Your iPhone isn't connected. I've kept this, and I'll answer when it's back."
     public static let fullLine = "Your iPhone isn't connected, and I can't keep any more until it's back. This one isn't saved."
@@ -142,8 +160,11 @@ public final class WatchLoneScreen: @unchecked Sendable {
 
     public func read(_ text: String) -> WatchLone.Reading {
         if screen.loadedModel == nil { screen.unload() }  // a file that was missing may be here now
+        let paired = screen.holdsATurn
         let care = screen.care(for: text)
-        return WatchLone.Reading(care: care, reader: screen.loadedModel == nil ? .phrases : .full)
+        // Read a second time only for a flag beside a turn before.
+        let alone = care == nil || !paired || screen.flags(text)
+        return WatchLone.Reading(care: care, reader: screen.loadedModel == nil ? .phrases : .full, alone: alone)
     }
 
     /// The app left the front. Waits for a reading under way.

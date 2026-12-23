@@ -165,6 +165,7 @@ final class WatchViewModel {
             self?.iPhoneReachable = reachable
             // ways-in take 6: no line on the flip itself; WatchResilience says "not connected" past the grace.
             if reachable, self?.banner == "iPhone not connected" { self?.banner = nil }
+            WatchLoneStore.shared.sendFlags()  // watch-alone: the system carries them, in reach or not
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
             if reachable { ErrandStore.shared.resendWaiting() }  // ways-in: errands recorded while the iPhone was away
             if reachable { self?.pumpUplink() }  // watch-alive step 3: words said before the link was up
@@ -956,6 +957,7 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .careFlagAck(let id, _): WatchLoneStore.shared.flagConfirmed(id)  // watch-alone (review-69)
         case .deleteAll(let id, let timestamp):
             // The iPhone sends each Delete All twice (now and queued: review N6); a late copy must not wipe again.
             guard UserDefaults.standard.string(forKey: DeleteAll.handledKey) != id else { break }
@@ -1527,13 +1529,17 @@ extension WatchViewModel {
         guard !uiTestMode else { return true }
         // watch-alone: "in reach" may be a dead link, which gives up after 45 s. The iPhone reads the same phrases, so a
         // flag here is a flag there: the card never waits for it.
-        if let care = WatchLone.phrases(text).care { aloneCare(care) }
+        let phrases = WatchLone.phrases(text), saidAt = now
+        if let care = phrases.care { aloneCare(care) }
+        let flag = WatchCareFlag(id: talkId, saidAt: saidAt, reading: phrases)
+        WatchLoneStore.shared.tellFlag(talkId, saidAt: saidAt, phrases)  // whatever becomes of the send
         player.reset()
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
         // ways-in take 1: in parts, as a Talk asks, so the iPhone's own brain answers it with no Mac (WatchTurnBrain).
-        let request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
+        var request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: saidAt, context: WatchContext())
+        request.flaggedOnWatch = flag
         let turn = WatchLoneTurn(id: talkId, sessionId: sessionId, text: text, at: request.timestamp)
         connectivity.send(.textRequest(request)) { [weak self] error in
             let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
@@ -1994,8 +2000,12 @@ extension WatchViewModel {
         let store = WatchLoneStore.shared
         let kept = store.keep(turn, sentAt: sentAt), wipe = store.wipes
         Task {
-            let reading = await store.read(turn.text) { [weak self] care in self?.aloneCare(care) }
+            let reading = await store.read(turn.text) { [weak self] late in
+                store.tellFlag(turn.id, saidAt: turn.at, late)
+                if let care = late.care { self?.aloneCare(care) }
+            }
             guard store.wipes == wipe else { return }
+            store.tellFlag(turn.id, saidAt: turn.at, reading)  // kept or not: her first words and the check-in wait for no send
             // `lateCare`: it stays through the session's next turns, so an answer to another kept turn never takes it away.
             if let care = reading.care { aloneCare(care) }
             let started = kept ? await startAlone(turn, reading) : nil
@@ -2024,9 +2034,10 @@ extension WatchViewModel {
 
     /// A turn the iPhone hears or reads: its words are not the turn before for the Watch's own screen.
     private func turnNotReadHere() {
-        guard !talkId.isEmpty, talkId != loneTurnId else { return }
-        unreadTurnAt = now
-        UserDefaults.standard.set(now, forKey: Keys.unreadTurnAt)
+        let stamp = WatchLone.unreadStamp(turn: talkId, readHere: loneTurnId, before: unreadTurnAt, now: now)
+        guard stamp != unreadTurnAt else { return }
+        unreadTurnAt = stamp
+        UserDefaults.standard.set(stamp, forKey: Keys.unreadTurnAt)
     }
 
     private func aloneCare(_ care: CareNotice) {
@@ -2055,17 +2066,23 @@ extension WatchViewModel {
     /// the app in front, so she never starts to speak unasked, and never into a turn or Voice Chat.
     func sendKeptTurn() {
         let store = WatchLoneStore.shared
-        guard !uiTestMode, connectivity.isReachable else { return }
+        guard !uiTestMode else { return }
+        store.sendFlags()
+        guard connectivity.isReachable else { return }
         if store.dropDoubtful(now: now) { banner = WatchLone.doubtfulLine }
-        if store.outbox.next?.done != nil { return sendDoneTurn() }
-        guard WKApplication.shared().applicationState == .active,
-              WatchLone.maySend(during: talk.state), !talkModes.conversationActive else { return }
+        switch WatchLone.next(store.outbox.next, reachable: true, inFront: WKApplication.shared().applicationState == .active,
+                              talk: talk.state, voiceChat: talkModes.conversationActive) {
+        case .nothing: return
+        case .done: return sendDoneTurn()
+        case .turn: break
+        }
         guard let turn = store.takeNext(now: now) else { return }
         beginTypedTurn(turn.id, kept: true)
         player.reset()
         receiver.begin(turn.id, at: now)
         holdTalk()  // her answer is heard; let go at the turn's end
-        let request = WatchTurnBrain.textRequest(id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at, context: WatchContext())
+        var request = WatchTurnBrain.textRequest(id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at, context: WatchContext())
+        request.flaggedOnWatch = store.flags.flag(turn.id)  // nil once the iPhone has it
         connectivity.sendKept(.textRequest(request), onAcked: { store.confirmed(turn.id) }) { [weak self] error in
             let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
             Task { @MainActor in
