@@ -789,3 +789,21 @@ FAILURES: Swift does not build (ContextLine.swift:11: BrainRules has no member c
 Why: The lead's full gate on c98a57f79 (verified tree), 2026-12-23 20:37 UTC: GATE_EXIT=1 (gate_c4.log). Candidate 3's bar, S
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27857 The surprised look is approved; shy is drawn next
+Approved, each after its own yes: sad (in pack v12), laugh, tender, surprised (private drafts laughb, tender and surprised, all seed 11). Next, one at a time: shy, thinking, cross. The phone is connected again: the reconnect list (F-device-27811) is run by ~/Amika-Private/device_back.py (run d1223p, Mac task bu2l9wqyt): the person's own voice twice with the phone's log kept, the leftover test cards taken back, voice settings read, her alone on Home recorded, a one-minute timer, the Watch row. It never leaves her app and stops a recording if she leaves the front.
+Why: The user, 2026-12-23 about 20:55 UTC: 'The look is OK. I am back. We are connected again to the Mac laptop. Do whatever
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27812 Hearing on the real phone: Talk listens for about one second, then stops; the person's own voice twice, nothing heard
+Both rounds: 'Listening... Tap to cancel' seen +2.6 / +2.7 s after the Talk tap began, gone by +3.8 / +3.9 s, then 'I didn't catch that - try again'; no 'You:' line. The two rounds with a Mac's speaker showed the same shape (gone within 2.5 s). It fits her checkup's speech row, 1 word of 9. Sent to ship-fix as the first fault to fix (the rule that ends listening before any speech), with a test of 2 s silence then two sentences. Being checked now (run d1223q): Talk tapped while the Mac is already speaking, to see whether her microphone hears anything inside that second. ALSO from d1223p: 'Set a timer for one minute.' typed in Chat → 'I'm here, and I'm staying. I'm here, and I'm staying. Okay, one minute it is.' (the care line twice; second timer ask of two to be flagged); 'Amika is thinking' and 'Amika is speaking' states with a Stop button show while she answers; nothing new in her chat in the 80 s after (no line when the minute ended). The phone's log capture returned one line (no filter given): nothing learned from it. The 'She learned' cards from the lead's test lines are no longer on her Chat screen. Navigation: in Chat the tab bar is not readable once the list is scrolled or the keyboard is up; the helper's leave-and-return fallback ran twice with no recording on, and is removed (escape key instead).
+Why: The lead's run d1223p, 2026-12-23 21:07 to 21:16 UTC (~/Amika-Private/device_back.py): the person spoke when 'Listening.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27813 Why Talk stops after a second, read in code (a hypothesis): something at the start counts as speech, then 1.5 s of quiet
+UtteranceRecorder ends at 5 s with nothing heard, or, once the VAD says speech started (3 loud frames, 60 ms, at -40 dBFS), at the first 1.5 s of quiet or at 10 s. The phone's listening ended 1.5 to 2.5 s after it began with an empty transcript: the second way, with no speech in it. A start cue is the likely trigger: PhoneAlwaysListening.swift:518 fires a medium haptic just before capture.start(.request) on the wake path; Home's and Chat's Talk to be checked. Every test round began speaking more than 1.5 s after the tap. Sent to ship-fix with the tests to write (a 100 ms burst, 2 s quiet, then speech → the speech is kept; a burst alone → nothing heard at 5 s). The person is asked to tap the microphone and speak at once: words written then would confirm it and is their way to talk to her today; the keyboard's own dictation is the other.
+Why: The lead read AmikaCore/Sources/AmikaCore/WakeWord.swift (UtteranceRecorder, EnergyVAD) and AmikaPhone/Services/PhoneAlw
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
