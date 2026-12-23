@@ -129,3 +129,10 @@ The checkup's speech row skips mic, VAD and SFSpeech (PhoneCheckup.swift:153).
 Cause on the real iPhone: not measured (read-only trace; the mapping above is read from code, the cause is inferred).
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1406 subagent"],"by":["claude-code"]} -->
+
+## D-85409 Home's Talk recording has a 20 s clock while listening
+Decision: Home's Talk (`PhoneWiring.talkTapped`) ends a recording by the clock after 20 s (`AwaitBound.recording`), as Chat's recording already does. It also returns after a mic start failure.
+Why: AwaitBound.recording's comment: "the recorder's own 5 s and 10 s count sound, and a microphone that gives none would never reach them." Home's Talk had no clock limit while listening, so a silent mic left it listening with no end.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1530 agent","c4cabdc5:L1544 agent","c4cabdc5:L1545 tool","c4cabdc5:L1565 agent","c4cabdc5:L1572 tool"],"by":["claude-code"]} -->
