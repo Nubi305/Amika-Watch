@@ -500,3 +500,18 @@ Ran: download passed (paused 16%, resumed 23%, 105,666 ms); background passed (5
 Not rerun: candidate 3's own UI tests don't compile (F-release-27804 on `claude/v15-batch52`) and candidate 4 (`claude/v15-batch69`) replaces it.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83829 What the bar's voice journey measures, and why it can pass while the real iPhone hears nothing
+Read in code and in past logs, 2026-12-23; nothing new was run.
+
+The voice journey (`AmikaPhoneUITests/StormVoiceUITests.swift`, `judge_voice` in `.github/scripts/storm_bar.py`) taps Chat's Talk once (`chatTalk`, then `phoneTalkTapped` in `AmikaPhone/Models/PhoneModel.swift`, then `record()` in `AmikaPhone/Services/StreamingRelay.swift`). Home's Talk (`talkTapped` in `AmikaPhone/Models/PhoneWiring.swift`) is never tapped. Both use `PhoneWakeCapture` and `UtteranceRecorder`, so the code that ends a recording is the same.
+
+It does measure: a digital clip (macOS `say`, 2.3 s, through BlackHole) is recorded, transcribed, answered by the on-device stand-in mind, and spoken by the system voice.
+
+It does not measure: the iPhone's own microphone, its audio route or its noise floor; a start haptic or cue picked up as speech; a person who pauses before speaking. `storm_voice.sh loop` plays the clip from before the tap, again after each 3 s gap, so speech is usually already under way or near. The fault on the phone (listening ends about 1 s in, F-device-27812 on `claude/v15-batch52`) can hide behind that.
+
+It also does not check his words: `heard` is true once her reply comes. In the passing runs checked (first-run logs of 2026-12-23) it logged `words=""`; only replies about food suggest the words got through.
+
+Proposed, not built: one clip that starts 2 s after Listening shows, with a 100 ms burst at the start; Home's Talk as well as Chat's; his transcript compared with the clip's words. A real-iPhone turn is still needed for the microphone itself.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
