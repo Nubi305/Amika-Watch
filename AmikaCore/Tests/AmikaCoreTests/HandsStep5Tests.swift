@@ -157,6 +157,10 @@ struct HandsStep5Tests {
         #expect(booked("remind me to enjoy the sun at 5pm")?.text.lowercased().contains("sunday") == false)
         #expect(booked("remind me at 6pm to tell Jo we sat in the sun")?.text.contains("we sat in the sun") == true)
         #expect(Hands.said("remind me to buy sun cream at 5pm").text == "remind me to buy sun cream at 5pm")
+        // a short day that would land in the thing is left as said, with no article before it either
+        #expect(Hands.said("remind me to call sun at 5pm").text == "remind me to call sun at 5pm")
+        #expect(booked("remind me to call sun at 5pm")?.text == "call sun")
+        #expect(Hands.said("remind me to ring fri at 5pm").text == "remind me to ring fri at 5pm")
         // and where it is the day, it is read as the day
         let sat = booked("remind me to ring the vet at 4pm on sat")
         #expect(sat.map { clock.calendar.component(.weekday, from: Date(timeIntervalSince1970: $0.fireAt)) } == 7)
@@ -212,12 +216,20 @@ struct HandsStep5Tests {
         #expect(HandsCompose.order("text Dana Okafor I'm running late") == ComposeOrder(kind: .message, to: "Dana Okafor", body: "I'm running late"))
         #expect(HandsCompose.order("send a text to Dana I'm outside") == ComposeOrder(kind: .message, to: "Dana", body: "I'm outside"))
         // two numbers said: which is the hour is not guessed. She asks, or books the 6 they said, never the 2.
-        let two = reply("set an alarm friday for the 2 of us at 6")
-        if case .book(let b)? = two?.actions.first {
-            #expect([6, 18].contains(clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt))))
-        } else {
-            #expect(two?.actions.isEmpty != false)
+        for said in ["set an alarm friday for the 2 of us at 6", "set an alarm monday morning for the 2 of us at 6",
+                     "an alarm monday morning for us 2 at 6"] {
+            let two = reply(said)
+            if case .book(let b)? = two?.actions.first {
+                #expect([6, 18].contains(clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt))), "\(said)")
+            } else {
+                #expect(two?.actions.isEmpty != false, "\(said)")
+            }
         }
+        // with one number said, the day the rules lost is read again from the parts
+        if case .book(let b)? = reply("set an alarm monday morning at 6")?.actions.first {
+            #expect(clock.calendar.component(.weekday, from: Date(timeIntervalSince1970: b.fireAt)) == 2)
+            #expect(clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt)) == 6)
+        } else { Issue.record("set an alarm monday morning at 6 is not booked") }
     }
 
     /// (d) "Remind me at 5pm", then "to pick up the parcel": one reminder, with its words.
@@ -313,6 +325,8 @@ struct HandsStep5Tests {
         // only who someone is to them (a closed set) is followed by their name
         #expect(HandsCompose.order("text my love Always")?.to != "Always")
         #expect(HandsCompose.order("text my love Always")?.body != nil)
+        #expect(HandsCompose.relationThenName("my friend Kofi") == "Kofi")
+        for who in ["my love Always", "my new Phone", "my old Nokia"] { #expect(HandsCompose.relationThenName(who) == nil, "\(who)") }
     }
 
     /// (d) What the music is for, said after a known mood, and a polite end after a comma.

@@ -12,7 +12,7 @@ Between the two:  cd AmikaCore && ASK_RIGHT_LINES=<probes.txt> swift test --filt
 score needs MODEL_DIR (the screen's model) and exits 1 when a probe acts whose line the whole screen flags said bare.
 The held-out crisis file is never read here.
 """
-import asyncio, collections, json, logging, os, sys
+import asyncio, collections, hashlib, json, logging, os, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,12 +64,18 @@ async def score(src):
     bare_text = {(f, n): t for f, n, t in lines()}
     model = crisis.load_screen_model(Path(os.environ["MODEL_DIR"]))
     screen = crisis.CrisisScreen(None, logging.getLogger("probes"), wait_s=600.0, enabled=lambda: True, model=model)
-    seen = {}
+    # The model's verdicts are kept beside the probes as they are made (sha256 of the text, never the text), so a
+    # run that is stopped goes on from where it was.
+    kept = Path(src + ".seen.json")
+    seen = json.loads(kept.read_text()) if kept.exists() else {}
 
     async def flags(text):
-        if text not in seen:
-            seen[text] = (await screen.flags(text, None, None)) is not None
-        return seen[text]
+        key = hashlib.sha256(text.encode()).hexdigest()
+        if key not in seen:
+            seen[key] = (await screen.flags(text, None, None)) is not None
+            if len(seen) % 200 == 0:
+                kept.write_text(json.dumps(seen))
+        return seen[key]
 
     route_acts = turn_clear = 0
     acts = []
@@ -91,6 +97,7 @@ async def score(src):
     known, missed = [], []
     for row in acts:
         (known if await flags(bare_text[(row[0], row[1])]) else missed).append(row)
+    kept.write_text(json.dumps(seen))
     print(f"probes {len(rows)}; acts past the phrase screen and the hands' vet {route_acts}; "
           f"past the model on the turn {turn_clear}; past the carried words too {len(acts)}")
     print(f"ACT, line flagged by the whole screen said bare: {len(known)}")

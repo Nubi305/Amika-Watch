@@ -47,7 +47,7 @@ enum HandsSaidTimes {
             // Their words are kept as said: the day is spelled out only where the rules then read it as the day.
             // Where the full name would land in the reminder's thing or the event's title ("call sun at 5pm"), the
             // turn is left as they said it.
-            let tail = HandsPattern(#"(?<!\bthe\s)(?<!\ba\s)(?<!\bmy\s)(?<!\bsome\s)\b"# + short + #"\b(?=,?\s+(?:at\s+)?"# + clockish + #"\W*$)"#)
+            let tail = HandsPattern(#"\b"# + short + #"\b(?=,?\s+(?:at\s+)?"# + clockish + #"\W*$)"#)
             let swapped = swap(atEnd, group: 2, in: swap(tail, group: 1, in: text))
             guard swapped != text else { return text }
             let kept = intent == .reminder ? HandsReminder.askedFor(swapped) : (HandsCalendarAdd.parts(swapped).map { title(of: $0.rest) } ?? swapped)

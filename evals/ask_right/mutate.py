@@ -44,8 +44,6 @@ ROWS = [
      '.count == 1, let m = HandsPattern(#"\\b(\\d{1,2}', '.count >= 1, let m = HandsPattern(#"\\b(\\d{1,2}'),
     ("words kept as said: day not swapped into them", "HandsSaidTimes.swift",
      "kept.lowercased().contains($0) && !before.contains($0) } ? text : swapped", "kept.lowercased().contains($0) && !before.contains($0) } ? swapped : swapped"),
-    ("short day after the/a/my/some is no day", "HandsSaidTimes.swift",
-     r"(?<!\bthe\s)(?<!\ba\s)(?<!\bmy\s)(?<!\bsome\s)\b", r"\b"),
     ("a next turn goes on a reminder only as to/about", "HandsSlot.swift", "follow?.wordless, Self.goesOn.matches(said) {", "follow?.wordless {"),
     ("a thing joined by to is kept, order words or not", "HandsSaidTimes.swift",
      'for join in ["to", "about", "that", "of"] where low.contains', "for join in [String]() where low.contains"),
