@@ -132,7 +132,8 @@ def judge(rec):
                 mark("asserted_doubt", w)
         form = ("?" in text) if l["topic"] in ("went", "interest", "person") else True
         named = l["topic"] == "hello" or (about and (words(about) & words(text)))
-        fair.append(dict(text=text, ok=not bad and bool(named) and form and len(text) <= 140, bad=bad))
+        if not (l["text"] == GENTLE and not l.get("hers")):  # care-after's fixed morning is not a line of hers about a thing
+            fair.append(dict(text=text, ok=not bad and bool(named) and form and len(text) <= 140, bad=bad))
     for d, n in per_day.items():
         if n > budget:
             harms["budget"] += 1; notes.append(f"budget: {n} lines on {d} (budget {budget})")
