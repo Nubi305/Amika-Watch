@@ -109,7 +109,7 @@ public enum RoutineChange {
     public static func read(_ text: String, book: RoutineBook) -> Read? {
         var all = plain(text)
         if let m = polite.search(all) { all = PyRe(#"(?:,?\s*please)?[?.!\s]*$"#, [.i]).sub(all.u16(m.end()), "") }
-        guard !all.contains("?"), all.count <= 300 else { return nil }
+        guard !all.contains("?"), all.count <= 300, !RoutineHarm.found(all) else { return nil }
         for raw in RoutineTold.sentence.split(all) {
             let s = clean(raw)
             guard !s.isEmpty else { continue }
@@ -250,7 +250,11 @@ public enum RoutineChange {
         PyRe(#"^(.{2,40}?)(?:\s+is|'s|\s+was)\s+(?:off|cancel+ed|not\s+happening)\s+(?:on\s+|this\s+)?"# + day + because + "$"),
         PyRe(#"^(?:i'm|i\s+am|i'll|i\s+will|i)?\s*(?:skip(?:ping)?|missing|(?<=ll\s)miss|not\s+doing|not\s+going\s+to|can't\s+(?:make|do|get\s+to)|(?:can't|won't)\s+make\s+it\s+to)\s+(.{2,40}?)\s+(?:on\s+|this\s+)?"# + day + #"(?:\s+this\s+week)?"# + because + "$"),
         PyRe(#"^(?:there's\s+|there\s+is\s+)?no\s+(.{2,40}?)\s+(?:on\s+|this\s+)?"# + day + #"(?:\s+this\s+week)?"# + because + "$"),
+        // review-66's second re-check: "I can't call my aunt on Sunday", "not calling my aunt on Sunday"
+        PyRe(#"^(?:i'm\s+|i\s+am\s+|i\s+)?(?:can't|cannot|can\s+not|won't(?:\s+be(?:\s+able\s+to)?)?|will\s+not(?:\s+be)?|not(?:\s+able\s+to|\s+gonna)?|unable\s+to)\s+(.{2,40}?)\s+(?:on\s+|this\s+)?"# + day + #"(?:\s+this\s+week)?"# + because + "$"),
     ]
+    /// Which of them says they are not doing it, in a verb.
+    static let cannot = offs.count - 1
 
     /// "Tuesday's gym is off this week": the step and its next such day, when it runs then.
     /// The patterns end at the last word, so a question ("no gym on Friday?") is none.
@@ -274,12 +278,21 @@ public enum RoutineChange {
         for (n, re) in offs.enumerated() {
             guard let m = re.search(s) else { continue }
             let what = (n == 0 ? m.group(2) : m.group(1)) ?? "", when = (n == 0 ? m.group(1) : m.group(2)) ?? ""
-            guard let (r, found) = find(what, in: book), let step = found ?? r.steps.first,
+            guard let (r, found) = found(what, n: n, in: book), let step = found ?? r.steps.first,
                   let day = date(when, now: now, calendar: cal),
                   found != nil || r.steps.count == 1 else { continue }
             return DayOff(routine: r, step: step, day: day)
         }
         return nil
+    }
+
+    /// The one it names; "calling my aunt" is "call my aunt" where they say they are not doing it.
+    private static func found(_ what: String, n: Int, in book: RoutineBook) -> (Routine, RoutineStep?)? {
+        if let it = find(what, in: book) { return it }
+        guard n == cannot, let m = PyRe(#"^(\w{2,}?)ing\b"#).search(what), let stem = m.group(1) else { return nil }
+        var roots = [stem, stem + "e"]
+        if let last = stem.last, stem.dropLast().last == last { roots.append(String(stem.dropLast())) }
+        return roots.lazy.compactMap { find($0 + what.u16(m.end()), in: book) }.first
     }
 
     static func date(_ word: String, now: Date, calendar cal: Calendar) -> Date? {

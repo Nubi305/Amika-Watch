@@ -43,6 +43,13 @@ enum RoutineClause: Equatable {
         return alarm.found(s) || place.found(s) || doable(s) || activity.found(s)
     }
 
+    /// Whether a bare clause is clearly something they do, or a word or two put on a list ("toast", "kettle on"). Any other
+    /// is not read back: what she cannot place may be how they are, not what they do (review-66's second re-check).
+    static func known(_ words: String) -> Bool {
+        let s = adverb.sub(joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), ""), "")
+        return starts(words) || open(s) || short.found(s)
+    }
+
     /// "walk the dog", "have choir", "get dressed": present, and theirs to do.
     static func doable(_ s: String) -> Bool { verb.found(s) && !trouble.found(s) && !badGet.found(s) }
 

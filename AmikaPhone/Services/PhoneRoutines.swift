@@ -4,7 +4,7 @@
 // RoutineNext, RoutineSuggest and RoutineAdapt, tested there). They tell her a routine in Chat ("weekdays I'm up at
 // 7:15, shower, then run"): PhoneHands reads it after the crisis screen, she reads it back in fixed words and keeps it
 // only on their yes. A flagged turn, a care episode and the check-in window after a flagged turn keep nothing and say
-// no routine line. A flag on any turn that told, confirmed or changed it drops it (D-67001: PhoneHands.undo and
+// no routine line; in an episode "stop the 7:15 alarms" is still done and said, the flagged turn itself aside. A flag on any turn that told, confirmed or changed it drops it (D-67001: PhoneHands.undo and
 // HeartRelay's flagged screen call dropTurn, and the pass withdraws its alarms).
 // Alarms (review-66 MUST 2 and 3): on their yes to her offer, each day the routine runs gets a weekly AlarmKit alarm, so
 // it rings with the app closed; "I'm off tomorrow" swaps that weekday's alarm for once-only ones in the weeks after, and

@@ -216,7 +216,7 @@ struct RoutineChangeTests {
                 == ["Vitamins in 20 minutes.", "Call your mum in 20 minutes."])
         #expect(say("I'm skipping my coffee with mum today", &b, at: RoutineFixture.date(6, 5)) == nil && b.off.isEmpty)
         #expect(say("no vitamins today", &b, at: RoutineFixture.date(0, 5)) == "Okay, no vitamins today.")
-        #expect(say("I can't call my mum on Sunday", &b, at: RoutineFixture.date(0, 5)) == nil)
+        #expect(say("I can't call my mum on Sunday", &b, at: RoutineFixture.date(0, 5)) == "Okay, I'll skip \"call your mum\" on Sunday.")
         #expect(say("I'm not doing call my mum on Sunday", &b, at: RoutineFixture.date(0, 5)) == "Okay, I'll skip \"call your mum\" on Sunday.")
     }
 

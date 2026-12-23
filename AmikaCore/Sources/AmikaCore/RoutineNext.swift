@@ -79,7 +79,7 @@ public enum RoutineNext {
     public static func nudges(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> [RoutineNudge] {
         var out: [RoutineNudge] = []
         let today = cal.startOfDay(for: now)
-        for r in book.routines where r.active {
+        for r in book.routines where r.active && !r.harmful {
             for ahead in 0..<RoutineAlarms.daysAhead {
                 guard let day = cal.date(byAdding: .day, value: ahead, to: today) else { continue }
                 let key = Habits.dayKey(day, calendar: cal)
@@ -103,6 +103,7 @@ extension RoutineNext {
     /// it would fall in their quiet hours, or no step comes late enough after the start. Nil when it gets one, or when its
     /// alarm rings for the one thing it is.
     public static func noNudgeLine(_ r: Routine, quiet: QuietHours, calendar cal: Calendar) -> String? {
+        if r.harmful { return "I don't send a nudge for this one." }
         guard !(r.single && r.alarm != nil), let day = (0..<7).lazy.compactMap({ cal.date(byAdding: .day, value: $0, to: Date(timeIntervalSince1970: 0)) })
             .first(where: { r.runs(on: $0, calendar: cal) }) else { return nil }
         let plan = r.schedule(on: cal.startOfDay(for: day), calendar: cal)

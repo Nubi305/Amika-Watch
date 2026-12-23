@@ -221,7 +221,7 @@ extension RoutineBook {
     /// Returns the offer's line, and waits one turn on their yes.
     public mutating func offerAlarm(_ routineId: String, now: Date? = nil) -> String? {
         guard let i = routines.firstIndex(where: { $0.id == routineId }), routines[i].active, routines[i].alarm == nil,
-              !routines[i].alarmOffered, let start = routines[i].start else { return nil }
+              !routines[i].alarmOffered, !routines[i].harmful, let start = routines[i].start else { return nil }
         routines[i].alarmOffered = true
         alarmOffer = routineId
         alarmOfferedAt = now

@@ -80,6 +80,11 @@ public enum RoutineTold {
     public static func parse(_ text: String) -> Parsed? {
         var all = text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        if RoutineHarm.found(all) { return nil }  // a feeling or a harm in any clause: none of it is drafted
+        // a thing at its new time is a change, never a new routine; read before "my yoga is on …" becomes "I have yoga …"
+        let told = sentence.split(all)
+        let new = told.filter { RoutineChange.restated(RoutineChange.clean($0)) == nil }
+        if new.count < told.count { all = new.joined(separator: ". ") }
         all = RoutinePlain.topics(RoutinePlain.tag.sub(all.lowercased(), ""))
         guard !all.contains("?"), all.count <= 300, Habits.order(all) == nil else { return nil }
         // one sentence at a time ("… then toast. I don't work weekends"): a sentence that is not a routine of theirs
@@ -96,7 +101,7 @@ public enum RoutineTold {
     /// else's, "every other day", a change to something (RoutineChange reads it, when she keeps it).
     static func refuses(_ s: String) -> Bool {
         notOne.found(s) || someoneElse.found(s) || negated.found(s) || notYet.found(s) || notEvery.found(s)
-            || RoutineChange.moved.found(s) || RoutineChange.restated(s) != nil || RoutineClause.past.found(s) || RoutineClause.unreal.found(s)
+            || RoutineChange.moved.found(s) || RoutineClause.past.found(s) || RoutineClause.unreal.found(s)
     }
 
     /// "I've got" is "I have", noon and midnight are times, and "without fail" is no step.
@@ -226,6 +231,8 @@ public enum RoutineTold {
                         continue
                     }
                     if another, steps.isEmpty { return nil }
+                    // "then question everything": not clearly something they do, so none of it is read back
+                    if !steps.isEmpty, led != "and" || label.split(separator: " ").count > 2, !RoutineClause.known(seg) { return nil }
                     // "pick up fish and chips", "feed the cat and dog": one step
                     if led == "and", var prev = steps.last, hour == nil || prev.hour == nil, !RoutineClause.starts(seg), label.split(separator: " ").count <= 2,
                        RoutineClause.verb.found(prev.label), !RoutineClause.activity.found(prev.label), !wake.found(prev.label) {
@@ -458,7 +465,9 @@ public enum RoutineDoor {
             book.dropAdapt()
             book.dropSuggestion()
             book.which = nil
-            return nil
+            // review-66's second re-check: a stop is safe to honour, so a care episode does not leave an alarm ringing they
+            // asked her to stop. The flagged turn itself still changes nothing.
+            return flagged ? nil : stopped(text, book: &book)
         }
         // review-66 SHOULD 2: a suggestion is answered only once it rang and within its window; a turn before it rang
         // leaves it waiting, a turn after the window drops it
@@ -516,10 +525,7 @@ public enum RoutineDoor {
             return book.skip(routineId: r.id, stepId: s.id, now: now, calendar: calendar)
                 ?? RoutineAdapt.skippedLine(r, s) + RoutineChange.alarmToo(r, s, on: now, now: now, calendar: calendar)
         }
-        if let (h, m) = RoutineAlarms.ambiguous(text, in: book.routines) { return RoutineAlarms.whichLine(h, m) }
-        let stopping = RoutineAlarms.stopping(text, in: book.routines)
-        if !stopping.isEmpty, let said = book.stopAlarms(stopping) { return said }
-        if let said = book.stuck(text) { return said }  // stopped already, and the phone would not let go of it
+        if let said = stopped(text, book: &book) { return said }
         if RoutineAlarms.off(text), let said = book.skipTomorrow(now: now, calendar: calendar) { return said }
         if let off = RoutineChange.dayOff(text, book: book, now: now, calendar: calendar) {
             book.dayOff(off.routine, off.step, day: Habits.dayKey(off.day, calendar: calendar), turnId: turnId)
@@ -533,6 +539,14 @@ public enum RoutineDoor {
         if let i = book.replacing(draft), book.routines[i].active, book.routines[i].days == draft.days, book.routines[i].steps == draft.steps { return nil }
         book.propose(draft, now: now)
         return RoutineTold.readBack(draft)
+    }
+
+    /// "Stop the 7:15 alarms": stopped, or which of two; nil when the turn is no such stop.
+    static func stopped(_ text: String, book: inout RoutineBook) -> String? {
+        if let (h, m) = RoutineAlarms.ambiguous(text, in: book.routines) { return RoutineAlarms.whichLine(h, m) }
+        let stopping = RoutineAlarms.stopping(text, in: book.routines)
+        if !stopping.isEmpty, let said = book.stopAlarms(stopping) { return said }
+        return book.stuck(text)  // stopped already, and the phone would not let go of it
     }
 
     static func changed(_ change: RoutineChange.Read, book: inout RoutineBook, now: Date, turnId: String?) -> String {
@@ -553,8 +567,10 @@ public enum RoutineDoor {
 
     /// Whether this turn would take an alarm back (a stop, a skip of tomorrow's, a day off, or a
     /// yes to a change that ends one): such a turn waits for the turn's
-    /// own full verdict first (LateFlag.waitsForVerdict's rule: a cancel cannot be undone, D-67002).
-    public static func cancels(_ text: String, book: RoutineBook, now: Date, calendar: Calendar = .current) -> Bool {
+    /// own full verdict first (LateFlag.waitsForVerdict's rule: a cancel cannot be undone, D-67002). `held`: a care episode,
+    /// where a stop is all she does.
+    public static func cancels(_ text: String, book: RoutineBook, now: Date, held: Bool = false, calendar: Calendar = .current) -> Bool {
+        if held { return !RoutineAlarms.stopping(text, in: book.routines).isEmpty }
         // letting one thing go takes its alarm with it
         if let ask = book.adaptAsk, book.suggestion == nil, let r = book.routine(ask.routineId), r.single, r.alarm != nil,
            RoutineTold.answer(text) == true { return true }

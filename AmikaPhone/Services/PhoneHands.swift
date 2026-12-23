@@ -229,7 +229,7 @@ final class PhoneHands {
         }
         // routines step 2: a routine they tell her ("weekdays I'm up at 7:15, shower, then run") is read back, and kept
         // on their yes only; never an App Intent's turn. A flagged turn, a care episode or the check-in window keep and
-        // say nothing (RoutineDoor drops a draft then), so the crisis screen is always before any routine is kept.
+        // say nothing (RoutineDoor drops a draft then; in an episode a stop of an alarm is still honoured), so the crisis screen is always before any routine is kept.
         // Step 3: their yes to her alarm offer books it (a weekly AlarmKit alarm for each day it runs; review-66 MUST 3);
         // "stop the 7:15 alarms" and "I'm off tomorrow" take alarms back, so they wait for the turn's full verdict first
         // (LateFlag's rule for a cancel, D-67002).
@@ -237,7 +237,7 @@ final class PhoneHands {
             let routines = PhoneRoutines.shared
             let flagged = HandsVet.care(bridge: nil, screened: screened) != nil
             let held = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
-            if !flagged, !held, RoutineDoor.cancels(text, book: routines.book, now: Date()) {
+            if !flagged, RoutineDoor.cancels(text, book: routines.book, now: Date(), held: held) {
                 switch await verdictClears(true, turnId: turnId, text: text) {
                 case .go: break
                 case .flagged: return nil

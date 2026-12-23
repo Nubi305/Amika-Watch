@@ -348,3 +348,8 @@ RUNNER_TEMP=<scratch dir> bash .github/scripts/build_crisis_screen.sh <dir> (unv
 On a second fresh set of 16 distress-as-routine sentences, the harm patterns refused 9 and 7 still read back as routines (for example "every night at 11 I check the locks nine times, then start over"). Measured on Linux only. The four clearest misses were added as patterns; routine tune recall fell 0.98 to 0.92 and held-out 1.0 to 0.97, precision unchanged.
 
 <!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4155 agent","65d3f358:L4156 agent"],"by":["claude-code"]} -->
+
+## F-ci-97404 aLongMessageCostsLittle also fails alone now and then: machine jitter, not only the full run's load
+Corrects F-ci-97403, which put it down to load. On 308f4647b (2026-12-23) the full gate failed only on it (310 and 357 ms against a 300 ms bar); alone it failed 1 of 13 runs. The 10 runs timed at 20,000 words mostly took 135 to 155 ms, with spikes to 298 ms. The test times PromptLeak only, and no routine code is in that path. bar-fix's test: not changed, and the bar not raised.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
