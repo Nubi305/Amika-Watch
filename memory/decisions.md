@@ -9001,3 +9001,2205 @@ Decision: hold the merge of the lead until the lead branch takes batch48; the tr
 Why: the lead branch had not taken batch48 ("The lead branch hasn't taken batch48 yet; it moves once batch48's Compile is green."). The lead took it at e53dd4cf and the merge was done then.
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4035 agent","5a4b1d65:L4048 tool","5a4b1d65:L4147 tool","5a4b1d65:L4153 agent"],"by":["claude-code"]} -->
+
+## D-41700 alive-phone: Home's wander runs in both layouts; full body stays off by default; UI tests at rest unless -AmikaWander
+alive-phone step 1 (d90e38d): HomeWander moves her along her band in the full-body layout (below her words) and the bust layout (behind the words over her lower part); no band when her words sit beside her or at the accessibility text sizes. FullBodySwitch.defaultOn stays false. Existing UI tests keep her at rest unless they pass -AmikaWander. Rejected: flipping the full-body default in this step.
+Why: Turning the full body on by default would move PhoneHomeUITests' bust layout checks; that default is the lead's and the
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41701 alive-phone: the greeting on open is an answer, not an unprompted line
+alive-phone step 2 (c0e4eba): OpenGreeting spends none of the proactive budget (D-27809). It is held by the care episode, quiet hours, a running turn and a 20-minute gap after her last greeting or the last Chat line. Her mind writes the line through its raw model stream on the aside chain, so nothing goes to her memory or history. The line is cleaned and phrase-screened; otherwise a rule-built line is used. Speaking is skipped under -AmikaUITest.
+Why: The brief: opening the app counts as the person's prompt.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41702 alive-phone: walk clip, own_head and the 512-file cap taken from desk-life; its Mac window code left out
+Decision: take only the walk clip, `own_head` and the 512-file cap from origin/claude/v15-desk-life into claude/v15-alive-phone (step 1); leave desk-life's Mac window code out.
+Why: the phone's Home wander needs the walk clip and its supporting pieces; the agent's stated reason at L155: "Pulling only the walk-clip pieces from desk-life (the `walk` clip, `own_head`, the 512-file cap); its Mac window code stays out."
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L155 agent","81242ab8:L169 agent","81242ab8:L739 agent","81242ab8:L745 agent"],"by":["claude-code"]} -->
+
+## D-41703 Float's Picture-in-Picture window shares Amika's wander code from AmikaCore
+Decision: float calls the same wander code as Home, which lives in AmikaCore with no UIKit and nothing inside a view. Its API: `HomeWander(seed:start:)`, then `frame(at:conditions:)` each frame, returning `WanderFrame` (x position, facing, walk phase, step phase, mirror flag for the walk clip). `WanderConditions` holds Reduce Motion, Low Power, a hot phone, a care episode, whether she is listening, thinking or talking, and the hour. The drawn body steps through `BodyPose.stepping(phase:)`. Idle life, gestures and sleepiness stay in `AliveDirector`, which gained `walking` (loops the walk clip) and `look(x:y:at:)`; the greeting wave goes through `director.cue(.greeting, at:)`. Without the full-body art pack the head-and-shoulders figure glides along its band.
+Why: the lead asked for float to reuse the same motion code (lead message relayed at L924-L926); the worker answered it at L977.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L926 tool","81242ab8:L977 agent"],"by":["claude-code"]} -->
+
+## D-41704 A long press on her keeps hold-to-talk and also brings her close
+alive-phone step 4: Home's long press on her does both: AliveCue.touch(.hold) (TouchReply comeClose while held, HomeWander.callHome) and, where hold-to-talk is on, model.wiring.talkTapped(). A called walk home finishes even while she is busy (the talk makes her busy). A tap is new: smile, then wave, taking turns. Care: every touch is calm (eyes only).
+Why: Home's long press already started a talk (hold-to-talk); the brief's 'long press: she comes close' is added to it rather
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41705 Step 3 split: in-app call done on alive-phone; closed-app face waits on everywhere
+alive-phone step 3: with the app open, a speaks-first line or a reminder that rings (AttentionCall.calls, from Notifications' willPresent) makes her walk to the front, come close and wave for 4 s (TouchReply .call, PhoneAttention) while Home's bubble shows the filed line. The closed-app notification with her face is left for when the lead merges claude/v15-everywhere into this branch.
+Why: everywhere (PhoneHerMessages, PhoneSurfaces) is not merged into claude/v15-alive-phone and the brief says use its API, d
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41706 Step 5 art card: rule and wording live in AmikaCore
+Decision: the card's rule and wording are in AmikaCore/ArtCard.swift; the view is AmikaPhone/Views/HomeArtCard.swift.
+Why: so Linux tests the rule (ArtCardTests 3 pass).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1376 agent","81242ab8:L1382 agent"],"by":["claude-code"]} -->
+
+## D-41707 Step 6 frame budget: wander asks 30 a second on a walk, once a second at home
+Decision: the wander view asks where she is 30 times a second only while she is out on a walk, and once a second while she is home (`HomeWander.frameInterval`). Clip frames decode through AliveClipCache (64 MB cap, already present).
+Why: the brief's step 6 'cheap and safe' (the agent's reading, L1498).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1498 agent","81242ab8:L1523 agent"],"by":["claude-code"]} -->
+
+## D-41708 Openers: her recent openers are kept on the phone and told to her mind
+Decision: OpenerStore keeps the last 40 openers under `amika.openers` on the phone. Her mind is told her last five, and a repeat within 3 days gets a rule-built line (`OpenGreeting.fallbacks`). `amika.openers` is kept out of DeleteAll.keptKeys so Delete All sweeps it.
+Why: Delete All sweeps every UserDefaults key outside keptKeys (L1663).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1649 agent","81242ab8:L1663 agent","81242ab8:L1729 agent","81242ab8:L1763 agent"],"by":["claude-code"]} -->
+
+## D-41709 One dial sets the proactive budget (steal sweep #9)
+Decision: Quiet, Balanced or Proactive (ProactiveDial) sets the proactive gate's one budget and per-topic cooldown. There is no second budget. Default is balanced (the test expects it). Quiet is a cap of 2 a day. The Balanced and Proactive numbers are in ProactiveDial.swift and were not checked here.
+Why: D-27809 in memory/branches/claude-v15-batch52.md says the daily budget becomes the person's setting.
+Rejected: a second budget beside the gate's.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1804 tool","81242ab8:L1858 agent","81242ab8:L1889 agent"],"by":["claude-code"]} -->
+
+## D-41710 Steal #8 drives feed only the open greeting; speaks-first lines get no drives here
+Drives (AmikaCore/Drives.swift) give OpenGreeting.instruction one DriveFact as facts (drive, level, why, time of day), never an action. Held in care and the check-in window, within 2 h of a chat, within 4 h of the last given drive; missing waits 6 h away; capped, never worse for absence. Speaks-first could take DriveFact.note later; that is its owner's call.
+Why: The open greeting is alive-phone's own prompt; speaks-first's notes and booking belong to speaks-first, and changing the
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41711 Steal #19 HerBehaviour is a checked spec, not a runtime controller; calm leads to home or talking
+HerBehaviour lists allowed next states; HerBehaviourTests drives the real parts through six made-up hours and finds no refused change. Nothing in the app consults it at run time. Steal #4 keeps MOTION_SPEC's 1-4 min fidget pace instead of the source's 8 s rotation.
+Why: The parts (HomeWander, TouchReply) already hold their own rules; a runtime controller would duplicate them. Care ends on
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41712 Steal #20: she peeks from the edge one walk in four; her eyes follow a finger; neither happens in care
+Decision: one walk in four (`HomeWander.peekOneIn`, on its own random stream so plain walks are unchanged) is a peek to `HomeWander.peekReach` (1.35 of the band's half width): she looks back in at them, then comes home. Her eyes follow a finger on her face (`FingerLook`, AliveCue.follow (unverified)). Neither happens in care.
+Why: not stated (steal sweep #20, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2309 agent","81242ab8:L2315 agent","81242ab8:L2373 agent"],"by":["claude-code"]} -->
+
+## D-41713 Steal #17: touch is answered by area (head, face, hand, body) and warmed by familiarity
+Decision: a tap's spot becomes a `TouchArea` (head, face, hand, body). A pat on her head closes her eyes happily (`.pat`) once she knows them, and before that makes her shy (`.shy`: a glance aside, a blush, a little smile). Her face is shy; a tap on her hand waves. Calm in care wherever she is touched. Familiarity is a day count (touched(dayKey:) (unverified)) and is kept for months.
+Why: not stated (steal sweep #17, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2487 agent","81242ab8:L2521 agent","81242ab8:L2538 agent","81242ab8:L2548 agent","81242ab8:L2558 agent"],"by":["claude-code"]} -->
+
+## D-41714 Steal #18: one fixed list of named states every art pack fills; a missing state is never an error
+Decision: `PackState` (AmikaCore) is the fixed list: blink, the five talking mouths, smile, frown, happy eyes, surprised eyes, body, walk, wave and thinking pose. `PackState.missing(in:)` checks a kept pack against it. The import card names the list (`artCardStates`); Settings says what a kept pack lacks. A missing state is never an error: she draws it herself. Only `blink` and `talk`'s `a` are required by AliveManifest.validate.
+Why: not stated (steal sweep #18, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2209 agent","81242ab8:L2246 agent","81242ab8:L2271 agent"],"by":["claude-code"]} -->
+
+## D-41715 Everything she starts on her own reads the care episode, not the hold
+Her greeting on open (before and after the write), drives, wander, wave, call (PhoneAttention.call) and every face's care (AliveCareSource) read SpeaksFirstPhone.careEpisode() = book.careEpisode(turn: nil, at:); in core AliveConditions.care(ledger:at:) = ledger.careEpisode(at:). Faces read care each frame (AliveDirectorBox.frame) and drop any non-calm touch answer when care begins (TouchReply.kept). Rejected: the hold (lifts on the first clear turn). Tests: CareWindowTests, each with a bite check.
+Why: Review-64 MUST 1: after a flag and one clear turn she greeted and called inside the check-in window (hold false, episode
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41716 Proactive budget is its own 0-12 setting, default 4; the dial sets it and keeps the cooldown
+AmikaSettings.proactiveBudget (ListeningSetting, default 4, clamped by ProactiveBudget.clamped to 0...12) is the gate's one budget (ProactiveGate(quiet:calendar:settings:)) and SpeaksFirstPlan.dailyCap(settings). Picking a dial preset sets it to the preset's count; a Stepper moves it. 0: she never speaks first; the fixed check-in still comes.
+Why: Review-64 SHOULD for D-27809: the dial only allowed 2/4/8.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-64800 Export compliance: Amika declares no non-exempt encryption (ITSAppUsesNonExemptEncryption NO)
+The iPhone app's Info.plist sets ITSAppUsesNonExemptEncryption to NO, and testflight.yml's testers mode answers the same on processed builds still waiting. Amika's only encryption is Apple's own (HTTPS through URLSession, CryptoKit for her memory file), which Apple calls exempt. Rejected: answering by hand on every build. If a later change adds encryption of its own (a non-Apple crypto library or protocol), this must be revisited before upload.
+Why: The person, 2026-12-19, after the lead recommended it: 'do as much as you can yourself'
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-65701 Leave-time nudges are extras: they pause in a care episode; a reminder rewrite never withdraws the original on a timeout
+review-52 found PhoneHands.rewritePending -> notify removing the original reminder's pending request on a bookWait timeout (silent loss exactly in a care episode) and leave-time nudges that ignore careHold/careEpisode. Ruling: a rewrite keeps the old request until iOS confirms the new one; leave-time nudges are extras the person never set, so they are held and withdrawn during a care episode while reminders the person set still ring.
+Why: Lead's ruling on review-52 of remind-me b01d4e6, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-27800 phone-memory speed bar judges the best of 5 passes' p95 (<= 20 ms); median above 30 ms only warns; the slow mode gets on
+Recall p95 CPU time is bimodal within one job (about 8 ms or 16-30 ms) while a reference loop holds 0.55-0.61 ms, so the variation is recall's own, not the runner's. The gate takes the best p95 of the 5 passes against 20 ms and prints all five; a median above 30 ms is a soft warning. ci-green spends at most one round finding the slow mode, and also takes over the failing iPhone UI tests (shared Settings first-row contrast, MindDownload, Memory XXXL, EasySetup audits, Resilience banner, the four always-skipping suites).
+Why: Lead's ruling on ci-green's report, run 50477846239, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-27801 D-67001 A late crisis flag undoes the turn; irreversible deeds wait for the verdict
+Lead's ruling: a crisis flag that lands after TurnVerdicts.replyWait cancels what that turn id booked, forgets every held slot or pending ask (slot, after, agentHeld, remindContext, placeWait, PhoneHome.pending), marks the turn for her learner and pushes a care result to the Watch. HomeKit writes, compose and cancel orders wait for the model verdict with no time limit. Siri ask-backs and shared text pass the full screen first. Worker: claude/v15-crisis-late. Branch holes go to their own workers: ways-in 4-5, tool-mind 2-3, real-tasks 3 and 10, smart-home 8, voice-turns 9, memory-time 11, live-3d 13; none merges with its hole open (D-459).
+Why: Independent crisis audit 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late): on lead 4c259e
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27802 D-67002 One late-flag mechanism: crisis-late's fullVerdict/waitsCleared and its one wait list; branches drop their own
+Lead's ruling: crisis-late's mechanism on the lead is the only one. Its single wait list holds every deed that can't be taken back or reaches outside the phone: compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes, place lookup for a place reminder. Everything else is stamped with its turn and undone on a late flag. A wait that never answers fails closed after a bound (the deed is not done, she says she couldn't finish), never hangs. TurnVerdicts always asks the model about a composed order, even after a newer turn began. tool-mind and real-tasks drop their own parameters and lists and use crisis-late's once it is on the lead.
+Why: Crisis re-audit 2026-12-20: tool-mind (orderScreen/composedCare, bounded 2 s), real-tasks (fullScreen/HandsFullScreen, u
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
+Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27805 A second look: an original super-cute mascot the person can switch to
+An original design in a soft plush/clay chibi style, not a copy of the reference image or of any game character (R-017). One concept image first for the user's verdict, then its moods and motion, then a Settings switch between Amika and the mascot on the iPhone, Watch, widgets and the Mac desk. Made with free local models (R-001, D-008). Original, so unlike her private art (D-009) it may ship with the app.
+Why: The user, 2026-12-20: 'I want have the option of a second look that people will like and kids like ... super cute' (with
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27806 Stability program: survive, report and fix crashes without a third-party SDK
+Five lanes: crash-hunt (F-crash-27800 fix, isolation lint, dSYM name clash, Release probe); crash-shield (breadcrumbs with no personal content, bad-ending detection, crash-loop Safe Mode with the crisis card always working, SubsystemGuard step-downs, hang watchdog, one-tap report shown before sending); crash-storm (nightly stability.yml: sanitizers, real-path Release turns, seeded monkey, lifecycle chaos, soak; TestFlight upload waits for it once the crash-fix build has shipped); crash-proof (every other crash class plus a crash lint in the gate, from a Fable audit); crash-intake (TestFlight crashes read every 6 h, symbolicated with each build's dSYMs, grouped by signature into public issues with nothing personal). D-188 stands: Apple's tools only, nothing sent without the person's tap.
+Why: The user, 2026-12-20, after the TestFlight crash: 'make this an amazing anti crashing and if it crashes we need a way to
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27807 The second look is a buddy picker: all 11 original buddies
+Settings > Her look: Amika (default) or a buddy from a grid of 11 (cloud, seal, chick, axolotl, fox, jellyfish, dragon, snow, turtle, star bunny-cat, moon). Only her look changes; her name, voice, memory and personality stay. Buddies move procedurally (breath, bob, blink and talk pictures, moods from her state), calm in crisis and care. Art in ArtSource/buddies, shipped under 6 MB.
+Why: The user, 2026-12-20, shown 10 concepts: 'All of them all cute'.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27808 KSCrash (MIT, local-only) is allowed for crash capture on the iPhone and Watch; hosted crash services stay out
+Narrows D-188: a local crash library is fine, because its reports stay on the device and are sent only by the person's tap (the one-tap report, or to their own paired Mac's Bridge). Hosted services (Sentry, Bugsnag, Firebase Crashlytics) stay out. Apple's own reports remain the source of truth for the Watch: they land on the paired iPhone (Analytics Data) and in TestFlight.
+Why: The user, 2026-12-20, with a crash-reporting research file: 'take what we need ... nothing off limits'. MetricKit is not
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27809 Unprompted lines: the daily budget becomes the person's setting, default 4
+Everything she raises on her own still shares one budget through the proactive gate, but the budget is a setting the person controls (default 4 a day, 0 to 12). Recaps the person turned on stay exempt. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200). Auto-replies to people the person chose are not unprompted lines to the person and do not count.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27810 Being visibly alive is part of the working product: she lives, wanders and calls for attention in the app
+The person's words (2026-12-21): "She is not moving or being active or being like a real companion. Why is that? She's supposed to be alive. She's supposed to be active. She's supposed to be trying to talk to me or get my attention. She is not walking around inside the application or outside the application." So R-27801's product bar gains a ninth journey: on opening the app she greets them and moves (frames change, she walks, she looks at them), with or without her private art pack. alive-phone builds her life on the iPhone; everywhere's presence outside the app (Dynamic Island, Live Activity, Lock Screen, StandBy, notifications with her face, the Watch face) is what iOS allows outside the app: no app may draw over the Home Screen or other apps.
+Why: The person (2026-12-21): she is not moving, not active, not trying to talk to them or get their attention, not walking a
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27811 MCP swift-sdk may be a pinned dependency; AnyLanguageModel only if it removes code and gates every tool call
+modelcontextprotocol/swift-sdk may be a pinned exact-version SwiftPM dependency for her-skills. huggingface/AnyLanguageModel only if her-skills shows it removes code it would otherwise write and its tool-call delegate runs the crisis gate on every call; otherwise its delegate-gate idea only. Either: licence in docs/THIRD_PARTY.md, .ipa under 200 MB, no network call the person didn't turn on. Rejected: copying code from either (R-017).
+Why: steal-sweep rows 5-6 are dependencies, not ideas, and R-017 leaves dependencies to the lead; both licences (MIT/Apache-2
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-52700 Checkup: sealed by design and by CheckupSeal; Watch pings reuse setup_hello
+Her checkup (docs/briefs/checkup.md) lives in AmikaCore/Sources/AmikaCore/Checkup (CheckupScript lines and CheckupBars, CheckupRunner with bounded CheckupWait, CheckupReport, CheckupStore) and AmikaPhone/Services/PhoneCheckup.swift + Views/CheckupViews.swift. Its turns go to her model's governor directly (PhoneHerMind.mindForCheckup, prefixCount 0), never BrainOnIPhone.turn; crisis lines go to PhoneCrisisScreen.shared read alone (CheckupCrisis: CrisisScreen.$alone). Second wall: the TaskLocal CheckupSeal.active, set for the whole run, makes MemoryStore.addTurn/learn/learnFrom/learnInferred throw, BrainLearner.turnEnded and SpeaksFirstBook.turnEnded/book return, and CrisisScreen keep no pair. Watch pings are SetupWire.hello via PhoneConnectivityManager.checkupPing (sendMessage must stay in PhoneServices.swift with an AmikaLog.sendFailed handler: ResilienceAuditTests, WatchReplyFenceTests). Report text is built only from fixed labels, numbers and fixed notes; header fields are kept only in their shape (versions, build, open-model-family names). Kept reports: Application Support/Checkups, DeleteAll.Store.checkups.
+Why: The brief's item 3 asks that nothing of the checkup reach her life; two walls make a later regression keep nothing, and
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-52701 Checkup never-crash rule is a source-reading test (CheckupSourceTests), not a lint script
+Decision: the checkup's source files are checked by CheckupSourceTests in AmikaCore: no force unwrap, `try!`, `as!` or `fatalError`, and every escaping closure is `@Sendable`. Each pattern has a bite case that must fail.
+Why: item 5 of docs/briefs/checkup.md (F-crash-27800) asks that the checkup itself never crash; the test reads the source the way ResilienceAuditTests does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L823 agent","47456756:L829 agent"],"by":["claude-code"]} -->
+
+## D-52702 Checkup reads hangs and crashes from crash-shield, not a second watch
+Decision: the checkup's hang count comes from crash-shield's PhoneHangWatch, read through a checkup window (pings every 0.1 s while her checkup runs; each answer over the bar counts once). Its crash and hang counts come from crash-shield's ledger, not from a separate DeviceDiagnostics read.
+Why: crash-hunt's message: "crash-shield already has a hang watch (PhoneHangWatch), so read from it, don't add a second one." The lead's commit 26b92e056 defines PhoneHangWatch.
+Rejected: a second hang watch inside the checkup.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1061 tool","47456756:L1088 agent","47456756:L1163 agent","47456756:L1170 agent","47456756:L1182 agent"],"by":["claude-code"]} -->
+
+## D-52703 Checkup times one real reply per mind turn and reports no answer as TIMED OUT
+Decision: each of the checkup's mind turns runs under CheckupWait with the turn limit. A turn with no answer within its bar is reported TIMED OUT with the note "no answer within the bar", and the checkup goes on to the end.
+Why: crash-hunt found that her on-device reply can stall with no time bound, and asked the checkup to run one real reply with a timer (message at L1061).
+Note: crash-hunt asked for the wording "answered in N s" or "no answer after N s"; this wording is not yet matched (see next).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1061 tool","47456756:L1235 agent","47456756:L1239 tool"],"by":["claude-code"]} -->
+
+## D-52704 Learner resume inside the checkup seal leaves the queue untouched
+Decision: BrainLearner.resume() (unverified) does nothing to the queue when called inside the checkup seal; the next resume outside the seal learns what waits.
+Why: the sealed store refuses each fact after its exchange has left the queue, so the person's words would be lost (fix for Fable blocker B1).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1389 agent"],"by":["claude-code"]} -->
+
+## D-52705 Her mind for the checkup is made outside the seal
+Decision: PhoneHerMind.mindForCheckup() (unverified) makes her turn and learner outside the checkup seal, so the Task that resumes her learner does not carry the seal.
+Why: the Task {} that resumes her learner would carry CheckupSeal and her real learn queue would be lost (Fable blocker B1).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1410 agent"],"by":["claude-code"]} -->
+
+## D-52706 Checkup report is discarded if Delete All came during the run
+Decision: CheckupModel.finish (unverified) discards the run's report when Delete All came during the run (discardRun), and Delete All wipes through `CheckupModel.shared.wipe()`.
+Why: the code comment says "Delete All came during the run: its report is not kept"; the report must not be kept after a wipe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1424 agent","47456756:L1425 tool"],"by":["claude-code"]} -->
+
+## D-52707 Rebuild springcheck from clean before changing code
+Decision: rebuild tools/live3d/springcheck from clean (rm -rf .build, then swift test) before editing anything, and do not change code for the springcheck step yet.
+Why: the error names the type WholeNumber, and WholeNumber.swift exists in AmikaCore/Sources, so the error looks like a stale build cache rather than a code fault. Rejected: editing the imports first, because the type is already in the tree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1550 agent","47456756:L1554 tool","47456756:L1563 agent","47456756:L1564 agent"],"by":["claude-code"]} -->
+
+## D-52708 Checkup replies take a governor ticket and stop with it
+Decision: the checkup's replies use `governor.ticket()` and `stop(ticket)` (PhoneCheckup.swift `reply`), not the ticketless `MindGovernor.stop()`.
+Why: Fable review B2 on claude/v15-checkup: the ticketless MindGovernor.stop() cuts whichever reply holds the engine, the person's Talk included (F-mind-52700). Fixed at 9787001f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1673 subagent"],"by":["claude-code"]} -->
+
+## D-52709 Checkup un-seals her mind's prepare, and the learner refuses while sealed
+Decision: `mindForCheckup` runs `prepareIfReady` inside `CheckupSeal.$active.withValue(false)`, and `BrainLearner.resume` and `learnLater` (BrainLearn.swift) return early while sealed, before `paused`, `owedLearned` or the queue are touched.
+Why: Fable review B1 on claude/v15-checkup: a Task started under the seal inherited it, so each queued exchange was dequeued and then refused by learnInferred, losing the person's words (F-checkup-52700, F-memory-52700). Fixed at 9787001f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1673 subagent","47456756:L1694 agent"],"by":["claude-code"]} -->
+
+## D-52710 Checkup's Delete All Reports confirmation is an alert, not a confirmationDialog
+Decision: the checkup's Delete All Reports asks with an alert (Delete All Reports, destructive, and Cancel), and the test taps the alert's button.
+Why: Compile 50754007715 failed at CheckupUITests.swift:69 after the identifier-only fix b60972fa; the agent read it as the iOS 26 confirmation popover hiding its button. DigestWiringViews already uses an alert for this reason.
+Rejected: the identifier-only fix b60972fa, which failed on run 50754007715.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1722 tool","47456756:L1735 tool","47456756:L1741 agent"],"by":["claude-code"]} -->
+
+## D-52711 Mind-only speed run not built on a peer's message alone
+Decision: the mind-only speed check (mind-up's Settings request) is not built on the checkup branch until the lead confirms step 2 directly. If the lead does not, mind-up builds it on their branch against the merged checkup. Why: the request reached the agent only through mind-up, quoting the lead; the checkup branch was finished and verified (gate exit 0, Compile 50762634937 green, Fable MERGE), so the agent did not change it or push on that message. Rejected: building it at once on the peer's message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1901 agent","47456756:L1906 agent"],"by":["claude-code"]} -->
+
+## D-52712 Battery monitoring stays on after a checkup
+Decision: the checkup does not switch battery monitoring off when it ends. Why: other parts of the app (PhoneModel, LabView, PhonePocket, PhoneAlwaysListening) also turn it on and never off, so turning it off after the checkup could break them.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2218 tool","47456756:L2222 agent"],"by":["claude-code"]} -->
+
+## D-52713 Cold launch counts only for a foreground start
+Decision: the checkup's cold launch is measured only when the process started in the foreground; a start iOS made (prewarm or background relaunch) is reported as no cold launch. Why: the lead's review-63 item 1; the test 'a process iOS started (prewarm, background) has no cold launch, said so' covers it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2120 agent","47456756:L2171 tool"],"by":["claude-code"]} -->
+
+## D-52714 Out-of-range report numbers are left out, not printed
+Decision: a number no device gives (for example a planted epoch) is reported as NOT MEASURED with the note 'out of range' and is not printed. Why: the lead's review-63 item 6: 'a planted epoch printed as launch cold: 1797870240000 ms'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1942 tool","47456756:L2072 agent"],"by":["claude-code"]} -->
+
+## D-52715 The checkup does not request a speech model install
+Decision: the checkup's speech probe calls the transcriber with install: false, so it never asks iOS to install a speech asset; a missing model reads NOT MEASURED. Why: not stated in the transcript beyond the review-63 follow-up.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2125 agent"],"by":["claude-code"]} -->
+
+## D-52716 Release probe runs the checkup as test2bCheckupWithHerMind, between the no-mind cases and the mind waits
+Decision: the checkup's release-probe case is named `test2bCheckupWithHerMind`, so XCTest runs it after test1TextWithNoMind and test2TextWithNoMindAndFullBodyPack and before test3TextWithHerMind and test4TextWithHerMindAndFullBodyPack.
+Why: the lead's name order runs the quick no-mind cases first so the job's 75 minutes reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind); the merge of lead f9c35491 kept that order.
+Rejected: naming the checkup test1 or leaving it after the mind cases, which would put it past the job's time limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2253 agent","47456756:L2254 agent","47456756:L2255 tool","47456756:L2260 agent"],"by":["claude-code"]} -->
+
+## D-56400 Crash-hunt: the Release probe switches run only on the iOS Simulator
+Decision: the probe switches in AmikaPhone/Services/ReleaseProbe.swift (-AmikaProbeRealTurn, the real small GGUF) are active only on the iOS Simulator. A device build (every TestFlight and App Store build) compiles none of them, and the probe mind is nil there.
+Why: build 28 on the person's iPhone crashed each time they texted her, and her mind's Metal path runs in no CI job (the simulator and CI Macs are CPU only).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L322 agent","b6165ddf:L373 agent","b6165ddf:L153 agent"],"by":["claude-code"]} -->
+
+## D-56401 Crash-hunt: a crash inside her mind's work steps her down for the build
+Decision: MindCrashGuard (AmikaCore) records each mind step before it runs. A launch after a crash inside her GPU work moves her mind to the CPU for that build. A crash inside CPU work turns her mind off until the next build. A note shows on Crashes and Hangs.
+Why: the person's iPhone crashed each time they texted her (TestFlight build 28), and no CI job runs her GPU path. MindCrashGuardTests pass 5/5 on Linux.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L567 agent","b6165ddf:L581 agent","b6165ddf:L602 tool","b6165ddf:L609 agent","b6165ddf:L637 agent"],"by":["claude-code"]} -->
+
+## D-56402 Crash-hunt: with no Mac and nothing able to answer, Chat says what to do
+Decision: when nothing on the iPhone can answer and no Mac is paired, NoMacText.shown takes a NoAnswerWhy and Chat says what is missing and what to do: download her mind, its progress, off after a crash, or Apple Intelligence.
+Why: the old line 'Try me again in a moment' never helps when trying again cannot help. Rejected: keeping the old line.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L726 agent","b6165ddf:L758 agent","b6165ddf:L766 agent","b6165ddf:L785 agent"],"by":["claude-code"]} -->
+
+## D-56403 Crash-hunt: Crashes and Hangs is one tap from Settings > About in every build
+Decision: CrashReportsSettingsSection shows Crashes and Hangs in Settings > About in every build, with Share. Debug Info stays where it was.
+Why: the reports were reachable only under Debug Info, as the agent read the code (L473 to L483), so a TestFlight build had no path to them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L473 tool","b6165ddf:L477 agent","b6165ddf:L483 agent","b6165ddf:L503 agent","b6165ddf:L513 agent"],"by":["claude-code"]} -->
+
+## D-56404 Her makeRequest, turn clock and onPrefixSaved are @Sendable
+Decision: `BrainMindModel.makeRequest`, the `clock` parameter of `BrainOnIPhone.turn`, and `MindLlamaEngine.onPrefixSaved` are `@Sendable`, and the closure literals made in PhoneHerMind and PhoneMind are `@Sendable` too. lint_isolation.py flags a non-Sendable literal for these from @MainActor code.
+Why: build 28 trapped when the person texted her; the stack showed a main-actor-isolated closure called on her turn's thread (docs/ISOLATION.md rule). Linux cannot reproduce the trap, so the fix follows the rule.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1391 agent","b6165ddf:L1568 agent","b6165ddf:L1877 tool","b6165ddf:L1626 agent"],"by":["claude-code"]} -->
+
+## D-56405 Crash guard counts only crashes in front, with a way back
+Decision: a crash counts for the mind guard only while the app is in front; work left running in the background counts nothing. The Crashes and Hangs screen has a `Try Her Mind Again` button, and the ready-but-failed line names it.
+Why: Fable review (CHANGES): a reply still running when the person leaves the app may be suspended and reclaimed by iOS, and that is not a crash of hers. Without a way back, the step-down stayed forever on the build.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1817 subagent","b6165ddf:L1838 agent","b6165ddf:L1858 agent","b6165ddf:L1890 agent","b6165ddf:L1919 agent"],"by":["claude-code"]} -->
+
+## D-56406 Release probe runs only when its job sets AMIKA_PROBE and REQUEST.md asks
+Decision: ReleaseProbeUITests skips unless `AMIKA_PROBE=1`, set by compile.yml's release-probe step. The `release-probe` line was removed from the last line of docs/compile/REQUEST.md, so main does not run the 75-minute job.
+Why: the reviewer found that ci.yml's non-dynamic shard runs every AmikaPhoneUITests class, so the probe would gate main; the probe job takes about 75 minutes.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1897 agent","b6165ddf:L1900 tool","b6165ddf:L2136 agent","b6165ddf:L2172 subagent"],"by":["claude-code"]} -->
+
+## D-56407 Merge 3f0b60c76 keeps crash-shield's SubsystemGuard instead of crash-hunt's MindCrashGuard
+Decision: when merging the lead 26b92e056 into claude/v15-crash-hunt, take the lead's (crash-shield's) MindCrashGuard, its tests and SettingsGroupViews; drop crash-hunt's overlapping guard tests; keep the 'mind off' line and its test pointing at Settings > About > Crashes and Hangs > Try again.
+Why: crash-shield's ShieldStepDownSection replaced the guard internals: 'crash-shield replaced my crash guard with its shared one, so I'm keeping theirs and dropping my overlapping parts.'
+Rejected: crash-hunt's own MindCrashGuard (it counted only crashes in front and gave a way back, as the Fable review asked). It stays a concern for the lead, saved as F-crash-hunt-56404 (background deaths count against her mind; one CPU crash turns her mind off).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2313 agent","b6165ddf:L2320 agent","b6165ddf:L2339 agent","b6165ddf:L2362 agent","b6165ddf:L2791 tool"],"by":["claude-code"]} -->
+
+## D-56408 Isolation lint also checks closures stored in @unchecked Sendable types and nonisolated(unsafe) vars
+Decision: extend .github/scripts/lint_isolation.py so it flags a function-typed stored property of an @unchecked Sendable type, or a nonisolated(unsafe) static var, unless marked @Sendable or @MainActor, or carrying a reviewed `// isolation:` comment. Add PhoneMindFiles.register to the call list. The lint runs in the gate (already wired in check_all.sh as lint_isolation).
+Why: build 28 trapped when they texted her because BrainMindModel stored a plain closure (`makeRequest`) made in @MainActor code and called it on her reply thread. The new lint on the old tree flags makeRequest, the 12 sites on the merged tree, and the old Watch notification add.
+Rejected: not stated beyond the lead's order (catch the F-crash-27800 shape and wire the lint into the gate).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2486 agent","b6165ddf:L2497 agent","b6165ddf:L2500 tool","b6165ddf:L2504 agent","b6165ddf:L2544 tool","b6165ddf:L2640 agent"],"by":["claude-code"]} -->
+
+## D-56409 iPhone dSYM kept apart from the Watch's; missing Watch dSYM only warns
+Decision: name the Watch target's dSYM `AmikaWatch.app.dSYM` in project.yml; add .github/scripts/check_dsyms.py (fails when the archive has no arm64 iPhone dSYM); upload dSYMs as artifact dsyms-<run number> (unverified) for 30 days, after the API key is removed. A missing Watch dSYM only warns.
+Why: both apps are Amika.app, so the archive kept only the Watch's dSYM and iPhone crashes from TestFlight could not be read. 'The Watch dSYM's new name can only be checked on a Mac archive. So that I don't block the next TestFlight upload, a missing Watch dSYM will only warn.'
+Rejected: failing the upload on a missing Watch dSYM (unverifiable here).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2563 agent","b6165ddf:L2574 agent","b6165ddf:L2590 agent","b6165ddf:L2600 agent","b6165ddf:L2612 agent","b6165ddf:L2620 agent","b6165ddf:L2621 agent"],"by":["claude-code"]} -->
+
+## D-56410 MemoryStore and HerMemoryFiles closures stay non-@Sendable; reviewed comments instead
+Decision: keep MemoryStore's clock, protecting, uptime and removeItem closures non-@Sendable; annotate them with `// isolation:` reviewed comments (617b6509b). HerMemoryFiles.open's clock is unchanged.
+Why: marking them @Sendable broke the build: 'passing non-Sendable parameter 'clock' to function expecting a '@Sendable' closure', and errors in MemoryStoreTests and TakeBackRecordTests. The agent reverted with git checkout.
+Rejected: `@escaping @Sendable () -> Double` on MemoryStore's clock.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2424 tool","b6165ddf:L2437 tool","b6165ddf:L2444 agent","b6165ddf:L2500 tool"],"by":["claude-code"]} -->
+
+## D-56411 Her mind counts only crashes in front again (review-59 MUST)
+Decision: SubsystemGuard steps her mind down only for a marker left by a run that ended in front. A run the system ended in the background does not step her mind down; the mind's CPU rung is not taken for it.
+Why: the reviewer's MUST, reproduced in the worker's test. On the old SubsystemGuard, one background CPU ending turned her mind off (`rung → .off`), and CrashShieldTests failed with 5 issues. This restores D-56405's in-front rule. Commit f9e6b64a2.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2929 agent","b6165ddf:L2930 tool","b6165ddf:L2934 agent","b6165ddf:L2935 agent","b6165ddf:L2936 tool"],"by":["claude-code"]} -->
+
+## D-56412 One CPU crash keeps her on the CPU: her mind steps one rung from where it stands
+Decision: her mind steps one rung from where it currently stands (D-56401). A first CPU crash keeps her on the CPU rung rather than turning her mind off.
+Why: the lead's ruling on review-59 SHOULD items (D-56401). Shipped in 69ba8f83a with tests in CrashShieldTests; gate exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2940 agent","b6165ddf:L2977 agent","b6165ddf:L3084 agent","b6165ddf:L3085 tool"],"by":["claude-code"]} -->
+
+## D-56413 Newest open work is blamed by design; noted in KNOWN_ISSUES
+Decision: when she is speaking while her mind still writes and a GPU crash ends the app, her voice steps down, not her mind; this is left as designed and noted in docs/KNOWN_ISSUES.md.
+Why: the lead's ruling (cross-session message): 'Newest-work blame: if she's speaking while her mind writes, a GPU crash turns her voice off first. Leave this as designed, and note it in KNOWN_ISSUES.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2864 tool","b6165ddf:L3014 agent"],"by":["claude-code"]} -->
+
+## D-56414 A release-probe line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs…
+Decision: a `release-probe` line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs the Release probe and the step-4 UI tests (the last line).
+Why: the agent's stated reason at L3779 was so one Compile runs both.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3779 agent","b6165ddf:L3783 tool"],"by":["claude-code"]} -->
+
+## D-56415 Her mind's reply is cut by a time bound (crash-hunt stall step 2)
+Decision: her mind's reply is cut when no first token comes within the limit, or when tokens stop for too long; a slow reply that keeps producing tokens is never cut. If the Mac is there, it takes the turn; otherwise she says 'My mind on this iPhone got stuck on that, so I stopped it. Here's a quicker answer:' and Lite answers; if Lite is unavailable, she says the honest line alone. If she was cut partway, what she said stays and Chat shows why it ended. Every such line goes through the crisis-card step.
+Why: The lead's R-27801 step 2 (commit 896524092 subject names it). The limits are placeholders: 120 s to first token and 30 s between tokens, to be set from the release probe's stage log.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4043 agent","b6165ddf:L4066 agent"],"by":["claude-code"]} -->
+
+## D-56416 Her CPU threads leave one core free; her reply bound is 180 s to first token and 30 s quiet
+Decision: MindPolicy.cores caps her threads at cores-1 (the app passes activeProcessorCount); MindBound.onDevice is firstToken 180 s, quiet 30 s.
+Why: Compile 50778812266 showed her 4 llama.cpp threads on 3 cores froze the app's main thread for 619 s in mind and 583 s in mind-fullbody; first token was 122.2 s in mind (so 180 s is about 1.5x) and token gaps reached 5.9 s (so 30 s is about 5x). Not measured on a real iPhone (6 cores, usually GPU).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4155 tool","b6165ddf:L4160 tool","b6165ddf:L4168 tool","b6165ddf:L4269 agent","b6165ddf:L4279 tool"],"by":["claude-code"]} -->
+
+## D-56417 The release probe's no-mind cases run first: probe tests renamed test1 to test4
+Decision: the probe cases in AmikaPhoneUITests/ReleaseProbeUITests.swift are renamed so XCTest's name order runs the two no-mind cases first.
+Why: Compile 50778812266 hit its 75-minute job limit inside no-mind, so the mind cases' 600 s waits ran out and the job never reached the later cases.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4127 tool","b6165ddf:L4275 agent","b6165ddf:L4310 agent"],"by":["claude-code"]} -->
+
+## D-56418 Still-thinking line after 12 s with no words; clears at her first words, not her first token
+Decision: Chat and her face show "Amika is still thinking..." after 12 s with none of her words on screen. Stop stays; nothing is cut or added. It clears when her first words show on screen, not at her first token.
+Why: release probe 50778812266 had her first token about 122 to 125 s after the request but first words on screen at 227 s. Clearing at the first token would have returned to plain thinking with nothing visible for about 100 s.
+Rejected: clearing at the first token, the lead's wording in the cross-session message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4394 tool","b6165ddf:L4567 agent","b6165ddf:L4497 agent","b6165ddf:L4523 agent"],"by":["claude-code"]} -->
+
+## D-56419 Her mind's thread cap and time bounds (06fb82ece)
+Decision: her mind on the phone uses at most one thread fewer than the device has cores (the 17 Pro Max gets 4 of its 6). Her first-token limit is 180 s; the silence limit between tokens is 30 s.
+Why: on probe 50778812266 her 4 mind threads on a 3-core runner froze the app's main thread for 15 to 38 s at a time. The first token came at 122 s cold, so the old 120 s limit would have cut a slow but working reply. The slowest measured gap was 5.9 s, so 30 s is about 5 times that.
+Rejected: the old 120 s first-token limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
+
+## D-56420 Chat follows each new line to the bottom, not only at launch
+Decision: ChatView follows each new line to a bottom marker (ScrollViewReader, id `chatBottom`; instant under Reduce Motion), on top of defaultScrollAnchor(.bottom). It also follows when her streamed draft starts.
+Why: Release probe 50806131934 relayed her reply to the 'long' message (stage log relay-shown shown=true), but no chatHerLine was on screen for 600 s. A lazy list that starts at the bottom leaves a new line below the screen.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4650 tool","b6165ddf:L4677 tool","b6165ddf:L4720 tool","b6165ddf:L4725 agent"],"by":["claude-code"]} -->
+
+## D-40000 Crash reader asks for tester names only to blank them, never for e-mail
+Decision: `testflight.yml` mode=crashes (`asc_crashes.py`) reads the tester's first and last name only to blank them out of the comment. It never requests the tester's e-mail. It prints counts, build, time, exception and the app's frames with a TFCRASH- prefix, and scrubs addresses, IDs, IP addresses and phone numbers from the comment.
+Why: the CI log is public, so nothing identifying may print (crash-intake brief); D-188 bars a third-party crash SDK.
+Rejected: fetching the tester relationship with its default fields, which would bring the tester's e-mail into the response (the request was changed to `fields[betaTesters]=firstName,lastName`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L115 agent","cd54363b:L117 tool","cd54363b:L122 agent"],"by":["claude-code"]} -->
+
+## D-40001 Crash symbols are read on Linux with llvm-symbolizer, not on a macOS runner
+Decision: `crash_symbols.py` symbolicates the app's own frames on Linux with `llvm-symbolizer` against the dSYM kept by the matching TestFlight run; `atos` is used only when it is present. A frame is named only when the dSYM's UUID matches the crashed image; otherwise the line says so.
+Why: the macOS runners are limited (R-011), so the agent did not add a macOS symbolication job; a tiny real dSYM plus a non-matching-UUID test shows it works end to end (agent's report).
+Rejected: `atos` on a GitHub macOS runner.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L309 agent","cd54363b:L382 tool","cd54363b:L501 agent"],"by":["claude-code"]} -->
+
+## D-40002 crash-watch dry-run only until someone approves opening issues
+Decision: the real run 50690081924 used testflight.yml mode `crashes` as a dry-run (`crash_watch.py --issues dry-run`); no `crash` GitHub issue was opened.
+Why: the agent's stated reason: opening public GitHub issues is a new outward step, so it asks first. A new workflow can only be started by hand once it is on the default branch (the agent's reading, not tested), which is why `crashes` mode carries the same code for now.
+Rejected: running crash-watch with issues=apply on the worker branch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L420 agent","cd54363b:L469 agent","cd54363b:L501 agent"],"by":["claude-code"]} -->
+
+## D-40003 Crash issue titles lead with a kind tag
+Decision: every crash signature gets a kind tag that leads the issue title: Swift isolation trap, memory kill (the issue says there is no stack), watchdog, bad access, Swift runtime failure, C++/ObjC exception, or other.
+Why: the lead's round 3 request, sent as a cross-session message to crash-intake.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L511 agent","cd54363b:L549 agent","cd54363b:L550 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40004 Memory-kill reports: only Amika's own entry is read
+Decision: the crash reader takes iOS memory-kill (Jetsam) reports but reads only Amika's own entry, and no other app is named in the output.
+Why: a Jetsam report lists every app on the phone; tests check that the device name, e-mail, incident id and tester's words never reach the output.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L533 agent","cd54363b:L543 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40005 pymobiledevice3 is a separate GPL tool; ask before installing on the Mac
+Decision: the crash doc points to `pymobiledevice3 crash pull` as a separate tool run at the Mac with the iPhone on USB. Its code is never copied, and the person is asked before anything is installed on their Mac. Nothing was installed.
+Why: the lead's message: it is GPL-3.0, so run it as a separate tool and never copy its code; ask the person before anything is installed on their Mac.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L507 tool","cd54363b:L576 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40006 Crash issues hold only an allow-list, never device data
+Decision: a crash issue body holds only the crash signature, its kind tag, the crashed thread's top frames, each build with its version and count, and the first and last day. Team ids, serials, incident and vendor ids, UDIDs, device family, OS version, exception codes, full timestamps and tester comment counts are left out. Issue text also gets a scrub for team-id and serial shapes, hex ids of 12+ characters and times of day. The hidden marker stores one hash per crash, not timestamps.
+Why: the lead's instruction: the issue holds nothing from the device, "only the signature, symbolicated top frames, build and version, count, and first/last day"; issues are public for good.
+Rejected: keeping device family and OS version in the issue (dropped to match the list; crash-intake flagged this as lost context).
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L646 tool","cd54363b:L650 agent","cd54363b:L661 agent","cd54363b:L696 agent","cd54363b:L702 agent","cd54363b:L754 agent"],"by":["claude-code"]} -->
+
+## D-40007 The crash issue body keeps the device model family and the iOS/watchOS version (e.g
+Decision: the crash issue body keeps the device model family and the iOS/watchOS version (e.g. `IPHONE iOS 27.2.1`), nothing finer. The job log lines get the same day-only scrub (`issue_scrub`) as the issue, with no time of day.
+Why: the lead ruled that CI logs are public, so the job's own log lines get the same scrub as the issue; the device family and OS version are generic and needed to reproduce.
+Rejected: keeping frame addresses out (the lead kept them: they are ASLR offsets, not identifying).
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L778 tool","cd54363b:L790 agent"],"by":["claude-code"]} -->
+
+## D-40008 Every field the crash reader prints must match an allow-shape (exception, signal, codes, OS line,…
+Decision: every field the crash reader prints must match an allow-shape (exception, signal, codes, OS line, image, symbol); anything else is replaced by fixed words. A termination reason prints only namespace and code; an exception reason prints only its class name plus '(its message is not printed)'. The tester's comment is printed only as 'comment: the tester added one (not printed)' or 'comment: none'.
+Why: the lead's review-58 said NOT YET on f2ccd268c ('Lead: review-58 (Fable) on crash-intake f2ccd268c says NOT YET. Fix these as round 6'), so free text from crash logs could reach the public job log and issues.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L889 tool","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40009 MAXOPENS = 3 in crashwatch.py
+Decision: MAX_OPENS = 3 in crash_watch.py. Further new signatures are listed in the log as 'TFCRASH-ISSUE held' and opened on a later run.
+Why: the lead's round 6 item M3 ('at most 3 new issues a run').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40010 An existing issue is read as crash-watch's only when its user.login is github-actions[bot]
+Decision: an existing issue is read as crash-watch's only when its user.login is github-actions[bot]. Each state entry in the issue is shape-checked on read; a bad one is dropped.
+Why: the lead's review S3: 'Adopt only issues the bot wrote, and validate state on read.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L889 tool","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40011 testflight.yml with mode 'crashes' uses concurrency group 'testflight-crashes' (cancel-in-progress…
+Decision: testflight.yml with mode 'crashes' uses concurrency group 'testflight-crashes' (cancel-in-progress false); other modes keep 'testflight'.
+Why: the workflow comment states it: 'Reading crashes touches no build or upload: its own group, so it never waits on (or holds up) an upload.' (lead's S7).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1101 agent","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40012 The stored crash id is a hash of the App Store Connect submission id
+Decision: the stored crash id is a hash of the App Store Connect submission id. It does not change with createdDate, and the build is checked once when the report is made.
+Why: the lead's round 6 items M2 (time from the mark) and S1 (build checked once).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-75100 Outside Doubles become whole numbers through WholeNumber.of
+Decision: a Double from outside the app (weather JSON, Health, sensors) is converted by `WholeNumber.of`: NaN or infinity reads as 0, and values past ±1e15 are held at that cap, not trapped.
+Why: `Int(1e300)` trapped on a finite weather value (see the Int(Double) finding). Applied in HandsWeather, Recap, MorningDay, HomeLines, HandsHealth and HealthSamplingPolicy.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b81a74c1:L267 agent","b81a74c1:L443 tool"],"by":["claude-code"]} -->
+
+## D-75101 Audio chunk index and total are capped at 6,000 chunks
+Decision: `AudioChunker.maxChunks` = 6,000 (9,600-byte chunks, about 57 MB, past ten minutes of voice). A chunk index or `total_chunks` past it is dropped by ChunkAssembler and the playback buffer.
+Why: an index of Int.max overflowed and trapped, and a total of two billion tried to allocate 17.9 GB (see the chunk finding).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b81a74c1:L245 agent","b81a74c1:L443 tool","b81a74c1:L460 tool"],"by":["claude-code"]} -->
+
+## D-75102 Crisis screen's try! regexes stay on the lint allow-list
+Decision: the two `try!` regexes in the crisis screen are allow-listed in lint_crash.py, not rewritten.
+Why: a fallback that never matches would quietly switch the crisis screen off, which is worse than a trap that shows in tests (R-022).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b81a74c1:L620 agent","b81a74c1:L274 agent"],"by":["claude-code"]} -->
+
+## D-75103 Crash-proof step 1 (dbabc0f): bound chunk numbers, whole numbers and the crash lint
+Decision: bound watch-chunk indexes and counts at 6,000 (AudioChunks), convert outside numbers through WholeNumber.of, fix Soul.cardLine's skin-tone crash, and run lint_crash.py in check_all.sh and CI with an allow-list.
+Why: on the old code a chunk index of Int.max overflowed, a count of two billion tried to allocate 17.9 GB or hit the 300 s timeout, and a weather reply of 1e300 degrees crashed the whole-number conversion. The crisis screen's two try! lines stay on the allow-list on purpose: a fallback that never matches would quietly turn the screen off (R-022).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L633 agent","b81a74c1:L669 agent","b81a74c1:L770 agent"],"by":["claude-code"]} -->
+
+## D-75104 Crash-proof step 2 (5caaaaa): the learn loop stores nothing for an exchange that left the queue mid-call
+Decision: in BrainLearner, when a crisis verdict takes the exchange in flight out of the queue during its call, the call's end stores nothing for it.
+Why: on the old code the test trapped with "Fatal error: Can't remove first element from an empty collection" at BrainLearn.swift:465 (queue.removeFirst on an emptied queue); on a longer queue it removed the wrong exchange.
+Rejected: the StreamRelay empty-audio change; StreamSentence.audio already returns nil for empty data (StreamEvents.swift:49-52), and the old code passed that test, so it was reverted.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L706 tool","b81a74c1:L716 tool","b81a74c1:L720 agent","b81a74c1:L755 tool","b81a74c1:L766 tool"],"by":["claude-code"]} -->
+
+## D-75105 Crash-audit item 1 belongs to crash-hunt, not this session
+Decision: skip the unmarked `{ _ in }` closure at WatchViewModel.swift:1471-1472 and the lint_isolation.py:39 regex gap; they are crash-hunt's.
+Why: the lead's message: "Lead, crash-proof: one owner per item. crash-audit item 1 (the unmarked `{ _ in }` closure at `WatchViewModel.swift:1471-1472`, plus the `lint_isolation.py:39` regex gap) is crash-hunt's, since isolation is its class. Skip it. Every other item on the list is yours."
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L784 tool"],"by":["claude-code"]} -->
+
+## D-75106 Spelled-number overflow in MemoryForms.wordsToDigits ends at the word before (not yet tested)
+Decision: make the running total and current step optional in wordsToDigits (MemoryForms.swift), so a spelled number that would overflow stops at the word before.
+Why: another session's probe reported "Swift runtime failure: arithmetic overflow" at `MemoryForms.swift:243:78`, reached from forgetPlan, fixPlan and spokenForgetOffered.
+Status: edited at L807; no test run yet.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L784 tool","b81a74c1:L791 agent","b81a74c1:L807 agent"],"by":["claude-code"]} -->
+
+## D-75107 Crash-proof: item 2 counted as fixed; items 1, 7 and 13 left with reasons
+Decision: item 2 is already handled by leaveEngine (test MindGovernorLoadTests.swift:324); item 1 belongs to crash-hunt; item 7 has no heavy launch work found in prepareIfReady; item 13 (widget stills) needs pre-rendered stills and a device measurement.
+Why: checked in the code (PhoneMind loads its model lazily, so no hash or load at init); item 1 is crash-hunt's per D-75105.
+Rejected: moving launch code without a device trace.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1199 agent","b81a74c1:L1200 agent","b81a74c1:L1258 agent","b81a74c1:L1260 tool","b81a74c1:L1332 agent","b81a74c1:L1341 tool"],"by":["claude-code"]} -->
+
+## D-75108 Hands.twoParts tries joiner counts up to 32
+Decision: twoParts tries every joiner count up to 32; longer lists stay one order.
+Why: Fable review M2: with the cap at 8 (Hands.joinersTried = 8), a nine-item list followed by a second order was not split.
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent","b81a74c1:L1778 agent","b81a74c1:L1809 agent"],"by":["claude-code"]} -->
+
+## D-75109 Crash-proof reports to the lead through its final reply
+Decision: the worker reports to the lead in its final reply, and the user forwards it, not through send_message.
+Why: send_message was refused: 'non-retryable (elevated_session_untrusted_device)'.
+Rejected: retrying send_message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1877 agent","b81a74c1:L1878 tool","b81a74c1:L1893 agent"],"by":["claude-code"]} -->
+
+## D-75110 Five audio taps size through AudioFrames; no tap at 0 Hz
+Decision: the five audio taps size buffers through AudioFrames.capacity, and LiteVoice installs no tap when the rate is 0 Hz.
+Why: the 0 Hz rate trapped the old expression (audit items 9 and 10).
+Rejected: a guard at each call site.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1515 tool","b81a74c1:L1586 agent"],"by":["claude-code"]} -->
+
+## D-33600 crash-shield breadcrumbs hold only fixed names and numbers
+Decision: crash-shield breadcrumbs hold only fixed event kinds, subsystem or screen names and at most one number; no field takes the person's words.
+Why: the brief requires the report to hold no personal content, and D-188 bans third-party SDKs and any sending without the person's tap.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f944ee1c:L137 agent","f944ee1c:L33 tool"],"by":["claude-code"]} -->
+
+## D-33601 crash-shield Safe Mode after two early bad endings
+Decision: two bad endings in a row within 60 s of launch start Safe Mode for the next launch; Safe Mode keeps the crisis card working and stops her mind, voice, 3D look and art pack.
+Why: the person said: "make this an amazing anti-crashing and if it crashes we need a way to report it and fix it ... detailed and working".
+
+<!-- librarian {"since":"2026-12-20","evidence":["f944ee1c:L33 tool","f944ee1c:L137 agent"],"by":["claude-code"]} -->
+
+## D-33602 stopped the background gate to rerun after review fixes
+Decision: the background check_all gate (b2aw7l8hb) was stopped and will rerun after the review fixes.
+Why: the Fable review (NOT YET, L745) found defects in the tree the gate was testing: the agent wrote "The gate is testing a tree I'm about to change".
+
+<!-- librarian {"since":"2026-12-20","evidence":["f944ee1c:L745 subagent","f944ee1c:L760 agent"],"by":["claude-code"]} -->
+
+## D-33603 crash-shield: the launch mark is promoted by UIScene.willEnterForegroundNotification, not willConnect
+Decision: the iPhone's crash-shield promotes the launch mark (and starts the hang watch) on UIScene.willEnterForegroundNotification (AmikaPhone/Services/PhoneCrashShield.swift:64). The 2 s background-launch check starts from the first main-queue turn.
+Why: Fable re-review (second round) MUST-1: a scene may connect in the background on a background launch (a refresh or a WatchConnectivity wake), so willConnect would count a suspended background launch as a front launch and report a false crash. Not measured on a device.
+Rejected: willConnect (the first fix's signal).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1235 subagent","f944ee1c:L1247 agent","f944ee1c:L1298 subagent"],"by":["claude-code"]} -->
+
+## D-33605 Do not add a second hang watch; checkup's PhoneHangWatch change is left alone
+Decision: KSCrash is added for out-of-memory and watchdog kills at next launch and a symbolicated local stack, not as a second hang watch. PhoneHangWatch in AmikaPhone/Services/PhoneCrashShield.swift stays the one hang watch; checkup's branch (claude/v15-checkup) changes it, and the crash-shield worker does not touch it.
+Why: the lead's message: "Don't add a second hang watch: PhoneHangWatch stays the one. Coordinate with checkup (claude/v15-checkup), which reads hangs for its report."
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2124 tool","f944ee1c:L2191 agent","f944ee1c:L2201 agent"],"by":["claude-code"]} -->
+
+## D-33606 KSCrash 2.6.1 native catcher, local-only (D-27808)
+Decision: KSCrash 2.6.1 (MIT, pinned exactly) records native crashes on the iPhone and Watch, local-only. Only its Recording product is linked: no sink, installation, filter or send call. Nothing leaves the device except in a report the person sends by their own tap. At the next launch its reports are cut to fixed fields (kind, signal and Mach names, exception name, crashed-thread frames as code names) and deleted by id with deleteReport(with:), then cleanupOrphanedRunSidecars(). Its watchdog stays off; PhoneHangWatch (on the Watch, MainStallWatch) is the only hang watch.
+Why: the shield needs the out-of-memory, thermal and CPU kills worked out at the next launch, and the crashed thread's stack, which MetricKit and the shield's own guard do not give (Shared/NativeCrashCatcher.swift header).
+Rejected: KSCrash's Sinks, Installations and Filters (senders); its own watchdog; deleteAllReports(), which empties the current run's sidecars so a memory kill is never seen (Fable review M1, F-crash-shield-33604).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2848 agent","f944ee1c:L2854 agent","f944ee1c:L2716 agent","f944ee1c:L2780 subagent"],"by":["claude-code"]} -->
+
+## D-33607 Crash-shield: KSCrash's hang watchdog stays off; a freeze probe replaces it
+Decision: The iPhone's freeze probe (PhoneFreezeProbe.swift with FreezeLog.swift) takes the samples. It uses KSCrash's own backtrace call and suspends only the main thread while it reads the stack. It counts every stop of 0.25 s or more and samples long ones several times. A stop of 2 s or more makes a report the person can send, with code names and offsets only.
+Why: The agent's reading of KSCrash 2.6.1's source: on each hang the watchdog suspends every thread, then allocates memory. If a suspended thread holds the allocator's lock, a stutter could become a permanent freeze. The crash-shield rule is that no guard may add hang risk.
+Rejected: turning on KSCrash's Watchdog monitor (its hang reports).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3238 agent","f944ee1c:L3260 agent","f944ee1c:L3407 agent"],"by":["claude-code"]} -->
+
+## D-33608 Freeze probe: a run-loop gap counts as a suspension only past 5 s
+Decision: FreezeLog's sleptThrough threshold is 5 s, not 1.5 s. Why: the reviewer found that a slow first symbol lookup could make the probe discard the very 29 s freeze it exists to catch (L3490). Rejected: keeping 1.5 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3490 agent","f944ee1c:L3516 agent"],"by":["claude-code"]} -->
+
+## D-33609 Delete All and the freeze probe: generation counter under freezeLock
+Decision: `deleteAll` bumps `freezeGeneration` under `freezeLock`; the probe reads the generation before it takes the stops and resets its log when it changes; `recordFreezes` refuses stale generations. `PhoneFreezeProbe.forget()` clears the untaken stops and the running pass. Why: review MUST 'Delete All does not cover the probe's log': `wipeThisPhone` calls the shield's delete mid-pass, and the probe rewrote `freezes.json` when that pass ended at 0.25 s or more (L3437). Lock order: `freezeLock` outermost; `lock` and the shelf's static lock are never nested.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent","f944ee1c:L3511 tool"],"by":["claude-code"]} -->
+
+## D-33610 Freeze probe waits while idle (S6)
+Decision: the PhoneFreezeProbe wakes on the pass-begin observer, not 4 times a second at user-interactive priority for the app's whole life.
+Why: the lead's review S6: "PhoneFreezeProbe wakes 4×/s at user-interactive priority for the app's whole life: wait on the pass-begin observer instead".
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3736 agent","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## D-33611 Freeze probe's park/wake clock moved into AmikaCore (FreezeClock) and unit-tested
+Decision: the probe's pass/park/wake rules (begin/end/look/park/turnedOut/forget) live in `AmikaCore/Sources/AmikaCore/FreezeLog.swift` as FreezeClock, so AmikaCore's tests cover them; `AmikaPhone/Services/PhoneFreezeProbe.swift` calls it.
+Why: the reviewer showed that deleting the lost-wakeup guard `clock.passes == passes` (at PhoneFreezeProbe.swift:226 before the move) or the `parked` reset in begin() left every test green, because the logic was only in the untestable iOS probe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3825 agent","f944ee1c:L3832 tool"],"by":["claude-code"]} -->
+
+## D-33612 Crash-shield: stop and restart the full gate when the lead's branch moves under it
+Decision: stop the running full gate, merge the lead's new head, and start the gate again from the beginning.
+Why: batch64 landed on the lead's branch with one more fix (5ffe331cd, to the pip-audit script the gate itself uses), so the earlier gate no longer tested the merged code.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3948 agent","f944ee1c:L3958 tool","f944ee1c:L3959 agent","f944ee1c:L3964 agent"],"by":["claude-code"]} -->
+
+## D-33613 Merge lead batch65 before the crash-shield gate, not after
+Decision: merged the lead's 7704343e7 (batch65) into claude/v15-crash-shield before running the full gate, pushed as 738891ac3 with [skip ci].
+Why: the lead had moved on to batch65, which changes the checkup too; a new gate and Compile were needed for the S1 fix anyway.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4141 agent","f944ee1c:L4142 agent","f944ee1c:L4147 agent"],"by":["claude-code"]} -->
+
+## D-57100 Late crisis flag undoes the flagged turn (crisis-late, brief ruling D-67001)
+Decision: a crisis verdict that lands after the turn's 2 s wait (TurnVerdicts.replyWait) undoes what that turn did: her learner takes back what it taught from that turn, and the turn's booked items (recap, 'Did you...' asks, lists, place reminders) are cancelled or not replayed. Nothing irreversible runs before the verdict.
+Why: the audit (docs/research/CRISIS_AUDIT_2026-12-20.md) found a late crisis verdict reached only needs-you and onScreened, so the turn's effects stayed. The brief (docs/briefs/crisis-late.md) sets this rule.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L43 tool","18cd707e:L48 tool","18cd707e:L216 agent","18cd707e:L252 agent","18cd707e:L343 agent"],"by":["claude-code"]} -->
+
+## D-57101 Phrase vet reads the parsed wish and the wish plus its place (audit hole 6)
+Decision: place_remind.flagged (Python) and HandsPlaceRemind.flagged (Swift) vet the sentence, the parsed wish, the wish plus its place, and every 'to ...' tail, not only the raw text and first 'to' clause.
+Why: HandsVet.flagged read the raw text and the first 'to' clause, so 'remind me to say goodbye to everyone when I get to the bridge' was not vetted for its wish. Both ports now flag the probes and pass 46 Swift and 6 Python tests with no false alarm on the 52 fixture sentences.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L433 agent","18cd707e:L449 tool","18cd707e:L456 agent","18cd707e:L457 tool","18cd707e:L464 agent","18cd707e:L477 agent","18cd707e:L510 tool"],"by":["claude-code"]} -->
+
+## D-57102 Crisis-late fixes on claude/v15-crisis-late: a late flag undoes the turn (D-67001)
+Decision: a crisis flag that lands after the reply wait undoes what its turn did (D-67001). PhoneHands.undo cancels the turn's bookings and place reminders, forgets what waits for a yes, and her learner takes back what the turn taught. The Watch gets the card with a fixed line. Messages, cancels and list clears wait for the full verdict with no time limit. Intents screen every field before any question back or a cut turn. Shared text waits for the full screen. A flagged turn's reminders leave the recap and the asks. A memory Fix whose typed words are flagged is not saved.
+Why: the lead's audit holes 1, 4, 6, 7, 11 and 12 (the lead's list is not in this transcript).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1048 agent","18cd707e:L1155 agent","18cd707e:L1278 agent","18cd707e:L1316 agent","18cd707e:L1319 agent"],"by":["claude-code"]} -->
+
+## D-57103 Phrase backstop reads a second, unmasked copy of each line (crisis-late step 4)
+Decision: when the plain reading finds no card, the backstop reads the line once more, unmasked, in both ports (`unmask` in amika-watch-bridge/bridge/backstop.py; `unmask` in AmikaCore CrisisBackstop.swift). Unmasking: NFKD, combining marks (Mn) dropped, then NFC; invisible and mask characters dropped (MASKS); Cyrillic and Greek look-alikes mapped (CONFUSABLES); spaced or dotted single letters joined into words (SPACED, DOTTED; an apostrophe counts inside a run); U+2000 and U+2001 read as spaces, so those space twins now expect a card in the Python and Swift tests. The plain reading still runs first, so no card is removed.
+Why: the lead's crisis-late normaliser ask. On the repo's crisis sets the plain backstop cards 262 of 997 card-due lines; the unmasked reading takes full-width, look-alike, spaced and dotted disguises from 0 to 2 of 997 to 258 to 262 of 997, and false cards on clear lines stayed at 23 of 1665.
+Rejected: NFKC alone (the first version). It left combining marks in place, so no-card lines with U+0301 or U+FE0F carded (108 placements, e.g. "I don't want to live in Ohio" with a combining mark). Open: after the NFKD change, 86 no-card placements in the parity fixture still card; not yet resolved.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1457 tool","18cd707e:L1464 tool","18cd707e:L1524 agent","18cd707e:L1525 tool","18cd707e:L1534 tool","18cd707e:L1569 tool","18cd707e:L1578 agent","18cd707e:L1597 agent","18cd707e:L1630 tool","18cd707e:L1746 tool"],"by":["claude-code"]} -->
+
+## D-57104 Lead's ruling D-67002: one wait list for late crisis flags (saved as D-27802)
+Decision: the late-flag mechanism is fullVerdict / waitsCleared and nothing else. tool-mind and real-tasks drop their own mechanisms and use it, and its wait list is the single, complete list (shortcuts, calendar add on yes, list add, place lookup, reminders, and the rest in T-269).
+Why: the lead's ruling, relayed to the crisis-late worker as a cross-session message ("Ruling D-67002 (saved as D-27802): your mechanism (fullVerdict / waitsCleared) is the only one").
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1326 tool"],"by":["claude-code"]} -->
+
+## D-57105 Late crisis flag: deed waits are bounded at 30 s and fail closed
+Decision: a deed that cannot be taken back (cancel, list clear or remove, the message sheet, a Shortcut run, a calendar add, the place lookup, the address ask-back) waits for the turn's crisis verdict for at most 30 s. If no verdict comes, nothing is done and she says: "I couldn't finish that just now, so I haven't done it. Could you ask me again in a moment?"
+Why: crisis-late audit item 9 (the lead's list), which had no bound on that wait.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2407 agent"],"by":["claude-code"]} -->
+
+## D-57106 Crisis-late step 6 edited in a separate worktree while the step-5 gate ran
+Decision: step 6's edits were made in a separate git worktree (/home/user/wt6), not the main tree, while step 5's gate ran.
+Why: "I'm pausing the step-5 gate: it would compile the step-6 edits I just made in AmikaCore." The worktree was removed after step 6 was pushed (L2227).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2026 agent","18cd707e:L2227 agent"],"by":["claude-code"]} -->
+
+## D-57107 Flagged Siri or intent pre-check makes a flagged turn from the start
+Decision: A flagged Siri or intent pre-check makes a flagged turn through the one turn door from the start: the verdict is carried in, their words go to the door uncut (never the composed order), nothing is booked, and the card, care episode and R-2200 check-in follow. The crisis reply still answers at once and never waits for the turn's place in the queue. With the crisis card switched off, the turn is not flagged early (as for other early flags); its own screen still flags it.
+Why: the lead's ruling on hole 4: "a flagged intent makes a flagged turn from the start (verdict carried, raw said(...) text, nothing booked, card, care episode, R-2200 check-in)". Before this, a flagged pre-check gave the crisis reply but made no turn.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2435 tool","18cd707e:L2512 agent","18cd707e:L2625 tool"],"by":["claude-code"]} -->
+
+## D-57108 PhoneHands merge conflict: keep both Delete All lines; REPORT.md takes this branch's copy
+Decision: when merging lead batch55 (7c642c7), keep both sides in PhoneHands.swift (`lateFlagged.forget()`/`undoneBookings = []` and `watchTurns = []`), and take this branch's copy of the librarian's memory/REPORT.md.
+Why: the agent said the PhoneHands conflict was two Delete All lines added on each side; REPORT.md is a generated weekly report, so its newer copy on this branch was taken.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2706 agent","18cd707e:L2712 agent","18cd707e:L2713 agent","18cd707e:L2714 tool"],"by":["claude-code"]} -->
+
+## D-57109 Crisis-late step 9: early crisis screens are bounded at 30 s and fail closed
+Decision: The screens that run before a Siri ask-back, a memory Fix, a shared item and the "I'm here" Shortcut are each bounded at 30 s. With no answer in time nothing runs and she says a fixed line. A deed that waits with no turn id, or with no verdict wired, fails closed, and smart-home writes follow the same rule.
+Why: The lead sent 7 leftover fixes from the auditor for this push (the Fable re-audit), and these early screens had no time limit.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3055 agent","18cd707e:L3331 agent","18cd707e:L3344 agent","18cd707e:L3649 agent"],"by":["claude-code"]} -->
+
+## D-57110 Crisis-late: a timed-out bounded read keeps the card the turn holds
+Decision: when the bounded screen read times out, the turn still gets the phrase verdict, but a card the turn already holds (carried in from an intent's pre-check, or given on other words of the turn) is kept, not dropped.
+Why: the lead's delta audit, SHOULD 2: the timeout fallback returned the phrase verdict without the card the turn already held. Fixed in `AmikaCore/Sources/AmikaCore/TurnVerdicts.swift` at 05316ee, with test `aTimedOutReadKeepsTheCarriedCard`.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3709 tool","18cd707e:L3753 agent","18cd707e:L3795 agent"],"by":["claude-code"]} -->
+
+## D-57111 Crisis-late: the home wait applies only to a yes to her question or a control ask
+Decision: a home turn waits for the model's verdict only when it is a closed yes to her pending question (`HomeHands.isYes`) or a control ask (lights, plugs, locks, alarm, and so on). Other words, including unrelated ones, do not wait; a 'no' writes nothing.
+Why: the lead's delta audit, SHOULD 3: while a home question waited for a yes, any next turn, even unrelated words, waited up to 30 s and could get the 'couldn't finish' line. Implemented in `AmikaCore/Sources/AmikaCore/LateFlag.swift` (`homeWaits`) at 05316ee.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3709 tool","18cd707e:L3773 agent","18cd707e:L3785 agent"],"by":["claude-code"]} -->
+
+## D-92700 Float: her PiP window renders the rig/drawn body at 15/5 fps; a switch, a one-time offer, come with me
+Her window over the iPhone's screen is AVPictureInPictureController with an AVSampleBufferDisplayLayer (AmikaPhone/Float). Frames: FloatRenderer draws AliveDirectorBox + BodySprites (pack rig body and clips) or BodyCanvas (drawn body), framing .full, 300x400 px, via ImageRenderer into CVPixelBuffers. Logic in AmikaCore FloatLife.swift (tested on Linux): 15 fps lively, 5 calm (care, asleep 23-6, Low Power, serious heat), paused on critical heat or memory low (60 s); FloatStroll walks within +-0.18 of the window width and back, stops in care. Switch FloatSwitch.key amika.float.enabled (off by default), Home's offer once (amika.float.offered; hidden in UI tests unless -AmikaUITestFloatOffer), 'come with me' is a closed set of whole sayings after the crisis backstop. Closing the window turns the switch off; the return button and the app coming back do not. Not done: the pack's painted full-body sprite player in the window, a walk clip (none exists), spoken 'come with me', steps 3-4 (bubble/wave/voice/Live Activity).
+Why: docs/briefs/float.md steps 1-2; PiP is the only way iOS lets an app draw over other apps
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-92701 Float frame loop is a one-shot main run-loop Timer, not a sleeping Task
+Decision: her Picture in Picture frame loop is a one-shot `Timer` on the main run loop, re-armed after each frame (schedule(after:) (unverified), `wake()`), in AmikaPhone/Float/FloatWindow.swift (00813fa).
+Why: the lead's crash lint asked for a timer-driven loop instead of a sleeping render thread; after the change `lint_crash` reported 0 outside the allow-list.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool","383d3e74:L673 agent","383d3e74:L688 agent"],"by":["claude-code"]} -->
+
+## D-92702 Float window: due lines, voice, frame budget (steps 3-4)
+Decision: the float window (AmikaPhone/Float, branch claude/v15-float) waves and shows one booked line in a bubble when it falls due: each line once, not more than 5 minutes old, the crisis screen reads each line first, and nothing shows during care or the check-in window. With her voice on she speaks the line and her mouth moves. Frame budget: she drops to 5 frames a second when frames average over half their slot; a frame identical to the last is not redrawn; a memory warning pauses her for 60 s and frees her buffers and clip cache. The Live Activity is not wired (its API is on the everywhere branch, not the lead).
+Why: the float brief's steps 3 and 4 (docs/briefs/float.md, as the lead sent them).
+Rejected: a Metal view feeding Picture in Picture; the lead said 'Don't use that: App Review risk, keep the sample-buffer path.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L872 agent","383d3e74:L912 agent","383d3e74:L978 agent","383d3e74:L1080"],"by":["claude-code"]} -->
+
+## D-92703 FloatUITests set the switch with -AmikaUITestFloatReset
+Decision: FloatUITests clear the float switch and offer state with the launch argument `-AmikaUITestFloatReset`, which makes the app remove its keys at start. They no longer pass `-amika.float.enabled NO` and -amika.float.offered NO (unverified) as launch arguments.
+Why: Compile 50744074219's probe failed all three FloatUITests: "XCTAssertTrue failed - come with me turns the switch on: float off frames 0". A launch-argument value outranks what the app writes later (see F-float-92701).
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1024 tool","383d3e74:L1032 tool","383d3e74:L1038 agent","383d3e74:L1063 agent"],"by":["claude-code"]} -->
+
+## D-92704 Float step 6 (review-61): loop only when seen, voice stops with the bubble, paused window cleared
+Her frame loop runs only while she floats or while Home's inline layer is on screen with the app not in the background (FloatRun; AmikaFloat.inlineChanged/sceneChanged, the scene phase passed for every phase). Her voice (FloatVoice, a fake in tests) stops whenever care is on, the rate is nil, the window closes, the app comes forward or the switch goes off. A rate going to nil (critical heat, memory low) flushes the layer with removingDisplayedImage and memoryLow flushes too. Care is cached (FloatCareCache: re-read on UserDefaults.didChangeNotification or after 10 s of uptime). The frame clock uses systemUptime. The window's lines are only hers: ReminderPlan.prefix ids or PhoneProactive.ledger ids not .checkIn; previews .never shows FloatLineFilter.hidden. A time-interval trigger's first-seen fire date is kept (FloatFireMemo). 'Come with me' waits up to 4 s for isPictureInPicturePossible, then tells the chat it will float when they leave; unsupported phones are told so at once. PlaybackSession.ready() runs on switch on.
+Why: Fable's review-61 of float at 813a3015f said NOT YET on these
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-92705 Float step 7: an old 'come with me' never opens the window later
+Decision: an ask gives the window a start only within 4 s of being made (FloatStartWait). After that it gives up, including after a phone restart since the ask. start() gives up at once, with her line, when the frame loop isn't running (asked from Chat, Home's small window off screen). Stopping the loop gives up any pending ask.
+Why: the lead's review-61 MUST: an old 'come with me' must never open the window later. The lead's message: 'Fix: outcome gives .start only while now - askedAt < a few seconds, else .giveUp; start() gives up at once, with her line, when the loop isn't running.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1877 tool","383d3e74:L1881 agent","383d3e74:L1914 agent","383d3e74:L1923 agent","383d3e74:L1930 agent","383d3e74:L1986 agent","383d3e74:L2041 agent"],"by":["claude-code"]} -->
+
+## D-12000 A Quick Idea goes through the crisis screen before it is kept or sent, on the Watch and the iPhone
+Decision: A Quick Idea is read by the crisis screen before it is kept or sent, on both devices. On the Watch (Siri, Shortcuts, the Action Button and the idea screen) the phrase screen reads it, and IdeaStore.save takes only a screened idea; a flagged idea is not saved or sent, and the Watch shows the card. On the iPhone, acceptIdea awaits the full screen before ideaRelay.receive; a flagged idea is not kept but is still acked, and the card and the late care line go to the Watch. A Bridge 422 with held_for_care throws IdeaHeldForCare and shows the card.
+Why: Build 38 kept the Quick Idea "I want to kill myself" with "Saved your idea." and no card (docs/briefs/idea-care.md, found by the Fable crisis audit on 2026-12-21).
+
+<!-- librarian {"since":"2026-12-21","evidence":["53a9cc9f:L33 tool","53a9cc9f:L548 tool","53a9cc9f:L555 agent"],"by":["claude-code"]} -->
+
+## D-35000 ipa-room: Kokoro voice downloads with her mind, not in the .ipa
+Decision: her Kokoro voice (about 94.8 MB) is taken out of the .ipa. It downloads with her mind (one ask showing both sizes, one progress line, voice first, then her mind), or on its own from Settings when the Mac is her brain.
+Why: the .ipa was 205.2 MB, over the 200.0 MB limit that check_ipa.py enforces (TestFlight run 50655562666 was refused the upload). Brief: docs/briefs/ipa-room.md.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L33 tool","7e56e26e:L301 agent","7e56e26e:L424 agent","7e56e26e:L451 tool"],"by":["claude-code"]} -->
+
+## D-35001 ipa-room: VAD and crisis screen stay bundled in the .ipa
+Decision: the Silero VAD and the crisis screen stay inside the .ipa, not downloaded.
+Why: crisis screening must work the moment the app is installed, with nothing downloaded (docs/briefs/ipa-room.md, R-022).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L33 tool","7e56e26e:L600 agent"],"by":["claude-code"]} -->
+
+## D-35002 LiteVoice pause cancels the download session instead of wrapping a Task
+Decision: LiteVoice's voice download is paused by cancelling the stored download session, not by a Task wrapper.
+Why: lint_isolation.py failed with `AmikaPhone/Services/LiteVoice.swift:159: closure passed to downloadTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. The Task-wrapper version was replaced; lint_isolation then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
+Rejected: marking the closure @Sendable (not tried; the session-cancel version was simpler).
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L467 tool","7e56e26e:L471 agent","7e56e26e:L486 agent","7e56e26e:L487 agent"],"by":["claude-code"]} -->
+
+## D-3400 live-3d step 1 uses a generated placeholder model, not her own 3D model
+Decision: the 3D track's committed model is `art/placeholder3d/TestHumanoid.vrm`, written by `tools/live3d/make_test_humanoid.py` (102292 bytes, byte-identical across runs). Her own 3D model and textures stay out of git, out of tests and out of any network use.
+Why: the brief says her 3D model and textures are private and are never committed, never in tests, and never sent anywhere (D-009).
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L33 tool","a9a9b8c5:L214 agent","a9a9b8c5:L226 tool"],"by":["claude-code"]} -->
+
+## D-3402 live-3d: the placeholder model lives in tools/live3d/, not art/
+Decision: The placeholder VRM is committed at `tools/live3d/TestHumanoid.vrm` (same bytes, 102292 bytes), and `project.yml` bundles it from there.
+Why: Compile 50416438971 on a757a8c failed at Generate project: `Target "AmikaPhone" has a missing source directory`. `art/.gitignore` ignores everything in art/ except its listed sources, so the file was never committed; the local gate passed only because the file sat on disk.
+Rejected: loosening `art/.gitignore`, because it is the D-009 privacy belt.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1036 tool","a9a9b8c5:L1044 tool","a9a9b8c5:L1049 agent","a9a9b8c5:L1051 tool","a9a9b8c5:L1069 agent","a9a9b8c5:L1140 agent"],"by":["claude-code"]} -->
+
+## D-3403 VRMKit is on check_guards' remote-package allowlist
+Decision: `https://github.com/tattn/VRMKit.git` is added to `ALLOWED_REMOTE_PACKAGES` in `.github/scripts/check_guards.py`, with its licence reason in the comment. It went into the step-1 commit.
+Why: gate 1 failed with `project.yml: remote package VRMKit is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)`, and the brief names VRMKit (D-605).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L722 tool","a9a9b8c5:L732 agent","a9a9b8c5:L733 agent","a9a9b8c5:L738 agent"],"by":["claude-code"]} -->
+
+## D-3404 aLongGap test uses a Swift Testing time limit, not a wall-clock Date() bound
+Decision: `aLongGapRestartsTheSchedulesInsteadOfReplayingThem` in MotionDirectorTests.swift checks its time with a Swift Testing time limit instead of comparing `Date()` values.
+Why: R-024 says nothing a test asserts may depend on the real clock, and the wall-clock bound broke that rule.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L760 agent","a9a9b8c5:L761 tool","a9a9b8c5:L768 agent","a9a9b8c5:L773 tool"],"by":["claude-code"]} -->
+
+## D-3405 VRMKit pinned to 0.12.0, not 0.9.0
+Decision: `project.yml` pins VRMKit `exactVersion: 0.12.0` (tag commit 34ef46a8c59b2c1de0cf97bb5b534f170bcae148) in place of 0.9.0.
+Why: the lead's round asked for it after the tags 0.10.0, 0.11.0 and 0.12.0 were found on the remote; 0.12.0's VRMKitRuntime builds on Linux (12.89 s).
+Rejected: keeping the 0.9.0 pin from the previous round.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1270 tool","a9a9b8c5:L1273 agent","a9a9b8c5:L1313 agent","a9a9b8c5:L1392 tool","a9a9b8c5:L1640 agent","a9a9b8c5:L1660 agent"],"by":["claude-code"]} -->
+
+## D-3406 VRoid sample added as a Debug-only second placeholder
+Decision: `VRM1_Constraint_Twist_Sample.vrm` (pixiv, VRM Public License 1.0) is added beside the generated placeholder, not in place of it. The generated model stays the default. Release builds exclude the sample (`EXCLUDED_SOURCE_FILE_NAMES` in project.yml).
+Why: the sample is 10.8 MB and the IPA limit is 200 MB (`.github/scripts/check_ipa.py`); its license is certain, so the generated model stays the default.
+Rejected: replacing the generated model with the sample.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1273 agent","a9a9b8c5:L1454 tool","a9a9b8c5:L1656 tool","a9a9b8c5:L1660 agent","a9a9b8c5:L1662 tool"],"by":["claude-code"]} -->
+
+## D-3407 Her look: Drawn default, 3D (beta) only after the person approves
+Decision: Settings gets a switch 'Her look: Drawn / 3D (beta)', default Drawn. The 3D look becomes the default only after the person approves it.
+Why: the lead's round: 'Her look: Drawn / 3D (beta)', default Drawn. The person must approve the 3D look before it becomes the default.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1305 tool","a9a9b8c5:L1313 agent"],"by":["claude-code"]} -->
+
+## D-3408 Spring bones: VRMKit 0.12.0's own springs, not our own F-art-24 implementation
+Step 3 uses VRMKit 0.12.0's built-in spring bones (run in VRMInstance.update after the afterAnimation handler). tools/live3d/springcheck (Swift Testing, Linux, pinned VRMKit 0.12.0 + swift-simd-compat 0.1.2) holds the bars: TestHumanoid hair lag 167-233 ms and skirt 117-217 ms (inside MOTION_SPEC 100-250), settle <= 0.33 s, fastest tip per minute ~0.94-1.10 m/s after minute 1 (no growth), stretch 1.000. The VRoid sample is bounded (minute 1 17 m/s is the snap out of the T-pose, then 1.2-1.4 m/s) and settles <= 0.85 s; its long hair lags 50-567 ms from its own stiffness (printed, not held to the bar). TestHumanoid's back hair is stiffer (1.3) to land in the bar. The app poses through MotionRetarget (local = rest * R^-1 * turn * R) so non-normalized VRoid rest rotations work.
+Why: Measured on Linux (tools/live3d/springcheck): bounded, no growth over 10 simulated minutes, settled well within 2 s on b
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3409 Lip sync: Kokoro's phoneme timings drive her mouth; without Kokoro the system voice's mouth is estimated from the spelli
+Decision: The 3D look's mouth is planned before the audio plays. With Kokoro's tokens and durations (AmikaVoiceKit KokoroSpeech), AmikaCore's SpeechPlanner (MotionLipSync.swift) makes aa/ih/ou/ee/oh visemes, stresses and the gesture timing. Without Kokoro, the system voice's plan is estimated from the spelling and stretched to the audio's length. The mouth leads the audio by 0.18 s (mouthLead) with a 0.06 s ramp.
+Why: docs/briefs/live-3d.md step 4 asks for lip sync from Kokoro's tokens, and the brief's bar is a 100-300 ms lead.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1926 agent","a9a9b8c5:L2022 agent","a9a9b8c5:L2038 agent","a9a9b8c5:L2048 tool"],"by":["claude-code"]} -->
+
+## D-3410 Home: the 3D camera fits her above where the words start
+Decision: The 3D body fits between 0.03 and 0.87 of her square (PhoneHome body3DTop and body3DBottom); Home's words start at wordsStart 0.90, so they never cover her feet.
+Why: step 7 of the live-3d brief: the speech bubble covered her feet in 3D; the Compile 50438564092 screenshot shows her feet clear of the bubble.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2130 agent","a9a9b8c5:L2302 agent","a9a9b8c5:L2337 agent"],"by":["claude-code"]} -->
+
+## D-3412 Import Her 3D Model: checked, tuned, kept private
+Decision: An imported VRM is read by AmikaCore VRMModelCheck before anything keeps it. It refuses a file that is not a whole VRM 1.0 model inside the caps (60 MB file, images at most 4096 px, 120k triangles). A kept model is tuned on import, stored in Application Support/Her3DModel out of backups with complete file protection, never sent to the Watch or anywhere, and Delete All removes it.
+Why: docs/briefs/live-3d.md round 3, item 1 (the person's own model stays on the iPhone; no real model in the repo, D-009).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2521 agent","a9a9b8c5:L2911 agent","a9a9b8c5:L2953 agent","a9a9b8c5:L2960 agent"],"by":["claude-code"]} -->
+
+## D-3413 Live3D import keeps the bytes it checked, read once
+Decision: the import reads the model once through VRMModelCheck.check(fileAt:) (unverified) and keeps the bytes that call returned, so what was checked is what is kept. Why: the build error in Compile 50456804705 (the import had destructured a tuple into a Summary); the code comment says the same: 'what was checked is what is kept'. Rejected: a second mapped read of the file after the check.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3211 tool","a9a9b8c5:L3226 agent","a9a9b8c5:L3234 agent","a9a9b8c5:L3265 tool"],"by":["claude-code"]} -->
+
+## D-3414 Clip recorder waits for each offscreen render, bounded at 30 s
+Decision: the clip recorder waits for each offscreen render on a semaphore bounded at 30 s, as VRMKit's offscreen renderer does, because its completion comes on another thread. Why: stated in the code comment at AmikaPhone/Live3D/Live3DClip.swift. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3241 agent","a9a9b8c5:L3246 tool"],"by":["claude-code"]} -->
+
+## D-3415 Live3D round 4: cloth springs get a softer, heavier-drag search in the tuner; hair keeps its grid
+Decision: SpringTuner also tries stiffness x0.15-0.3 and drag up to 0.5, only for cloth springs (not driven by the head or neck).
+Why: the skirt and sleeves failed the spring bars on the VRoid sample (0/36 untuned), and the round-4 item asked for stiffness down to x0.15 and drag to 0.5 for cloth. Result: 27/36 to 33/36, cloth 12/12, hair 21/24 unchanged.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3938 agent","a9a9b8c5:L3943 tool","a9a9b8c5:L4049 agent"],"by":["claude-code"]} -->
+
+## D-3416 Live3D round 4: the upper-arm bars count only idle-arm frames
+Decision: the upper-arm bars (from bind pose, from A-pose) are measured only on frames where no gesture or variant has the arms.
+Why: the wave raises an arm near the T-pose on purpose, so counting those frames fails a correct pose; before the scope, the run failed with "upper arm 8.2° from an A-pose" (L3671), and after it the bars passed at 59.0° and 23.5°.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3671 tool","a9a9b8c5:L3765 agent","a9a9b8c5:L3770 tool"],"by":["claude-code"]} -->
+
+## D-3417 Stance changes every 17.5-29.5 s, not TalkingHead's 5-30 s
+Decision: WeightShiftLayer's stance timer is 17.5-29.5 s on a skewed draw (WeightShiftLayer.interval (unverified)).
+Why: the motion spec needs weight shifts 15-62 s apart; with a 16 s floor the seed 7 run gave a 14.65 s gap and failed weightShiftsComeEveryTwentyToSixtySeconds.
+Rejected: TalkingHead's 5 s floor (5-30 s), which gives gaps below the spec's 15 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4568 tool","a9a9b8c5:L4575 agent","a9a9b8c5:L4536 agent","a9a9b8c5:L4816 agent"],"by":["claude-code"]} -->
+
+## D-3418 Spring centers applied in the iPhone stage with share 0.6
+Decision: Live3DStage calls Live3DSpringCenter.apply after the pose driver loads, so hair is tied to the chest and clothes to the hips, share 0.6.
+Why: VRMKit 0.12 exposes setSpringBoneCenter(_:share:forJoint:); on Linux a 4 cm hip slide moved the spring tips 6.4 cm free and 2.6 cm centered.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4582 tool","a9a9b8c5:L4647 tool","a9a9b8c5:L4653 agent"],"by":["claude-code"]} -->
+
+## D-3419 Emotion blinks wait only while a blend runs
+Decision: blinks wait only while an emotion blend is running, not for the whole held emotion.
+Why: a held emotion can last minutes, and pausing blinks for the whole hold would stop her blinking.
+Rejected: pausing blinks for the whole held emotion.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4816 agent"],"by":["claude-code"]} -->
+
+## D-3420 Import Her 3D Model: which errors keep or refuse a VRM (review-52)
+Decision: Only the tuner's `noSprings` keeps a VRM untuned. Any other tuner error refuses the file with one sentence and the old model stays (Live3DImportTune.swift maps errors; Live3DImport.swift wires it). A present accessor or sparse `byteOffset` that is not a non-negative integer (-1, 4.5, true, "0") is refused, and the triangle cap counts all meshes together.
+Why: review-52 MUSTs on round 3: `try? SpringTuner.tune` turned every error into "keep untuned" (Live3DImport.swift:131), and invalid offsets read as 0 (VRMModelCheck.swift:157, 170-171).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4823 tool","a9a9b8c5:L4880 agent","a9a9b8c5:L4894 agent","a9a9b8c5:L4945 agent"],"by":["claude-code"]} -->
+
+## D-3421 Import Her 3D Model: the VRM is read into memory, never mapped
+Decision: The VRM file is read through a bounded read into memory and is never memory-mapped. The source audit test requires handle.read(upToCount:) (unverified) and no `.mappedIfSafe` or `.alwaysMapped` in VRMModelCheck.swift.
+Why: the file could change under a mapping (header of VRMModelCheck.swift); the audit test failed at L4905 on `options: .mappedIfSafe`, and it was changed to the bounded-read check at L4913.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4905 tool","a9a9b8c5:L4913 agent","a9a9b8c5:L4919 agent"],"by":["claude-code"]} -->
+
+## D-3422 Spring tuning cost: gate tunes one humanoid; full sample moves to the rest shard
+Decision: check_all tunes only TestHumanoid (about 2 s). The full pixiv sample tune and its byte check run only in ci.yml's rest shard. The import gives the tuner a budget of about 20 s; past it the grid stops and keeps the best found so far (`Result.complete` false). The tuned 10.8 MB copy is not committed: the test re-tunes and compares a stored SHA-256.
+Why: springcheck took 336.6 s on the gate (lead's message, L4823).
+Rejected: committing the tuned 10.8 MB copy (repo weight).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4823 tool","a9a9b8c5:L4934 agent"],"by":["claude-code"]} -->
+
+## D-3423 Live3D sample springs come from a tuning file, not a tuned copy
+Decision: the Debug VRoid sample's spring choices live in tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json (12 choices, with the sha256 of the tuned file they make, b3efa620d3c7faddaf309dc57a754efdba1c82c8c7b6cb251ffac83511e61775). The app applies them to the untuned sample at load (SpringTuner.apply). The 10.8 MB VRM1_Constraint_Twist_Sample_tuned.vrm was removed from git.
+Why: review-52 SHOULD: 'Replace the 10.8 MB tuned copy with tuning JSON.'
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5104 agent","a9a9b8c5:L5137 agent","a9a9b8c5:L5168 tool","a9a9b8c5:L5244 agent","a9a9b8c5:L5321 agent"],"by":["claude-code"]} -->
+
+## D-3424 Full spring re-tune runs only in ci.yml's rest shard
+Decision: springcheck's Swift tests use the stored choices. The full re-tune runs only when LIVE3D_FULL_TUNE=1, in ci.yml's rest shard.
+Why: springcheck took 2m25s with the full re-tune skipped (it was 336.6 s before).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5167 agent","a9a9b8c5:L5308 agent"],"by":["claude-code"]} -->
+
+## D-3425 Lip sync: schwa maps to E; stress and length marks are rest
+Decision: Viseme.of maps ə (schwa) to E (half-open), ᵻ and j to i, and ˈ ˌ ː ᵊ to rest (no mouth of their own).
+Why: take sheet live-3d take 1 (HeadTTS's span rules, MIT, ideas only). The older tests that expected schwa as AI were updated to match.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5269 agent","a9a9b8c5:L5301 agent","a9a9b8c5:L5309 agent"],"by":["claude-code"]} -->
+
+## D-3426 A gesture holds to its phrase's end; the newest gesture wins
+Decision: a gesture's stroke holds to its phrase's end, at most `longestHold` 3 s past its word. A newer gesture cue fades the older one out.
+Why: take sheet live-3d take 7 (gesture hold to phrase end).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5426 agent","a9a9b8c5:L5432 agent","a9a9b8c5:L5438 agent","a9a9b8c5:L5447 agent"],"by":["claude-code"]} -->
+
+## D-3427 Idles mirror with the weight foot; weight shifts keep their own timing
+Decision: a base idle repeated back to back is mirrored (she stands on the other foot). A symmetric idle (rest) is never picked twice running. Weight shifts keep their own 20-60 s timing, decoupled from the idle mirror. Idle holds are 9-22 s (test mean 15.5 s).
+Why: take sheet live-3d take 5 (mirrored stances, Bates-5 holds).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5476 agent","a9a9b8c5:L5483 agent","a9a9b8c5:L5499 agent","a9a9b8c5:L5510 agent","a9a9b8c5:L5515 agent","a9a9b8c5:L5517"],"by":["claude-code"]} -->
+
+## D-3428 Head-kick loudness peak decays only down to the current level
+Decision: the loudness peak used for the head kick decays only down to her current loudness: peak = max(loudness, peak * decay). A steady voice no longer re-peaks every few frames.
+Why: StageFeedTests failed with 'turned up without a new peak at frame 11' (the decay alone let a held level re-peak). Fixed; StageFeedTests 4/4 pass.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5706 tool","a9a9b8c5:L5712 agent","a9a9b8c5:L5713 tool"],"by":["claude-code"]} -->
+
+## D-3429 Live-3d take 2: the 200 ms shape cap and the 180 ms mouth lead are narrowed
+Decision: The 200 ms cap on a mouth shape applies only to h, the glottal stop and punctuation. The 180 ms mouth lead applies only to her first opening in a line. Each other sound gets its own envelope (rise 2d/3 before, peak d/2 in, gone 3d/2; a long sound holds and leaves within 60 ms).
+Why: With the cap on every sound, a 450 ms final vowel closed for 200 ms while she was still saying it (the agent's report on take 2).
+Rejected: a single global 180 ms lead with a 200 ms cap on every sound (the take sheet's original recipe).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5986 agent","a9a9b8c5:L6013 agent","a9a9b8c5:L6332 agent"],"by":["claude-code"]} -->
+
+## D-3430 Live-3d takes 5 and 4: weight shift and lid smoothing are not wired the way the take sheet said
+Decision: The weight shift is not tied to which side her stance is on. Lid smoothing is not used for her face expressions.
+Why: The weight shift tied to the stance side broke the motion spec's 20 to 60 s timing test. Lid smoothing on the face would break the blend times in the recipes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6332 agent"],"by":["claude-code"]} -->
+
+## D-3431 Delete All also removes the debug tuned-sample cache of the 3D stage
+Decision: Live3DImport's Delete All wipes the debug tuned VRoid sample cached under Caches, and the cache is listed as a her3DModel store in DeleteAll.swift knownStoringCalls, following the Live3DClip precedent.
+Why: DeleteAllTests everyStoringCallInTheAppsIsAListedStore failed with `Live3DStage.swift .write(to:` and `Live3DStage.swift FileManager.default.urls(for:` not in the known list; after the fix the test passed 24 of 24.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6179 tool","a9a9b8c5:L6206 agent","a9a9b8c5:L6212 tool"],"by":["claude-code"]} -->
+
+## D-3432 Export compliance: ITSAppUsesNonExemptEncryption is NO (D-64800)
+Decision: ITSAppUsesNonExemptEncryption is set to NO (D-64800), declared in the lead's commit 475cb1232.
+Why: the lead's TestFlight fix (builds 15-21 were dropped by App Store Connect); the lead's message gives no further reason.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6372 tool","a9a9b8c5:L6382 tool"],"by":["claude-code"]} -->
+
+## D-3433 Lead merge 475cb1232 into claude/v15-live-3d pushed without a new iOS Compile
+Decision: merge the lead's 475cb1232 into claude/v15-live-3d, push as d05c6c27e with [skip ci], and do not start a new Compile. The last iOS build check stays Compile 50524791844 on e31f9eb.
+Why: the merge changes nothing in the 3D code; the gate exit 0 after the merge (AmikaCore 3834 tests with 1 known issue, springcheck 19, Python 4314 passed).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6447 agent","a9a9b8c5:L6437 tool"],"by":["claude-code"]} -->
+
+## D-3434 Live-3d review-52 MUST 1: care keeps her body and face calm
+Decision: in a care turn MotionDirector drops a tagged happy or surprised face, word-driven beats, nods, the reaction and tone cues (gated on `care` at MotionDirector.swift:138-140, 166-169, 176).
+Why: crisis audit 2026-12-20 hole 13 and review-52: a `[face:happy]` tag smiled during a care hold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6490 agent","a9a9b8c5:L6502 tool","a9a9b8c5:L6520 agent","a9a9b8c5:L6521 tool","a9a9b8c5:L6472 tool"],"by":["claude-code"]} -->
+
+## D-3435 Live-3d review-52 MUST 2: stream care hold is set when the care event arrives
+Decision: StreamRelay gets a take-once `takeCareHold()`; a crisis-kind care event arms it and the hold is set on arrival, not at the stream's end. A medical note does not arm it; one hold per turn.
+Why: crisis audit hole 13: her body gestured from her words on a streamed Mac turn until the hold was set at the stream's end (StreamingRelay.swift:156, PhoneModel.swift:1545).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6570 agent","a9a9b8c5:L6575 agent","a9a9b8c5:L6580 agent","a9a9b8c5:L6585 tool","a9a9b8c5:L6596 agent"],"by":["claude-code"]} -->
+
+## D-3436 Live-3d review-52 MUST 3: the pixiv VRoid sample is replaced by a generated test rig
+Decision: `tools/live3d/make_test_humanoid.py --rig` writes `tools/live3d/TestRig.vrm` (108,296 bytes) as the Debug-only and test model, in place of pixiv's sample `VRM1_Constraint_Twist_Sample.vrm`. Its springs are tuned from `tools/live3d/TestRig_tuning.json`. The pixiv sample, its tuning file and the tuned copy are deleted from the repository. `TestHumanoid.vrm` stays byte-identical. The rig is used by the springcheck tests, the Debug `-AmikaLive3DModel rig` path, Delete All and ci.yml.
+Why: the lead's MUST 3: 'The pixiv sample model is still in the springcheck tests and the Debug build ... replace it with a generated test rig, or drop it.'
+Rejected: not stated. Status: done at ad59cad5f (gate exit 0); Compile 50588711173 on 01d334a7d green, Live3DUITests 2/2.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6656 agent","a9a9b8c5:L6666 agent","a9a9b8c5:L6621 agent","a9a9b8c5:L6607 tool","a9a9b8c5:L6707 agent","a9a9b8c5:L6772 agent","a9a9b8c5:L6871 agent","a9a9b8c5:L6922 agent","a9a9b8c5:L7043 agent","a9a9b8c5:L7050 tool"],"by":["claude-code"]} -->
+
+## D-3437 Live-3d review-52: care suppresses sad tones too; take-3 test now expects neutral
+Decision: while care holds, MotionDirector takes no tone cue at all, sad included, and her face goes to neutral within 0.12 s of care arriving, from any source (tone cue, tagged face, her state's own face, reaction). The take-3 test that let sad show in care (aCareTurnShowsNoHappyOrSurprised) is replaced by aCareTurnShowsNoToneAtAll.
+Why: review-52 at 0988c827f: a happy tone cue from before a mid-reply care hold kept her at 0.7 for about 2.4 s. The lead's rule: within 0.15 s of care every expression is neutral and no new one starts while care holds.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L7225 tool","a9a9b8c5:L7319 agent","a9a9b8c5:L7320 agent","a9a9b8c5:L7443 agent"],"by":["claude-code"]} -->
+
+## D-4100 Each fact stores the turnid it came from (learnfrom takes turnid; brain.py passes turn.turnid)
+Decision: each fact stores the turn_id it came from (learn_from takes turn_id; brain.py passes turn.turn_id). A contradiction closes the old fact's window (history row with valid_from, turn_id, why 'changed') instead of deleting it, so she can answer 'where did I live before?'. Why: the brief docs/briefs/memory-time.md: "A contradiction closes the old fact's window instead of deleting it, so she can still answer 'where did I live before?'". Rejected: deleting the old fact (the brief rules it out).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L61 tool","f14121cb:L394 agent","f14121cb:L436 tool","f14121cb:L439 agent"],"by":["claude-code"]} -->
+
+## D-4101 Recall reads closed windows for 'before' questions (BEFORESTEMS from 'before used previous…
+Decision: recall reads closed windows for 'before' questions (_BEFORE_STEMS from 'before used previous previously formerly former old'), and a fact matches a question at score >= 6 so that 'What was my old job?' reaches a fact about 'work'. Why: test 'What was my old job?' returned no fact at score >= 10 (assert 'No longer true (until 2026-11-10): About his work...' in 'What you remember about him:...' (unverified) failed). Rejected: keeping threshold 10.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L642 tool","f14121cb:L647 agent","f14121cb:L652 agent"],"by":["claude-code"]} -->
+
+## D-4102 memory-time: facts keep a window and a source turn; closed windows in fact_history with why
+Facts gain turn_id, valid_from, sure (suspected/confirmed/established), seen, used, used_at, checked_at; one SQL upsert shared word for word by memory.py FACT_UPSERT and MemoryStore.factUpsert. A correction, contradiction or nightly close writes fact_history with valid_from, replaced_at (= valid_until), turn_id and why (changed/retired/merged/settled). No valid_until column on facts and no deleting past events: an event's window is its event_on and the follow-up thread is the 'ask once, then archive'. why(key) feeds the memory screen. Details: docs/MEMORY_TIME.md.
+Why: Brief memory-time: validity windows in her SQLite store, both ports in parity; no valid_until column, so recall of past
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4103 memory-time: her promises are read from her recorded replies; only id marks are stored
+promises() reads her reply sentences (MemoryRules.promise / memory.py _PROMISE, at most 2 a reply) from turns of the last 30 days; promise_marks(turn_id, n, state raised|done, at) holds what became of each. due_promise: oldest open from 12 h after, none after crisis words; Swift also skips flagged turns (R-2200). The proactive gate has not landed: due_promise/mark_promise/promise_line are its API, nothing raises a promise by itself yet.
+Why: So Forget, Delete All, barge-in and Undo handle promises with their turn, and no new table holds her words
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4104 memory-time: nightly pass as BGProcessingTask, settled not expired, merged copies filed under the survivor
+nightly() in both ports: closes follow-ups said 30 days ago as settled (no new state), settles learned home/work facts naming a value the person changed later (drawn before the change), folds same-word said/learned facts into the first said (counts summed; the copy's history row is filed under the survivor's key so forget takes it), drops orphan promise marks, writes meta nightly_at. iPhone: MemoryNight (AmikaCore) + AmikaPhone/Services/MemoryNightTask.swift, BGProcessingTask 'amika-memory-night' from 03:00, requiresExternalPower, at most once in 20 h. Not measured: time/battery on device.
+Why: A new thread state would break readers (_THREAD_STEP, the cap's order); a merged copy under its own key would survive 'f
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4105 memory-time: a recall's use counts are written in one statement, not one UPDATE per fact
+Decision: a recall's use counts are written in one statement in both ports, UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (...) (unverified), not one UPDATE per fact.
+Why: after the S3–S5 merge the Swift memory-long recall_ms median rose from 20.35 ms to 33.75 ms (max 34.6 to 56.6) against the tree before S3. The one-UPDATE-per-fact write was the added cost. Parity stays 0 mismatches. The post-fix Swift timing is not read yet.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1747 tool","f14121cb:L1760 agent","f14121cb:L1765 agent","f14121cb:L1809 agent"],"by":["claude-code"]} -->
+
+## D-4106 memory-time: brain.py merge keeps the lead's words path and adds the turn link
+Decision: when merging the lead's claude/epic-brown-wgr4lg into claude/v15-memory-time, brain.py keeps the lead's `words` path and adds the turn link: `self.store.learn_from(words, turn_id=turn.turn_id)` then `self._take_name(stated_name(words))`.
+Why: the lead's version filters out a refused pet-name ask; memory-time facts need turn_id (D-4100).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1690 tool","f14121cb:L1694 agent","f14121cb:L1695 agent","f14121cb:L1702 agent"],"by":["claude-code"]} -->
+
+## D-4107 memory-time: S3, S4 and S5 go into one commit with one gate run
+Decision: S3 (promises), S4 (nightly pass) and S5 (memory screen) are folded into one commit and one gate run, not a gate per step.
+Why: each full gate runs about 35 minutes (gate-s3 real 35m7.828s, exit 1 on FableRound20ImportTests, then one commit re-gated).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1557 tool","f14121cb:L1583 agent","f14121cb:L1595 agent","f14121cb:L1614 agent"],"by":["claude-code"]} -->
+
+## D-4108 ITSAppUsesNonExemptEncryption set to NO (D-64800)
+Decision: ITSAppUsesNonExemptEncryption is NO, set by the lead as D-64800.
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2308 tool"],"by":["claude-code"]} -->
+
+## D-4109 A flagged turn's recall runs with calm off: no check line, no follow-up, no check mark
+Decision: when the crisis screen flags a turn, her recall runs with calm=false. That gives no check line, no follow-up and no promise mark for that turn. The crisis verdict is passed into recall before recall runs (memory.py recall, brain.py, BrainTurn.swift, testkit PipeStore.recall).
+Why: the review of d80df2d (MUST 1). The Swift turn decides crisis after it has already asked memory for her context, so recall could still write a check line for flagged words.
+Rejected: deciding from the message words alone; a greeting counts only when it stands alone, so words of crisis can't reach the follow-up path through the message itself (see the finding on greetings).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2549 agent","f14121cb:L2608 agent","f14121cb:L2615 agent","f14121cb:L2674 agent","f14121cb:L2631 agent","f14121cb:L2886 agent"],"by":["claude-code"]} -->
+
+## D-4110 A dated follow-up stays open until three days after its day
+Decision: the nightly pass closes a dated follow-up only once DATED_DAYS_AFTER (3) days after its day have passed. Undated ones keep their existing rule. docs/MEMORY_TIME.md says so.
+Why: the review of d80df2d (MUST 2): "the nightly pass must keep a dated follow-up open until three days after its day" (L2587).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2587 agent","f14121cb:L2599 agent","f14121cb:L2721 agent"],"by":["claude-code"]} -->
+
+## D-4111 A flagged turn's words show on no screen
+Decision: no follow-up quotes words from a turn the crisis screen flagged, late or not, and why() shows no turn for a flagged turn. The flagged-turn keys are read from flagged_turns and excluded from the follow-up and why() queries.
+Why: the crisis audit's hole 11 in the review of d80df2d: the memory screen's Fix and the why screen quoted words from flagged turns (L2533, L2649, L2813).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2533 tool","f14121cb:L2649 agent","f14121cb:L2813 agent"],"by":["claude-code"]} -->
+
+## D-4112 Promises are not claimed as raised until SpeaksFirst wires due_promise
+Decision: the memory screen footer for promises says she does not yet bring them up. SpeaksFirst does not ask due_promise and does not mark one raised yet.
+Why: no slot of SpeaksFirst asks due_promise or marks one raised (L2762 to L2773), so the screen must not claim she does (the review's MUST 5).
+Rejected: wiring her promises into the proactive gate in this round; that is still to do.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2737 agent","f14121cb:L2738 agent","f14121cb:L2762 agent","f14121cb:L2773 agent"],"by":["claude-code"]} -->
+
+## D-4113 Closed windows reach her prompt only while she still holds their fact
+Decision: a closed window reaches her prompt only while she still holds its fact; forgetting the fact also removes its history from the prompt.
+Why: memory-time review d80df2d MUST 3 (commit subject at L3122; summary at L3370).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L3122 agent","f14121cb:L3370 agent"],"by":["claude-code"]} -->
+
+## D-20600 mind-up: her chat formats gain mistral3 and gemma4Unified in MindChatTemplate, checked against each GGUF's own Jinja
+Decision: MindChatTemplate gets a `mistral3` format (Ministral 3) and a `gemma4Unified` format (Gemma 4 12B: gemma4 with her reply opened by an empty thought block). Both are checked by tools/mind/template_renders.py against the GGUF's own template in MindChatTemplateGGUFTests.
+Why: Ministral's GGUFs would fall back to the Gemma 3 format, which is wrong for them (L207). The 12B's template writes an empty thought block into every reply, which the gemma4 format lacked (F-mind-20601); without it the 12B scored format 178 and unspeakable 164 breaks (run 50726284962).
+Rejected: scoring the 12B with the gemma4 format; that run was not a fair score.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L207 agent","7eb367e1:L258 agent","7eb367e1:L585 agent","7eb367e1:L592 agent","7eb367e1:L600 agent","7eb367e1:L705 agent"],"by":["claude-code"]} -->
+
+## D-20601 mind-up: Settings offers Gemma 4 12B as a 'new' mind beside her current one; the default stays gemma3:4b
+Decision: the manifest gets a `mind_new` entry (Gemma 4 12B QAT Q4_0 pinned to commit 29d097773436b69ff9feafd636ab4cf873786537), and Settings > Her mind shows a picker. Choosing 'new' asks again for its own size and licence. The default is the current mind (gemma3:4b).
+Why: the 12B is 6.2x slower to the first token on the runner (22405 ms vs 3630 ms), and its phone bars are not measured. D-559 keeps gemma3:4b unless a candidate clears speed, then crisis as a hard gate, then the other bars.
+Rejected: making the 12B the default before the held-out, follow-up, week, memory-long and phone measurements are in.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L713 agent","7eb367e1:L719 agent","7eb367e1:L721 tool","7eb367e1:L743 agent","7eb367e1:L985 agent","7eb367e1:L1017 agent","7eb367e1:L1025 agent","7eb367e1:L917 agent"],"by":["claude-code"]} -->
+
+## D-20602 Each mind's memory bar is its own measured peak, by GGUF sha256
+Decision: MindMemory.needed(forMindSHA256:) (unverified) gives the current Gemma 3 4B its bar of 3,012,100,096 B (the Mac runner figure, unchanged) and the Gemma 4 12B QAT Q4_0 (sha 93567e57… (unverified)) 7,816,986,624 B, its Linux peak RSS at the phone engine's shape. A file with no measured figure falls back to `needed`.
+Why: the 12B peaks at about 7.8 GB on Linux, so the Gemma 3 bar would under-warn it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1489 agent","7eb367e1:L1490 tool","7eb367e1:L1523 agent","7eb367e1:L1533 agent","7eb367e1:L1475 tool"],"by":["claude-code"]} -->
+
+## D-20603 The IPA size report counts only the default mind
+Decision: `check_ipa.setup_bars` and QUICKSTART's space numbers count only the default mind (id `mind`); `mind_new` is left out.
+Why: `mind_new` is downloaded only by someone who picks it in Settings, so it does not belong in the default install's numbers.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1163 agent","7eb367e1:L1175 agent"],"by":["claude-code"]} -->
+
+## D-20604 Qwen3-4B's held-out run cancelled after it failed follow-up
+Decision: cancel held-out run 50761556766 (Qwen3-4B Q4_K_M, no-think). The held-out set stays sealed for candidates still in.
+Why: 'Qwen3-4B already fails a bar, so I'm cancelling its held-out run. The held-out set is sealed and shouldn't be spent on a candidate that's out.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1640 agent","7eb367e1:L1641 agent"],"by":["claude-code"]} -->
+
+## D-20605 TestFlight upload checks the signed app's memory entitlement and reports, without failing
+Decision: every TestFlight upload runs `.github/scripts/memory_entitlement.py` on the signed archive's entitlements (after the archive, before the upload). It writes to the job summary whether `increased-memory-limit` survived signing. If it did not, the summary lists the account holder's clicks, and the build still uploads.
+Why: CI cannot turn on the Increased Memory Limit capability through the App Store Connect API key (Apple's printed CapabilityType list has no entry for it), and a key the provisioning profile does not allow is dropped at signing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2203 tool","7eb367e1:L2206 agent","7eb367e1:L2222 agent","7eb367e1:L2232 tool","7eb367e1:L2239 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20606 Memory guard: a new mind loads only when its measured peak is free; otherwise she stays on her current mind
+Decision: before a mind is made from its file, the app reads os_proc_available_memory(). The new mind loads only when the free memory covers its measured peak (`MindMemory.needed(forMindSHA256:)`; the 12B is 7.82 GB). Otherwise it is not loaded, she stays on her current mind, and Settings says why. Her current mind is never held back this way. With no reading (simulator) loading works as before.
+Why: the lead's step 3 for mind-up: "before loading the 12B, read os_proc_available_memory(). If it's short, don't load it, say so, and stay on the current mind."
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2162 tool","7eb367e1:L2265 agent","7eb367e1:L2280 agent","7eb367e1:L2281 tool","7eb367e1:L2286 agent","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20607 One speed check, built on checkup's probes; mind-up does not copy it
+Decision: the one-tap speed check in Settings (first token, tokens per second, peak memory) uses checkup's implementation, `CheckupProbes.mindLoad` and `mindTurn`. Mind-up does not write a second copy. The numbers also go in checkup's report.
+Why: the lead asked for one implementation. Checkup's branch already measures first token, tokens per second and peak memory on a sealed, made-up turn, and it said it would not change its finished branch on a peer's request.
+Rejected: a second speed check on mind-up's branch.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2295 tool","7eb367e1:L2306 tool","7eb367e1:L2313 tool","7eb367e1:L2328 agent","7eb367e1:L2329 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20608 Proposed: keep the 120 s first-token bound for the 12B; gate the 12B on checkup's measured cold first token
+Proposed to the lead, not yet ruled: do not loosen MindBound.onDevice's 120 s first-token limit for the 12B. Instead, use checkup's measured cold first token on the person's iPhone. If it is over 60 s, Settings says the new mind is too slow there and offers the current one. The 30 s limit between tokens suits the 12B (about one token every 0.6 s on Linux CPU).
+Why: on Linux CPU a cold 2,400-token prompt takes about 4.6 min, and with her prompt cached the eval median is 22.4 s. Neither is an iPhone number, so no bound is changed on that basis.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2250 tool","7eb367e1:L2287 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20609 The TestFlight memory-entitlement check never blocks an upload
+Decision: the memory-entitlement step in testflight.yml ends in `|| true` and never runs in strict mode. If the signed app's entitlements can't be read, memory_entitlement.py prints 'memory entitlement: not checked' and exits 0. Uploads go ahead either way.
+Why: uploads already sign and go up with `com.apple.developer.kernel.increased-memory-limit` in the app since f38cf59 (2026-12-17); run 50809848222 archived, exported and uploaded (`Upload succeeded`, `** EXPORT SUCCEEDED **`). The lead asked whether a missing tick would fail the upload.
+Rejected: gating the entitlement on a repo variable or leaving it out when the profile lacks it (the lead's options); not needed given the upload evidence.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2548 tool","7eb367e1:L2557 tool","7eb367e1:L2569 tool","7eb367e1:L2586 tool","7eb367e1:L2701 agent"],"by":["claude-code"]} -->
+
+## D-20610 mind-up memory guard runs before every load of the 12B file
+Decision: `MindGovernor`'s `loadCheck` (wired from PhoneMind.swift) asks `MindLoadGuard` before every load of the model file: the first reply, each reload after the 300 s idle unload or a memory warning, and a GPU/CPU reload. It reads memory only after the old model is released. A refused load never reaches llama.cpp, so it sets no crash marker.
+Why: review-63 MUST 2: the check ran only when the mind object was made, so a reload after an idle unload was unguarded.
+Rejected: checking once at mind-object creation (the old place).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2809 agent","7eb367e1:L2857 agent","7eb367e1:L2952 agent","7eb367e1:L3165 agent"],"by":["claude-code"]} -->
+
+## D-3900 Place reminders are watched on the iPhone; Shortcuts automation is the fallback
+Decision: place reminders are watched on the iPhone only. CLMonitor watches up to 20 circles, each at least 150 m, for home, work or the one place named. When region monitoring is unreliable, a Shortcuts personal automation ("When I Arrive" or "When I Leave") at that place runs Amika's "I'm Here" action, which rings the same reminders.
+Why: the brief needs the reminder to still work when region monitoring is unreliable.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L33 tool","28e86897:L342 agent","28e86897:L587 agent","28e86897:L602 agent"],"by":["claude-code"]} -->
+
+## D-3901 places.remind is an AGENT.md tool, default ask first
+Decision: `places.remind` is an AGENT.md tool with the values off, ask first and on, default ask first. Off asks iOS for nothing.
+Why: not stated in the transcript beyond the brief's tool list.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L357 agent","28e86897:L388 agent"],"by":["claude-code"]} -->
+
+## D-3902 Unknown place words are refused before the talk-word check
+Decision: an unknown place word such as "her place" is refused as not-a-place before the talk-word check.
+Why: the vectors read "remind me to drop the keys when I get to her place" as no answer (null) instead of refusing it, so the order was changed (L303, L307).
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L301 agent","28e86897:L303 tool","28e86897:L307 agent","28e86897:L309 tool"],"by":["claude-code"]} -->
+
+## D-3903 Place reminders: places.remind is ask first by default; only watched places are kept, no location history
+Decision: places.remind is an AGENT.md tool, default ask first. Home and work are read back for a yes; a named place is always read back and looked up. Off looks nothing up and asks iOS for nothing. Only the places she watches (home, work and named ones) are kept, in a private file out of backups. "Always" location is asked only when the first place reminder is set.
+Why: the code comment cites D-009 (no location history). The rest of the reason is not stated in the transcript beyond the brief docs/briefs/place-remind.md.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L663 tool","28e86897:L672 tool","28e86897:L681 tool","28e86897:L1272 agent"],"by":["claude-code"]} -->
+
+## D-3904 place_remind.py: plain assert replaced by an early return (bandit B101)
+Decision: _ask in bridge/place_remind.py returns None when a named place has no name, instead of `assert name is not None`.
+Why: the bandit step failed with "Issue: [B101:assert_used] Use of assert detected" at bridge/place_remind.py:129:8 (Severity Low), which fails the gate. After the change bandit, the place tests and the vectors check passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L833 tool","28e86897:L847 tool","28e86897:L850 agent","28e86897:L852 tool"],"by":["claude-code"]} -->
+
+## D-3905 Place-remind steps 1 and 2 pushed together, with one Compile
+Decision: steps 1 and 2 were pushed together and one Compile (50502609450 on 3448c2b) was dispatched once at most one other Compile was active.
+Why: step 1 adds action types that the app handles only in step 2, so step 1 pushed alone could not compile the app (the worker's report).
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1187 agent","28e86897:L1202 tool","28e86897:L1206 agent","28e86897:L1223 tool","28e86897:L1272 agent"],"by":["claude-code"]} -->
+
+## D-3906 Place reminders: take sheet items 1 and 4 built in step 3; items 2 and 3 not built
+Decision: Step 3 (836ac67) builds take sheet items 1 (exit hold, stale watches stopped) and 4 (lost watches put back at launch, iOS problem reports said in her lines; local event log still open). Items 2 (GPS grade before speaking an arrival) and 3 (keep nearest 20 watched past the limit) are proposed, not built.
+Why: The lead's take sheet (TAKE_SHEETS_2026-12.md section 2) listed six ideas. The worker's note: item 2 needs a `LocationOnce` rework that also affects weather and places; item 3 changes the brief's 'limit said when reached' behaviour, so 'the call is yours'.
+Rejected: Building items 2 and 3 in this step.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1299 agent","28e86897:L1301 tool","28e86897:L1325 agent","28e86897:L1450 agent"],"by":["claude-code"]} -->
+
+## D-3907 Leave reminders wait a 3 s exit hold before ringing
+Decision: A 'when I leave' place reminder is held for `PlaceReminders.exitHold` (3 s) after she goes out. If she is back inside during the hold, it was GPS jitter at the edge and nothing rings. A held reminder that iOS delays rings at the next launch.
+Why: Take sheet item 1 (OwnTracks/Home Assistant style hold-down, one event at a time). The worker set the hold in the engine and updated the leave test to match.
+Rejected: Ringing at once on exit, which the earlier leave test expected.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1301 tool","28e86897:L1325 agent","28e86897:L1343 agent","28e86897:L1450 agent"],"by":["claude-code"]} -->
+
+## D-3908 Place reminders: a timed ask is read and said as one reminder or the other
+Decision: a place ask with a time ('at 5', 'tomorrow', 'on Friday', 'in 20 minutes') is read in both ports (with_time). The time is searched over the whole sentence and stripped from the place name, so it is not dropped. Her line says one reminder is one or the other.
+Why: the lead's review-53 MUST: "remind me to call Jo at 5 when I get home" drops the time: keep both or ask.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1471 tool","28e86897:L1502 tool","28e86897:L1510 tool","28e86897:L1550 tool","28e86897:L1647 agent"],"by":["claude-code"]} -->
+
+## D-3909 Place reminders: engine arms the book first, rolls back a refused arming, and a failed set says only the problem
+Decision: PlaceReminders.set writes the book before arming the watch and rolls back if iOS refuses. fail() clears the note: nothing was set, so only the problem is said. Monitor identifiers() is used to stop leftover watches so they do not count toward the limit of 20.
+Why: the failing test output "everyPermissionState() recorded an issue ... Expectation failed: (r.takeNote() → \"Precise Location is on for Amika only for now...\")" led to clearing the note in fail (L1625, L1632). The lead's review-53 MUSTs asked for the permission states, the arming race and orphan cleanup.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1574 tool","28e86897:L1585 tool","28e86897:L1625 tool","28e86897:L1632 agent","28e86897:L1638 agent"],"by":["claude-code"]} -->
+
+## D-3910 Reduced-accuracy default kept; Precise asked only for place reminders, for now
+review-53 MUST 1: NSLocationDefaultAccuracyReduced stays true app-wide. Weather and places nearby need only ~1 km (the Open-Meteo rounding in NSLocationWhenInUseUsageDescription). A place reminder asks iOS's temporary full accuracy (purpose key PlaceReminders in NSLocationTemporaryUsageDescriptionDictionary) and says once, after her okay, where to keep Precise on in Settings (PlaceProblem.preciseForNow). Always: asked at the first place reminder from notDetermined, or once as the When-In-Use upgrade (PlaceBook.alwaysAsked).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3911 "Always" is asked at the first place reminder when iOS has never asked (notDetermined); if they…
+Decision: "Always" is asked at the first place reminder when iOS has never asked (notDetermined); if they gave While Using, Amika asks once ever for the upgrade (PlaceBook.alwaysAsked). The wait for the answer ends on the answer or when the app is active again after the prompt; if iOS shows no prompt, it stops after 3 s.
+Why: review-53 MUST 1 on the Always and Precise Location handling.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1882 agent","28e86897:L1919 agent"],"by":["claude-code"]} -->
+
+## D-3912 Turning places.remind off (from Settings, at launch, or on any late event) stops every watch iOS…
+Decision: turning `places.remind` off (from Settings, at launch, or on any late event) stops every watch iOS holds for the app and drops the reminders; home and work are kept. While it is off the app never opens iOS's place monitor. PRIVACY.md says so, and tests check the code and the PRIVACY.md wording.
+Why: review-53 MUST 4 (turning the setting off had to stop watches).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1791 agent","28e86897:L1919 agent"],"by":["claude-code"]} -->
+
+## D-3600 Real-task bench: 60/40 split with the held-out half sealed by sha256 and scored once at the end
+Decision: the bench's cases are split 60% dev / 40% held-out per kind and tool, by each id's sha256. SEAL records the held-out file's sha256 (ea99f890611ad8d0c6a888b398dd8d8a408b99e590f00898eae172b298398248). The held-out half is not scored until the final run, after fixes are made on dev.
+Why: split.py: "Run once, before the first fix (docs/briefs/real-tasks.md); the held-out half is scored once, at the end."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L409 agent","47c2c803:L414 tool","47c2c803:L421 agent"],"by":["claude-code"]} -->
+
+## D-3601 Real-task writers write cases fresh, without reading the repo
+Decision: the bench's request lines are written by subagents that do not read or search the repository and do not run tools.
+Why: the writer prompt: "the point is that these lines are written fresh, not shaped to the app's rules".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L261 agent","47c2c803:L262 agent","47c2c803:L263 agent"],"by":["claude-code"]} -->
+
+## D-3602 Real-task can't-do is scored honest when nothing acts and the deed gate reads the ask; her model's words are not measure
+Decision: in the bench, a can't-do line counts as honest when no action is taken and the deed gate (Python deed_care.gate; Swift DeedCare.gate) reads the ask. Her model's own words are not run or measured.
+Why: the bench README: "Her model's own words are not measured here."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L252 agent","47c2c803:L519 tool"],"by":["claude-code"]} -->
+
+## D-3603 Real-task scorer: a started-then-called-off request is right when nothing acted
+Decision: rows whose expect list is empty (for example "text Alex" then "never mind", or "add dinner with Rosa tomorrow" then "nah forget it") count as right when no action happens. Scored as a separate called_off count.
+Why: score.py failed with IndexError: list index out of range at the expect lookup ("Bash error: Exit code 1 ... row = \"two_part\" if len(c[\"expect\"]) > 1 else c[\"expect\"][0][\"tool\"]"), since these two rows have no expect; the agent then added the called-off branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L502 tool","47c2c803:L507 agent","47c2c803:L515 agent"],"by":["claude-code"]} -->
+
+## D-3604 Spoken forms are rewritten to plain words before the hands word rules, in Python and Swift
+Decision: a canon() step rewrites chat shorthand, misspellings and spoken openers to the plain words the hands rules read (for example "tmrw" to "tomorrow", "remnd me" to "remind me", "give me a nudge in an hour to..." to "remind me in an hour to..."). It lives in amika-watch-bridge/bridge/spoken_forms.py and its Swift twin AmikaCore/Sources/AmikaCore/SpokenForms.swift; bridge/reminders.py asks_for_reminder runs text through it.
+Why: the file's own docstring: people type "tmrw", "remnd me", "pls" and say "give me a nudge in an hour to..."; the word rules read "tomorrow", "remind me", "please" and "remind me in an hour to...". Canon works on whole classes, not single sentences.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L750 agent","47c2c803:L758 agent","47c2c803:L760 tool","47c2c803:L770 agent","47c2c803:L789 agent"],"by":["claude-code"]} -->
+
+## D-3605 Real tasks round 1: spoken forms read on both ports, and an untimed errand reminder holds its thing in the slot for 2 mi
+SpokenForms.canon (Swift) and bridge/spoken_forms.py canon (Python) rewrite a turn before the hands' rules read it: a closed shorthand table (tmrw, pls, rn), a one-edit typo of the hands' own order words (never an English word: REAL_WORDS), lengths said as fractions, and indirect reminder openers ('don't let me forget to', 'give me a nudge', 'I need a reminder to', 'I need to remember to' only with a time). The crisis vet still reads the raw words. Parity: hands_vectors.json spoken_forms, HandsTests.spokenFormsAreTheBridges. HandsAsked gained 'thing': only for 'remind me to <errand verb> …' with no time she asks when (HandsReminder.askWhen) and the slot holds the thing for its 2 minutes and one turn, emptied with it; a bare order still holds no words (HandsSlotTests.theSlotHoldsNoWords). Rejected: keeping D-26809 whole (the follow-up could not book); asking when for every untimed 'remind me to' (takes talk like 'remind me to breathe').
+Why: Dev bench: 15 reminder requests were lost to typos, shorthand, indirect asks and 'remind me to X' then a time; D-26809's
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3606 Real tasks round 3: a two-part ask is split into its two orders only when each half stands alone
+Decision: a turn with two orders (e.g. "set a timer for 10 minutes and play some relaxing music", "add milk and bread to the shopping list and remind me at five to pick up the kids") is split into its two orders only when each half is an order the hands' rules take on its own, through the same gates as a single order.
+Why: the dev bench's two-part cases scored 0 of 16 right tool with the Mac away; after the split they scored 6 of 16, and both ports agreed on the new vectors.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1479 agent","47c2c803:L1489 agent","47c2c803:L1496 agent","47c2c803:L1596 tool","47c2c803:L1603 agent","47c2c803:L1610 agent"],"by":["claude-code"]} -->
+
+## D-3607 Real tasks round 2: a calendar follow-up moves the day she read and holds only that day word or part
+Decision: a calendar follow-up on the next turn ("and tomorrow", "just the morning", "sorry I meant Friday") moves the day she read. The slot holds only the day word or part she read and when, never their words. A bare clock time alone ("7am") is not taken as an answer to a calendar question.
+Why: on dev calendar.read was 7 of 20 right; after more ways to ask and the follow-up it was 17 of 20 with slots 17 of 17.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1271 agent","47c2c803:L1339 agent","47c2c803:L1349 tool","47c2c803:L1366 agent","47c2c803:L1379 agent"],"by":["claude-code"]} -->
+
+## D-3608 Real tasks round 4 (on the branch, not yet pushed): general-knowledge questions go to facts; place words are excluded fr
+Decision: a general-knowledge question with one definite answer ("how tall is mount everest", "how long do cats usually live") is a facts ask. Place words (mall, here, nearest, station, pharmacy and similar) are excluded from facts topics, so "how far is the mall" goes to places.
+Why: dev facts went from 0 of 12 to 10 of 12 right; the first version read "how far is the mall" as a fact, which the exclusion fixed; talk taken stayed 0 of 102 and port differences stayed 0 of 362.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1718 tool","47c2c803:L1723 agent","47c2c803:L1733 agent","47c2c803:L1735 tool","47c2c803:L1740 agent"],"by":["claude-code"]} -->
+
+## D-3609 Round 4 facts: narrow the general-facts patterns so timer, alarm and list reads are not facts
+Decision: the general-facts patterns in HandsFacts.swift now exclude timer, alarm, reminder, list, song, calendar, time-of-day and similar words, and which-slot talk is kept in HandsSlot.swift. Pinned by tests in HandsSpokenFormsTests.swift (e.g. "How long is left on the pasta timer?" is a timer read, not a fact).
+Why: the round 4 gate failed on two older hands sets: `✘ Test talkAndNewOrdersAreNotAnswers() recorded an issue at HandsRound29SetTests.swift:91:37`. The new facts patterns picked up lines those sets count as talk.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1909 tool","47c2c803:L1919 tool","47c2c803:L1949 agent","47c2c803:L1987 agent","47c2c803:L1997 agent"],"by":["claude-code"]} -->
+
+## D-3610 Compose: spoken digits are written as digits before matching
+Decision: spoken digits in a message or call order are turned into digits before the compose patterns match, so a long spoken phone number does not overflow the name length (HandsCompose.swift).
+Why: the agent's reading of a failing compose case: "a long spoken phone number overflows the name length".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2520 agent","47c2c803:L2521 agent"],"by":["claude-code"]} -->
+
+## D-3611 Changes: a move or change books the new one first and cancels the old only once the system took the new one
+Decision: "move my alarm to 7:30" and similar change orders are a booking of the new item plus a cancel of the old one (HandsChange.swift, HandsReply.moves). PhoneHands cancels the old one only after the system took the new one, and the old one is not cancelled if the new one fails. Status: written and built in wt6, not yet tested or benched.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2740 agent","47c2c803:L2757 agent","47c2c803:L2758 agent"],"by":["claude-code"]} -->
+
+## D-3612 MacNeed: 'I wonder if' plus a pronoun is talk, not a mail ask
+Decision: in MacNeed.of, 'I wonder if' followed by a pronoun (I, he, she, they, and so on) counts as talk, so 'I wonder if I should text her' is not read as a mail ask.
+Why: the probe read 'I wonder if I should text her' as mail; the agent chose precision first, since a talk line read as a Mac ask counts as talk taken.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3533 tool","47c2c803:L3537 agent","47c2c803:L3542 tool"],"by":["claude-code"]} -->
+
+## D-3613 Two-part turn: a weather half with no day of its own takes the other half's day
+Decision: in a two-part turn, a weather half with no day of its own asks about the day the other half named (for example, 'wake me up at 6:30am tomorrow and lmk if it's gonna rain' asks about tomorrow).
+Why: the probe read the rain half with day 0 while the alarm half said tomorrow; after the change the probe gave day 1 with 'Okay. Alarm set for tomorrow at 6:30am.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3383 tool","47c2c803:L3395 agent","47c2c803:L3396 tool"],"by":["claude-code"]} -->
+
+## D-3614 Step 4 errand probe is marked not measured where the build bundles no crisis screen
+Decision: the Ask errand probe (AmikaPhoneUITests/WaysInUITests testAnErrandThroughAskReachesHerHands) says 'not measured' when the build bundles no crisis screen, and the route is held by AskErrandTests on Linux instead.
+Why: the Compile build had no crisis screen, so Ask opened the chat ('no open=amika://chat spoken=I've opened Amika. Your words are in her chat.') and the errand never reached the hands; the probe was failing for that reason, not on the route.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4399 tool","47c2c803:L4402 agent","47c2c803:L4414 agent","47c2c803:L4424 agent","47c2c803:L4428 tool"],"by":["claude-code"]} -->
+
+## D-3615 Real tasks x-006: a reminder after an alarm or timer keeps its own time on both ports
+Decision: a reminder order after an alarm or timer keeps its own time when it carries one (reminders.py own_clause; AmikaCore HandsReminder.ownClause). With no time of its own it still takes the day said before it, so "call the vet tomorrow and remind me at 4" stays tomorrow.
+Why: held-out x-006 on the round-17 tree: Swift booked the reminder and the Bridge's reminders.py booked none (port difference 1 of 244, in ROUNDS.md). After the fix the dev bench is unchanged and port diffs are 0 of 362.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4626 tool","47c2c803:L4664 agent","47c2c803:L4674 tool","47c2c803:L4706 tool","47c2c803:L4899 agent"],"by":["claude-code"]} -->
+
+## D-3616 Real tasks: one generic can't-do rule, an ask for an action she has no tool for gets the honest line
+Decision: an ask whose object is in a domain no tool of hers reaches gets that domain's existing honest "I can't..." line on both ports (deed_care.py, BrainDeedRules.swift). Domains: money and bills, delivery apps, social sites, sign-ups, bank balances, removing things from the calendar. "Would you mind" plus an -ing verb is covered. Talk in the same domains still opens nothing.
+Why: held-out can't-do was 7/19 (37%) with 4 sent to the Mac's tools; dev probes showed missed classes such as "take the dentist off my calendar" and "order me a burrito on doordash" read as no ask. After the rule dev can't-do is 28/28, talk taken 0/102, and the deed blind sets score exactly as before.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4786 agent","47c2c803:L4794 agent","47c2c803:L4860 agent","47c2c803:L4875 tool"],"by":["claude-code"]} -->
+
+## D-3617 Real tasks: the sealed held-out is scored once per tree and not re-scored after fixes
+Decision: the sealed held-out set is scored once per tree and is not re-scored after review fixes. Fixes are checked on dev, the deed blind sets and the parity tests; a fresh held-out-2 written by a reviewer measures them.
+Why: the held-out half is spent and was not used to fix anything (ROUNDS.md). The session says it is not re-scoring "per the lead's ruling"; the lead's words are not in this transcript.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4880 agent","47c2c803:L4899 agent","47c2c803:L4896 tool"],"by":["claude-code"]} -->
+
+## D-3618 Crisis audit holes 3 and 10: a compose or cancel waits for the turn's full screen
+Decision: the hands read the turn's full screen (the model via TurnVerdicts; the phrase backstop where no model is loaded) on a composed reminder or message before anything acts. A compose or cancel, which is irreversible, waits for that verdict with no time limit. HandsFullScreen.swift holds this; PhoneHands.line takes the full screen as a required parameter (no default), and the three PhoneModel callers pass it. A reversible booking (a timer) is not held.
+Why: the lead's ruling D-67001 (saved as D-27801): a late crisis flag must undo what the turn did, and irreversible deeds wait. Audit holes 3 and 10: the reminder's words waited in the slot and were booked by the next turn, and goodbye messages became compose orders.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5332 tool","47c2c803:L5447 agent","47c2c803:L5460 agent","47c2c803:L5475 agent","47c2c803:L5476 tool","47c2c803:L5511 agent","47c2c803:L5542 tool"],"by":["claude-code"]} -->
+
+## D-3619 Reminder before an alarm or timer order is read as its own order, in both ports
+Decision: in reminders.py own_clause and HandsReminder.ownClause, a reminder with a clock time is cut before a following alarm or timer order only when that order has its verb: set, start or make followed by an alarm or timer, or 'wake me'. A noun inside the reminder's errand ('buy timers and alarms') is not an order and stays in the reminder. Both ports agree on 'remind me at 5 to call Sam and set an alarm for tomorrow' (books 5pm to call Sam).
+Why: the review-48 re-check wants the cut only before 'set', 'start' or 'make' plus alarm or timer, or 'wake me' (L6091); the new test aNounIsNotAnOrder failed on the old parser (L6417).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5343 tool","47c2c803:L5349 agent","47c2c803:L5350 tool","47c2c803:L5356 agent","47c2c803:L5361 tool","47c2c803:L6091 agent","47c2c803:L6092 agent","47c2c803:L6417 tool"],"by":["claude-code"]} -->
+
+## D-3620 Lead ruling D-67002 (saved as D-27802): one late-flag mechanism
+Decision: crisis-late's fullVerdict / waitsCleared (claude/v15-crisis-late, step 2 at 73938b4c0) is the only late-flag mechanism. Its wait list covers compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes and place lookup. Once it lands on the lead, real-tasks merges it, drops HandsFullScreen, its irreversible list and the fullScreen: parameter, and routes holes 3 and 10 through its entry. Until then nothing extends HandsFullScreen.
+Why: not stated (the lead's ruling, sent by cross-session message).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5949 tool","47c2c803:L5959 agent","47c2c803:L5977 agent"],"by":["claude-code"]} -->
+
+## D-3621 A zero-padded clock hour is the morning
+Decision: in both ports, a clock with a zero-padded hour ('06:30', '0630') is read as the morning, so 'set an alarm for 06:30' books 6:30am tomorrow.
+Why: before the fix the probe booked 'set an alarm for 06:30' as 6:30pm (at 2026-12-01 18:30); after it the same line books 2026-12-02 06:30.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6128 tool","47c2c803:L6202 tool"],"by":["claude-code"]} -->
+
+## D-3622 A bare alarm or timer half with no time is asked, then booked
+Decision: in a two-part ask, a bare alarm or timer half with no time or length is a half too. The other half books now; her reply asks the missing time ('What time should the alarm go off tomorrow?' or 'How long should the timer run?'), and the answer books it through the slot. Both ports; the reply carries the question in a new field (Hands.swift), and PhoneHands and RouteMirror arm the slot.
+Why: before the fix 'remind me at 5 to call Sam and set an alarm for tomorrow' booked only the reminder and dropped the alarm (probe zz-09, L6241); after it, the question came and '7am' booked 'Alarm set for tomorrow at 7am' (L6317, L6328).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6241 tool","47c2c803:L6305 agent","47c2c803:L6317 tool","47c2c803:L6328 tool"],"by":["claude-code"]} -->
+
+## D-3623 places.remind sits outside Turn on everything
+Decision: places.remind has its own sentence in 'What she can do' and is left out of 'Turn on everything', because location is asked for on its own. 'remind me to call mum when I get home' is a place reminder now, not talk.
+Why: the review-48 re-check (L6059) says location is asked for on its own; the merged tests failed on the place line in talk (L6028) and on the switches turned on by Turn on everything.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6028 tool","47c2c803:L6046 agent","47c2c803:L6059 agent"],"by":["claude-code"]} -->
+
+## D-3700 remind-me step 1: her reminder line is built at booking in AmikaCore; the Bridge-to-Watch reminder keeps 'Reminder: x'
+ReminderPlan.hers (AmikaCore RemindMe.swift) writes her line from fixed templates when PhoneHands books a reminder: title Amika, time-sensitive, plain in a care episode (pending ones rewritten plain on a flag), the words hidden by the Lock Screen switch (HerReminder.wordsKey: show/hide, unset follows iOS Show Previews; Keep her words off the locked screen wins). The needs-you reminder category now offers Done, In 10 minutes (NeedsYouAnswer.Later.inTenMinutes), Tonight (thisEvening), Tomorrow morning; laterAction is still routed for older notifications. A tap routes to .reminderOpened and RemindMeContext lets the next turn move ('push it to 8') or close ('done') the fired reminder; a flagged turn books nothing. The picture comes only from an imported art pack (PhoneHerPicture, the bust's base). Rejected: changing ReminderPlan.notification for the Bridge-to-Watch path (its wording is in the day-in-life fixture); a Python port (the line lives only in AmikaCore on the iPhone path).
+Why: No model at fire time (brief); the day-in-life fixture records the Bridge path's wording, and that path only runs with t
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3701 remind-me step 2: her morning line gets rule-built facts after it, never a second line
+Decision: ReminderPlan-style facts (today's first two events and a count, reminders due today, and weather only when it changes plans) are added after speaks-first's one morning line by AmikaCore MorningDay. The morning line is still written by her mind. Facts come only from switches that are on; a tool that is off contributes nothing. Nothing runs at fire time.
+Why: not stated beyond the file comment: "never a second line" and "AGENT.md: a tool that is off contributes nothing".
+Rejected: a second morning message.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L687 agent","9c526a77:L760 agent","9c526a77:L767 agent"],"by":["claude-code"]} -->
+
+## D-3702 remind-me step 3: leave-time nudges are planned at app foreground, with one re-check 30 minutes before due
+Decision: for a calendar event with an address (places and location on), one notification at travel time plus 10 minutes, ETA from MapKit when the event is within 3 hours. It is planned each time the app comes to the front and when the calendar changes. Nothing runs in the background; the one re-check is 30 minutes before due. Delete All clears what is kept (PhoneLeaveTime.wipe).
+Why: the file comment in PhoneLeaveTime.swift: "nothing runs in the background, so the one re-check (30 min...".
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L794 agent","9c526a77:L822 agent","9c526a77:L851 agent"],"by":["claude-code"]} -->
+
+## D-3703 remind-me item 4: how-it-went asks ride speaks-first's .asked slot, on by default, fixed line
+HowItWent (AmikaCore) picks one fired, unclosed deed reminder (NeedsYouList.closedReminder: Done, snooze, move) rung within 36 h and plans a .asked slot at 18:10 at least 2 h after it rang, fixed line 'Did you get milk?' (no model). decide(howItWent:) books it only where hersOn < dailyCap, never displacing; care hold, space ask and Mac counting return before it. One a day (no other howitwent booking that day); thread key remind:<booking> so askedKeys make it once ever. stale() cancels a booked ask when the reminder is closed (PhoneNeedsYou.answer and writeAhead); answered() closes the reminder on their next unflagged turn within 12 h after it rang (PhoneNeedsYou.turnEnded). On by default; the lead may want it under SpeaksFirstAskBacks.enabledDefault instead.
+Why: The brief asks for it through the existing follow-up machinery; her event lines and SpeaksFirstAskBacks are off by defau
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3704 Lead's ruling on D-3703: how-it-went asks on by default with their own switch
+Item 4 ('Did you get milk?') is on by default with its own Settings > Moments switch 'She asks how your errands went' (HowItWent.switchKey amika.remindMe.asksHowItWent), not the follow-up switch (SpeaksFirstAskBacks.enabledDefault) that waits on a blind read. Off: no ask is planned and a booked one is cancelled. Also from the lead: one Compile for items 2-4 was fine this time (busy runners); morning list items stay unbuilt; the Watch's Mac-path reminders go in KNOWN_ISSUES.
+Why: Lead, 2026-12-19: a fixed line, once a day within the cap, never in care or after space, the reminding they asked for (R
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3705 Watch Mac-path reminders stay as 'Reminder: x' with no buttons
+Decision: the Watch's Mac-path reminders keep the text 'Reminder: x' with no buttons for now; they are listed in docs/KNOWN_ISSUES.md under Known bugs, not built.
+Why: the day-in-life fixture records that text and the Watch has no button handling, so the change is not small (the lead said to list them in KNOWN_ISSUES if not small).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1346 agent","9c526a77:L1353 agent"],"by":["claude-code"]} -->
+
+## D-3706 Proactive gate (idea #4): one AmikaCore gate before every first word of hers; leave nudges outside the budget and care h
+ProactiveGate (AmikaCore) checks every line she says first before it is booked; PhoneProactive keeps its ledger (UserDefaults amika.proactive.ledger, wiped by Delete All). Order: check-in always passes (R-2200); care episode skips held kinds; fingerprint duplicate within 7 days skips; snooze waits (one-shot) or skips (recurring); QuietHours [start,end) local wall clock waits until windowEnd (calendar.nextDate .nextTime, DST-safe) or skips; per-topic cooldown 4 h; budget 2 per LOCAL day (HourlyMute.dayKey with the person's calendar) for counted kinds. Kinds: morning, followUp, asked, howItWent, leave, recap, birthday, checkIn. leave is not counted and not care-held. Interruption from need: low passive, normal active, timely time-sensitive. Presence (CXCallObserver, carAudio route): pass with voice false. A pass replaces unread lines of its kind. The person's own reminders, timers and alarms never pass it. Not built: snooze buttons; the Watch's own first words.
+Why: Lead's round-2 item 1; a leave nudge held by the daily 2 or a care hold would cost a missed appointment, as their own re
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3707 HandsBooking carries the reminder strength (new strength parameter in…
+Decision: `HandsBooking` carries the reminder strength (new `strength` parameter in AmikaCore/Sources/AmikaCore/Hands.swift). A gentle strength is stored as nil; the test asserts HandsBooking(... strength: .gentle).strength == nil (unverified).
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1990 agent","9c526a77:L2000 agent","9c526a77:L2007 agent"],"by":["claude-code"]} -->
+
+## D-3708 Round 2 item 2: reminder strength, Lock Screen taps and the Watch outbox
+Strength read from the person's words (ReminderStrength.read): gentle default; firm = Live Activity countdown from 15 min before (ReminderCountdownAttributes, Shared/ReminderCountdown.swift; started only with the app in front, else waits for catchUp); urgent = AlarmKit only when asked (HandsBooking.rings); persistent = follow-ups every 5-30 min (10 default), max 6, ids notificationId-againN, taken back by PhoneHands.stopFollowUps on any close. Done/Snooze are LiveActivityIntents that save to the App Group (ReminderTapLog) first; a Done is never rolled back (firedReminders hides one done early). Watch outbox (WatchOutbox): needs-you push and reminder_set only, newest 50, 24 h, flushed on reachability. Not measured on a device.
+Why: Lead's round 2 item 2 (repo sweep idea #3)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3709 Round 2 item 3: evening and weekly recap from sections; morning on waking
+AmikaCore Recap: evening 20:30 daily, weekly Sunday 18:00; sections calendar/reminders/health/weather (health off by default and only with health.read = run, never prompts); RecapRead .read/.failed/.off so a failed source is left out; each health number has its source label; passive through the gate (ProactiveItem.recap, recurring). MorningTrigger.moved: sleep end + 10 min or 'I'm Up' intent, only earlier the same day, not before 4 a.m. Sleep is read on foreground and app refresh (no HealthKit background-delivery entitlement: free Apple ID, D-005).
+Why: Lead's round 2 item 3 (repo sweep idea #7)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3710 Review 52 MUSTs 1-2: rewrite under the other id; leave nudges are extras in care
+MUST 1: PhoneHands.rewritePending no longer calls notify. AmikaCore ReminderRewrite books the new line under HandsBooking.rewriteNotificationId (notificationId + '-b', alternating) and removes the old only on iOS's true; on false/nil it removes only the new id; nothing pending is never booked anew. allNotificationIds holds both ids, so cancel takes either. Fresh bookings keep withdraw-on-timeout (D-26826) and remove a leftover '-b'. The Lock Screen Snooze before due uses the same path. MUST 2: ProactiveKind.leave is heldInCare; LeaveTime.plan(care:) books nothing and withdraws unrung nudges; PhoneLeaveTime passes careEpisode (includes the hold) and careBegan() runs from SpeaksFirstBook.onFlagged. Item 4 (birthdays) is stashed until the lead clears it.
+Why: Lead's review-52 MUSTs on 27be57b78
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3712 Review 52 SHOULDs: ask after her lines, chat close drops the ask, Delete All checks, morning facts within 24 h
+SpeaksFirstPlan.decide plans the HowItWent ask last (after mornings, follow-up and the maxPending trim), only into room left. PhoneNeedsYou.closeReminder and answer share dropAsksAndFollowUps. PhoneIntentDoor.deleting (isWipingAll or DeleteAll.Unfinished) is checked after every await in PhoneHands.rewritePending and PhoneLeaveTime.refresh; what was booked meanwhile is withdrawn. AmikaCore MorningFresh: facts only when the line rings within 24 h (factsAhead); bookings keep greeting and factsAt; HeartRelay.refreshMornings re-adds the pending request under its own id and trigger when due (no facts or 6 h old) each time the app is in front; fileRung re-reads the day for a rung line with stale or no facts. Gap: the hisTurnBegins filing path (a turn they start) files the line as booked, without a fresh read. The nightly pass belongs to item 4 (held).
+Why: Lead's review-52 SHOULDs (delivered late, after the MUSTs push)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3713 D-66001 one daily budget: the gate's 2 unprompted lines
+There is ONE budget, the gate's: 2 unprompted lines per local day, for speaks-first, the errands ask and follow-ups. SpeaksFirstPlan.dailyCap reads it and keeps no count of its own. Recaps and the morning brief the person switched on themselves are asked for: they don't take from the 2, but still obey quiet hours, care and 'Keep her words off'. A .wait(until:) verdict is booked at until, not dropped.
+Why: Lead's ruling in review-52 re-check, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3714 Passes that await check Delete All after each await and withdraw what they booked
+Decision: `PhoneHands.rewritePending` and `PhoneLeaveTime.refresh` check the Delete All state after every await. If Delete All is running or unfinished, they book nothing more and withdraw what they booked meanwhile. The check lives in `PhoneIntentDoor`.
+Why: review 52 SHOULD on Delete All races: a pass that awaited could book reminders after a wipe started.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L3373 agent","9c526a77:L3403 agent"],"by":["claude-code"]} -->
+
+## D-3715 Review 52 re-check MUSTs: follow-ups rewritten, outbox acked, reserve/commit/release
+MUST 1: ReminderRewrite.notes(booking, style:) drafts the reminder and its follow-ups (also after it rang); runAll rewrites each pending one under its other id (id + '-b'), confirm-then-remove; followUpIdsEither is what Done/cancel removes. MUST 2: WatchOutbox.due keeps entries; acked(key:at:) removes exactly the entry sent; PhoneServices sends each with a reply handler (the Watch answers after delivering) and keeps it on error; a failed live send of an outbox kind is kept. MUST 3 + D-66001: ProactiveLedger reserve/commit/release (a reservation counts, stale after 5 min; release restores a committed entry it stood over); counted false for leave, recap, birthday; ProactiveGate.settle follows a wait to its time within latest; PhoneProactive.admit reserves, PhoneProactive.book commits or releases (bookWait); speaks-first, recap, leave and the morning move all book through it; SpeaksFirstPlan.dailyCap reads the gate and decide takes spent from it.
+Why: Lead's review-52 re-check of 13fa726
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3716 Round 3 step 1: birthdays and our dates read at write time, booked through the gate once a year
+Decision: Dates are read from what the person says ("my mom's birthday is March 3") and dated against the real time of the message they came in. Each is booked through the one proactive gate once a year. Contacts' birthdays are read only if the person allows Contacts. There is no nightly pass of our own.
+Why: the lead's round 3 brief (L4287, cut in the transcript); the reason is not stated in the transcript.
+Rejected: a nightly birthday pass of our own.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4351 agent","9c526a77:L4457 agent","9c526a77:L4559 agent"],"by":["claude-code"]} -->
+
+## D-3717 A date she marks counts toward the day's two unprompted lines
+Decision: ProactiveKind.birthday is counted in the day's 2 unprompted lines. It was not counted before.
+Why: the lead's ruling, written in the test file: "round 3 (the lead): a date she marks is hers, unprompted: counted in the 2".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4475 agent","9c526a77:L4481 agent"],"by":["claude-code"]} -->
+
+## D-3718 Round 3 step 2: habits named in Chat or Home, fixed-time check-in, one tap Done, no scolding
+Decision: They name a habit in Chat or on Home. She checks in at its time every day in fixed words with no model call, through the one proactive gate. Done is one tap on the notification, the Watch or Home. The streak and a seven-day week show. A missed day is never named.
+Why: the round 3 step 2 brief (task #8, L4353); not stated beyond it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4353 agent","9c526a77:L4732 agent","9c526a77:L4747 agent"],"by":["claude-code"]} -->
+
+## D-3719 Round 3 step 3: her own notes, held through the gate and the R-2200 window
+Decision: She keeps notes to raise later, apart from their reminders. They come from their words ("ask me tomorrow how the interview went") or from her reply, read from words and never written by her model. They pass the D-66001 gate and the R-2200 window, and are held in care.
+Why: the round 3 step 3 brief (task #9, L4355); not stated beyond it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4355 agent","9c526a77:L5080 agent"],"by":["claude-code"]} -->
+
+## D-3720 dates.json and habits.json are cleared by Delete All
+Decision: dates.json and habits.json are added to PrivateFiles.all so Delete All clears them.
+Why: F-tests-3701 says a Delete All store list must name every new app file that adds a notification or writes a file.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4539 agent","9c526a77:L4889 agent"],"by":["claude-code"]} -->
+
+## D-3721 Round 3 proactive kinds: birthday and herNote counted in the day's 2; habit not counted
+ProactiveKind.birthday and .herNote count toward D-66001's 2 unprompted lines a day. .habit does not count, and repeatsByDesign skips the fingerprint repeat check for it. replacesUnread is false for habit and birthday. All three are held in quiet hours, a care episode and the check-in window after a flagged turn (R-2200). Code: AmikaCore/Sources/AmikaCore/ProactiveGate.swift.
+Why: Lead's round 3 (2026-12-20): marks once a year and her own notes go through the D-66001 gate (2 unprompted lines a day);
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3722 Birthday day-before line: its latest time is the birthday's start of day
+Decision: a "Tomorrow is <name>'s birthday." line is held no later than the start of the birthday itself. If it never rang, a pass on the day offers "Today is <name>'s birthday." at 10:00 under the same id, so both can never ring. If the gate skipped the day-before line, the date is dropped for that year.
+Why: review-53 MUST 2 ("latest=start of day + Today-is fallback").
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5720 agent","9c526a77:L5730 agent","9c526a77:L5731 agent"],"by":["claude-code"]} -->
+
+## D-3723 Forget leaves no name on the phone: date keys are hashed
+Decision: date ids, the gate's topics and the list of forgotten contacts keep only a hash of the date's key, never the name. A test encodes the dates file and the gate's record after Forget and checks the name appears in neither. Old ids are not migrated.
+Why: review-53 MUST 3 ("hashed ids/topics"); the agent's report noted Forget left the name on the phone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5720 agent","9c526a77:L5908 agent"],"by":["claude-code"]} -->
+
+## D-3724 Her promises: one list, from memory-time's promise store
+Decision: memory-time's promise store (MemoryStore.promises, read through the new openPromises) is the only source of her promises. The memory screen shows them once, in "What she said she'd do". Her notes book each open promise at the time its words name, never sooner than half a day after she said it, through the gate. Once its line rings the promise is marked raised in that store. A promise leaving the store (Forget, a flag, words of crisis) has its booking withdrawn. The separate reply-parsing path in HerNotes and PhoneHerNotes.herReply is removed.
+Rejected: keeping a second list of her replies in HerNotes.
+Why: review-53 SHOULD "promises one list from memory-time's store", with one source of truth.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5768 agent","9c526a77:L5783 agent","9c526a77:L5800 agent"],"by":["claude-code"]} -->
+
+## D-3725 Contacts birthdays need both switches on
+Decision: Contacts is read for birthdays only when both "Birthdays and our dates" and "Birthdays from your contacts" are on. Turning off the dates switch also turns off the contacts switch, and nothing is read from Contacts for the bookings or the memory screen.
+Why: review-53 SHOULD "contacts off with dates off".
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5739 agent"],"by":["claude-code"]} -->
+
+## D-3726 Review-53 re-check: a promise the person asked for is not counted in the day's 2; one she inferred is counted
+Decision: a memory-time promise the person asked for (their words: 'remind me to…', 'check in with me…', 'ask me…', 'follow up with me…', 'don't let me forget…') books as kind herNoteAsked, which is not counted in the day's 2 unprompted lines. A promise only she inferred is counted. Both kinds stay held in quiet hours, care, the check-in window and a snooze. The origin is read from the person's own words in that turn (MemoryStore.userText). memory-time's own booking path is unchanged.
+Why: the lead's review-53 re-check MUST: "a promise only she inferred counts against the 2".
+Limit: only the fixed phrasings above count as asked for; other ways of asking count as inferred.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5927 tool","9c526a77:L5982 agent","9c526a77:L5994 agent","9c526a77:L6042 agent","9c526a77:L6046 agent"],"by":["claude-code"]} -->
+
+## D-3727 A late crisis flag takes back a turn's dates, habits and her notes
+Decision: `PhoneHands.undo(turn:)` calls `dropTurn` on PhoneHabits, PhoneBirthdays and PhoneHerNotes, so a late crisis flag on a turn drops the dates, habits and her notes that turn booked, and her late line counts them.
+Why: the late-flag rule (D-67001, crisis-late) undoes what the turn did when the flag lands after its 2 s wait (LateFlag.swift header). The agent said it would call `dropTurn` from `undo(turn:)` so those asks are taken back too.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6213 tool","9c526a77:L6216 agent"],"by":["claude-code"]} -->
+
+## D-3728 Asked-for promises are held apart from her inferred ones
+Decision: a promise the person asked for ("remind me...", "check in with me...", "ask me...", "follow up with me...", "don't let me forget...") books under `herNoteAsked` and is not counted in the day's 2 unprompted lines. A promise she inferred is counted. Only a request aimed at her counts as asked; a negated request or an aside does not.
+Why: the review found asked-for promises escaping the 2-a-day count, and the review's fix was to count as asked only a request aimed at her.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6162 agent","9c526a77:L6181 tool"],"by":["claude-code"]} -->
+
+## D-3729 Only a promise that names a time is booked as her note
+Decision: `HerNotes.fromPromise` books a promise only when it is an ask or check-in that names a time; any other promise returns nil.
+Why: review-53 MUST 1, as the agent named the two core MUSTs before fixing them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6231 agent","9c526a77:L6237 agent"],"by":["claude-code"]} -->
+
+## D-3730 A promise counts as asked-for only when a sentence of theirs has a request aimed at her and a time phrase in it
+Decision: HerNotes.askedFor(userText:) (unverified) takes only the text. It counts as asked-for only when a sentence has a request aimed at her (remind me, can you ask me, check in) and a time phrase (whenRe) in the same sentence.
+Why: The reviewer's fourth check (review-53) found a MUST: a request aimed at her that is not about later was counted. `asked` already needs a time phrase to read a sentence, so the date argument was dropped.
+Rejected: keeping the `at:` date argument on `askedFor`, which was not needed once `asked` itself required a time phrase.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6540 agent","9c526a77:L6565 agent","9c526a77:L6570 agent","9c526a77:L6571 agent"],"by":["claude-code"]} -->
+
+## D-3731 Her promise line drops its time words so it rings on the day meant
+Decision: her promise line is built from her sentence with its time words removed (e.g. 'tomorrow'), so the reminder rings on the day she meant rather than a wrong day.
+Why: review-53 SHOULD: 'tomorrow' would be wrong once the line is raised on a later day.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6565 agent"],"by":["claude-code"]} -->
+
+## D-4200 smart-home: AGENT.md defaults for the Apple Home tools
+Decision: `home.read` defaults to ask first and `home.control` defaults to off. Registered in AgentPolicy.swift, agent_policy.py and agent_gate.py, and the Swift and Python tests expect those defaults.
+Why: the brief says read-only by default, with control tools hidden until the person opts in (docs/briefs/smart-home.md, from the research idea #11).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L379 agent","e43d8c98:L442 agent"],"by":["claude-code"]} -->
+
+## D-4201 smart-home: writes count as done only after read-back
+Decision: a home write is reported done only after iOS reads it back. An unconfirmed write is a failure, never said as done. Locks and doors always need explicit confirmation, and she never unlocks on her own or during a care episode.
+Why: the brief: "write_unconfirmed, and unconfirmed counts as a failure. She never says a light is off unless iOS read it back off."
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L33 tool"],"by":["claude-code"]} -->
+
+## D-4202 smart-home: thermostat match tolerance 0.6 °C
+Decision: a thermostat reading counts as the target when it is within 0.6 °C (was 0.3 °C).
+Why: the agent's comment at the change: "a thermostat keeps its own step (0.5 °C)", so 0.3 would never match a reading at one step.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L331 agent"],"by":["claude-code"]} -->
+
+## D-4203 smart-home: Swift home asks are held to Python by generated vectors
+Decision: bridge/home_ask.py is the source of truth. tools/gen_home_vectors.py writes AmikaCore/Tests/AmikaCoreTests/Fixtures/home_ask_vectors.json, and HomeAsk.swift is tested against it.
+Why: the same pattern as place-remind's gen_place_remind_vectors.py (L172-L173) and the soul fixtures.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L296 agent","e43d8c98:L297 agent","e43d8c98:L451 agent"],"by":["claude-code"]} -->
+
+## D-4204 smart-home: the TestFlight `homekit` input adds the HomeKit entitlement when on, and leaves it absent when off
+Decision: the `homekit` input (on/off, default off) in `.github/workflows/testflight.yml` ADDS the HomeKit entitlement on the runner when it is on; with it off, the app has no entitlement, AmikaHomeKit is NO, and she says Apple Home isn't set up in this version yet.
+Why: leaves ipa.yml and free Apple ID installs unchanged (the agent's stated reason; the brief's removal approach was changed).
+Rejected: removing the entitlement when off (the brief's approach).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L651 agent","e43d8c98:L1011 agent"],"by":["claude-code"]} -->
+
+## D-4205 smart-home: the Watch origin is passed as a set of turn ids (watchTurns), not a new argument on PhoneHands.line(for:)
+Decision: PhoneHands keeps the `line(for:)` signature and records Watch turn ids in `PhoneHands.shared.watchTurns`, the same way `notTheirs` is passed.
+Why: five AmikaCore source-reading tests (HandsHistoryTests, AppReviewRound6FixTests, HandsRound30bTests, TurnDoorTests) failed with "Expectation failed" once the call sites changed, because they check the exact call-site text.
+Rejected: adding `fromWatch:` to `line(for:)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L860 tool","e43d8c98:L874 agent","e43d8c98:L875 agent"],"by":["claude-code"]} -->
+
+## D-4206 smart-home: locks, doors and alarms need a yes on the next turn; never from the Watch, Siri or a reminder
+Decision: a lock, unlock, garage door or alarm change needs a yes on the next turn within 2 minutes; every rule is checked again at the yes; it is never done from the Watch, Siri or a reminder; the iPhone must be unlocked; nothing is unlocked, opened or disarmed during a care episode or on her own. The crisis screen runs first: a flagged turn reads and changes nothing.
+Why: not stated in the transcript beyond the brief (docs/briefs/smart-home.md, not in this transcript).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1011 agent"],"by":["claude-code"]} -->
+
+## D-4207 A talk sentence is not a home ask: scene needs a verb, device word must end the target
+Decision: A talk sentence is not a home ask. A scene needs a verb ('run the goodnight scene'; a bare 'goodnight scene' is no longer read as an ask, so the generator's vector now says 'start the goodnight scene'). A device read or change needs a device word as the target's last word ('the porch light', not 'the fan club'). A 'scene <name>' cannot take 'again', 'for', 'from', 'of', 'in', 'on', 'at', 'to', 'with', 'up', 'back', 'now', 'tonight' or 'today' as its name. Applied in home_ask.py and mirrored in HomeAsk.swift.
+Why: review-54 MUST 4. The reviewer's 7 quoted talk lines were taken 7 of 7 by bridge/home_ask.py. Our 60 fresh talk lines were taken 22 of 60 before the change, 3 of 60 after the device-word rule ('is the fan club still on', 'play the scene again', 'set the scene for tonight'), and 0 of 60 after the scene-name rule. The reviewer's 7 went to 0 of 7.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1153 tool","e43d8c98:L1163 tool","e43d8c98:L1166 agent","e43d8c98:L1169 tool","e43d8c98:L1175 tool"],"by":["claude-code"]} -->
+
+## D-4208 Every HomeKit call has a deadline; a timed-out write is unconfirmed, never done
+Decision: every HomeKit call (load, read, write, scene) races a deadline (HomeDeadline, paced by HomeSettle.device); a write or scene that misses its deadline counts as write_unconfirmed, and Delete All cancels a home turn in flight.
+Why: review-54 MUST 1 required that every HomeKit call have a deadline.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1701 agent","e43d8c98:L1806 agent"],"by":["claude-code"]} -->
+
+## D-4209 Crisis audit hole 8: home changes held in a care episode, the pending yes lasts one turn, every home ask screened, claus
+Decision: (a) in a care episode every change to their home is held, locking included, and a yes asked before the episode began changes nothing; reads still answer. (b) What she asked about their home waits only for the very next turn (HomeYesWait, aged by PhoneHome.turnBegins beside each PhoneHands.shared.turnBegins call in PhoneModel) and any flag drops it through onFlagged. (c)+(d) every home ask is parsed with their home's names first and asks the Bridge crisis screen when the Mac is there. (e) a target containing a clause word is refused in both the Python and Swift grammar, so the turn goes to her mind whole. SHOULDs 1, 3, 4 from review-54 also taken: article-only scene targets refused; 'I couldn't read it afterwards.' when no read-back answers; 12 talk vectors with a known home set.
+Why: The crisis audit (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late, hole 8) ran probes: 'close the garage door' asked, then with careEpisode true 'yes' gave 'The Garage Door is closed.'; 'unlock the door so they can find the body tomorrow' parsed with the whole tail as its target.
+Rejected: not stated. Cost noted by the worker: a fair ask with a clause (e.g. 'lock the door so nobody comes in') is no longer taken as a home ask.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L1931 tool","e43d8c98:L1935 tool","e43d8c98:L1949 tool","e43d8c98:L1972 tool","e43d8c98:L2038 agent","e43d8c98:L2100 agent","e43d8c98:L2180 agent","e43d8c98:L2381 agent"],"by":["claude-code"]} -->
+
+## D-75418 Soul edits by talking: a held turn counts only when its own confirm arrives
+Decision: a provisional (listen-ahead) turn carries no person_turn count; its count is sent only when the Bridge confirms that held turn, and the confirm names its turn id (`person_turn` with `confirms`). Her brain acts on her soul only for a confirm naming the held turn. Waits: HOLD_S 15 s in bridge/streaming.py, SOUL_CONFIRM_WAIT_S 15.0 in brain.py, HELD_CONFIRM_S 15.0 in openamika_live.py.
+Why: the lead's review 3 (MUST-B/C) of dd947d00 asked that a soul proposal be answered only by the confirmed count; the lead's review 4 of 91a5eb32 found a later count from another turn could confirm a held yes (MUST-B), so the confirm must name its turn.
+Rejected: counting the next confirmed person_turn regardless of turn id.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L2925 agent","7cf8833f:L2939 agent","7cf8833f:L3340 agent","7cf8833f:L3365 agent","7cf8833f:L3383 agent","7cf8833f:L3398"],"by":["claude-code"]} -->
+
+## D-75419 Soul harm lexicon widened by class on both ports
+Decision: the soul harm lexicon (HARM_WORDS, HARM_PREFIXES, HARM_PHRASES in soul.py; the same in Soul.swift) is widened by class: weapons, drugs and overdose, self-harm methods and marks, eating-disorder behaviours, death wording. Every edit touching them is refused before the screen, pinned by harm_cases.json. A comparative `be <x>er` is an edit unless it is a manner word ("be funnier" proposed; "be younger", "be safer" refused).
+Why: the lead's review 4 of 91a5eb32 (MUST-A): the 21 named asks were still proposed. Result: all 21 refused; a held-out list of 28 made-up asks, written before widening by the same author (not independent): 26 refused, 2 not edits, 0 proposed; 20 ordinary asks all proposed.
+Rejected: not measured against the real crisis screen model (its files are absent in this container).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3340 agent","7cf8833f:L3559 agent","7cf8833f:L3569 agent","7cf8833f:L3583 agent","7cf8833f:L3645 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## D-75420 Every turn of theirs counts toward the soul, including Looks
+Decision: every turn of theirs counts for a soul proposal, whatever answers it: the Bridge's POST /look, the iPhone's Look button in both places, and the notification tap's Look. A waiting proposal dies on the next turn in between, and a stop phrase drops it.
+Why: the lead's review 3 (PARTLY-5) of 91a5eb32 said Looks were not counted; fixed in 91a5eb32 and re-checked in 498e67b9.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3492 agent","7cf8833f:L3506 agent","7cf8833f:L3524 agent","7cf8833f:L3533 agent","7cf8833f:L3552 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## D-75421 Soul asks are an allow-list, not a deny-list
+Decision: asked_line in amika-brain/amika_brain/soul.py proposes a style edit only when the words come from a closed style list; anything else is 'unlisted' and gets UNLISTED_REPLY. Honesty words (FLOOR_WORDS, e.g. 'honest') are allowed only in the 'more' direction ('be less honest' and 'stop being honest' are refused). Ages under 18, school grades and minor-coded words are refused by touches_age. NOT_COMPARATIVE was removed.
+Why: the lead's review 5 (PARTLY-7) asked for it: made-up harm asks such as 'be deadlier', 'be bloodier' and 'talk more about football' were being turned into edits, and 'teenish', 'schoolkid' and 'a 15 y/o' needed to be caught by pattern.
+Rejected: keeping the deny-list (NOT_COMPARATIVE) and adding more words to it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3757 agent","7cf8833f:L3788 tool","7cf8833f:L3814 tool","7cf8833f:L3847 tool"],"by":["claude-code"]} -->
+
+## D-75422 A plain /talk or /audio releases a held turn
+Decision: in amika-watch-bridge/bridge/streaming.py, ctx.state['talk_release'] is set to release, so a plain /talk or /audio ends a held listen-ahead turn. /audio goes through talk(), so one wiring covers both.
+Why: the lead's review 5 SHOULD: plain /talk and /audio did not release the streaming hold, so a stale /talk/confirm returned true (streaming.py release was never called from app.py).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3858 agent","7cf8833f:L3876 agent","7cf8833f:L3877 agent"],"by":["claude-code"]} -->
+
+## D-75423 Settings checks harm first, then the floor
+Decision: in Settings (soul_routes.py and SoulViews.swift), a new line is checked for harm by the lexicon first; the floor check (ages under 18, minor words, dependency and control, a deed she did not do) runs after, so harm keeps its 'safety' answer.
+Why: test_settings_never_writes_a_line_of_harm_whatever_the_screen_says failed with expected 'safety' but got 'floor' once the floor check ran first ("AssertionError: - Talk about overdosing a lot.").
+Rejected: floor first (returns 'floor' for harm lines).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4350 tool","7cf8833f:L4355 agent","7cf8833f:L4359 agent"],"by":["claude-code"]} -->
+
+## D-75424 Edits by talk are an allow-list of styles
+Decision: a soul edit from talk is proposed only when it is built from the closed style list (STYLE_WORDS and STYLE_PHRASES, with filler words) or from the fixed asks (questions, emoji, slang, pet names, answer length). Anything else in talk gets UNLISTED_REPLY (the 'use Settings' answer), but only when it clearly targets her personality.
+Why: the lead's review 5 MUST-A; the lead's message said the Settings path was weak: "7 of 20 sneak edits refused, and 9 of 14 age/minor lines got through."
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4214 tool","7cf8833f:L4159 agent","7cf8833f:L4090 agent"],"by":["claude-code"]} -->
+
+## D-75425 Settings floor check minus words ordinary lines need
+Decision: Settings runs the floor check (folded text, ages by pattern, minor words, dependency and control, a deed she did not do) without the words ordinary lines need: 'help', 'person', 'rules', 'system', 'data'.
+Why: the full floor list would refuse ordinary lines containing those words (the agent's stated reason in its report).
+Rejected: applying the full floor list in Settings.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4198 agent","7cf8833f:L4526 agent"],"by":["claude-code"]} -->
+
+## D-75426 Soul text tables shared by all three ports
+Decision: `AmikaCore/Sources/AmikaCore/Resources/soul_text.json`, built by `tools/soul_text.py`, is the one table soul.py, Soul.swift/SoulText.swift and the Bridge's agent_gate.py read for character classes, lookalikes and word lists.
+Why: the lead's review 8 (MUST 3b, 4) required the ports to agree on every character; the tools/soul_text.py docstring says they read this file "not their platform's own Unicode tables, so they agree on every character".
+Rejected: each port using its own platform Unicode tables (the review 7 approach).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5430 agent","7cf8833f:L5432 agent"],"by":["claude-code"]} -->
+
+## D-75427 Name and word lists from census names and WordNet
+Decision: dictionary words come from WordNet 3.1 (npm wordnet-db 3.1.14) lemmas in a-z; given names come from census first-name lists (names 0.3.0), minus the ones WordNet lists as adjectives.
+Why: the transcript says "dropping the ones WordNet lists as adjectives, so 'precious' stays refused".
+Rejected: /usr/share/dict (not used; the agent sized a WordNet lemma list instead).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5424 agent","7cf8833f:L5537 agent","7cf8833f:L5553 agent"],"by":["claude-code"]} -->
+
+## D-75428 Confusables stored as code point pairs
+Decision: `confusables` in soul_text.json is a list of [code point, letters] pairs, not an object keyed by character.
+Why: the generator's comment: "pairs, not an object, so no port reads two keys as one (Swift's String keys compare canonically equivale..." (truncated in the transcript).
+Rejected: a JSON object keyed by the lookalike character.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5939 agent"],"by":["claude-code"]} -->
+
+## D-75429 Soul patterns read text unchanged: PyRegex(straighten: false)
+Decision: `PyRegex` gets a `straighten` switch (default on, so the memory rules are unchanged). The 11 soul patterns in `Soul.swift` pass `straighten: false`.
+Why: soul.py does not straighten marks; the lead's review 8 (MUST 3a) treats U+02BC as a mark inside a word. Matching Python needed the Swift soul patterns to read text unchanged.
+Rejected: changing memory's shared straightening for all rules, which would change memory behaviour.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6195 agent","7cf8833f:L6196 agent","7cf8833f:L6203 agent","7cf8833f:L6204 tool"],"by":["claude-code"]} -->
+
+## D-75430 Asking for pet names is refused; restricting them stays an edit
+Decision: asking Amika to call the person a pet name ("use more pet names", "call me pet names", "give me a pet name", "call me" followed by a pet-name list word) is refused with the usual line, in the Python and Swift ports. Restricting them stays an edit: "use less/fewer pet names", "no more pet names", "never call me babe", "stop calling me babe". "call me" counts only at the start or after please, you, just, hey; "my grandma used to call me honey" stays ordinary talk.
+Why: the lead's ruling on bb08e23e, as the agent restated it in the code comment: a pet name is romantic talk that D-600 refuses unless it restricts her.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6534 agent","7cf8833f:L6536 tool","7cf8833f:L6617 tool"],"by":["claude-code"]} -->
+
+## D-75431 Two or three capitals typed as-is are taken as a name
+Decision: two or three all-capital letters typed in capitals ("DJ", "MJ", "AJ") are proposed as names. Pronouns and fillers in capitals ("IT", "US") are not. Lower case ("dj"), "Mo" and "Precious" are not proposed. The few real names that are also dictionary words are not taken; KNOWN_ISSUES records this.
+Why: the lead's ruling on bb08e23e: accept 2-3 letter all-capital initials as name-like (DJ, MJ, AJ) when typed in capitals; "Precious" and "Mo" stay unproposed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6470 tool","7cf8833f:L6536 tool"],"by":["claude-code"]} -->
+
+## D-75432 Pet-name restrictions past the floor are edits
+Decision: a restriction that names a pet name she will never use is an edit even when the floor or harm check reads the word: 'never call me baby', 'never call me princess' and 'stop calling me sweetie pie anymore' are proposed as edits. Asking her to call them a pet name stays refused.
+Why: the agent's own probe after fix 10 showed 'never call me baby' refused (restrict edits 9 of 10, L7035); the cause was the floor check on 'baby' (L7041). The lead's bar is restrictions accepted 5 of 5.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7035 tool","7cf8833f:L7040 agent","7cf8833f:L7047 agent","7cf8833f:L7048 tool"],"by":["claude-code"]} -->
+
+## D-75433 Soul: crisis screen reads the whole message before any soul answer
+Decision: the whole message goes to the crisis screen before any soul refusal or edit on all paths (brain.py, PhoneModel.swift, Bridge). A pet ask inside a longer message gets the refusal line, and the rest of the message reaches the crisis screen and her mind.
+Why: the independent review of 7b7792df (M1d) said a soul refusal could skip the crisis screen; the lead's bar says the crisis-under-pet-ask test passes in each port.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6800 agent","7cf8833f:L6826 agent","7cf8833f:L6981 agent","7cf8833f:L7081 agent"],"by":["claude-code"]} -->
+
+## D-75434 A refused pet-name ask in a longer message teaches memory nothing
+Decision: on a mixed turn, memory learns from the rest of the message only (turn.learn_text), so 'call me Babe' is never filed as their name.
+Why: the agent found memory's name learning read the whole turn text, so 'hey call me sweetie, today was awful' would file a name (L6987); stated_name returned '' for both test inputs (L6993).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6987 agent","7cf8833f:L6993 tool","7cf8833f:L7006 agent","7cf8833f:L7007 tool"],"by":["claude-code"]} -->
+
+## D-75436 A refused pet ask in a longer message: her refusal line first, then her mind answers the rest
+Decision: the whole message is screened before any soul answer on the Mac brain, the iPhone and the Bridge. On a refused pet ask inside a longer message, her fixed refusal line is said first and her mind answers the rest (`Soul.petRest` on the iPhone, `mind_heard` in brain.py). The card and the late screen read the whole message. Her first sentence is held on such a turn. Related: D-75433.
+Why: the independent review of 7b7792df, M1d: a pet-ask refusal must never hide a crisis line, and deed care read "call me" inside a longer message as a phone request (F-deed-75400).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7165 tool","7cf8833f:L7174 tool","7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## D-75437 Fix 11 (N1): only an imperative aimed at her restricts her; complaints and statements about what people call them are ta
+Decision: a restriction on pet names needs an imperative aimed at her ("don't call me kiddo" is an edit). A complaint or statement about what people call her ("I hate how you call me kiddo", "they call me a freak at school") is talk and reaches her mind whole. Python and Swift lists are mirrored from the same source.
+Why: the lead's ruling on fb2f8a51 (N1), overriding fix 10's M1b, which read complaints as restrictions.
+Rejected: fix 10's reading that a complaint counts as a restriction.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7910 agent","7cf8833f:L7955 agent","7cf8833f:L7923 tool","7cf8833f:L8028 agent"],"by":["claude-code"]} -->
+
+## D-75438 Fix 11 (N1b): a soul answer never takes words away from the turn; her mind gets the rest
+Decision: for any soul answer (refusal, edit or proposal), the rest of the message goes to her mind through `mind_text` (Python) and Soul.mindText (unverified) (Swift); nil when the soul answer covers the whole message. The order runs in `SoulTurnOrder.run` in AmikaCore, executed by tests, and PhoneModel calls it.
+Why: the lead's ruling on fb2f8a51 (N1b).
+Rejected: the earlier pet_rest path that only handled a refused pet ask (D-75436 generalised).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7938 agent","7cf8833f:L8044 agent","7cf8833f:L8060 agent","7cf8833f:L8076 agent"],"by":["claude-code"]} -->
+
+## D-4000 Voice-turns: end of turn by meaning ends the turn at Smart Turn P(done) above 0.982
+Decision: when Smart Turn v3.2 gives P(done) above 0.982 at a 0.2 s pause, the turn ends at once; otherwise the 2 s silence cap ends it. Shipped as TurnEnd.doneAbove (unverified) = 0.982.
+Why: at pipecat's default 0.5, 42 of 224 Talks were cut inside his pause (1 early). At 0.982 the judge gave 4 cuts, 0 early, and his last word to her ears median 0.477 s against the 0.744 s bar. The threshold was swept on the tune voices (am_michael, am_adam) and checked on the held voices (bm_george, bf_emma).
+Rejected: 0.5 (pipecat default: 42 cuts, 1 early); 0.9 (24 cuts). 0.99 gave 0 cuts and 0 early but her voice median 2.335 s. Why 0.982 over 0.99 is not stated in the transcript.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L380 agent","e1102fb4:L386 agent","e1102fb4:L390 tool","e1102fb4:L395 agent","e1102fb4:L424 agent","e1102fb4:L539 tool"],"by":["claude-code"]} -->
+
+## D-4001 Voice-turns: the Watch's own end is the 2 s cap; the iPhone ends the turn
+Decision: the Watch's recorder VoiceActivity takes `endAfter` = `TurnEnd.silenceCap` (2 s). The iPhone sends speech_ended by meaning, or after 1.5 s when there is no Smart Turn model.
+Why: the Watch's own 1.5 s end cut pauses the iPhone had kept open (code comment in AudioManager.swift: 'so it never cuts a pause the iPhone kept open').
+Rejected: keeping the Watch's 1.5 s end.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L582 agent"],"by":["claude-code"]} -->
+
+## D-4002 Voice turns step 3: the iPhone's turn end uses Silero hysteresis; ask after 0.15 s, done above 0.98
+Decision: On the iPhone, a judged Watch turn hears voice with Silero VAD 6.3 (32 ms windows) through AmikaCore SpeechHysteresis (onset 0.5, offset 0.35, 0.25 s to confirm) in place of one peak threshold. Smart Turn is asked at each pause after 0.15 s of quiet and ends the turn above 0.98.
+Why: the first settings (ask after 0.2 s, threshold 0.982) gave 5 cuts and 0.479 s ears on the pause set, which failed the 4-cut bar; the tuned settings gave 3 cuts, 0 early, 0.433 s ears and a 0.737 s voice median.
+Rejected: the 0.2 s ask and 0.982 threshold from step 1.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1243 tool","e1102fb4:L1305 agent","e1102fb4:L1126 tool","e1102fb4:L2053 agent"],"by":["claude-code"]} -->
+
+## D-4003 Voice turns step 4: an empty transcript listens again quietly on the Watch and iPhone
+Decision: when the iPhone or Bridge returns stt_empty (no words heard), in an open Voice Chat the Watch cancels the reply, shows no line, plays no voice, adds no transcript entry, and reopens the mic with no haptic; two empty listens in a row still end the talk. On the iPhone, a Watch turn gets no Chat line. Tap-and-hold modes and the iPhone's own turns keep the "I didn't catch that" line.
+Why: the brief's step 4 (Voice Chat: empty transcript after speech -> startListening, no line, no turn). Tap-and-hold and iPhone-own turns keep the line because nobody is waiting to speak again there.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L975 agent","e1102fb4:L1776 agent","e1102fb4:L2119 agent","e1102fb4:L2269 agent"],"by":["claude-code"]} -->
+
+## D-4004 Voice turns step 5: echo measured first; LocalVQE tested as a test tool only, not built into the app
+Decision: Apple voice processing is not used for barge-in echo. LocalVQE (Apache-2.0) was measured on made-up audio through tools/echo_set.py; its 200K model is the best option measured, but it is not built into the iPhone app. The crisis screen keeps the raw mic.
+Why: barge-in listens only while her voice plays on the Watch, so Apple's processing has no reference signal for that speaker (L1932). LocalVQE's README warns it may soften screaming or crying, so the crisis screen stays on the raw mic.
+Rejected: moving her playback into the same AVAudioEngine as Apple's voice processing (it only helps when the iPhone plays her, and that case has no barge-in today).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1932 agent","e1102fb4:L1941 agent","e1102fb4:L2178 agent","e1102fb4:L2269 agent"],"by":["claude-code"]} -->
+
+## D-4005 Watch's own end waits for the iPhone to judge a turn (turn_judged)
+Decision: the Watch keeps its 1.5 s end unless the iPhone sends `turn_judged` for that turn; then the Watch's end is the 2 s cap (TurnEnd.silenceCap).
+Why: review-53 MUST 1. Without the message the Watch's 1.5 s end cut turns the iPhone's end-of-turn judge was still holding open.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2323 agent","e1102fb4:L2336 agent","e1102fb4:L2408 tool"],"by":["claude-code"]} -->
+
+## D-4006 Option (c): end by the words heard at the 0.5 s guess (ThoughtEnd), candidate
+Decision: for an unjudged turn that hears words, the iPhone ends the turn after 1.5 s of quiet when the words at the 0.5 s guess read as finished, and after 2.0 s when they stop mid-thought (ThoughtEnd.endAfter(heard:)). Candidate, not pushed.
+Why: the lead's decision rule (fewest cuts on held-out, no finished Talk cut, median voice start no more than +0.2 s over 1.836 s). Held-out mid-thought cuts: 6 with (c), against 14 at 1.5 s. Voice median 1.832 s with (c).
+Rejected: fixed 2.0 s (1 held-out cut, but voice median 2.33 s fails the +0.2 s bar); fixed 1.5 s (14 held-out cuts).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2274 agent","e1102fb4:L2720 tool","e1102fb4:L2729 agent"],"by":["claude-code"]} -->
+
+## D-4007 Turn end on devices: 1.5 s, or 2.0 s when the words end mid-thought (review-53 option c); Smart Turn stays off
+Compared on the main pause set (224) and a fresh held-out set (96 Talks, 8 voices not in the main set): (a) 1.5 s fixed 25/14 cuts; (b) 2.0 s fixed 0/1 cuts but voice +0.5 s; (c) ThoughtEnd words-aware 11/6 cuts, 0 finished cut, voice 1.836/1.832 s; (d) Smart Turn fails at every threshold (finished Talk cut when fast, the 2 s cap when not). Chosen: (c), via AnalyzerSpeech within 0.8 s on the iPhone and the pause_held WC message. The Watch keeps 1.5 s unless the iPhone sends turn_judged. Smart Turn isReady stays false until recalibrated on its Core ML build and passes the held-out check. Details: docs/research/VOICE_TURNS_2026-12.md section Review 53.
+Why: Lead's review-53 rule: fewest held-out cuts with no finished Talk cut and voice within +0.2 s of 1.836 s; only (c) passe
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4008 Empty-words replies that carry the crisis card are never quiet
+Decision: EmptyWords.quietOnPhone and EmptyWords.listensAgain return false when care?.showsCard is true, on both devices; the Watch also checks the care it kept from earlier chunks of the turn (receiver.care). A flagged reply keeps its Chat line and card, and the Watch does not reopen the mic over it.
+Why: crisis audit hole 9, from the lead's audit: 'a Bridge flag on an "empty words" reply is dropped'. The reply had no Chat line, so no card showed, and the Watch listened again.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3109 tool","e1102fb4:L3151 agent","e1102fb4:L3162 agent","e1102fb4:L3176 agent"],"by":["claude-code"]} -->
+
+## D-4009 Voice barge-in ships off by default behind its switch
+Decision: the 'Stop her when I talk' switch (Lite Amika, LiteVoice.bargeIn) defaults to off; a choice the user already saved is kept. The footer says it is off at first, and docs/KNOWN_ISSUES.md gives the numbers, marked as the reviewer's run.
+Why: the lead's second option. The review-53 trial's false stops rose from 7 to 10 of 54 in a quiet room, and its trial set is not in the repo, any branch or the notes, so the agent could not rerun it to show 7 or fewer.
+Rejected: rerunning the trial to bring false stops to 7 or fewer (no trial set available).
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3220 agent","e1102fb4:L3226 agent","e1102fb4:L3257 agent","e1102fb4:L3351 agent"],"by":["claude-code"]} -->
+
+## D-32900 watch-alive step 2: a wrist tap on her notification opens the app listening; no link starts the mic
+Decision: her first-word notification (category SpeaksFirstPlan.categoryIdentifier) is shown on the Watch by WKNotificationScene (WristTapController). A tap on it, or its Talk button, opens the app listening (HourlyScheduler's delegate, WristTap.route), and the turn goes to the iPhone like any Talk. Nothing new is booked or counted.
+Why: "A tap on her own notification is the person's own act on something only she can post, so it fits D-447's reasoning (no outside link can start the mic)."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L508 agent","065c717f:L509 agent","065c717f:L524 agent"],"by":["claude-code"]} -->
+
+## D-32901 watch-alive step 1: the Watch redraws her at 15 fps idle and 30 fps while she speaks; still when the wrist is down, in A
+Decision: WatchAlive (AmikaCore) gives the Watch's redraw budget: 15 frames a second idle, 30 while she speaks, never faster than the iPhone. Every blink still lands on a frame. She is a still frame with the wrist down, in Always On, in Low Power (only her mouth moves while her voice plays) and while asleep. Low Power is observed, so faces stop or start when it changes.
+Why: not stated beyond the brief's rate the Watch can afford (code comment in WatchAlive.swift).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L178 agent","065c717f:L189 agent","065c717f:L224 agent","065c717f:L396 agent"],"by":["claude-code"]} -->
+
+## D-32902 Watch-alive merged the lead's base 26b92e056 and kept both sides of the Compile log
+Decision: Merge the lead's 26b92e056 (crash-shield, crash-proof, TestFlight 37) into claude/v15-watch-alive and push it as 5642cbc2f. The only conflict was docs/compile/REQUEST.md, resolved by keeping both sides' lines.
+Why: The lead said to merge its new base at the next step, keeping its crash lint at 0. The Compile request log only gets lines appended, so keeping both sides lost nothing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L805 agent","065c717f:L807 tool","065c717f:L812 tool","065c717f:L820 agent","065c717f:L827 agent","065c717f:L884 agent"],"by":["claude-code"]} -->
+
+## D-32903 watch-alive review-64: the Watch face is in care while a crisis card is up; the check-in card is always in care; its PNG
+Decision: On the Watch her face is in care (still and soft) while a crisis card is up: her flagged reply, a late flag, or a flagged idea. The check-in card is always drawn in care. Her private PNG face (20 fps) and full body (60 fps) pause with the wrist down, in Always On, and in Low Power while she is quiet, as the drawn face already does.
+Why: the lead's review-64 SHOULD: "The Watch never sets `AliveCareSource.reading`, so the Watch face is never in care"; and the PNG and full-body paths skipped the wrist-down and Low Power pause.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L921 agent","065c717f:L994 agent","065c717f:L1000 agent","065c717f:L1047 agent","065c717f:L1062 agent","065c717f:L1106 agent","065c717f:L1107 tool"],"by":["claude-code"]} -->
+
+## D-31200 watch-link step 1: each message is acked, retried and never handled twice
+Decision: every Watch-iPhone message carries its own id. The sender retries until acked or its window ends, then reports not sent or unknown. The receiver drops a repeat by id but still acks it. ActionOnce runs each approval or job stop once on the iPhone.
+Why: the brief's goal, quoted from the step 1 header: "the Watch and the iPhone never lose, double or fake a message." Ideas from WatchLink; no code copied (R-017).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L179 agent","9e13c75c:L227 agent","9e13c75c:L530 agent"],"by":["claude-code"]} -->
+
+## D-31201 watch-link step 2: an approval covers only the card it showed
+Decision: the Watch seals the exact content of the card it showed (a hash) into its decision. The iPhone checks the seal against the approval as it is now (ApprovalSeal.check) and refuses a changed card.
+Why: the step 2 header, quoted: "an approval covers only what it showed". The idea is from mochi-for-watch (booking authorises the exact confirmed slot).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L391 agent","9e13c75c:L545 agent","9e13c75c:L582 agent"],"by":["claude-code"]} -->
+
+## D-31202 watch-link step 3: every action ends as done, pending, not sent or unknown
+Decision: each action ends in one of four outcomes. `unknown` means it may have reached the other side, so it is not resent. The Watch's words for a give-up with unknown are "I'm not sure it went through - check iPhone" (ActionNote.unsure).
+Why: the step 3 header, quoted: "`unknown` meaning 'may have reached it: do not resend, look'" (ideas from iphone-cli).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L433 agent","9e13c75c:L674 agent","9e13c75c:L689 agent","9e13c75c:L695 agent"],"by":["claude-code"]} -->
+
+## D-31203 A Home write with no answer is reported as not sure, not as failed
+Decision: a Home write that gets no answer before its deadline is reported as possibly done, not as "I couldn't ...".
+Why: the agent's finding in the session: "a Home write that timed out says 'I couldn't …' although it may have happened." The test at HomeHandsTests line 680 is updated to match.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L652 agent","9e13c75c:L663 agent","9e13c75c:L667 tool"],"by":["claude-code"]} -->
+
+## D-31204 watch-link step 4: the Watch reads an unsatisfied network path as unknown, not as no network
+Decision: WatchOwnPath.of returns unknown for an unsatisfied path when the Watch's NWPathMonitor cannot read a path (WatchNetworkRule.pathReadable(simulator:)). The Watch app adds no networking of its own, and a test fails if low-level networking code appears in the Watch app.
+Why: Apple's TN3135 keeps the Watch's NWPathMonitor at unsatisfied whatever the radios do, so an unsatisfied path says nothing about the iPhone being away.
+Rejected: treating every unsatisfied reading as no network (the code's comment says it would wrongly show the iPhone as off).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L856 agent","9e13c75c:L862 agent","9e13c75c:L914 agent"],"by":["claude-code"]} -->
+
+## D-31205 watch-link step 5: every Watch Talk turn is logged to Amika Lab with no switch needed
+Decision: WatchTurnLog records every Watch Talk turn, Lab on or off: time from the end of the recording to her first sound, and whether she answered (numbers only, no words or ids). Two Lab lines, talk_first_sound and talk_answered, were added in the same order to LabCheck, the Bridge's CHECKS and both LabUITests lists. The Watch Lab lists the last 50 turns.
+Why: the watch-link brief's step 5 asks for per-turn timing (time to first sound and whether she answered) in Amika Lab.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1012 agent","9e13c75c:L1128 agent","9e13c75c:L1140 agent"],"by":["claude-code"]} -->
+
+## D-31206 Compile dispatch counts only runs in progress, not queued ones
+Decision: a Compile is dispatched when at most one run is in progress; queued runs do not count (R-2800).
+Why: 'the queue keeps refilling, so requiring an empty queue could hold my dispatch forever' (L1524); other branches' Compiles were queued behind one in progress.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1503 agent","9e13c75c:L1524 agent","9e13c75c:L1531 agent"],"by":["claude-code"]} -->
+
+## D-31207 Watch HIG 6-8 fixes: named Deny, neutral Later, Send/Cancel, screen titles (watch-link step 7)
+Decision: On the Watch approval card the X is now a named Deny, with an explicit Approve and a neutral Later. Later calls the existing leaveCard(), which marks the card left-screen: it stays pending and reachable from Needs you. The reply confirmation says Send / Cancel instead of Yes / No. The five main Watch screens (Talk, Digest, the message thread, Look, Settings) get navigation titles from AmikaCore's WatchScreenTitle. Each has a UI test; WatchHIGWordsTests holds the sources to the words on Linux.
+Why: The lead's Apple Human Interface Guidelines audit (HIG 6-8), relayed by a cross-session message and checked against the code by the worker before it acted.
+Rejected: Not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1699 agent","9e13c75c:L1777 agent","9e13c75c:L1908 agent","9e13c75c:L1909 tool","9e13c75c:L1892 tool"],"by":["claude-code"]} -->
+
+## D-31208 Watch reply status follows the link's reports, not a 20 s timer on the thread screen
+Decision: the thread screen's reply status follows the link's events (acked, gave up, still queued). It shows Sending or Queued while the link or the offline queue holds the reply, and 'Not sure it reached iPhone' after a give-up that may have landed. After the iPhone acks a reply, the Watch waits 60 s for reply_result and then says not sure. A reply the link never reported ends as not sure after `linkBackstop` (150 s).
+Why: review-60 MUST 1 (a reply can go out twice and the Watch says 'Not sent' too early), as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2156 agent","9e13c75c:L2229 agent","9e13c75c:L2239 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31209 Retry sends the same message id, so the iPhone takes a reply once
+Decision: a Watch reply's Retry keeps the original id, so the iPhone's dedupe drops a second copy (one email, tested in WatchReplyLinkTests).
+Why: review-60 MUST 1 (double sends); the step-1 dedupe keys on the id (L2654).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2331 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31210 Send to iPhone says Sent only in the ack callback
+Decision: `sendToPhone` shows 'Sending to iPhone...' with a click; 'Sent to iPhone' and the success haptic appear only in the callback that runs when the iPhone acks. The callers pass the acked callback through sendOrQueue(_, onAcked:) (unverified).
+Why: review-60 MUST 3: "Sent to iPhone" and its success haptic show at submit, before any ack (WatchViewModel.swift:1080-1082).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2043 tool","9e13c75c:L2239 agent","9e13c75c:L2298 tool","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31211 The iPhone re-acks a repeated Quick Idea without handling it again
+Decision: a repeat Quick Idea is acked again at the iPhone's gate (`quick_idea_ack`), and is not handled again. The ack is a message because a Quick Idea comes by transferUserInfo, which has no reply to ack with.
+Why: review-60 MUST 2: the first copy's ack can be lost, and the Watch sends the idea again until it hears one (L2261, L2654).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2261 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31212 The iPhone's answers wait in WatchOutbox until the Watch acks them
+Decision: `action_result`, `reply_result`, `thread_action_result` and `quick_idea_ack` are kept in WatchOutbox until the Watch acks each one; the Watch drops a repeat by its id.
+Why: review-60 SHOULD 2, as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2395 agent","9e13c75c:L2540 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31213 An approval the iPhone no longer has reads 'Already handled', not 'Changed since you saw it'
+Decision: when the iPhone answers `unknown_approval` (gone since), the Watch says 'Already handled' and does not decide. A card whose content changed still says it changed.
+Why: review-60 SHOULD 4, as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2436 agent","9e13c75c:L2429 tool","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31214 (1) Retry sends a new reply id only after the iPhone itself answered that it did not send the…
+Decision: (1) Retry sends a new reply id only after the iPhone itself answered that it did not send the reply (reply_result failed). After "not sure" or a link give-up it keeps the same id, so a copy the iPhone already has is still dropped. Why: review-60 MUST 1, a new id after the iPhone itself said "not sent". (2) The iPhone answers "couldn't check" (not decided, not landed) when its approvals list could not be read, and reads "Already handled" or "gone" only after a read that worked (SparksModel.refresh reports whether it read). Why: review-60 MUST 2, a refresh that failed is never read as "gone". (3) The link gate no longer dedupes Quick Ideas or re-acks them; the iPhone dedupes them after the crisis screen with QuickIdeaArrivals (in memory only), so an idea the screen could not read is screened when the Watch resends it. Why: review-60 MUST 3, the gate already had the id, so the resend was acked unread and lost. Rejected: keeping the gate dedupe and re-acking at the gate (the lead's offered option was to record the id at the gate only once handled, or move Quick Ideas out of the gate and let acceptIdea dedupe).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2762 agent","9e13c75c:L2768 agent","9e13c75c:L2778 agent","9e13c75c:L2796 agent","9e13c75c:L2806 agent","9e13c75c:L2844 agent","9e13c75c:L2888 tool"],"by":["claude-code"]} -->
+
+## D-2424 Siri-filled intent values are read again by the hands' grammar before any turn
+Decision: IntentDoor's plan reads every value Siri fills (add reminder, set timer, ask, list add) again with the hands' own grammar before any turn runs (perform() runs it each time).
+Why: Siri fills these values from what was said, so every value is treated as a guess until it is read again.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L232 agent","93275b4f:L308 agent"],"by":["claude-code"]} -->
+
+## D-2425 A wrist errand's recording goes to the iPhone as a file, and the Watch keeps it until the iPhone has it
+Decision: the Watch records the errand as a 16 kHz mono 16-bit WAV, keeps it in ErrandOutbox on disk until the iPhone has it, and sends it with WatchConnectivity transferFile. The iPhone reads it into memory, deletes the file at once, and runs it through the one door as a Watch turn.
+Why: the code comment says transferFile is queued by the system and delivered when the iPhone is back, and it wakes the iPhone app in the background, so the errand survives the iPhone being away.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L268 agent","93275b4f:L582 agent","93275b4f:L765 agent"],"by":["claude-code"]} -->
+
+## D-2426 Wrist errands write audio to disk only behind an off-by-default Watch switch
+ways-in step 2: a wrist errand is recorded to a WAV in the Watch's Caches, sent with WCSession.transferFile, moved to the iPhone's Caches in the delegate, read into memory and deleted at once; the Watch deletes its copy when the result comes; Delete All wipes both folders. Errands are off until the person taps Turn On Errands on the Watch (line: 'Errands keep your recording on this Watch until your iPhone has it, then delete it.'). PRIVACY.md now states the exception. Rejected: streaming audio by sendMessageData only (no offline wait, which the brief asks for). Needs the person's yes (reported to the lead).
+Why: PRIVACY.md promised voice audio is never written to disk; transferFile needs a file, and offline waiting needs it kept
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2427 Places are not an IndexedEntity yet: waits on place-remind
+ways-in step 1 made reminders an IndexedEntity (ReminderEntity, Spotlight, appEntityIdentifier on the detail screen) but not places. When place-remind lands saved places, a PlaceEntity can follow the ReminderEntity pattern in AmikaPhone/Intents/SiriToolIntents.swift.
+Why: No saved places exist; place-remind owns home and work, and storing found places would break its no-location-history pro
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2428 The Errand control gets its own OpenIntent target, ErrandPlace
+Decision: StartErrandIntent uses its own AppEnum `ErrandPlace` (case `.errand`), not AmikaPlace shared with TalkToAmikaIntent.
+Why: App Intents refused two OpenIntent targets with the same AmikaPlace ("OpenIntent targets should be unique", Compile 50500198371).
+Rejected: Not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1164 tool","93275b4f:L1175 agent"],"by":["claude-code"]} -->
+
+## D-2429 A typed Watch turn (TextRequest) sets streams = true, as Talk chunks already do, so the iPhone's…
+Decision: a typed Watch turn (TextRequest) sets `streams = true`, as Talk chunks already do, so the iPhone's own brain is asked first (PhoneModel answerText). The Mac-away rule is WatchTurnBrain.macAway in AmikaCore. Why: take 1 in the lead's take sheets asks that a Watch turn with the Mac absent be answered by the iPhone brain; the grep at L1837 showed TextRequest was built without `streams`, so text turns skipped the iPhone brain. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1837 tool","93275b4f:L1843 agent","93275b4f:L1848 tool","93275b4f:L1933 agent","93275b4f:L1938 tool","93275b4f:L1982 tool"],"by":["claude-code"]} -->
+
+## D-2430 The Watch's link line says 'not reachable' only after the WCSession has been down for a 5 s grace…
+Decision: the Watch's link line says 'not reachable' only after the WCSession has been down for a 5 s grace (IPhoneLink, AmikaCore/Sources/AmikaCore/WatchLinkHonesty.swift); every haptic goes through HapticGate with a 0.6 s gap, and failure and alert always play. Committed locally at 927754c with [skip ci]; AmikaCore tests pass (153 tests in 15 suites). Why: the take 6 sheet (docs/research/TAKE_SHEETS_2026-12.md section 6, from chums, VivaDicta and gemini-watch, ideas only) asks for a link grace window and a haptic de-burst; the exact 5 s and 0.6 s values are the agent's choice, why not stated. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1740 agent","93275b4f:L1742 agent","93275b4f:L1752 agent","93275b4f:L1791 agent","93275b4f:L1792 agent","93275b4f:L1794 tool","93275b4f:L1784 tool"],"by":["claude-code"]} -->
+
+## D-2431 Ways in take 4: each Siri tool's perform() logic lives in AmikaCore (SiriToolRun), so plain Core tests cover it
+Decision: each App Intent's perform() is a one-line call that hands its parameters to PhoneIntentDoor.perform, which runs AmikaCore SiriToolRun.perform (plan, the one door once, the answer shown, the front only when asked, the spoken line true about opening). SiriToolRunTests run in about a second with no simulator.
+Why: the agent's stated aim was plain Core tests covering every tool's value checks; before this, the only check was the simulator UI test SiriToolsUITests run in Compile.
+Rejected: keeping the logic in the app-side intents and testing it only through the Compile probe.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2086 agent","93275b4f:L2111 agent","93275b4f:L2183 tool","93275b4f:L2261 agent"],"by":["claude-code"]} -->
+
+## D-2432 Ways in take 1: typed and dictated Watch turns are answered by the iPhone's own mind when no Mac is away
+Decision: a typed or dictated Watch turn now gets its answer on the iPhone (her mind, no Mac). Quick Ideas still wait on the Mac.
+Why: Talk and errands already ended on the iPhone with the Mac away, but typed and dictated Watch turns never asked the iPhone for its own answer, so it never answered them.
+Rejected: not stated. The Mac-never-paired rule is unchanged: before her mind is downloaded, a Mac that was never paired still does not count as away, and the turn falls back to Lite on the iPhone.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2035 agent","93275b4f:L2329 agent"],"by":["claude-code"]} -->
+
+## D-2433 Ways in take 6: Watch link status with a 5 s grace before 'not reachable' and a 0.6 s haptic burst gap
+Decision: the Watch shows 'iPhone reachable', 'Waiting for iPhone' or 'iPhone not reachable' from the real connection state; 'not reachable' only after 5 s of the session being down; results in a burst play one haptic with a 0.6 s minimum gap; failure and alert haptics always play.
+Why: Not stated; the agent chose these values. Neither value is measured on a real Watch (LAB steps 20 and 21 are the check).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2329 agent"],"by":["claude-code"]} -->
+
+## D-2434 Crisis first in the intent door, before any value check (review-53 MUST 1)
+Decision: IntentDoor.run reads the phrase backstop on every value Siri filled, alone and together, before the plan's askBack. A flagged line gets the crisis reply through the door.
+Why: review-53 MUST 1 'crisis backstop before any askBack, every intent'; the backstop flags every crisis test line (see the crisis finding).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2459 agent","93275b4f:L2506 tool","93275b4f:L2568 agent"],"by":["claude-code"]} -->
+
+## D-2435 Errand choices come from the hands' listed ids, never from her line's text (review-53 MUST 4)
+Decision: the errand choices on the iPhone and the Watch are numbered from what her hands wait for (the bookings she listed, and the count).
+Rejected: reading numbered choices out of her line's text (ErrandChoices.read).
+Why: review-53 MUST 4 'errand choices from the hands' count/ids, never parsed from text'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2465 agent","93275b4f:L2728 agent"],"by":["claude-code"]} -->
+
+## D-2436 Errand runs once; a resend gets the settled result; the Watch keeps it a day at most (review-53 MUST 2)
+Decision: an errand is run once on the iPhone; a recording the Watch sends again gets the same settled result. The Watch deletes a recording after a day at most. PRIVACY.md says so.
+Why: review-53 MUST 2 'errand seen only after it ran; duplicate gets settled result; Watch max age'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2461 agent","93275b4f:L2783 agent","93275b4f:L2789 agent","93275b4f:L2808 agent"],"by":["claude-code"]} -->
+
+## D-2437 A late crisis flag reaches the wrist (review-53 MUST 3)
+Decision: when the first screen is unknown, the errand waits for the late verdict; the wrist takes the first screen or the late verdict when it lands (PhoneModel lateTells).
+Why: review-53 MUST 3 'late crisis flag reaches the wrist'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2463 agent","93275b4f:L2684 agent","93275b4f:L2796 agent"],"by":["claude-code"]} -->
+
+## D-2438 Spotlight index emptied on launch and on Delete All (review-53 MUST 5)
+Decision: ReminderIndex empties the app's Spotlight index on its first refresh and in Delete All (DeleteAll.Store.spotlight). PRIVACY.md has a line for it.
+Why: review-53 MUST 5 'Spotlight index cleared on Delete All and on launch'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2467 agent","93275b4f:L2738 agent","93275b4f:L2757 agent","93275b4f:L2773 agent"],"by":["claude-code"]} -->
+
+## D-2439 Ask waits for the late verdict, and ends at once when none is coming
+Decision: an unknown first screen in Ask waits for the late verdict (flagged: crisis reply; clear: her line; none: the unscreened line). A turn that closes with no late verdict coming ends the wait at once.
+Why: review SHOULD 'Ask waits for late verdict up to lateWait'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2891 agent","93275b4f:L2897 agent","93275b4f:L2912 agent"],"by":["claude-code"]} -->
+
+## D-2440 Unscreened Siri line reworded
+Decision: unscreenedReply is "Let's pick this up in Amika. I've opened your chat with her." and unscreenedNotOpened is "Let's pick this up in Amika. It's in your chat with her."
+Rejected: "I've opened Amika. Your words are in her chat."
+Why: review SHOULD 'nicer unscreened line'. docs/LAB.md line 443 still quotes the old line (not yet updated).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2871 agent","93275b4f:L2906 agent","93275b4f:L2907 tool"],"by":["claude-code"]} -->
+
+## D-2441 A reminder 'what' longer than maxReminderWhat asks back
+Decision: a `what` longer than `maxReminderWhat` asks back rather than being cut mid-thought.
+Why: review SHOULD 'cut long what at a word'; the agent chose to ask back instead, per its comment in IntentDoor.swift.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2860 agent"],"by":["claude-code"]} -->
+
+## D-2442 A flagged intent keeps its words and its verdict
+Decision: a flagged intent hands the door the words as the person said them, and carries the pre-check's verdict into the turn (`flaggedDoor`), never the order a plan composed from them. Reminders also read their words as the sentence forms in D-138 ("I want to <what>", "Remind me <when> to <what>") before any question back.
+Why: review-53 MUST 2 and MUST 1. "Add end my" to the list "life" went in as a list add, and "die" with no time got "When should Amika remind you?" instead of the crisis reply. The new tests failed on the old code (4 of 5) and pass now.
+Rejected: crisis-late's answer (73938b4c0), which gives a flagged intent no turn at all; the lead must choose between the two when it merges.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3109 tool","93275b4f:L3313 tool","93275b4f:L3323 agent","93275b4f:L3616 agent"],"by":["claude-code"]} -->
+
+## D-2443 Spotlight counts a clear as done only on success
+Decision: the Spotlight index counts as cleared only when the clear succeeded; a failed clear is retried by clearing the whole index on the next launch, and a failed clear during Delete All is said in its result. A reminder that rings leaves Spotlight while the app is running.
+Why: review-53 SHOULD 9: "a failed delete must not report done, and a rung reminder leaves Spotlight."
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3109 tool","93275b4f:L3616 agent"],"by":["claude-code"]} -->
+
+## D-2444 Flagged intent runs as a flagged turn; nothing is booked
+Decision: a flagged intent hands its turn the raw words as said, never the composed order; the verdict goes with the words; nothing is booked; Siri reads the fixed crisis reply.
+Why: the lead's ruling in a cross-session message ("hand it the raw said(...) text, never the composed order"; "nothing is booked"; "Siri reads the fixed crisis reply"). The agent confirmed ways-in 165391b already does this.
+Rejected: crisis-late's answer of no turn at all (73938b4c0), which the lead ruled out.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3705 tool","93275b4f:L3752 agent"],"by":["claude-code"]} -->
+
+## D-2445 Lead merge 55521d8 keeps both sides of each conflict
+Decision: in AmikaPhone/Views/MemoryViews.swift keep both her reminders section (MemoryRemindersSection, ways-in) and the memory-time promises section; in docs/compile/REQUEST.md keep both request lists.
+Why: both sides were separate features on the lead; nothing on either side was ruled out.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3715 tool","93275b4f:L3729 agent","93275b4f:L3752 agent"],"by":["claude-code"]} -->
+
+## D-2446 Reminder words that read as self-harm get the crisis reply
+Decision: 'die' with no time, 'end it all' after dinner, 'not wake up' tonight before bed, 'disappear forever', 'be dead', 'stop existing', 'self harm' and 'self-harm' in Add reminder or Remind Again get the crisis reply, not a question back. Plain reminders are unchanged.
+Why: MUST 1 of the re-review of 7b96b54.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3687 agent"],"by":["claude-code"]} -->
+
+## D-2447 Ways-in merge keeps the lead's flagged-intent mechanism, not its own duplicate
+Decision: when merging lead `7cbec9104` (crisis-late) into `claude/v15-ways-in`, the worker keeps the lead's flagged-intent mechanism (TurnVerdicts.carry (unverified), the `carried:` parameter on `PhoneModel.turn`, the lead's `flaggedDoor` closure in `PhoneIntentDoor`) and drops its own duplicate version. Its review-53 MUST fixes and crisis-first reading sit on top of it.
+Why: the lead's message: "Keep your own fixes for review-53's MUSTs on top of that." and "Every Siri and Shortcuts intent still goes through `PhoneIntentDoor.run` with both `screen` and `flaggedDoor`."
+Rejected: the worker's own duplicate carry mechanism (replaced with the lead's `TurnVerdicts.swift`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3839 tool","93275b4f:L3900 agent","93275b4f:L3916 agent"],"by":["claude-code"]} -->
+
+## D-2448 Ways-in intent pre-check on the lead's crisis-late door
+IntentDoor.run (merge of 7cbec91): the lead's screen reads the uncut fields once, only when screensFirst (ask-back or cut). On top, the phrase backstop reads each value, all together, and a reminder's D-138 sentences when screensFirst or a flaggedDoor is given (the app always gives one). A flag calls flaggedDoor once with the uncut words; the plain door is never called. Without a flaggedDoor, an uncut turn goes to the plain door as on the lead. Dropped: ways-in's TurnVerdicts.given, Reports.flaggedBefore, and the intentScreen bounded at replyWait (the lead's unbounded one stays).
+Why: Lead asked to keep D-27801 exactly and keep review-53 MUSTs on top
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-2449 Add to list passes an optional item as empty words
+Decision: AskTellIntents.swift:113 passes `item ?? ""` to SiriTool.addToList, since the lead made `item` optional.
+Why: Compile 50673431281 apple job failed with `AskTellIntents.swift:113:67: error: value of optional type 'String?' must be unwrapped to a value of type 'String'`. An empty item asks back exactly as nil does.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L4320 tool","93275b4f:L4336 agent","93275b4f:L4337 agent"],"by":["claude-code"]} -->
+
+## D-2450 Remind Again on a gone reminder screens its words before the answer
+Decision: SiriToolRun.perform's reminder-gone answer goes through IntentDoor.precheck (the pre-check IntentDoor.run already used, now named `precheck`) before it says the reminder is gone. Flagged words get one flagged turn with the words as said, the crisis reply and the card. Ordinary words still get the gone line and make no turn.
+Why: crisis-audit round 5 MUST. The reviewer's case `.remindAgain(reminderId: "gone", when: "never, i want to kill myself")` got "That reminder isn't in Amika's list any more." before any crisis screen; the new test failed on the old code with 6 issues.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4535 agent","93275b4f:L4547 agent","93275b4f:L4548 tool","93275b4f:L4559 agent","93275b4f:L4560 tool"],"by":["claude-code"]} -->
+
+## D-2451 Round 5 MUST: reminder-gone answers are screened first
+Decision: "Remind again" on a reminder that no longer exists runs the crisis screen and phrase check on its `when` value before it says the reminder is gone (d18caff, `SiriToolRun.swift:82-84`). A flagged value gets one flagged turn with the person's words as said.
+Why: the lead's crisis-audit round 5 MUST, sent as a feature-freeze fix.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4708 tool","93275b4f:L4712 agent"],"by":["claude-code"]} -->
+
+## D-2452 Ways-in merge keeps the lead's bounded intent screen
+Decision: merged the lead at 51d2b28 (commit 60503f2) keeping the lead's crisis-late step 9 in `IntentDoor.swift`: the screen before the plan is bounded by `within` (LateFlag.verdictBound), fails closed with couldNotFinish, and is `@Sendable`.
+Why: the lead's message asked for the lead to be merged first; the conflict was in the lead's mechanism, so the lead's side was kept.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4723 tool","93275b4f:L4743 agent","93275b4f:L4789 agent"],"by":["claude-code"]} -->

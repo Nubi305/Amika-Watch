@@ -247,7 +247,7 @@ NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of
 ## F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
 Some AmikaCore tests read AmikaPhone/Models/PhoneModel.swift as text and check exact call text. After the lead base was merged and the error-path call was wrapped in held(...), the full swift test run failed: everyAwaitOfATurnIsFollowedByTheWipeCheck() recorded an issue at TurnDoorTests.swift:433:26 (2879 tests in 524 suites, 2 issues). Fixed by changing the two expected lines in TurnDoorTests.swift to the wrapped form (465a5fcf); the full swift test then passed with 2879 tests in 524 suites.
 
-<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3773 tool","e16b16d4:L3823 agent","e16b16d4:L3827 agent","e16b16d4:L3828 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3773 tool","e16b16d4:L3823 agent","e16b16d4:L3827 agent","e16b16d4:L3828 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-2201 Swift #require over a throwing call inside a closure does not compile
 Tried: #require(try store.threads().first { ... }) (unverified) in SpeaksFirstRound4Tests. Error: macro expansion #require:1:189: error: call can throw, but it is executed in a non-throwing autoclosure.
@@ -400,3 +400,264 @@ ResilienceAuditTests.noPrintInTheApps fails with `Expectation failed: (prints.ma
 Before the fix, a made-up 140-byte .mov with an empty mdhd box at its end crashed `ClipVideo` in `swift test --filter "ClipVideoTests/aMadeUp"` with `Fatal error: Index out of range` (Signal 4). Fix: each field is read only inside its own box. A fuzz test cuts and mutates the fixtures at every length and passes without a trap.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6590 tool","f14b39fe:L6575 agent","f14b39fe:L6577 tool","f14b39fe:L6622 agent"],"by":["claude-code"]} -->
+
+## F-tests-41700 Proactive gate release does not uncount a committed line; settings fixtures need the full key set
+`release` only undoes a reservation; a line already committed stays counted, so a test that releases it expecting the budget to free up fails. A `{}` settings JSON is not a valid saved AmikaSettings; build the saved fixture from `AmikaSettings()` with the dial key removed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1965 agent","81242ab8:L1966 agent"],"by":["claude-code"]} -->
+
+## F-tests-52700 Checkup's bounded wait ignored cancellation; a filtered swift test run hung past 600 s
+Tried: `timeout 600 swift test --skip-build --filter "CheckupTests"` as one run in AmikaCore; it returned `Exit code 143` and `Terminated`. Then each test ran alone with `timeout 60`, and CheckupTests/cancelled (unverified) waited out its whole bound because CheckupWait did not act on cancellation. Fixed with a cancellation handler in CheckupRunner.swift. After that the filter ran in about 3 s (`Test run with 16 tests in 1 suite passed`). Run filtered suites one test at a time with a per-test timeout.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L419 tool","47456756:L426 agent","47456756:L438 agent","47456756:L443 tool","47456756:L449 agent","47456756:L450 tool"],"by":["claude-code"]} -->
+
+## F-tests-52701 Sealed-learner test bites when the seal guards are removed
+The new CheckupTests sealed-learner test fails when the BrainLearn.swift and MemoryStore.swift seal guards are removed (3 issues at CheckupTests.swift:127, 128, 133). The files were restored from backup afterward.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1443 tool"],"by":["claude-code"]} -->
+
+## F-tests-52702 A Delete All text-match test passed while its call was commented out
+DeleteAllTests deleteAllRemovesHerCheckupReports checks that wipeThisPhone in AmikaPhone/Models/PhoneModel.swift contains `CheckupModel.shared.wipe()`. With that line commented out (PhoneModel.swift:1391) the test still passed. Fix: the test ignores comment lines; with the call commented it then fails, as checked.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2179 agent","47456756:L2182 tool"],"by":["claude-code"]} -->
+
+## F-tests-56400 Source-pinning tests check exact call text, so changing a call site breaks them
+Changing `NoMacText.shown(reply, original: original, paired: macPaired)` and `NoMacText.shown(message, paired: macPaired)` broke the source-pinning tests in TalkFlowWakeTests (gate 1 on 58f7080b1: 4 issues in 771 suites). Pins must name the new call text, `why: noAnswerWhy` (fixed in 45e1e4b6b).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L827","b6165ddf:L829 agent","b6165ddf:L835 agent","b6165ddf:L836 tool"],"by":["claude-code"]} -->
+
+## F-tests-56401 Timing tests with real sleeps starve under the full suite
+A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCut`, MindBoundTests.swift:83-86) failed under the full gate: tokens came back [] and the error was MindStalled(kind: noFirstToken, tokens: 0). The cause was CPU starvation on a busy runner, which let the fake engine go more than 1 s without a token. Fix that passed: the tests run on a fake clock that moves in step with the engine (18 tests passed in 2.530 s). Do not use wall-clock gaps in these tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3977 agent","b6165ddf:L3978 tool","b6165ddf:L3987 tool"],"by":["claude-code"]} -->
+
+## F-tests-56402 ShareLearnTests checks exact source text of the her-turn callback
+`AmikaCore/Tests/AmikaCoreTests/ShareLearnTests.swift` (test `theAppMarksBeforeTheTurnAndStepsAtTheKeep`, around line 139) asserts the literal text `{ ending.kept = $0.turn.kept; withhold(id) }`. Changing the callback breaks it, so the expected string must be updated with the callback. Step 2 changed it to `{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3937 tool","b6165ddf:L3957 agent","b6165ddf:L3977 agent"],"by":["claude-code"]} -->
+
+## F-tests-40000 Fake issues without a user field
+Tried: fake issues without a user field. Once crash-watch adopts only bot-written issues, the known-signature and close tests failed with 'AssertionError: assert 'open' == 'closed'' and 'AssertionError: assert 'closed' == 'open''. Worked: the fake sets user {login: github-actions[bot]} (sed on test_crash_watch.py). Also fake submission ids must be unique per build, since the mark is a hash of the submission id.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1011 tool","cd54363b:L1015 agent","cd54363b:L1021 agent","cd54363b:L1042 agent"],"by":["claude-code"]} -->
+
+## F-tests-40001 Method: a script (scratchpad mutate.py) removes one guard line at a time from asccrashes.py or…
+Method: a script (scratchpad mutate.py) removes one guard line at a time from asc_crashes.py or crash_watch.py, runs the four crash test files, and counts a survivor when all pass. Result on a2066e88f: 26 guards, 0 survivors (every guard bites). Files are restored with git after each run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1118 agent","cd54363b:L1124 tool","cd54363b:L1129 agent"],"by":["claude-code"]} -->
+
+## F-tests-75100 Source-reading tests fail in an AmikaCore copy outside the repo
+WatchRealSourceTests, ModelFetchTests and others read ../AmikaPhone and ../PhoneModels, so they fail in a copy of AmikaCore outside the repo. Run them inside the repo.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## F-tests-75101 Proving a test fails on old code
+Restore the old files with git show <sha>^2:<path> (unverified), add a shim for any missing symbol, then run one test per process with `swift test --skip-build --filter`, because a trap ends the whole run. Earlier attempts with git stash were refused by the auto-mode classifier (see F-tools-2309).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1019 agent","b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## F-tests-33600 made-up secret words must not be substrings of fixed names
+A made-up secret word "she" matched inside the fixed breadcrumb name "finished", so the privacy test failed: "Expectation failed: !((bytes → ..."kind":"finished"...).contains(word → "she") → true)". Use made-up words that are not substrings of any fixed event, subsystem or field name.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f944ee1c:L348 tool","f944ee1c:L354 agent"],"by":["claude-code"]} -->
+
+## F-tests-33601 test_check_guards plant adds an empty first line
+The `plant` helper in `.github/scripts/test_check_guards.py` adds an empty first line, so a planted import sits on line 3, not 2. 16 cases failed with `assert False` on any("Track.swift:2:" in p ...) (unverified). Fixed by asserting `Track.swift:3:`; 20 import and pin tests then pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3769 tool","f944ee1c:L3775 agent","f944ee1c:L3776 agent"],"by":["claude-code"]} -->
+
+## F-tests-33602 NativeCrashTests name shapes: numbers after llvm hidden
+`namesOfCodeAreKept` failed on `ggml_metal_graph_compute.llvm.1234567890123456789`: (NativeCrash.identifier(name, limit: 100) → "<hidden>") == (name → ...) (unverified) at NativeCrashTests.swift:152. The regex in `AmikaCore/Sources/AmikaCore/NativeCrash.swift` was changed; the filtered suite then passed 159 tests in 35 suites.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3742 tool","f944ee1c:L3749 agent","f944ee1c:L3750 tool","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## F-tests-57100 Source-pin tests break when the pinned line changes
+After step 6 changed the act line in PhoneHands.swift, the gate failed `theAppPassesTheIntentTurnToTheGate()` in HandsMoreReviewTests.swift:66 with "Expectation failed". Fix: repoint the pin to `return finish(acted, reply, intent: nil, turnId: turnId)`; the filtered run then passed 14 tests in 2 suites.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2186 tool","18cd707e:L2195 agent","18cd707e:L2209 agent","18cd707e:L2210 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-57101 Full gate fails two crisis-late tests that pass in a filtered run; SlowModel uses a fixed 2.5 s sleep
+The full `check_all.sh` run (4309 tests in 769 suites, 403.279 s) failed `realTasksListAndHoldAreTheOneWait()` (CrisisLateHomeTests.swift:93:9) and `anOrdinaryMessageStillOpensItsSheet()` (HandsFullScreenTests.swift:111:9: `Expectation failed: !(await HandsFullScreen.holds(r, heard: said, said: said, screen: SlowModel(delay: .zero).screen))`). Both passed in the filtered run of 137 tests. The default `SlowModel` delay in HandsFullScreenTests is `.milliseconds(2_500)`, a fixed sleep that R-97200 forbids. Fixed in HandsFullScreen.holds (L2865); 58 filtered tests then pass.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2842 tool","18cd707e:L2849 tool","18cd707e:L2774 tool","18cd707e:L2856 agent","18cd707e:L2865 agent","18cd707e:L2867 tool"],"by":["claude-code"]} -->
+
+## F-tests-12000 WatchReplyFenceTests pins how many reply senders PhoneModel.swift has
+WatchReplyFenceTests counts the reply senders in AmikaPhone/Models/PhoneModel.swift (pinned at 13). Adding one reply sender fails the gate until the count is updated (14 for the idea-care late care line). The Watch-side tests (CrisisLateWatchTests, WatchRealSourceTests) read app source text, since the Watch and iPhone files do not compile on Linux.
+
+<!-- librarian {"since":"2026-12-21","evidence":["53a9cc9f:L482 tool","53a9cc9f:L494 tool","53a9cc9f:L502 agent","53a9cc9f:L503 tool"],"by":["claude-code"]} -->
+
+## F-tests-35000 Settings voice row reads as one label; exact-match check on 'On this iPhone' fails
+The Lite settings row for her voice is one accessibility element with the label 'Voice (Kokoro, stock), On this iPhone'. The UI test testHerVoiceDownloadsOnItsOwnAndSpeaksWithNoBridge waited for label == 'On this iPhone' or value == 'On this iPhone' and failed after 653.899 seconds in Compile 50666108012 (apple, Probe step; the download had landed). Fixed in eb53f31: the predicate uses label CONTAINS / value CONTAINS on the element 'liteVoiceStatus'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L740 tool","7e56e26e:L749 tool","7e56e26e:L755 agent"],"by":["claude-code"]} -->
+
+## F-tests-3400 VoiceRoute source-scan test fails when a call sits between VoiceMouth.follow and play()
+Tried: inserting Live3DSpeech.shared.audioStarted(...) (unverified) between `VoiceMouth.shared.follow(pcm: audio, player: p)` and `if p.play() { return }` in PhoneAlwaysListening.swift. Error in the gate: `✘ Test theIPhonesVoiceStillFeedsHerMouth() failed after 179.058 seconds with 1 issue.` (AmikaCore/Tests/AmikaCoreTests/VoiceRouteTests.swift, a source scan that expects the `if p.play() { return }` line to follow the follow call directly).
+Worked: moving the Live3DSpeech call above the play() check, so the scanned `if p.play() { return }` line stays intact; `swift test --filter "theIPhonesVoiceStillFeedsHerMouth|VoiceRoute"` then passed (68 tests in 12 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2211 tool","a9a9b8c5:L2217 tool","a9a9b8c5:L2232 agent","a9a9b8c5:L2233 tool"],"by":["claude-code"]} -->
+
+## F-tests-3401 DeleteAllTests fails on any new file write in the apps that is not a listed store
+DeleteAllTests everyStoringCallInTheAppsIsAListedStore fails when an app source writes files or looks up a directory and that call is not in DeleteAll.swift knownStoringCalls (around line 272). Failure text: `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Live3D/Live3DStage.swift .write(to:", "AmikaPhone/Live3D/Live3DStage.swift FileManager.default.urls(for:"]) == []`. Fix: list the call under its Store and wipe it in that store's deleteAll (Live3DImport.swift Her3DModelFiles.deleteAll).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6179 tool","a9a9b8c5:L6184 tool","a9a9b8c5:L6201 tool"],"by":["claude-code"]} -->
+
+## F-tests-4100 FableRound20ImportTests checks the exact table set of a memory export
+`AmikaCore/Tests/AmikaCoreTests/FableRound20ImportTests.swift` asserts `Set(tables) == Set(["turns", "facts", "fact_history", "threads", "meta", "sqlite_sequence"] + MemoryStore.forgetTables)`. Adding the `promise_marks` table failed the gate step `FAILED: AmikaCore swift test`. Fix: add "promise_marks" to the set; then 10 tests pass. Any new memory table needs this set updated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1557 tool","f14121cb:L1566 agent","f14121cb:L1577 agent","f14121cb:L1578 tool"],"by":["claude-code"]} -->
+
+## F-tests-3900 Swift Testing on Linux: no await or actor reads inside #expect, no mutating call inside #require
+Tried: Swift tests in HandsPlaceRemindTests.swift with `await` inside #expect(...) (unverified), actor properties read inside `#expect`, and try #require(wait.answer(...)) (unverified)-style mutating calls. Errors: "error: 'await' in an autoclosure that does not support concurrency", "error: actor-isolated property 'calls' can not be referenced from the main actor", "error: cannot use mutating member on immutable value: '$0' is immutable". Worked: assign each value to a `let` first, then assert on the local; the 29 PlaceRemind tests then passed (swift test --filter PlaceRemind (unverified)).
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L413 tool","28e86897:L430 tool","28e86897:L437 tool","28e86897:L441 tool","28e86897:L446 agent","28e86897:L462 tool"],"by":["claude-code"]} -->
+
+## F-tests-3901 PhoneHands.swift lines are pinned as text by four AmikaCore tests; changing them fails swift test
+HandsRound4Tests, HandsRound6Tests, HandsMeansCareTests and RouteMirrorTests (theAppTakesTheSameStepsInTheSameOrder) read AmikaPhone/Services/PhoneHands.swift and expect exact lines: turnBegins(), the onFlagged hook, the end of the Hands.reply call in line(). place-remind step 2 changed all three and the gate's swift test failed on them (5 issues); the pins were updated to the new lines. HandsPlaceRemindTests.theAppIsWiredToTheEngine pins the place wiring the same way. The RouteMirror (AmikaPhoneTurnKit) does not model the place wait (PlaceRemindWait).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-tests-3600 The fixed bench clock 2026-12-01 13:05 UTC is epoch 1796130300, not 1764594300
+The fixed clock for Tue 2026-12-01 13:05 UTC is epoch 1796130300 (checked with python datetime). The first draft of RealTaskBenchTests.swift used 1764594300, which is 2025-12-01 13:05 UTC; the Swift test ran on the wrong year until it was changed with sed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L299 agent","47c2c803:L337 agent","47c2c803:L338 agent","47c2c803:L339 tool","47c2c803:L342 agent"],"by":["claude-code"]} -->
+
+## F-tests-3601 HandsHistoryTests pins PhoneHands' filing lines as source text, so changing them fails phoneHandsKeepsItByTurnAndDeleteA
+Finding: HandsHistoryTests.swift checks PhoneHands.swift with exact source strings. Changing the filing lines in PhoneHands.swift (the round 3 two-part filing) makes phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt fail at HandsHistoryTests.swift:51 until the pinned lines are updated. It passed after the pin was updated to the two-part filing.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1661 agent","47c2c803:L1670 agent","47c2c803:L1671 agent","47c2c803:L1675 tool"],"by":["claude-code"]} -->
+
+## F-tests-3602 #require on a mutating slot call inside a Swift test macro fails
+In a Swift test, let r = try #require(slot.turn(next, now: t0.addingTimeInterval(15)), ...) (unverified) failed with `macro expansion #require:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: bind the call first (let got = slot.turn(...) (unverified)), then let r = try #require(got, ...) (unverified).
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2602 tool","47c2c803:L2608 agent"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-3603 test_ollama warm-up test read its log too early under gate load
+Gate step amika-brain pytest failed once: `test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain` at tests/test_ollama.py:230 with `AssertionError`. The test checked the `persona read:` line once, right after `ready` turned true, before that line was written. It passed 5 of 5 run alone, and tests/test_ollama.py passed 50 of 50 three times after the fix. Fix: the check became `_until(lambda: any(line.startswith("persona read:") for line in said))` (tests/test_ollama.py:232), a polling wait as the rules require. Full amika-brain pytest then: 4511 passed, 2 skipped, 1 xfailed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3415 tool","47c2c803:L3424 agent","47c2c803:L3433 agent","47c2c803:L3440 agent","47c2c803:L3455 tool","47c2c803:L3465 tool"],"by":["claude-code"]} -->
+
+## F-tests-3604 Swift test #expect autoclosure cannot read a main-actor constant
+Error from `swift test` on Linux: `main actor-isolated class property 'replyWait' can not be referenced from a nonisolated autoclosure`, on an #expect that read TurnVerdicts.replyWait. Fixed in AmikaCore/Tests/AmikaCoreTests/HandsFullScreenTests.swift in the L5530 edit (read the value outside the macro).
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5524 tool","47c2c803:L5530 agent"],"by":["claude-code"]} -->
+
+## F-tests-3605 Swift source-shape tests break when an argument sits between `screened:` and `turnId:`
+Swift source-shape tests (HandsHistoryTests.swift:49, TurnDoorTests.swift:136 and :435, HandsRound30bTests.swift:149, AppReviewRound6FixTests.swift:267) check exact source text such as `screened: screened, turnId: id)`. Adding a new `fullScreen:` argument between `screened:` and `turnId:` failed 5 tests with 'recorded an issue'. Moving `fullScreen:` ahead of `screened:` in PhoneHands.line and PhoneModel's three callers made the 83 tests pass, and the full gate then exited 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5766 tool","47c2c803:L5796 tool","47c2c803:L5811 agent","47c2c803:L5842 tool"],"by":["claude-code"]} -->
+
+## F-tests-3700 Some AmikaCore and phone-turn tests read PhoneHands.swift as source and pin exact lines
+RouteMirrorTests (Tests/AmikaPhoneTurnTests), HandsMeansCareTests, HandsRound4Tests and HandsTruthTests (Tests/AmikaCoreTests) check the text of AmikaPhone/Services/PhoneHands.swift, e.g. `turnBegins() { slot.began(); after.began(); agentHeld.began() }` and the onFlagged hooks. Adding a line there (remindContext.began()) failed them: "Expectation failed: try Self.source("AmikaPhone/Services/PhoneHands.s...". Fix: change the pinned lines in those four test files in the same commit. Check with `swift test --skip-build` after any PhoneHands.swift edit.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L535 tool","9c526a77:L539 agent","9c526a77:L547 agent","9c526a77:L552 agent"],"by":["claude-code"]} -->
+
+## F-tests-3701 DeleteAll's store list must name every new app file that adds a notification or writes a file
+Tried: the round 2 item 3 gate on claude/v15-remind-me failed lint_core_access, the scripts pytest (`assert lint.main() == 0`, `E assert 1 == 0`) and AmikaCore swift test. The swift failure was `Test everyStoringCallInTheAppsIsAListedStore() recorded an issue at DeleteAllTests.swift:37:9: Expectation failed: (found.subtracting(known).sorted()`. Cause: the new AmikaPhone/Services/PhoneRecap.swift `center.add(` and its UNNotificationRequest add were not in DeleteAll.knownStoringCalls. Lint also needed a public init on ReminderNotification (Wrist.swift). Fix: list each new call in knownStoringCalls with its store, and give the struct a public init.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2890 tool","9c526a77:L2895 agent","9c526a77:L2901 agent","9c526a77:L2911 agent","9c526a77:L2917 agent"],"by":["claude-code"]} -->
+
+## F-tests-3702 AlertsTests pins the list of notification category ids; a new category must be added there
+AlertsTests.swift:82 lists every notification category id in `oneCatalogHoldsEveryCategoryOnce`. Adding `amika-habit` to the catalog made it fail: "Expectation failed: (ids → ["amika.hourly", "amika-digest-it...") recorded an issue at AlertsTests.swift:81:9". Add the new id to that list.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5029 tool","9c526a77:L5043 agent"],"by":["claude-code"]} -->
+
+## F-tests-3703 MotionDirectorTests takes about 165 s on this Linux PC
+`swift test --skip-build --filter "MotionDirectorTests"` in AmikaCore/ on this Linux PC: 38 tests in 2 suites passed in 164.593 s and print nothing in between. This is why the core-mac Compile's 150 s no-output watchdog can trip on them (see F-ci-3706).
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6105 tool"],"by":["claude-code"]} -->
+
+## F-tests-3704 A named time already past makes a promise test return nil
+In HerNotesTests, the promise 'I'll check in tonight.' said at 8 pm returns nil from `HerNotes.fromPromise`, because 7 pm has passed. Write test fixtures with a future named time, such as 'I'll check in tomorrow evening.'
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6278 tool","9c526a77:L6283 agent","9c526a77:L6284 agent"],"by":["claude-code"]} -->
+
+## F-tests-3705 Changing the late-flag undo line in PhoneHands.swift breaks a source-text pin test
+theIPhoneWaitsBoundedAndLeavesNothingBehind (AmikaCore/Tests/AmikaCoreTests/CrisisLateWaitTests.swift:141:9) pins the old text `histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty))` in PhoneHands.swift, so the gate failed after the undo line changed. Fixed by pinning `let undid = !undo.isEmpty || datesGone || habitsGone || notesGone` and `LateFlag.line(undone: undid)` in the same test.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6390 tool","9c526a77:L6392 agent","9c526a77:L6398 agent"],"by":["claude-code"]} -->
+
+## F-tests-3706 Swift gate passes with one expected known issue
+The AmikaCore Swift test run reports Test run with 4363 tests in 772 suites passed with 1 known issue (unverified). The known issue is aCasualAskWithNoSubjectIsAKnownGap (SpeaksFirstCheckInSpaceTests.swift:45), recorded with a known-issue marker, so it does not fail the gate.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6387 tool","9c526a77:L6390 tool","9c526a77:L6440 tool"],"by":["claude-code"]} -->
+
+## F-tests-4200 AmikaCore source-reading tests fail when a call site's text changes
+Changing the PhoneHands/PhoneModel call sites failed five AmikaCore source-reading tests ("Expectation failed" at HandsHistoryTests.swift:49, AppReviewRound6FixTests.swift:266, HandsRound30bTests.swift:149, TurnDoorTests). Keep the exact call text or repoint the test; do not expect them to survive a call-site change.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L860 tool","e43d8c98:L864 agent","e43d8c98:L868 tool","e43d8c98:L874 agent"],"by":["claude-code"]} -->
+
+## F-tests-75403 Bridge FakeBrain records person_turn apart from events
+The Bridge's FakeBrain (amika-watch-bridge/tests/fakes/brain.py) had no handler for `person_turn`. A `counts` list now records those payloads separately, because tests compare the whole `events` list. Tests that wait for the count use `oa.brain.counts`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3466 agent","7cf8833f:L3477 agent","7cf8833f:L3486 agent"],"by":["claude-code"]} -->
+
+## F-tests-75404 MeaningSharesAThreadTests time limit fails under full gate load
+The Swift gate's full run failed once with '✘ Test run with 3404 tests in 627 suites failed after 160.258 seconds with 2 issues (including 1 known issue)', including a 60 s time limit in MeaningSharesAThreadTests. The same test passed alone in 0.03 s, and the full gate rerun passed ('gate exit 0').
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4115 tool","7cf8833f:L4120 agent","7cf8833f:L4126 tool","7cf8833f:L4132 agent","7cf8833f:L4151 tool"],"by":["claude-code"]} -->
+
+## F-tests-75405 Bridge's own normaliser failed the first gate run after review 7
+The first full gate run on the review 7 change failed in the Bridge: `FAILED tests/test_agent_gate.py::test_the_bridges_reader_gives_what_both_brains_give`. Cause: bridge/agent_gate.py kept its own normalise and did not use the canonical text. Fix: port the canonical normaliser into agent_gate.py; the rerun gave 3817 Bridge tests passed and gate exit 0.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5153 tool","7cf8833f:L5155 agent","7cf8833f:L5160 tool","7cf8833f:L5184 tool","7cf8833f:L5282 tool"],"by":["claude-code"]} -->
+
+## F-tests-75406 Brain stub replies are overridden by the weather rule
+In tests/test_soul_brain.py, a stub reply about the weather ('Sunny and mild tomorrow') is replaced by the brain's own weather line, so the test saw 'The weather doesn't reach me. What's it like out there?'. Use a non-weather line (a joke) in a stub when the test checks the rest of the reply.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7083 tool","7cf8833f:L7088 agent","7cf8833f:L7089 agent"],"by":["claude-code"]} -->
+
+## F-tests-75407 A new file that starts a detached task must be listed in the DeleteAllDuringLearnTests audit
+The test "No stem of his words is made off her turn's task: every place that leaves the task is known" in `AmikaCore/Tests/AmikaCoreTests/DeleteAllDuringLearnTests.swift` fails when a source file starts a `Task.detached` that is not in its `known` dictionary. The first gate on fix 11 failed this way for the new `SoulTurnOrder.swift` ("Expectation failed" on `Set(known.keys)`, 3412 tests, 2 issues). Fix: add "SoulTurnOrder.swift": "<reason>" (unverified) to `known`, then rerun the gate; the rerun passed with exit 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8270 tool","7cf8833f:L8276 agent","7cf8833f:L8289 agent","7cf8833f:L8294 agent","7cf8833f:L8312 tool"],"by":["claude-code"]} -->
+
+## F-tests-4000 Swift #expect cannot take a mutating call; a new enum case breaks exhaustive switches in tests
+Tried: #expect(end.feed(...)) (unverified) and #expect(t.words(...)) (unverified) on mutating members. Error: 'cannot use mutating member on immutable value: '$0' is immutable'. Fix: assign to a let first, then #expect. Adding `.hear` to PhoneSpeechEnd.Step broke TurnEndTests.swift:159 with 'switch must be exhaustive'; fixed by adding a `case .hear` branch.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2670 tool","e1102fb4:L2678 agent","e1102fb4:L2686 tool","e1102fb4:L2694 agent"],"by":["claude-code"]} -->
+
+## F-tests-32900 WatchAlive tests fail when the Watch's idle rate is cut to 5 fps
+Mutation check: with `idleInterval` set to `1.0 / 5` in Sources/AmikaCore/WatchAlive.swift, `everyBlinkLandsOnAFrame` failed with 6 issues and `budget` failed (expected 1.0 / 15). The value was restored to `1.0 / 15`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L244 agent","065c717f:L245 tool","065c717f:L251 agent"],"by":["claude-code"]} -->
+
+## F-tests-31200 A pin test that switches off each call site fails when one line appears at two call sites
+Tried: `eachPinFailsWithItsWiringOff` in AmikaCore/Tests/AmikaCoreTests/WatchLinkWiringTests.swift treated each pin as one call site. The line `guard let self, self.requests.gaveUp(ask.id, now: self.now) != nil else { return }` is in both ApprovalCard.swift and the job stop, so the switched-off copy still held it. Error: Expectation failed: !((Self → WatchLinkWiringTests).holds(... (unverified) (3 issues, 'Test run with 253 tests in 35 suites failed'). Worked: a `times` field on the pin (2 for that line) counts the call sites, and the run passed with 272 tests in 45 suites.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2502 tool","9e13c75c:L2506 agent"],"by":["claude-code"]} -->
+
+## F-tests-31201 Watch link wiring pins hold the exact Swift line text; changing a call breaks its pin
+After the seal switch got a new argument (`listRead: listRead`), the pin test failed with Expectation failed: (Self → WatchLinkWiringTests).holds((pin.line → "switch ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) {"), ...) (unverified) and `lines.firstIndex { $0.contains(pin.line) } → nil`. Fix: update the pin text in AmikaCore/Tests/AmikaCoreTests/WatchLinkWiringTests.swift to the new call; then 292 tests in 49 suites passed. Any edit to a pinned call must change its pin in the same commit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2818 tool","9e13c75c:L2824 agent","9e13c75c:L2825 tool"],"by":["claude-code"]} -->
+
+## F-tests-2403 Memory is not a tab in the iPhone app; UI tests reach it from Home's memoryButton sheet or Settings
+A UI test that taps tabBars.buttons["Memory"] (unverified) fails with "Failed to tap \"Memory\" Button: No matches found" (Compile 50504612318). Memory opens from Home's `memoryButton` (MemoryHomeRow, a sheet) or Settings > Privacy & Data (`memorySettingsRow`). A Section identifier replaces each row's own identifier, so the reminders Section must not carry one.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1276 tool","93275b4f:L1296 tool","93275b4f:L1305 tool","93275b4f:L1335 agent","93275b4f:L1543 agent"],"by":["claude-code"]} -->
+
+## F-tests-2404 art pose timing test is a wall-clock ratio and fails under gate load
+art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed in gate 3 with "AssertionError: {False: 0.043, True: 0.055}" and "assert 0.055 < (0.043 * 1.25)". It passed alone (1 passed in 32.73s) and the whole art step passed on rerun (291 passed in 349.11s). Load-sensitive; not caused by the change under test.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1408 agent","93275b4f:L1417 tool","93275b4f:L1424 tool"],"by":["claude-code"]} -->
+
+## F-tests-2405 Source audits fail on a new unlisted storing call or an acquire with a trailing closure
+DeleteAllTests' everyStoringCallInTheAppsIsAListedStore fails when a new file store is not in DeleteAll.knownStoringCalls ("AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:"). WatchRealSourceTests' everyAcquireNamesItsCallback fails on acquire(.talk) { ... } (unverified): a trailing closure after acquire(holder) binds to `then:`, so it must be `done:`. Both were caught by the gate (exit 1), fixed in b428431.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1057 tool","93275b4f:L1080 agent","93275b4f:L1081 agent","93275b4f:L1086 agent"],"by":["claude-code"]} -->
+
+## F-tests-2406 AmikaCore/Tests/AmikaCoreTests/MacNeedTalkTests.swift:132 checks that…
+AmikaCore/Tests/AmikaCoreTests/MacNeedTalkTests.swift:132 checks that AmikaPhone/Models/PhoneModel.swift contains the literal `var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)` (and other lines). Replacing that line with a call to `WatchTurnBrain.macAway` failed the test with `recorded an issue at MacNeedTalkTests.swift:132:9: Expectation failed`. Worked: keep the PhoneModel line literal and put the same rule in AmikaCore's WatchTurnBrain.macAway, with the test reading the line.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1964 tool","93275b4f:L1969 agent","93275b4f:L1970 tool","93275b4f:L1976 agent","93275b4f:L1977 agent","93275b4f:L1982 tool"],"by":["claude-code"]} -->
+
+## F-tests-2407 TurnDoorTests source check reads only 3400 characters of PhoneModel.turn
+The test theAppHasOneDoorAndFilesTheHandsLine (AmikaCore/Tests/AmikaCoreTests/TurnDoorTests.swift) reads `prefix(3400)` of the `func turn(` body in PhoneModel.swift. Adding lines past that point made it fail. Fix that worked: move the new code into a helper so the body of `turn` stays short.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3340 tool","93275b4f:L3355 tool","93275b4f:L3384 tool","93275b4f:L3393 agent","93275b4f:L3394 agent","93275b4f:L3399 tool"],"by":["claude-code"]} -->
+
+## F-tests-2408 Screen tests inherit the app's 30 s verdict bound unless they pass within
+A test that passes a screen to IntentDoor.run or SiriToolRun.perform inherits the default `within` = LateFlag.verdictBound (30 s). Under full gate load, `theAppsScreenIsReadBeforeAnyValueCheck` ran out and failed closed ("recorded an issue at SiriToolsTests.swift:129:9: Expectation failed: (answer.flagged → false)"; gate exit 1 at 60503f2). Fix: tests with a screen pass `within: 600`, per R-97200 (9b2bbe4); gate exit 0. Other tests in CrisisLateDoorTests also pass a screen without `within`; they passed but could fail the same way.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4827 tool","93275b4f:L4834 tool","93275b4f:L4854 agent","93275b4f:L4891 tool"],"by":["claude-code"]} -->

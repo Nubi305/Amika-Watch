@@ -21,7 +21,7 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 ## F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
 From the sandbox, api.github.com returned 403 (release lookup), and a raw.githubusercontent.com path for Ollama's cache.go returned 404. `git clone` of https://github.com/ollama/ollama.git and https://github.com/ggml-org/llama.cpp.git (depth-limited, no blobs) worked, so source is read from a clone in the scratchpad. `docker pull -q swift:6.2-noble` from Docker Hub failed with "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests"; the public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-19 known_failure","2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
@@ -207,7 +207,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-18 known_failure","2026-12-18 known_failure","2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-21 known_failure","2026-12-21 known_failure","2026-12-21 known_failure","2026-12-20 known_failure","2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -232,7 +232,7 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 ## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-19 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
@@ -360,7 +360,7 @@ Running `python -m pytest` in amika-brain/ with the system python3 fails: `Modul
 ## F-tools-1900 check_all.sh runs past 600 s; a timeout 600 wrapper kills it with exit=124
 Running `timeout 600 bash .github/scripts/check_all.sh` in the background ended with exit=124 at the 600 s cap, after passing every stage it reached. Run it without that wrapper, in the background, with a long timeout; read its output file afterwards.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2294 agent","1636f301:L2359 agent","1636f301:L2360 tool","1636f301:L2364 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2294 agent","1636f301:L2359 agent","1636f301:L2360 tool","1636f301:L2364 agent"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-1901 Editing files while check_all runs invalidates its result
 A check_all started at L4990 kept running while the deed_care.py and Swift port files were edited. At L5483 it was at 85% on a mixed tree, so it was stopped (TaskStop on bk7ce0hf2, L5493) and must be rerun on the final tree. Do not edit files while check_all runs.
@@ -446,7 +446,7 @@ node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown
 ## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
 Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
 
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"missed":["2026-12-21 known_failure","2026-12-20 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-97202 context-librarian stopped saving notes over its weekly budget
 context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
@@ -500,46 +500,6 @@ For `no_shared_word` (24 rows), words find 0 and recovered finds 15. Recovered f
 That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is 75. Set 3 is reported, never tuned on.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
-
-## F-tools-2502 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows sh…
-
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent","119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
-
-## F-tools-2503 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-2402.
-
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
-
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
-
-## F-tools-2504 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-1605.
-
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
-
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2505 Monitor timeout_ms is capped at 3600000
 A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600000" (InputValidationError). Worked: a Bash call with timeout 7200000 and run_in_background true, which ran and reported its output file.
@@ -634,7 +594,7 @@ Running git merge with a modified memory/.records.jsonl stopped with: error: You
 ## F-tools-2300 Lead branch fetch: origin/claude/epic-brown-wgr4lg is not in the local refs until fetched
 check_all's output showed: fatal: bad revision 'origin/claude/epic-brown-wgr4lg'. Worked: git fetch -q origin claude/epic-brown-wgr4lg, then git merge --no-edit FETCH_HEAD. The merge was refused until memory/.records.jsonl was committed, because it was modified.
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L1081 tool","4bb13d23:L1109 agent","4bb13d23:L1113 tool","4bb13d23:L1115 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L1081 tool","4bb13d23:L1109 agent","4bb13d23:L1113 tool","4bb13d23:L1115 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-2301 git merge is refused while memory/.records.jsonl is modified; commit memory/ first
 Running `git merge --no-edit 0803f6c3` on claude/v15-memory-see failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl' (and 'Aborting'), because the notes file was modified. What worked: commit memory/ first (git add memory/, then commit with [skip ci]); the merge then completed with no conflicts.
@@ -771,24 +731,6 @@ Running python3 tools/score_heldout.py (unverified) from amika-watch-bridge/ fai
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L23633 tool","ca86516d:L23643 tool","ca86516d:L23645 agent","ca86516d:L23646 tool"],"by":["claude-code"]} -->
 
-## F-tools-2204 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-63901.
-
-Replaces F-tools-2403.
-
-Replaces F-tools-1605.
-
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any……
-
-<!-- librarian {"since":"2026-12-15","updated":"2026-12-05","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool","ca86516d:L26286 agent","ca86516d:L26292 tool","ca86516d:L28306 agent","ca86516d:L28307 tool"],"by":["claude-code"]} -->
-
 ## F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
 A two-dot `git diff` against origin/claude/epic-brown-wgr4lg listed lines that were not this branch's own, so the first pronoun check was wrong. Diff against the merge base instead (90dcb22e2717b0ced841f2c6adbb9b8d64bfedab for HEAD); that also covers uncommitted edits.
 
@@ -818,18 +760,6 @@ The notes tool stopped saving notes because it is over its weekly budget, so pro
 A python3 heredoc (python3 - <<'EOF') that held nested escaped triple-quoted strings failed with 'SyntaxError: invalid syntax'. Writing the script to a file in the scratchpad with the Write tool and running it with python3 worked.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3723 tool","812182fb:L3730 agent","812182fb:L3732 agent"],"by":["claude-code"]} -->
-
-## F-tools-26804 Bash tool moves commands past 120 s to background
-Replaces F-tools-97205.
-
-Replaces F-tools-39.
-
-Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
-Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
-Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
-Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
-
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"missed":["2026-12-15 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
@@ -909,7 +839,7 @@ Tried: `git merge --no-edit origin/claude/epic-brown-wgr4lg` on the worker branc
 ## F-tools-3200 A foreground Bash call over 600 s is moved to the background
 A Bash call that runs past 600 s is moved to the background and keeps running (`b0k0csczj`, output under the session's tasks folder). It reports: 'the maximum for a foreground command'. Do not start a second copy while it runs; read its output file.
 
-<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"missed":["2026-12-21 known_failure","2026-12-21 known_failure","2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-3201 update_note takes only id, title and body
 Calling update_note with a `reason` key was refused: Input validation error: Unrecognized key: "reason". Only id, title and body are accepted. The update result for F-general-97201 also reported the id F-general-3200 (changed true, version 1), so check the entry after an update.
@@ -944,12 +874,12 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-19 known_failure","2026-12-18 known_failure","2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-3000 Cloud session cannot send messages to the lead's session
 A send_message from the web-eyes cloud session to the lead's session is refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions, and this one may not." Nothing is sent. The owner must send it from the Claude app on a trusted device. Seen twice (L1455 and L1864).
 
-<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1455 tool","f1e513cd:L1864 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1455 tool","f1e513cd:L1864 tool"],"missed":["2026-12-21 known_failure","2026-12-21 known_failure","2026-12-21 known_failure","2026-12-21 known_failure","2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-3001 Background Bash tasks are stopped after 30 minutes
 A background Bash task is stopped after 30 minutes by default: "If it is still running after 30m in the background, it will be stopped". The first full gate run was stopped this way at about 30 minutes (L1757). The gate needs a timeout of 7200000 ms when run with run_in_background; the rerun with that timeout finished with EXIT 0 (L1803 to L1826).
@@ -980,3 +910,243 @@ A new AGENT.md tool added to the Python and Swift tables fails `amika-watch-brid
 The full gate was run in the background with a 7200000 ms timeout and read in 10-minute sleeps. It finished with exit 0 after about 30 minutes: AmikaCore swift test 3649 tests in 660 suites (1 known issue), Bridge pytest 4304 passed, amika-brain 4511 passed.
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4232 agent","5a4b1d65:L4240 agent","5a4b1d65:L4245 tool","5a4b1d65:L4262 tool"],"by":["claude-code"]} -->
+
+## F-tools-41700 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A chained sleep usually runs: sleep 598; gh api ... (unverified) (timeout 600000) and sleep 60; tail ... (unverified) ran normally in this session (L2380, L2794, L2799). A foreground call past 120 s is moved to the background (F-tools-26804). Earlier sessions recorded refusals: `sleep 400; tail -5 <task output file>` and sleep 240 followed by tail -2 (unverified) were blocked ('Blocked: sleep 240 followed by: tail -2'). Whether the block depends on the sleep length or on the command after it is not settled. Background until-loops (run_in_background: true) and Read of the output file always work.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2116 agent","81242ab8:L2380 agent","81242ab8:L2794 agent","81242ab8:L2799 agent"],"by":["claude-code"]} -->
+
+## F-tools-41701 git filter-branch over origin..HEAD also rewrote a lead commit that was already merged; exclude it with ^<sha>
+Rewording 'gate pending' subjects with git filter-branch --msg-filter (unverified) over `origin/claude/v15-alive-phone..HEAD` also rewrote the lead's merged commit 26b92e056 (its signature dropped; `git merge-base --is-ancestor 26b92e05623eccc1074b11d18d86f1353e5d7e95 HEAD` then failed). The fix that worked: git reset --hard (unverified) to the lead's sha 6ac09b0a0, then filter-branch with the lead's sha excluded (`-- origin/claude/v15-alive-phone..HEAD ^26b92e05623eccc1074b11d18d86f1353e5d7e95`); the lead commit kept its sha. Check with merge-base --is-ancestor before any push. Note that the reset dropped the local notes commit 98a3f7dc6 and it had to be cherry-picked back.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2701 agent","81242ab8:L2711 agent","81242ab8:L2717 agent","81242ab8:L2728 agent","81242ab8:L2729 tool","81242ab8:L2734 agent"],"by":["claude-code"]} -->
+
+## F-tools-41703 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+A Bash call with no timeout parameter is moved to the background after 120 s ("Command did not complete within its 120s timeout and was moved to the background (ID: ...)"). A call that sets timeout 600000 can run up to 600 s before it is moved. Either way, read the output file with Read or wait for the notice; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L3527 tool","81242ab8:L3690 tool","81242ab8:L3790 tool","81242ab8:L3785 agent"],"by":["claude-code"]} -->
+
+## F-tools-56400 context-librarian save refuses identifiers that are not in the session transcript
+`node .context-librarian/cli.mjs save` returned 'Not saved: `diedInFront || hasReducedLevel` isn't in this session's transcript or the project's files, so it may be mistyped.' Running the same command again with the identifiers verified saves the note with them marked (unverified). Quote only identifiers you have read in the session.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2782 agent","b6165ddf:L2786 tool","b6165ddf:L2789 agent"],"by":["claude-code"]} -->
+
+## F-tools-56401 Known failure: swift not on PATH in the AmikaCore build
+Tried: `swift build --build-tests` in AmikaCore/ without the PATH export. Error: `/bin/bash: line 1: swift: command not found`. Worked: `export PATH=/opt/swift/usr/bin:$PATH` first (see F-build-65).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2349 agent","b6165ddf:L2350 tool","b6165ddf:L2357 agent"],"by":["claude-code"]} -->
+
+## F-tools-56402 The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in…
+The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in memory/branches/claude-v15-phone-mind.md: 'This id was given to more than one note'. Check which note an F-mind-32 citation means before using it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3435 tool"],"by":["claude-code"]} -->
+
+## F-tools-40000 A heredoc replacement writing r"/\x01/<name" into crashwatch.py
+Tried: a heredoc replacement writing r"/\x01/<name>" into crash_watch.py. The file then held a raw 0x01 byte in the regex group, and the test output was wrong. Worked: write r"/\\1/<name>" and check with grep -nP '[\x01-\x08]' on the files before running tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L966 agent","cd54363b:L971 tool","cd54363b:L974 agent"],"by":["claude-code"]} -->
+
+## F-tools-33600 A reviewer agent can be resumed by SendMessage to its agent id
+SendMessage to the finished Fable reviewer's agent id (ad309a46de59faea0) returned 'Resuming agent ad309a4' and it re-reviewed the new commits in the same context. Used three times for crash-shield.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1226 tool","f944ee1c:L1285 tool"],"by":["claude-code"]} -->
+
+## F-tools-33601 AmikaCore suites can run from a scratch copy outside the repo build folder
+Run `git archive <sha> AmikaCore Shared AmikaPhone/Services AmikaPhone/Views | tar -x -C <scratch>`, then `swift test --filter …` in AmikaCore; the first build takes about 6 min. Without the AmikaPhone files in that copy, three source-reading tests fail with "file doesn't exist"; that is the copy, not the code. `aCraftedNameIsReadInNoTime` would hang rather than fail on a regex regression.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3897 subagent"],"by":["claude-code"]} -->
+
+## F-tools-33602 A container restart during the gate's last step loses the run's exit code
+On 2026-12-22 the container restarted while the full gate (check_all.sh) was on its last step (live3d springcheck). The run had no GATE EXIT line, so it was rerun from the start. The Swift tests in that run had already passed (4,756 tests, 1 known issue) but that does not count as a gate pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3992 agent","f944ee1c:L4006 agent","f944ee1c:L4007 agent","f944ee1c:L4011 agent"],"by":["claude-code"]} -->
+
+## F-tools-57100 The librarian commits notes to the branch after each turn, so the remote head moves before a push
+After each turn the context-librarian commits notes to the worker's branch ("Notes filed by context-librarian after the last turn of session 18cd707e [skip ci]"). A push of crisis-late step 4 went from 7c7506e, not from the worker's own dd70090, so `git push` reported `7c7506e..5cd6182`. Run `git log --oneline -6` before a push and expect the librarian's commit under your own.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1755 tool","18cd707e:L1759 agent","18cd707e:L1761 tool"],"by":["claude-code"]} -->
+
+## F-tools-57101 Librarian weekly report: notes are mostly near-duplicates
+memory/REPORT.md for 2026-12-13 to 2026-12-20: the librarian filed 177 times ($18.69); agents looked things up 210 times; 4 problems were flagged; agents went against a note 28 times; 89 self-corrections. Near-duplicates are the weakest part: 1,680 of 3,190 notes look like another note, where under 5% is good.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2686 agent"],"by":["claude-code"]} -->
+
+## F-tools-57102 A background check_all gate was cut off when the container restarted (exit 137); edits survived and the gate reran clean
+A foreground wait on the gate log returned `Exit code 137` with the note that the command was killed while Claude Code was shutting down. The gate was not finished. `git status` showed every edit still present, and `gate12.log` was no longer visible when first polled (it appeared after a poll race). Rerunning from a clean build (`rm -rf AmikaCore/.build`, then check_all in the background with a new log) finished with GATE EXIT 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3572 tool","18cd707e:L3595 agent","18cd707e:L3601 tool","18cd707e:L3609 agent","18cd707e:L3642 tool"],"by":["claude-code"]} -->
+
+## F-tools-92700 Merging with uncommitted changes in memory/.records.jsonl is refused
+`git merge --no-edit 26b92e056` failed with "Please commit your changes or stash them before you merge. Aborting" (memory/.records.jsonl was modified). Fix that worked: `git stash -q`, merge, resolve conflicts, commit, then git stash apply -q <sha> (unverified) to restore the uncommitted notes.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L645 tool","383d3e74:L648 agent","383d3e74:L674 agent"],"by":["claude-code"]} -->
+
+## F-tools-35000 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+A foreground Bash command is moved to the background when it runs past its limit. With no timeout set, the limit was 120 s: sleep 150; tail -3 ... (unverified) (L500) and sleep 240; grep ... (unverified) (L554) each returned 'Command did not complete within its 120s timeout and was moved to the background (ID: ...)' and said to read the output file rather than start a second copy. A call that sets a timeout runs to that timeout (a 600000 ms timeout was the earlier notice; not re-checked here). Wait with a background until-loop (run_in_background: true) or Read the output file.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L500 tool","7e56e26e:L554 tool"],"by":["claude-code"]} -->
+
+## F-tools-3400 glTF validator checks only core glTF for a VRM file
+`npm install gltf-validator@2` in a scratch directory left the module missing: `Error: Cannot find module 'gltf-validator'`. A plain `npm install gltf-validator` worked. Validating `art/placeholder3d/TestHumanoid.vrm` gives 0 errors, 0 warnings, 8 infos, but the validator reports `VRMC_vrm`, `VRMC_springBone` and `VRMC_materials_mtoon` as UNSUPPORTED_EXTENSION, so the VRM parts are not checked by it.
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L232 agent","a9a9b8c5:L233 tool","a9a9b8c5:L236 agent","a9a9b8c5:L237 tool"],"by":["claude-code"]} -->
+
+## F-tools-3401 matplotlib is missing on this PC; preview with a scratch venv
+Tried: `import matplotlib, numpy` with the bridge venv and with system `python3` both failed with `ModuleNotFoundError: No module named 'matplotlib'`. A preview image was made instead in a scratch venv (`python3 -m venv pv`) with numpy and pillow installed.
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L242 agent","a9a9b8c5:L246 tool","a9a9b8c5:L250 agent"],"by":["claude-code"]} -->
+
+## F-tools-3402 Swift can be built in a copy of AmikaCore while check_all runs
+A copy of AmikaCore's Sources with a Package.swift in the scratch directory (`/tmp/claude-0/s/311401631289/scratchpad/corecopy`) builds on Linux (`Build complete! (40.98s)`) and runs `swift test` without touching the repo that check_all is testing. Editing repo sources while check_all runs makes its result invalid (F-tests-2701).
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L454 agent","a9a9b8c5:L504 agent","a9a9b8c5:L512 tool"],"by":["claude-code"]} -->
+
+## F-tools-3403 check_all reads the working tree while it runs: an edit mid-run voids its result
+Editing a file while `.github/scripts/check_all.sh` runs means the gate tests a tree that changed under it, so its result does not cover the final tree. Found in live-3d gate 2, where step-2 Live3DStage edits were moved out and the run was stopped. Gate 3 then ran on the final tree and passed (exit 0, 3603 Swift tests). Move edits out, or wait for the gate to finish.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L861 agent","a9a9b8c5:L1089 agent","a9a9b8c5:L1097 tool","a9a9b8c5:L1128 tool"],"by":["claude-code"]} -->
+
+## F-tools-3404 A chained sleep is sometimes refused by the Bash tool
+Replaces F-tools-2503.
+
+A chained sleep is sometimes refused: `sleep 400; tail -5 <task output file>` was refused in another session with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block.", and `sleep 240` followed by `tail -2` was refused the same way. It is not every chained sleep: in session a9a9b8c5, `sleep 400; tail -5` (L2190), `sleep 540; grep` (L2201), `sleep 580; grep` (L2205), `sleep 590; gh api` (L2309) and `sleep 595; gh api` (L2315, L2325) all ran normally. When one is refused, wait with a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true) or Read the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2190 agent","a9a9b8c5:L2201 agent","a9a9b8c5:L2205 agent","a9a9b8c5:L2254 agent","a9a9b8c5:L2258 agent","a9a9b8c5:L2262 agent","a9a9b8c5:L2309 agent","a9a9b8c5:L2315 agent","a9a9b8c5:L2325 agent"],"by":["claude-code"]} -->
+
+## F-tools-3405 A background gate run given a 600000 ms timeout is killed at 10 minutes
+Running `bash .github/scripts/check_all.sh` with run_in_background and timeout 600000 stopped at 10 minutes, not on a failure. The gate takes about 38 to 42 minutes (real 42m18s and 38m40s on d1e0764). Relaunch it with timeout 5400000 and poll the log for `^real`, bounded.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6086 agent","a9a9b8c5:L6129 agent","a9a9b8c5:L6168 tool","a9a9b8c5:L6255 tool"],"by":["claude-code"]} -->
+
+## F-tools-4100 Chained sleep with tail or grep ran fine in this session
+In this session sleep 240; tail -5 ... (unverified) (L853), sleep 420; tail ... (unverified) (L901), sleep 480; grep ... (unverified) (L920), sleep 590; grep ... (unverified) (L1641), sleep 595; grep ... (unverified) (L1651, L1655) and sleep 540; grep ... (unverified) (L1659) all returned output, with timeouts up to 600000 ms. This does not match the blanket block in F-tools-2503; the refusals recorded there were other cases. Not resolved.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L853 agent","f14121cb:L855 tool","f14121cb:L901 agent","f14121cb:L920 agent","f14121cb:L1641 agent","f14121cb:L1651 agent","f14121cb:L1659 agent","f14121cb:L1661 tool"],"by":["claude-code"]} -->
+
+## F-tools-4101 check_all.sh in a background run finished at about 35 minutes; the 30-minute stop is not confirmed here
+Background `check_all.sh` runs (gate-s3 `real 35m7.828s`, `exit 1`; gate-s35 `exit 0` after about 35 minutes) ran to completion. An earlier gate (gate-s12) was reported to hit the 30-minute background limit in its last step (AmikaCore swift test, L928). So F-tools-3001's 'stopped after 30 minutes' is not confirmed by these runs; the last step was re-run on its own in the background with a 3600000 ms timeout.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L928 agent","f14121cb:L935 agent","f14121cb:L1557 tool","f14121cb:L1661 tool"],"by":["claude-code"]} -->
+
+## F-tools-20600 A check_all gate and a 12B llama-server together got a process OOM-killed
+Running check_all.sh while the 12B bench's llama-server was running: 'the kernel killed at least one process for lack of memory', and the bench failed with `http.client.RemoteDisconnected: Remote end closed connection without response`. Run them one after the other on this 15 GB box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1431 tool","7eb367e1:L1437 agent"],"by":["claude-code"]} -->
+
+## F-tools-20601 Chained sleeps of 200 to 1700 s ran in the mind-up session; the chained-sleep block did not apply here
+In this session sleep 200; tail -c 300 <file> (unverified) (L1819), sleep 580; tail -c 200 <file> (unverified) (L1953), sleep 590; tail -c 200 <file> (unverified) (L1958) and sleep 595; tail -c 200 <file> (unverified) (L1979) all returned normal output. A sleep 1700; tail -c 300 <file> (unverified) ran as a background Bash task (L1867). The chained-sleep notes (F-tools-2504 and related) say chained sleeps are blocked; this session did not see that block for these sleeps.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1819 agent","7eb367e1:L1953 agent","7eb367e1:L1958 agent","7eb367e1:L1979 agent","7eb367e1:L1867 agent"],"by":["claude-code"]} -->
+
+## F-tools-3900 checkpoint takes a summary and --next; --now is refused
+node .context-librarian/cli.mjs checkpoint --now ... (unverified) fails with "unknown flag --now for checkpoint; see node .context-librarian/cli.mjs checkpoint --help". Usage is checkpoint [--next STEP]... [--session ID] [--file FILE] [--json] <summary...|->: the summary is the positional words and --next adds a next step.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1244 tool","28e86897:L1250 tool","28e86897:L1253 agent"],"by":["claude-code"]} -->
+
+## F-tools-3600 A chained sleep was refused in some sessions; in session 47c2c803 chained waits ran
+Replaces F-tools-2504.
+
+A chained sleep was refused in earlier sessions: `sleep 400; tail -5 <task output file>` returned "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop", and `sleep 240` followed by `tail -2` was refused too. In session 47c2c803, chained waits ran: sleep 240; cat <task output>; ps aux | grep -c ... (unverified) returned output (L480), and for i in $(seq 1 19); do ... sleep 30; done; tail ... (unverified) loops ran with timeout 600000 (L608, L628, L633, L656). So the block is not reliable. Try the chained wait; if it is refused, use a background until-loop (run_in_background: true) or Read the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L480 agent","47c2c803:L608 agent","47c2c803:L628 agent","47c2c803:L633 agent","47c2c803:L656 agent"],"by":["claude-code"]} -->
+
+## F-tools-3601 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2204.
+
+A chained sleep is sometimes refused by the Bash tool: `sleep 400; tail -5 <task output file>` was refused with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." and a `sleep 240` followed by `tail -2` was refused ("Blocked: sleep 240 followed by: tail -2"). But chained sleeps also ran without refusal in session 47c2c803: sleep 420; grep -E ... gate5m.log (unverified) (L2194), `sleep 500; grep` (L2236), `sleep 300; grep` (L2372), `sleep 240; grep` (L2419). Safe pattern: wait in a background Bash call running an until-loop (until grep -q "gate rc=" <log>; do sleep 20; done (unverified), run_in_background: true), or Read the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2194 agent","47c2c803:L2236 agent","47c2c803:L2372 agent","47c2c803:L2419 agent","47c2c803:L14762"],"by":["claude-code"]} -->
+
+## F-tools-3602 check_all.sh quick can exceed a 590 s foreground timeout
+`timeout 590 bash .github/scripts/check_all.sh quick` returned rc=124 (the timeout hit) while still running; running it in the background (run_in_background) and reading its output file finished with rc=0 and 'ALL PASSED'.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4436 agent","47c2c803:L4437 tool","47c2c803:L4441 agent","47c2c803:L4458 tool"],"by":["claude-code"]} -->
+
+## F-tools-3603 A container restart kills a running check_all gate; restart it from scratch
+A foreground wait loop (19 x `sleep 30`, timeout 600000) was cut off with `Exit code 137` ('it was killed while Claude Code was shutting down'). The container restarted mid-gate and the gate log stopped at 'Working copy of https://github.com/apple/swift-crypto.git resolved at 4.5.2' with no `gate rc=` line, and no process was running. Fix: amend the notes in, `rm -rf AmikaCore/.build`, and restart `check_all.sh` in the background; the re-run exited `gate rc=0` (AmikaCore 3957 tests, 1 known issue) after about 50 minutes.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6458 tool","47c2c803:L6474 agent","47c2c803:L6475 agent","47c2c803:L6480 agent","47c2c803:L6514 tool"],"by":["claude-code"]} -->
+
+## F-tools-3700 A chained sleep longer than the Bash limit is blocked (not every chained sleep)
+Replaces F-tools-2502.
+
+Some chained sleeps are refused by the Bash tool: `sleep 400; tail -5 <task output file>` was refused with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." But chained sleeps of 60, 110, 115, 240, 280, 290 and 295 s followed by tail or grep ran normally in the remind-me session (L324, L501 to L528). The 240 s call at L490 was moved to the background after the 120 s timeout. So the block is not for every chained sleep. Safe way to wait: a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L324 agent","9c526a77:L490 tool","9c526a77:L501 agent","9c526a77:L528 agent"],"by":["claude-code"]} -->
+
+## F-tools-3701 Full check_all.sh run takes about 30 minutes on this Linux PC
+check_all.sh ran from about L458 to its EXIT line at L530 (its AmikaCore swift test step was about 140 s of that). Waits were chained sleeps of 60 to 295 s with grep or tail. Final lines in the log: "FAILED: AmikaCore swift test" on the first run (RouteMirrorTests source pin, see the tests finding); the second run on the fix passed 3627 tests with 1 known issue.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L458 agent","9c526a77:L530 tool","9c526a77:L534 agent","9c526a77:L866 agent"],"by":["claude-code"]} -->
+
+## F-tools-3704 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash calls with no timeout are moved to the background after 120 s: "Command did not complete within its 120s timeout and was moved to the background (ID: bdwl1mw8a)" (L1072; the same happened at L1149 and L1206). A call with an explicit timeout of 600000 ms was moved at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: blq9x8wns)" (L1219). Read the output file with Read, or wait for the notice. Do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1072 tool","9c526a77:L1149 tool","9c526a77:L1206 tool","9c526a77:L1219 tool"],"by":["claude-code"]} -->
+
+## F-tools-3705 context-librarian save reused D-3703, already used by D-3703
+`node .context-librarian/cli.mjs save --kind decision` with the title for remind-me item 4 printed `Saved D-3703` in memory/branches/claude-v15-remind-me.md. D-3703 already holds D-3703 with the same title. Check the store for a duplicate or a number collision before citing D-3703 again. Unverified which entry is correct.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1197 agent","9c526a77:L1198 tool"],"by":["claude-code"]} -->
+
+## F-tools-3706 git stash with a pathspec on one Sources file ran without refusal for the fix-before-fix check
+To show the new tests fail before the fix, git stash -q -- AmikaCore/Sources/AmikaCore/HerNotes.swift (unverified) ran, then `swift build --build-tests` and `swift test --skip-build --filter HerNotes` showed the new tests failing (7 issues). `git stash pop -q` restored the fix. This did not hit the refusal in F-tools-2309, which was for a stash of the wider tree. Whether a stash on a single path is always allowed is not checked.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6580 agent","9c526a77:L6581 tool","9c526a77:L6585 agent","9c526a77:L6586 agent"],"by":["claude-code"]} -->
+
+## F-tools-4200 A chained sleep can be refused by the Bash tool, but not every time
+Replaces F-tools-2504.
+
+Some chained sleeps are refused by the Bash tool, not all. Refused: sleep 240; tail -2 (unverified) ("Blocked: sleep 240 followed by: tail -2") and `sleep 400; tail -5 <task output file>` ("Blocked: sleep 400 followed by: tail -5 ..."). Ran normally in session e43d8c98: sleep 240; tail -5 <gate.log> (unverified) (L791), sleep 580; tail -6 <gate.log> (unverified) (L849), sleep 400; tail -3 <quick.log> (unverified) (L904). The cause is not known. Safe pattern: a background Bash call running an until-loop (until grep -q "ALL PASSED|FAILED:" <file>; do sleep 5; done, run_in_background: true), or Read on the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L791 agent","e43d8c98:L849 agent","e43d8c98:L904 agent"],"by":["claude-code"]} -->
+
+## F-tools-75402 A Python edit anchored on '_LEADS = (' hits NOT_NAME_LEADS and breaks the file
+A Python heredoc edit of amika_brain/soul.py that cut from a `PERSON = "person"` anchor failed with `SyntaxError: from __future__ imports must occur at the beginning of the file`. The anchor '_LEADS = (' also matches inside 'NOT_NAME_LEADS = ('. What worked: git checkout the file, then splice using anchors that start at a line break ('\n_LEADS = (') and asserting a < b.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3769 tool","7cf8833f:L3775 agent","7cf8833f:L3782 agent"],"by":["claude-code"]} -->
+
+## F-tools-32900 context-librarian save refuses a number that is not in the transcript
+node .context-librarian/cli.mjs save --kind finding ... (unverified) with the number 503.7 returned "Not saved: 503.7 isn't in this session's transcript or the project's files, so it may be mistyped." The tool output had 503.667. Saving with the exact value worked (F-ci-32900 in `memory/branches/claude-v15-watch-alive.md`).
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L701 agent","065c717f:L702 tool","065c717f:L708 agent","065c717f:L709 tool"],"by":["claude-code"]} -->
+
+## F-tools-32901 A checkpoint from a worker branch stays on that branch
+`node .context-librarian/cli.mjs checkpoint` on `claude/v15-watch-alive` saved the last step for this session's own brief on that branch. `memory/STATE.md`'s place and Next stay on the home branch `claude/epic-brown-wgr4lg`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L764 agent","065c717f:L766 tool"],"by":["claude-code"]} -->
+
+## F-tools-31200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A Bash call that chains a sleep with other commands is sometimes refused. Refused, from another session: `sleep 400; tail -5 <task output file>` returned "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Not every chained sleep is refused: in session 9e13c75c, sleep 240; grep ... (unverified) (L440), sleep 540; grep ... (unverified) (L507) and sleep 500; grep ... (unverified) (L519) all ran and returned output, each with a timeout set. Safe wait: a background Bash until-loop (run_in_background: true), or Read the output file.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L440 agent","9e13c75c:L507 agent","9e13c75c:L519 agent"],"by":["claude-code"]} -->
+
+## F-tools-31201 A gate in a git worktree needs a copy of the Swift build folder
+A check_all run in a fresh git worktree add --detach <dir> <sha> (unverified) has no AmikaCore/.build. Its Swift build then starts from zero (about 5 minutes). AmikaCore/.build was 1.3G. The runner scratchpad/gate_wt.sh copies it (cp -a) and symlinks the bridge .venv. It was run for step 2 as background task bu55xb79w.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L592 agent","9e13c75c:L600 tool","9e13c75c:L603 agent","9e13c75c:L613 agent"],"by":["claude-code"]} -->
+
+## F-tools-2404 A wildcard rm after cd is refused by the safety check
+`rm -f ways-in-screens/*` (after a cd) was denied: "Dangerous rm operation detected: 'ways-in-screens/*'". The check cannot follow the cd, and it says only a person can approve. Working fix: copy the files into a new folder (ways-in-screens-final) and leave the old one.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1609 tool","93275b4f:L1613 agent"],"by":["claude-code"]} -->
+
+## F-tools-2405 Cloud worker cannot send_message into the lead session
+A send_message from a worker (cloud) session into the lead session `session_01E2Fzvjg9MPV57DYBrUApSA` is refused: `non-retryable (elevated_session_untrusted_device)`. Nothing is sent. The worker's report has to go to the user as its final message, and the user or the lead has to pass the sha on.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4676 agent","93275b4f:L4682 tool"],"by":["claude-code"]} -->
+
+## F-tools-2406 A for-loop wait with sleep 10 inside was not refused
+A wait written as for i in $(seq 58); do grep -q GATE_EXIT <file> && break; sleep 10; done; cat <file> (unverified) with timeout 600000 ran to its end (about 10 minutes) with no refusal. The same shape with `sleep 30` ran too. The blocked-sleep notes say a sleep chained with other commands is refused, so this case does not fit them as written.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4604 agent","93275b4f:L4614 agent","93275b4f:L4624 agent","93275b4f:L4648 agent","93275b4f:L4663 agent"],"by":["claude-code"]} -->

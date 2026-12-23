@@ -72,3 +72,8 @@ On the Watch simulator (40 mm), the StreamingUITests reply test froze the main t
 As of 2026-12-03 the Watch froze when her reply's text first wrapped to a second line, on both layouts. Removing the auto-scroll did not stop it. A guess was that on the 40 mm Watch the reply area was squeezed to zero height; this was not confirmed. The freeze cleared after 20 s once. The next run was to capture the main thread's stack.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14357 agent","ca86516d:L14377 agent"],"by":["claude-code"]} -->
+
+## F-watch-32900 Re-sent quick ideas: the link gate's quick_idea dedupe is the regression; mutation tests fail when it is restored
+With the lead's merged watch-link step 9 (439fe3452), a re-sent quick idea is deduped only after the iPhone's crisis screen has read it. Putting back the old gate (isAcked(type: type) && type != "quick_idea" (unverified)) made 3 WatchReplyLinkTests fail: anUnreadIdeaIsScreenedWhenTheWatchSendsItAgain (L188 to L189), aTakenIdeaIsAckedAgainAndNotScreenedAgain (L199), theLinkGateLetsQuickIdeasThroughAndDedupesTheRest (L217, L225). Restored from git; 18 of 18 pass on the merged tree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L971 tool","065c717f:L976 agent","065c717f:L982 tool","065c717f:L989 tool","065c717f:L993 agent"],"by":["claude-code"]} -->

@@ -327,3 +327,8 @@ Why: The core reviewer's blind round on true-word e113ef9d and 756224d7 (run on 
 Stated 2026-12-06 (L45708): the four-way test for the 'she never claims a deed she didn't do' rule is pushed and with the evaluator. Tests passed: 3,691 Python, 2,381 Swift. Her real mind has not been scored on it. The rule's own words are not in this transcript; only its name is shown, so no rule is recorded here. Next from that builder: the single turn entry the Siri intents need, then the fix so someone who never paired a Mac is never routed to one.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L45708 agent"],"by":["claude-code"]} -->
+
+## F-deed-75400 'call me' inside a longer message reads as a phone request to deed care
+With 'call me babe' ahead of 'Why did the cloud stay home?' the reply became 'Why did the cloud stay home? Calling's on you. I'll remind you, if you like.' The agent's reading: deed care read the whole turn text, so 'call me' counted as a call request (unverified). Care rules after the soul step must read the rest of the message, not the pet clause (brain.py turn.text uses around L770 to L972).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7099 tool","7cf8833f:L7104 agent","7cf8833f:L7105 agent"],"by":["claude-code"]} -->

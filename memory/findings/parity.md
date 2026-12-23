@@ -64,4 +64,19 @@ Corrected 2026-12-13 by the self-check (L14316); it said: "Run from amika-brain/
 ## F-parity-75400 Soul fixtures must be regenerated after rule edits
 A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/soul_cases.json differs from what soul.py / agent_policy.py give: run tools/soul_fixtures.py". Fix: run tools/soul_fixtures.py, which rewrites soul_cases.json and agent_cases.json.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"missed":["2026-12-18 known_failure"],"by":["claude-code"]} -->
+
+## F-parity-4200 The Python bridge has no straight() helper; the apostrophe table is copied
+Tried: `grep -n "^def straight" bridge/*.py` in amika-watch-bridge found nothing. `straight` lives in amika-brain/amika_brain/memory.py (line 92). Worked: place_remind.py copies its marks table as `_MARKS`, and home_ask.py does the same.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L246 agent","e43d8c98:L251 agent","e43d8c98:L253 tool"],"by":["claude-code"]} -->
+
+## F-parity-75401 Swift String == treats canonically equivalent text as equal
+Swift's `==` on String treats the Hangul jamo pair U+1100 U+1161 and the single character U+AC00 as equal, so a dedupe with `contains` drops the canonical form. Python compares code points. Fix: compare `unicodeScalars.elementsEqual` in `Soul.screenTexts`. Seen while matching soul.py `screen_texts` (review 8).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6226 tool","7cf8833f:L6230 agent","7cf8833f:L6232 tool","7cf8833f:L6237 agent"],"by":["claude-code"]} -->
+
+## F-parity-75402 MemoryRules PyRegex straightens apostrophe marks before matching
+`PyRegex` in `AmikaCore/Sources/AmikaCore/MemoryRules.swift` replaces every apostrophe-like mark (U+2019, U+02BC and others, MemoryRules.marks (unverified)) with ' before matching. Python's soul.py does not, so `suʼicide` matched in Python (['suicide']) and not in Swift (DBG1 []). The ICU regex itself was fine; the wrapper was the cause.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6127 tool","7cf8833f:L6168 tool","7cf8833f:L6180 tool","7cf8833f:L6184 agent"],"by":["claude-code"]} -->

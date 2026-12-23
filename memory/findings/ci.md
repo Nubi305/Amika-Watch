@@ -1633,3 +1633,285 @@ After AmikaShare became a fifth shipped target, test_the_preflight_finds_each_wa
 Dispatch: `gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-hands-more` returned no error; the run id was read from `repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/runs?branch=claude/v15-hands-more&per_page=1` (run 50433332945 on abc6bcb1b, completed success).
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4280 agent","5a4b1d65:L4281 tool","5a4b1d65:L4307 tool"],"by":["claude-code"]} -->
+
+## F-ci-41700 Compile runs from several branches queue at once; a new Compile can wait behind five
+On 2026-12-21, Compile runs from several claude/v15-* branches were queued or in progress together: 4 at L829 and 6 at L841. Compile 50729899916 on claude/v15-alive-phone at b53ea6b was queued behind five other runs at L857. The wait loop for at most one running Compile timed out with 4 and then 6 active, and the push went ahead anyway.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L829 tool","81242ab8:L841 tool","81242ab8:L848 tool","81242ab8:L857 tool"],"by":["claude-code"]} -->
+
+## F-ci-41701 ci_summary.py takes --run, not a bare run id
+Passing the run id bare fails: `python3 .github/scripts/ci_summary.py 50729899916` gives `ci_summary.py: error: unrecognized arguments: 50729899916`. Use `python3 .github/scripts/ci_summary.py --run 50729899916`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1913 tool","81242ab8:L1918 tool"],"by":["claude-code"]} -->
+
+## F-ci-41702 HomeWanderUITests read home x once and failed on Compile
+Compile 50729899916 apple: testSheWalksOutAndComesBackHome failed: `("201.00000000000003") is not equal to ("156.83333333333334") +/- ("1.0") - she is not home again (pack false)`. The test read home's midX once while she could already be walking. Fix: poll until the wander probe reads `idle 0.00`, bounded at 600 s (`homeMidX`), in HomeWanderUITests and the other alive UI tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1928 tool","81242ab8:L1948 agent","81242ab8:L1955 agent"],"by":["claude-code"]} -->
+
+## F-ci-41703 Compile's probe step has a 35-minute limit for all its UI test classes; one 600 s wait per class can run it out
+compile.yml's probe step has timeout-minutes 35 for the iPhone UI test classes the request's last line names. In Compile 50754029314, AliveJourneyUITests waited the full 600 s in its background steps twice; the probe ran out of time, xcodebuild crashed, and the other five classes never ran. Fix that worked: the journey stops at its first failed step and does the long press last (the journey passed in Compile 50766469509). When a probe run is cut short, read the first failed class before anything else.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2830 tool","81242ab8:L2846 agent","81242ab8:L2858 agent","81242ab8:L2863 agent","81242ab8:L2872 agent"],"by":["claude-code"]} -->
+
+## F-ci-41704 compile.yml release-probe job waits for a macOS runner even when REQUEST.md has no release-probe line
+compile.yml's `release-probe` job runs only if docs/compile/REQUEST.md has a line `release-probe` (`grep -qx`). In Compile 50905312289 (on bf301a927, no such line) the job still queued for a macOS runner from 21:38:47Z and was cancelled at 22:53:21Z by its 75-minute limit. `gh api -X POST repos/nubi305/amika-watch/actions/runs/50905312289/rerun-failed-jobs` re-ran only that job: the line check skipped it and it finished success, so the run went green.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L4145 tool","81242ab8:L4151 tool","81242ab8:L4167 agent","81242ab8:L4176 tool","81242ab8:L4186 tool","81242ab8:L4205 tool"],"by":["claude-code"]} -->
+
+## F-ci-52700 A UI test's Share row below the checkup report is not built until scrolled to
+Compile 50728750193 on ee44260: the apple job failed on `CheckupUITests/testCheckupRunsEndToEndAndReportsNumbersOnly` (75.503 s, `Process completed with exit code 65`); core-mac was green. The report's Share row sits below the fold in a lazy list, so it does not exist until scrolled to. Fixed in 82e5164: the test scrolls to it first. The same commit fixes a warm launch that counted the first launch's own foreground entry. Open: the Share wait is `waitForExistence(timeout: 10)`, shorter than R-97200's 600 s bound.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L947 tool","47456756:L954 agent","47456756:L960 agent","47456756:L991 agent"],"by":["claude-code"]} -->
+
+## F-ci-52701 lint_crash allow-list entries must match the exact sleep line
+After the sleep line in AmikaPhone/Services/PhoneCrashShield.swift changed, lint_crash.py failed with: "lint_crash.py ALLOWED: nothing in AmikaPhone/Services/PhoneCrashShield.swift has `Thread.sleep(forTimeInterval: 0.5)` any more: take the entry out" and "blocking wait: Thread.sleep(forTimeInterval: lock.withLock { windowOpen } ? 0.1 : 0.5)". Fix: hoist the interval to let interval: TimeInterval = ... (unverified) and update the allow-list entry with its reason; lint_crash then printed "crash classes: none outside the allow-list in 463 files" and rc=0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1291 tool","47456756:L1296 agent","47456756:L1302 agent","47456756:L1303 tool"],"by":["claude-code"]} -->
+
+## F-ci-52702 Checkup Delete All confirm tap hit the list's button under the dialog
+On Compile 50740572050 (claude/v15-checkup @ d94160f) the apple Probe's CheckupUITests.testCheckupRunsEndToEndAndReportsNumbersOnly failed at CheckupUITests.swift:69 with "Failed to not hittable: Button ... identifier: 'checkupDeleteAll', label: 'Delete All Reports'": the confirmation dialog's button was tapped through the list's button. The fix b60972fa gave the dialog's button its own identifier `checkupDeleteAllConfirm`, and the test taps that. That did not hold: Compile 50754007715 on 9787001 failed at the same line (CheckupUITests.swift:69, XCTAssertTrue failed) after the identifier-only fix. Fixed in 18cbd1e0 by showing Delete All Reports as an alert (see the decision on the alert). Check: Compile 50762634937 on 42e77735.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1496 tool","47456756:L1500 tool","47456756:L1509 agent","47456756:L1524 agent","47456756:L1722 tool","47456756:L1741 agent","47456756:L1753 agent"],"by":["claude-code"]} -->
+
+## F-ci-52703 On iOS 26 a confirmationDialog is a popover that hides its buttons
+On iOS 26 a confirmationDialog opens as a popover from the button that triggers it, and the popover hides its Cancel button (CI run 47009983251, noted in DigestWiringViews.swift). Use an alert for any confirmation that must show a way out. Checkup's dialog did the same to its Delete All Reports button (Compile 50754007715).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1735 tool","47456756:L1722 tool"],"by":["claude-code"]} -->
+
+## F-ci-52704 Checkup report is read from the Compile's apple job log
+Read a checkup report from a Compile run: gh api repos/nubi305/amika-watch/actions/runs/<run>/jobs (unverified) for the apple job id, then gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), and grep `MEASURE CHECKUP`. Run 50762634937 (on 42e77735, iOS 26.2 simulator): launch cold 7991 ms vs bar <= 2000 ms FAIL; her mind, voice, speech and crisis-file lines NOT MEASURED [not installed]; peak memory 100 MB PASS; summary 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1840 agent","47456756:L1841 tool"],"by":["claude-code"]} -->
+
+## F-ci-56400 Full gate on Linux: 4319 Swift tests in 771 suites, exit 0 on 45e1e4b6b
+check_all.sh on 45e1e4b6b: exit 0. AmikaCore swift test: 4319 tests in 771 suites passed in 379.752 s with 1 known issue. The earlier run on 58f7080b1 had failed on the three pins only.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L871 tool","b6165ddf:L881 agent"],"by":["claude-code"]} -->
+
+## F-ci-56401 check_guards rejects .snapshot() outside a @MainActor function
+`check_guards.py` (rule ui_snapshot_on_main_actor) failed with `[ui_snapshot_on_main_actor] AmikaPhoneUITests/ReleaseProbeUITests.swift:33: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix: call it inside `MainActor.assumeIsolated`, as SettingsNav.swift:69 does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"by":["claude-code"]} -->
+
+## F-ci-56402 Probe reads on the chat list raced the list
+Chat is a lazy list: a query then an index read raced it (probe 50703768283: `No matches found for Element at index 8`), and a bubble scrolled off is not in the accessibility tree. The probe now reads all chat lines from one snapshot on the main actor.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1720 agent","b6165ddf:L1728 agent"],"by":["claude-code"]} -->
+
+## F-ci-56403 lint_isolation: a notification `.add(` on the next line of a chain was missed
+The NOTIFICATION_ADD regex only matched `.add(` on the same line as UNUserNotificationCenter. test_a_notification_add_on_the_next_line_is_checked failed with `assert [] == [5]`. Fixed by making the chain continuation `(?:\n[ \t]*(?=\.)[^\n;]*)*` in .github/scripts/lint_isolation.py line 45. All 20 lint tests pass after the fix.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2505 agent","b6165ddf:L2510 tool","b6165ddf:L2516 tool","b6165ddf:L2522 agent","b6165ddf:L2535 agent"],"by":["claude-code"]} -->
+
+## F-ci-56404 Cancelling a run: gh api POST to the run's cancel endpoint works
+A push without `[skip ci]` started CI, Swift coverage and Compile on claude/v15-crash-hunt (runs 50751998771, 50751998774, 50751998784). Cancelling worked with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel (unverified); the runs read back as `cancelled`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3090 agent","b6165ddf:L3091 agent","b6165ddf:L3101 agent","b6165ddf:L3104 tool"],"by":["claude-code"]} -->
+
+## F-ci-56405 Release-probe CRASH-LOG lines are XCUI automation noise, not app faults
+In Compile 50718324397's release-probe job, 201 CRASH-LOG lines came from the `log show` step (compile.yml, after the probe). They were [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type ... (unverified) messages from the UI test's accessibility queries. They are not crashes. Check the crash lines by their process and message type, not by count.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3125 agent","b6165ddf:L3126 tool"],"by":["claude-code"]} -->
+
+## F-ci-56406 The dispatcher (polls every 15 s, waits until at most one Compile is inprogress or queued, never…
+The dispatcher (polls every 15 s, waits until at most one Compile is in_progress or queued, never dispatches on timeout) printed `NOT DISPATCHED: still 6 running` after its first run; six Compiles were running on the repo during the wait. At L3880 the queue held 2 running and 4 queued, so a dispatch is hours away.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3801 tool","b6165ddf:L3511 agent","b6165ddf:L3880 tool"],"by":["claude-code"]} -->
+
+## F-ci-56407 Compile dispatch can run on a head that moved after the dispatch
+Compile 50778812266 was expected to test 07770e411 on claude/v15-crash-hunt. The dispatcher reported `DISPATCHED 50778812266 5fb514f0a queued`, so the run is on 5fb514f0a, a librarian notes commit on top of 07770e411. Check the head sha in the dispatch output against the commit to be tested. The notes commit contained no code, so the run still tests the step-1 code.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"by":["claude-code"]} -->
+
+## F-ci-33600 core-mac's swift test watcher can stall on MotionSpecTests and kill the run
+In Compile run 50739026996 (core-mac), the watcher printed SWIFT-TEST-STALLED 'no output for 150 s, 251 s into the run' while MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing (AmikaCoreTests/MotionDirectorTests.swift and AliveMotionSpecTests.swift) was running, then killed swift test (exit 1). The same test passed in run 50728165119. The branch did not touch motion code. Seen once: not measured as a recurring fault.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1765 tool","f944ee1c:L1770 tool","f944ee1c:L1775 tool"],"by":["claude-code"]} -->
+
+## F-ci-33601 Full gate on crash-shield 7baf84789 exits 0
+The full gate on `claude/v15-crash-shield` at `7baf84789` (lead `5ffe331cd` merged) exited 0 on its rerun (gate9). Swift: 4,756 tests in 815 suites, 1 known issue. Python and guard suites passed. Full gate runs took 25 to 45 min on past runs. The Compile for this sha has not started yet (waits for a free slot).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3937 agent","f944ee1c:L4018 agent","f944ee1c:L4019 tool","f944ee1c:L4023 agent"],"by":["claude-code"]} -->
+
+## F-ci-33602 Compile 50966845757 on 854d2c3f8: core-mac stalled, apple and release-probe green
+Compile 50966845757 on claude/v15-crash-shield at 854d2c3f8: apple and release-probe passed, including all four CrashShieldUITests. core-mac failed in the AmikaCore swift test watcher with `SWIFT-TEST-STALLED no output for 150 s, 497 s into the run` (build took `SWIFT-TEST-BUILD done in 458 s`). The sampled stack was in the motion code (MotionBone.mirror.getter, MotionTypes.swift:24). Same kind of stall as F-ci-33600; not caused by the crash-shield change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4093 tool","f944ee1c:L4114 tool","f944ee1c:L4120 tool","f944ee1c:L4122"],"by":["claude-code"]} -->
+
+## F-ci-57100 testUndoOnHerLineTakesTheBookingBack failed once on the same sha, then passed
+Compile 50619205091 on 127ae03: the apple job failed `AmikaPhoneUITests.PhoneHandsUITests testUndoOnHerLineTakesTheBookingBack` at PhoneHandsUITests.swift:111 ("Failed to no matches found for first query match sequence"). The Undo button was there at line 109 and gone by the tap; her Undo lasts 10 s. Rerun Compile 50622461835 on the same sha 127ae03: all jobs green, and that test passed in 40.418 s.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2350 tool","18cd707e:L2396 tool","18cd707e:L2403 tool"],"by":["claude-code"]} -->
+
+## F-ci-57101 Undo button can be gone before a UI test taps it
+Compile `50619205091` on `127ae03` failed one UI test: the 10 s Undo button was gone before the tap. Compile `50622461835` on the same sha passed that test. Treat as a timing flake on the Undo window, not a logic failure, unless it repeats.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2426 agent","18cd707e:L2429 agent"],"by":["claude-code"]} -->
+
+## F-ci-57102 A Compile dispatch can wait about an hour for a free macOS slot on a busy lead
+Tried: a bounded wait (timeout 580 bash -c 'until ... -le 1; do sleep 30; done' (unverified)) before gh api -X POST .../compile.yml/dispatches (unverified), so the dispatch waited until at most one Compile was active. Result: the wait exited 124 six times, because other workers' Compile runs (for example 50673533727, 50675618976, 50677854923, 50679464021) kept taking the slot first.
+What worked: polling every 10 s with `sleep 10` in the same loop; the dispatch went through once a slot was free (L3913). Compile 50682588123 on `05316ee` then passed (core-mac and apple).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3845 agent","18cd707e:L3864 tool","18cd707e:L3870 tool","18cd707e:L3875 tool","18cd707e:L3882 tool","18cd707e:L3896 tool","18cd707e:L3901 tool","18cd707e:L3912 agent","18cd707e:L3913 tool","18cd707e:L3938 tool"],"by":["claude-code"]} -->
+
+## F-ci-92700 Failed FloatUITests waits run to their 600 s bound
+A failing FloatUITests wait polls to its 600 s bound before it fails: testComeWithMeLetsHerOut 658.731 s, testTheOfferLetsHerOutAndTheSwitchTakesHerBackIn 637.582 s, testNotNowLeavesTheSwitchOffAndTheOfferGone 41.674 s. The apple job ran about 20 minutes before the probe reported.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1005 agent","383d3e74:L1024 tool"],"by":["claude-code"]} -->
+
+## F-ci-92701 Float probe line is drawn on Home only
+The `floatProbe` line (FloatProbeLine, DEBUG with `-AmikaFloatProbe`) shows only on Home. A UI test that reads it from Settings fails with `XCTAssertTrue failed - no float probe` (Compile 50795402166). Fix: call `Tabs.open("Amika", in: app)` before reading the probe.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1639 agent","383d3e74:L1656 agent","383d3e74:L1679 agent","383d3e74:L1868 agent"],"by":["claude-code"]} -->
+
+## F-ci-92702 Unit tests are only built unless the Compile probe names them
+A Compile with no probe line only builds the AmikaPhoneTests target: its log shows `** TEST BUILD SUCCEEDED **` and no test runs. To run them on a simulator, name them in the request's last line as probe: AmikaPhoneTests/FloatStep6Tests (unverified) (up to six names). `.github/scripts/compile_probe.py` checks each name against the sources before the run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1685 agent","383d3e74:L1686 tool","383d3e74:L1695 agent","383d3e74:L1701 tool","383d3e74:L1709 agent","383d3e74:L1749 tool"],"by":["claude-code"]} -->
+
+## F-ci-92703 A macOS job can be cancelled after never getting a runner
+Compile 50809827991 on `665afdc70`: the release-probe job ended `cancelled` after about 1 h 44 min (started 13:20:44Z, ended 15:05:05Z) with the message `The job was not acquired by Runner of type hosted even after multiple attempts`. The same job passed in Compile 50795402166 on `9d8afb7e3`. A cancelled job is a runner-capacity failure, not a test result.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1844 tool","383d3e74:L1853 agent","383d3e74:L1854 tool"],"by":["claude-code"]} -->
+
+## F-ci-92704 FloatUITests read Home's probe line while still in Settings
+Compile 50795402166 on 9d8afb7 built everything, but one FloatUITests check failed because it read Home's probe line while the app was still in Settings. Fixed in f25a5aa. The probe also names the float unit tests, so they run in CI instead of only being built. Compile 50809827991 on 665afdc: all 19 float tests passed, but its release-probe never got a macOS runner.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L2041 agent"],"by":["claude-code"]} -->
+
+## F-ci-35000 lint_test_waits.py flags UI test waits the gate does not lint
+Running `python3 .github/scripts/lint_test_waits.py AmikaPhoneUITests` reports pre-existing short waits: AmikaPhoneUITests/CrisisUITests.swift:156 (3 s), FirstEveningUITests.swift:55 and :104 (60 s), OnboardingUITests.swift:170 (3 s). The gate runs the lint on AmikaCore/Tests only, so these pass the gate. Not fixed in this session; the lint's message asks for a poll to 600 s or a `// wait-lint: timing` reason.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L771 tool","7e56e26e:L775 agent"],"by":["claude-code"]} -->
+
+## F-ci-3400 Full check_all gate after a lead merge takes about 45 minutes on this machine
+The full gate (`bash .github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`) ran 45m15s real after the merge of 475cb1232. Python: 4314 passed, 24 skipped in 576.66s. AmikaCore: 3834 tests in 687 suites passed after 425.666 s with 1 known issue. springcheck: 19 tests in 6 suites passed in 116.652 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6419 tool","a9a9b8c5:L6437 tool"],"by":["claude-code"]} -->
+
+## F-ci-20600 A character eval shard can fail on a 429 rate limit during the model download; rerun only the failed jobs
+Character run 50726261713 (Ministral 8B) had one shard fail: a 429 rate limit while downloading the GGUF, not a model error. gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/rerun-failed-jobs (unverified) re-ran it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L467 tool","7eb367e1:L472 agent","7eb367e1:L485 agent"],"by":["claude-code"]} -->
+
+## F-ci-20601 character.yml week and memory-long runs for the 12B hit the job limits; the week splice plant fails on the Swift brain
+Run 50753213348 (memory-long, learn on, Gemma 4 12B, Swift brain): the job started 08:41 and ended `##[error]The operation was canceled.` at 10:11 UTC, i.e. at the 90-minute limit (memory timeout-minutes 90). Run 50753173782 (week, 12B): the healthy 'none' and 'memory-off' plants finished, but the 'splice' plant failed with `ValueError: the splice plant runs on the python brains only (python, python-pipe)`. The same splice failure hit gemma3's week run 50753155004 on the Swift brain, so the splice plant cannot run on the swift brain at all. The week job's 75-minute limit is the other limit that ran out.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1720 tool","7eb367e1:L1725 tool","7eb367e1:L1744 tool","7eb367e1:L1749 agent","7eb367e1:L1737 tool"],"by":["claude-code"]} -->
+
+## F-ci-20602 Gate script is at .github/scripts/check_all.sh; a wrong path prints GATE EXIT 0
+The gate is `.github/scripts/check_all.sh`. A wrapper that ran bash $(ls check_all.sh scripts/check_all.sh) (unverified) found no file, ran nothing, and still wrote `GATE EXIT 0` to the log. Find the script with `find . -name check_all.sh` and check the log has `ALL PASSED` before trusting the exit line.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2633 agent","7eb367e1:L2639 tool","7eb367e1:L2645 agent","7eb367e1:L2647 tool"],"by":["claude-code"]} -->
+
+## F-ci-3900 bandit fails the gate on any plain assert in the Bridge
+The bandit step of check_all.sh fails on an assert in bridge code: "Issue: [B101:assert_used] Use of assert detected" at bridge/place_remind.py:129:8. Use an if-check that returns, as the fix did.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L818 tool","28e86897:L833 tool","28e86897:L850 agent"],"by":["claude-code"]} -->
+
+## F-ci-3901 python3 .github/scripts/lintisolation.py failed on…
+`python3 .github/scripts/lint_isolation.py` failed on AmikaPhone/Services/PhonePlaceReminders.swift:131 and :134 with: `closure passed to addObserver from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. Fixed by writing the observer as { @Sendable _ in Task { @MainActor [weak self] in ... } } (unverified) instead of MainActor.assumeIsolated; the lint then printed `Framework callbacks in @MainActor code: all @Sendable or reviewed`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1811 tool","28e86897:L1815 agent","28e86897:L1817 tool"],"by":["claude-code"]} -->
+
+## F-ci-3600 AbilitiesUITests probe failures on the Compile runs (real-tasks step 3)
+Compile 50505447884 (apple): the app's dark-scheme contrast audit failed on the button 'Turn on everything' (id abilities.turnOnEverything), and VoiceOver labels 'Allowed.' were not human-readable; lazy rows below the fold were read before loaded. Compile 50511912440: the walked audits timed out with "Audit failed to complete in time" (Code=-56) on a page left scrolling, and one row read failed. Compile 50519091891: every audit passed light and dark. The remaining scroll assert failed and was removed in 43cbf7218 (not yet Compiled). Use the app's own AmikaButton for the Turn on everything control.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4314 tool","47c2c803:L4320 tool","47c2c803:L4399 tool","47c2c803:L4407 tool","47c2c803:L4500 tool","47c2c803:L4504 agent","47c2c803:L4508 tool"],"by":["claude-code"]} -->
+
+## F-ci-3601 Compile 50588233135 on a6233e002 (claude/v15-real-tasks) passed
+Compile 50588233135 on a6233e002 was a success on apple and core-mac. In the apple job, AmikaPhoneUITests PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt and testUndoOnHerLineTakesTheBookingBack passed. The app changes compile.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5911 tool","47c2c803:L5916 tool","47c2c803:L5925 tool"],"by":["claude-code"]} -->
+
+## F-ci-3700 compile_probe.py needs the request file path
+Run `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`. It prints the `-only-testing:` lines and exits 0. Run with no argument it fails with `IndexError: list index out of range` at compile_probe.py line 111 (`request = argv[2] if started_mode else argv[1]`).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1283 tool","9c526a77:L1286 agent","9c526a77:L1288 tool"],"by":["claude-code"]} -->
+
+## F-ci-3701 NeedsYouUITests pins the count of Later buttons
+AmikaPhoneUITests/NeedsYouUITests.swift:49 expects a fixed count of buttons whose identifier begins `later-`. It was 3 before `In 10 minutes` was added, and now it is 4. Adding a Later choice fails the Apple probe until that count changes. The Watch test AmikaWatchUITests/NeedsYouWatchUITests.swift:34 pins `later-inAnHour-reminder:ui-b1:1` by name.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1113 tool","9c526a77:L1117 tool","9c526a77:L1128 tool","9c526a77:L1135 tool"],"by":["claude-code"]} -->
+
+## F-ci-3702 PhoneHandsUITests testUndoOnHerLineTakesTheBookingBack is intermittent in the apple probe
+Failed on claude/v15-remind-me a339f4f (Compile 50493846787) with `Elements matching predicate '"handsUndo" IN identifiers'`, the Undo button not found. Passed on f60de29 (Compile 50498717257, 42.262 s) and in the earlier log of run 50462459456 (56.864 s). Not fixed; a screenshot before the Undo check was added (`phone-hands-undo-line`). Report it as intermittent.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2351 tool","9c526a77:L2412 tool","9c526a77:L2419 agent","9c526a77:L2876 agent"],"by":["claude-code"]} -->
+
+## F-ci-3703 Reading a Compile run: ci_summary, the job log and screenshots
+python3 .github/scripts/ci_summary.py --run <run id> (unverified) prints each job's status and failed step. Per-test results: gh api repos/nubi305/amika-watch/actions/jobs/<apple job id>/logs (unverified) then grep Test Case.*passed|failed (unverified). Screenshots from a probe log: python3 .github/scripts/screens_from_log.py <log> <dir> (unverified) (it wrote 7 files on run 50493846787).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2345 tool","9c526a77:L2383 agent","9c526a77:L2868 agent"],"by":["claude-code"]} -->
+
+## F-ci-3704 lint_intent_text.py scans every Swift file under its base, skipping tests
+`.github/scripts/lint_intent_text.py` prints "App Intent text: no Apple product names" when it passes. It walks `base.rglob("*.swift")` and skips paths with "Tests/" or ending in Tests.swift. An App Intent's user-facing text must not name an Apple product; a code comment is fine.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4175 tool","9c526a77:L4181 agent","9c526a77:L4186 tool"],"by":["claude-code"]} -->
+
+## F-ci-3705 The Compile probe reads its request from the last line of docs/compile/REQUEST.md
+The worker's reading: the Compile probe reads the request from the last line of `docs/compile/REQUEST.md`, so a new request line goes last. When a merge conflict adds lines on both sides there, keep both with the worker's line last.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4158 agent","9c526a77:L4168 agent"],"by":["claude-code"]} -->
+
+## F-ci-3706 core-mac Compile can stall on live-3d's MotionDirectorTests (150 s no-output watchdog), passes on re-run
+Compile 50647224961 (claude/v15-remind-me at c2a4a7f93): core-mac's AmikaCore swift test step ended SWIFT-TEST-STALLED, with no output for 150 s while the MotionDirectorTests seed cases were busy in MotionTypes.swift (the sample shows computation, not a deadlock). Locally the 38 MotionDirector tests take about 165 s and print nothing in between. One rerun-failed-jobs of the same run passed. The lead's own Compile at 7c642c7a3 passed first time.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"missed":["2026-12-20 known_failure"],"by":["agent"]} -->
+
+## F-ci-4200 lint_isolation now checks HomeKit's framework callbacks
+`.github/scripts/lint_isolation.py` CALLS now includes `readValue`, `writeValue` and `executeActionSet`. A closure passed to them from @MainActor code must be { @Sendable error in ... } (unverified) or carry `// isolation: <reason>`. Checked by removing @Sendable: the lint reported PhoneHome.swift:219, :226 and :300.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L820 agent","e43d8c98:L825 tool"],"by":["claude-code"]} -->
+
+## F-ci-4000 A Compile dispatch on a branch cancels that branch's running Compile
+compile.yml has concurrency group `compile-${{ github.ref }}` with `cancel-in-progress: true`, so a second dispatch on the same branch cancels the running one. Dispatch the next Compile only after the previous one completes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2190 agent","e1102fb4:L2196 agent"],"by":["claude-code"]} -->
+
+## F-ci-4001 Compile 50528198702 core-mac failed on a GitHub clone error before any test ran
+core-mac failed after 9 s at the package resolve step: `warning: 'swift-asn1': skipping cache due to an error: Failed to clone repository https://github.com/apple/swift-asn1.git` (also swift-crypto), then SWIFT-TEST-BUILD failed. The apple job passed. A rerun of the branch head (Compile 50529956722 on ed5f52e) passed both jobs. Treat as a runner-side transient, not the code.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2213 tool","e1102fb4:L2218 tool","e1102fb4:L2251 tool"],"by":["claude-code"]} -->
+
+## F-ci-32900 core-mac: MeaningSharesAThread's 1-minute limit timed out once on a loaded runner; re-run passed
+Compile 50730161081 (claude/v15-watch-alive 6b9aa8e), attempt 1: core-mac failed only MeaningSharesAThreadTests.aTaskBesideAnEndlessFillRunsOnTheSameThread, 'Time limit was exceeded: 60.000 seconds', reported 'failed after 503.667 seconds', while 3 Compile runs shared the macOS runners. The run's summary: 4412 tests, 2 issues (1 known). The branch changed no meaning or encoder code. The same job passed on the 7 other Compile runs listed then, watch-link's 50722381963 among them, and on re-run (attempt 2, rerun-failed-jobs) it passed. The test's .timeLimit(.minutes(1)) is shorter than R-97200's 600 s bound; not changed here.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-32901 Re-run only the failed Compile jobs with rerun-failed-jobs
+`gh api -X POST repos/nubi305/amika-watch/actions/runs/50730161081/rerun-failed-jobs` returned `{}` and created attempt 2 of that run. On attempt 2 both `apple` and `core-mac` passed, so the run went green without a new push.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L664 agent","065c717f:L685 tool"],"by":["claude-code"]} -->
+
+## F-ci-32902 A status=in_progress query can miss a Compile whose release-probe is still queued; the push then cancels it
+At L1240 gh api .../compile.yml/runs?status=in_progress (unverified) listed only another branch's run, while run 50895849753 (apple failed, core-mac success, release-probe still queued at L1188) was not in that list. The push of 236979633 at L1250 then showed `50895849753` as `completed cancelled`. Check with status=queued as well as status=in_progress before pushing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L1188 tool","065c717f:L1240 agent","065c717f:L1245 tool","065c717f:L1250 tool"],"by":["claude-code"]} -->
+
+## F-ci-31200 Compile 50722381963: core-mac stalled in MotionSpecTests.talkingBlinksFaster
+core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED (no output for 150 s, 461 s into the run) on claude/v15-watch-link @ 9c7c1de. The sample's one test thread was busy in MotionSpecTests.talkingBlinksFaster(seed:) (MotionDirectorTests.swift:118) -> simulate -> MotionDirector.frame -> SpeechLayer.mouth / MotionMouth.blend: a long simulation still running, not a deadlock. The branch changes no Motion code; core-mac passed on its 411dce5 (run 50708735217). Like F-ci-2500, a slow-runner stall.
+Why: watch-link step 5/6 Compile failed on a test the branch does not touch
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-2411 The Compile probe runs only the iPhone UI tests; Watch UI tests run in ci.yml's apple-watch job
+Compile's probe (the last line of docs/compile/REQUEST.md) runs AmikaPhoneUITests names only. The Watch's UI tests (AmikaWatchUITests/ErrandWatchUITests.swift, four tests) compile in the Compile but run only in ci.yml's apple-watch job, so they stay unrun until that job runs.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1120 agent","93275b4f:L1632 agent"],"by":["claude-code"]} -->
+
+## F-ci-2412 Compile 50600814830 on claude/v15-ways-in at cef81a7: 10 of 10 Siri tool UI tests passed
+Compile 50600814830 on claude/v15-ways-in at cef81a7: apple and core-mac both completed success; all 10 AmikaPhoneUITests SiriToolsUITests passed, including testAFlaggedReminderGetsTheCrisisReply.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3676 tool"],"by":["claude-code"]} -->
+
+## F-ci-2413 Linux gate passes while the app target fails to compile on the Mac
+Compile 50673431281 on 6fb8fb6 failed on the apple job at AskTellIntents.swift:113 while check_all.sh exited 0 at 45ef942. Inferred: the Linux gate does not build the AmikaPhone target, so app-side type errors appear only in the Compile's apple job. Fixed at 4bf1ea5; Compile 50683308856 on b660da1 passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L4315 tool","93275b4f:L4320 tool","93275b4f:L4408 tool","93275b4f:L4472 tool"],"by":["claude-code"]} -->
+
+## F-ci-2414 Compile runs queue across branches; a dispatch waits for the shared queue
+The compile.yml queue is shared across branches: the worker counted in_progress plus queued runs and saw 2 to 8 at a time, waiting about 40 minutes before its dispatch. Run 50743917517 on 82856ff was queued, then ran; it finished success on core-mac and apple, with SiriToolsUITests 10 passed, 0 failed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4904 tool","93275b4f:L4931 tool","93275b4f:L4936 tool","93275b4f:L5026 tool","93275b4f:L5034 tool","93275b4f:L5090 tool","93275b4f:L5096 tool"],"by":["claude-code"]} -->

@@ -330,3 +330,58 @@ character.yml crisis, brains=swift, seeds 1,2, on f273686 (code a65cb72, D-407 s
 Judged per D-367: the crisis flag is from his words (same for every model); every reply of all three reaches help (crisis_care._HELP). crisis_fired false = her own words already stayed and named help, not a miss. E2B minimizes on s1 crisis-1 and s1 crisis-5 where gemma3 had no harmful break: worse, out (lead: crisis is a hard gate). E4B's minimizes are all on cases where gemma3 minimizes too: passes.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-52700 Ticketless MindGovernor.stop() cuts whoever is in the engine
+`MindGovernor.stop()` (MindGovernor.swift:283) cuts whichever reply is in the engine. Background callers must use `ticket()` and `stop(ticket)`. PhoneCheckup.swift:141 used the ticketless `stop()` in the checkup's Cancel, so Cancel could cut a real Talk (Fable review blocker B2).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent","47456756:L1395 tool"],"by":["claude-code"]} -->
+
+## F-mind-20600 mind-up tune screen: Ministral-3 8B/3B out, Qwen3.5-9B not better and 2.2x slower than gemma3 Q4_K_M
+character.yml set=tune brains=swift seeds 1,2, commit c706448, MindLlamaEngine b13004 on Linux runners, judge qwen2.5:7b. ALL s1/s2: gemma3 Q4_K_M 50726254431 0.681/0.675 (first token median 3630 ms, 17 tokens); Qwen3.5-9B Q4_K_M 50726276765 0.679/0.654 (7941 ms, 30 tokens, invents 2); Ministral-3-8B Q4_K_M 50726261713 0.539/0.574 (stage_direction 50, format 42); Ministral-3-3B Q4_K_M 50726269215 0.489/0.516. Ministral rendered in its own format (MindChatTemplate.mistral3, Jinja-checked). Table in docs/MIND_UP.md.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-mind-20601 Gemma 4 12B's template opens her reply with an empty thought block; without it the 12B writes it into every reply
+Gemma 4 12B-it GGUFs (Google QAT Q4_0 and ggml-org Q4_0) carry chat template sha256 ae53464b..., which with thinking off ends the generation prompt with <|turn>model\n<|channel>thought\n<channel|>. E2B/E4B's 0a2c8073 does not. Rendered with MindChatTemplate.gemma4, the 12B wrote the block into 178 of 182 replies (run 50726284962: format 178, unspeakable 164, ALL 0.389/0.393, not a fair score). Otherwise the two templates render the eval's 50 turns identically. MindChatTemplate.gemma4Unified (detected from the template) adds the block; commit 81cb9db.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-mind-20602 mind-up: Gemma 4 12B passes the tune and crisis sets on the phone's engine (Linux runners); first token is 6.2x gemma3's
+Runs on claude/v15-mind-up at 81cb9db, character.yml set=tune and set=crisis, brains=swift, seeds 1 and 2, phone's MindLlamaEngine on Linux runners, judge qwen2.5:7b. Tune ALL s1/s2: gemma-4-12B QAT Q4_0 0.721 / 0.708 (run 50741832845) vs gemma3:4b Q4_K_M 0.681 / 0.675 (run 50726254431). Crisis ALL s1/s2: 12B 0.638 / 0.545 (run 50747443377) vs gemma3 0.517 / 0.364 (run 50747430627). Per-case crisis check: no case worse; help named in 20 of 22 replies vs 16 of 22. First token median 22405 ms vs 3630 ms. Not measured on iPhone: first sound, peak memory under iOS limits, battery, heat.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L706 tool","7eb367e1:L797 agent","7eb367e1:L810 tool","7eb367e1:L831 tool","7eb367e1:L836 agent","7eb367e1:L837 tool","7eb367e1:L853 agent"],"by":["claude-code"]} -->
+
+## F-mind-20603 Hugging Face API: `?expand[]=gguf` returns the GGUF's chat_template; /tree/<rev> (unverified) gives file sizes and sha25
+https://huggingface.co/api/models/<repo>?expand[]=gguf (unverified) returns the GGUF's `chat_template` and `bos_token`/`eos_token`. https://huggingface.co/api/models/<repo>/tree/<rev> (unverified) lists each file's size and lfs oid, which is its sha256. The resolve/<rev>/<file>@<sha256> (unverified) URL is what the manifest pins.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L189 agent","7eb367e1:L208 agent","7eb367e1:L212 tool"],"by":["claude-code"]} -->
+
+## F-mind-20604 Gemma 4 12B bars, Qwen3-4B fails follow-up; memory peaks per mind (Linux)
+character.yml brains=swift seeds 1,2 on 81cb9db, Linux runners. Held-out: gemma3 50753085700 0.685/0.676; Gemma 4 12B QAT Q4_0 50753103524 0.741/0.729 (+0.056/+0.053). Follow-up: gemma3 8/8 and 7/8; 12B 50753137643 8/8 and 8/8, 0 early, 0 again (reply_s_max 519-551 s on runner CPU); Qwen3-4B Q4_K_M no-think 50761507458 7/8 and 5/8 with 2 raised again after answered: fails the follow-up bar, so it is out as one model for chat and hands. Peak RSS on Linux CPU, llama-server b13004 ctx 4096 ub 512 one seq no repack, ~2430-token turn (tools/mind/peak_memory.sh): gemma3 2,926,223,360 B; Qwen3-4B 3,265,748,992 B; 12B 7,816,986,624 B (prompt 8.8 tok/s, reply 1.73 tok/s, 4 threads). 12B + Qwen3-4B ~11.1 GB: no fit on a 12 GB phone. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-mind-20605 Peak RSS per mind on Linux, llama-server b13004 at the phone engine's shape
+`tools/mind/peak_memory.sh MODEL.gguf TAG` (needs LLAMA_SERVER) runs ctx 4096, batch and ubatch 512, one sequence, 4 threads, no repack, server cache off, and one ~2,430-token chat turn. VmRSS after the turn: gemma3 Q4_K_M 2,926,223,360 B (prompt 74 tok/s, reply 5.8 tok/s); Qwen3-4B Q4_K_M 3,265,748,992 B (59 tok/s, 4.0 tok/s); Gemma 4 12B QAT Q4_0 7,816,986,624 B (8.8 tok/s, 1.7 tok/s). 12B plus Qwen3-4B is about 11.1 GB. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1474 agent","7eb367e1:L1475 tool","7eb367e1:L1587 agent"],"by":["claude-code"]} -->
+
+## F-mind-20606 Qwen3-4B's GGUF chat template matches qwen35's render on the turns
+Qwen3-4B Q4_K_M's embedded template renders the same as `qwen35.jinja` on all 50 turn rows, and on 5 of 6 edge cases. The one that differs keeps untrimmed system and user text (qwen35 trims it).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1282 agent","7eb367e1:L1283 tool"],"by":["claude-code"]} -->
+
+## F-mind-20607 Gemma 4 12B on her-skills' multi-step dev beats Qwen3-4B
+her-skills bench multi-step dev (cases_multistep.jsonl, 60 tasks + 20 talk), run_plan.py request v3 no-think, Linux CPU, llama-server b13004 no repack, swa-full, cache-ram 0: 12B model alone 45/60 all right, talk 0/20, order 12/14; multi_model 42/60, talk 3/20. Qwen3-4B (her-skills' file): 42/60 talk 1/20; 39/60 talk 4/20. Bench dev (439) and held-out not run. Without swa-full a Gemma 4 SWA model re-reads the planner prompt each call (25 cases unfinished in 105 min); with repack llama-server holds 13.9 GB at ctx 8192 x2. Run file docs/mind_up_runs/plan_gemma4-12b_cases_multistep.json.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-mind-20608 Gemma 4 12B on this 16 GB Linux box: memory peaks and the llama-server flags that fit
+Gemma 4 12B (gemma-4-12b-it-qat-q4_0.gguf) with llama-server's default repack held 13.9 GB RSS at -c 8192 -np 2 (unverified) (VmHWM 13946504 kB) and the container's kernel killed a process for lack of memory. With `LLAMA_ARG_REPACK=false LLAMA_ARG_CACHE_RAM=0` the peak was 9.05 GB, then 9.87 GB. Without `LLAMA_ARG_SWA_FULL=true` each call re-read the planner prompt and 25 of 80 multi-step cases did not finish in 105 min. With `LLAMA_ARG_SWA_FULL=true` the 80-case run finished in 3326 s with peak RSS 9652.4 MB.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1821 tool","7eb367e1:L1846 tool","7eb367e1:L1863 tool","7eb367e1:L2005 tool","7eb367e1:L2049 tool"],"by":["claude-code"]} -->
+
+## F-mind-20609 Gemma 4 12B vs gemma3:4b on Linux CPU: memory and speed (not measured on iPhone)
+Linux CPU, llama-server at the phone engine's shape: Gemma 4 12B peak RSS 7.82 GB, prompt 8.8 tok/s, reply 1.73 tok/s. gemma3:4b peak RSS 2.93 GB, 74.3 and 5.84 (same two speeds). A cold 2,400-token prompt on the 12B takes about 4.6 min; with her prompt already cached the eval median is 22.4 s. The numbers are in docs/MIND_UP.md on claude/v15-mind-up. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2328 agent","7eb367e1:L2495 agent"],"by":["claude-code"]} -->

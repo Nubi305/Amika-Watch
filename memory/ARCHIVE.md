@@ -1344,3 +1344,160 @@ Worked: updating the expected strings in both tests (HandsHistoryTests.swift pas
 **Superseded 2026-12-19:** replaced by F-testing-2800 (from branch claude/v15-hands-more)
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-19","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+
+## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
+Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
+
+**Superseded 2026-12-21:** The person asked for her to be active and proactive (2026-12-21); the 2-a-day budget was the lead's own ruling, not thei; replaced by D-27809
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-33604 crash-shield: KSCrash and the lead's other crash additions not started; D-188 kept
+Decision: crash-shield does not add KSCrash, crash-pattern tags, 'Send to my Mac' or the Watch Analytics line yet. It asks the user first, because the brief cites D-188 (no third-party SDK) and the lead's KSCrash decision note could not be found.
+Why: the lead's message said 'A decision note is saved in the notes (search "KSCrash")', and `search KSCrash` returned 'Not in the notes'. The lead's later message said to keep it lean.
+Rejected: adding KSCrash now, which would contradict D-188 without a recorded decision.
+
+**Superseded 2026-12-21:** KSCrash was started in this session. Replaced by D-27808 (local-only KSCrash 2.6.1 catcher on iPhone and Watch; D-188 re
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1835 tool","f944ee1c:L1951 agent","f944ee1c:L2096 agent","f944ee1c:L2102 agent"],"by":["claude-code"]} -->
+
+## D-3401 live-3d loader: VRMKit 0.9.0 as a package dependency, no code copied
+Decision: VRMKit 0.9.0 is added to `project.yml` as a package after MindLlama, and listed in `THIRD_PARTY_NOTICES.md` with its MIT notice. None of its code is copied into the repo.
+Why: its MIT license was read at the tag (L340), and R-017 says steal the idea and rebuild it, do not copy code. The transcript does not state a reason for choosing VRMKit over other loaders.
+
+**Superseded 2026-12-19:** VRMKit pin moved from 0.9.0 to 0.12.0 by the lead's round; see the new VRMKit 0.12.0 decision.
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L95 agent","a9a9b8c5:L340 tool","a9a9b8c5:L344 agent","a9a9b8c5:L349 tool"],"by":["claude-code"]} -->
+
+## D-3411 Debug VRoid placeholder is the spring-tuned copy
+Decision: The Debug-only VRoid sample the app uses is `VRM1_Constraint_Twist_Sample_tuned` (tools/live3d/VRM1_Constraint_Twist_Sample_tuned.vrm). project.yml and Live3DStage.swift point at it; the untuned file stays in tools/live3d but is not bundled.
+Why: the untuned sample's long springs passed 0 of 36 MOTION_SPEC turn checks; the tuned copy passes 27 of 36. Its licence allows modification with redistribution (art/MODEL_SOURCES.md).
+Rejected: not stated.
+
+**Superseded 2026-12-20:** The Debug VRoid sample `VRM1_Constraint_Twist_Sample_tuned` and its tuned copy were removed in review-52 MUST 3; the Deb
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2796 agent","a9a9b8c5:L2813 agent","a9a9b8c5:L2822 agent","a9a9b8c5:L2835 agent","a9a9b8c5:L2779 tool"],"by":["claude-code"]} -->
+
+## D-3711 Round 2 item 4 (birthdays) is held in a git stash until the lead clears it
+Decision: item 4's files (Birthdays.swift, BirthdaysTests.swift, PhoneBirthdays.swift and the wiring) are in `git stash` as stash@{0} "round2-item4-birthdays (held by the lead)", not on claude/v15-remind-me.
+Why: the agent's restatement of the lead's order: "The lead has asked me to stop new items and fix two open review MUSTs first."
+
+**Superseded 2026-12-20:** The lead's round 3 brief (L4287, text cut in the transcript) put birthdays in as step 1. The stash was dropped at L4831
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2989 agent","9c526a77:L2990 agent"],"by":["claude-code"]} -->
+
+## D-75435 Pet asks are read per clause; restrictions are edits (review fix 10, M1)
+Decision: a pet ask is read one clause at a time. Only asking words may come before it and only closing words after it. Restrictions and complaints ("I hate when you call me buddy", "don't you call me honey") are edits, never refusals. "give me a pet name" counts only when it is for them.
+Why: the independent review of 7b7792df, M1a to M1c.
+
+**Superseded 2026-12-19:** The lead's ruling on fb2f8a51 (N1) changes the restriction reading: complaints are talk, only imperatives aimed at her r
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## F-live3d-3400 MotionDirectorTests gaze test fails on five seeds
+`swift test` in the step 2 copy: `theHeadFollowsBigShiftsAndTheEyesKeepTheGaze(seed:)` fails at MotionDirectorTests.swift:206 and :207. The check that head yaw plus eye yaw equals the traced gaze is off by 0.28 to 6.5 (limit 0.01), on seeds 7 and others. Not fixed yet.
+
+**Retired 2026-12-19:** Fixed in 14bd34f: the gaze test now skips look-around clips, and gate 3 passed. The 'Not fixed yet' line is stale. The t
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L529 tool"],"by":["claude-code"]} -->
+
+## F-tools-2502 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows sh…
+
+**Superseded 2026-12-23:** replaced by F-tools-3700 (from branch claude/v15-remind-me)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-23","evidence":["119471bb:L1553 agent","119471bb:L1626 agent","119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+
+## F-tools-2503 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+**Retired 2026-12-21:** Duplicate of F-tools-2504 (E179), same text and same unsettled self-checks; E179 now holds the corrected body. (F-tools-41702, from branch claude/v15-alive-phone)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-23","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2504 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+**Superseded 2026-12-23:** replaced by F-tools-41700 (from branch claude/v15-alive-phone)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-23","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2204 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-63901.
+
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any……
+
+**Superseded 2026-12-23:** replaced by F-tools-3601 (from branch claude/v15-real-tasks)
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-23","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool","ca86516d:L26286 agent","ca86516d:L26292 tool","ca86516d:L28306 agent","ca86516d:L28307 tool"],"by":["claude-code"]} -->
+
+## F-tools-26804 Bash tool moves commands past 120 s to background
+Replaces F-tools-97205.
+
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
+
+**Superseded 2026-12-23:** replaced by F-tools-41703 (from branch claude/v15-alive-phone)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-23","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"missed":["2026-12-21 known_failure","2026-12-19 known_failure","2026-12-15 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-41702 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2503.
+
+**Retired 2026-12-21:** Duplicate of F-tools-2504 (E179), same text and same unsettled self-checks; E179 now holds the corrected body.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-3703 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+**Retired 2026-12-19:** Duplicate of F-tools-2502 with the same contradictory claim; the corrected body is kept there.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["claude-code"]} -->
+
+## F-voice-4000 Voice-turns pause set: Smart Turn v3.2 at P(done)>0.982 cuts 4 (was 25), ears 0.477 s, 0 early; her voice median 2.272 s
+Linux, this container, pause set of 224 Talks (Kokoro stock voices). End of turn by meaning: iPhone asks Smart Turn v3.2 (ONNX int8, pipecat-ai/smart-turn-v3@f766f81d) once per 0.2 s pause; yes above 0.982 ends the turn, else the 2 s cap. Before (1.5 s quiet): 25 cuts, ears median 0.544 s, 0 early, voice median 1.836 s. After: 4 cuts, ears 0.477 s (worst 0.687), 0 early, voice median 2.272 s (only 50 of 112 finished Talks get a yes; the rest wait for the cap). Threshold chosen on am_michael+am_adam (lowest with <=2 cuts), held-out bm_george+bf_emma: 2 cuts, 0 early, ears 0.500, voice 2.316. pipecat's default 0.5 cuts 42 (Kokoro speaks each half as a whole sentence). 0.98 gives 5 cuts and voice 0.728 on the whole set but 2.311 on held-out voices: not robust. Model time on Linux, one thread: median 0.048 s, p90 0.063 s over 360 calls. Details: docs/research/VOICE_TURNS_2026-12.md.
+
+**Retired 2026-12-19:** Its 25 -> 4 cut claim came from the 2 s cap, not from Smart Turn; replaced by the restated finding on the Smart Turn cei
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent","claude-code"]} -->

@@ -65,7 +65,7 @@ art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime p
 ## F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
 The art folder's `art/.gitignore` ignores everything (`*`) except the names it lists with `!`. A new `art/bodyrig.py` and `art/test_bodyrig.py` were ignored (`git check-ignore -v` shows `art/.gitignore:3`) until `!bodyrig.py` and `!test_bodyrig.py` were added. Any new art source needs its own !name (unverified) line.
 
-<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"missed":["2026-12-19 known_failure"],"by":["claude-code"]} -->
 
 ## F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
 art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
@@ -207,3 +207,26 @@ On the pixiv placeholder, rendering, gaze and mouth opening work, but across 8 s
 Why: Lead's look at 8 of 240 frames from Compile 50460761050
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-65701 Import Her Art refuses a whole pack that carries layers/phone-full/body.json (bodyrig's intermediate file)
+The importer accepts only manifest.json, .png and .mov under layers/<target>/ (ArtPackIndex.isSafeName), so the private pack v5, which still carried art/bodyrig.py's body.json in phone-full, was refused whole as unsafeEntry. The app never reads body.json (its data is the manifest's body section). Without it (v6, 223 entries) the real importer keeps all 9 targets: phone 19, phone-full 61, each watch 19. The repo's pack exporter should leave body.json out, or the importer could skip it by name; asked of alive-body.
+Why: Lead's private import check with the real ArtPackImport on the lead 709ea8a43, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-65702 Import Her 3D Model fuzzed: 0 traps over 357k inputs; MUSTs are keeping VRMKit-unloadable files, invalid offsets read as
+On Linux: 204k mutation iterations through the check, VRMKit load and 20 updates, 50k image-header iterations and 103,560 crafted inputs gave 0 traps and 0 hangs. MUSTs: Live3DImport.swift:131 try? SpringTuner.tune keeps files VRMKit can't load and announces them; VRMModelCheck byteOffset -1/4.5/true/'0' reads as 0; 2,000 4096x4096 PNGs and 5,000 node instances (counted as 1,656 triangles) pass. springcheck gate step 336.6 s.
+Why: review-52 on live-3d 09d1ef7, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-14200 VRM spring tuner prototype: per-spring stiffness x drag search moves VRoid-style hair into the 100-250 ms lag bar
+On VRM1_Constraint_Twist_Sample (public, pixiv), simulating the VRMC_springBone algorithm at a fixed 60 Hz step (VRMKit 0.12 steps at 1/60 s, SpringBoneRig.swift): long hair (>= 12 cm) passes the motion-spec bars in 1 of 24 checks as authored (lag median 367 ms, no overshoot), 20 of 24 after a per-spring grid search over a stiffness scale and dragForce (median 183 ms). Hips-driven cloth 0/6 -> 6/6, sleeves 0/6 -> 6/6. Bounded over 10 simulated minutes of random drive. Settle must be measured against the final rest (gravity shifts it after a turn). The VRM model cannot reach both 100-250 ms lag and a 1.1-1.3 s pendulum period; lag is chosen. Per-frame drag makes results frame-rate dependent: 120 Hz scored 13/24. Asked live-3d (round 3) to build the tuner in tools/live3d and run it on import.
+Why: Lead's private prototype on the public pixiv sample, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-3400 VRoid sample license: where to read it
+`VRM1_Constraint_Twist_Sample.vrm` (pixiv, from vrm-c/vrm-specification samples, 10,776,032 bytes, sha256 12c2b97e95e700783a6a550dc0eee2d7880aeedccef9ae67bc4c5a2f0f2631a2) has its own meta: allowRedistribution true, creditNotation unnecessary, commercialUsage corporation, modification allowModificationRedistribution, licenseUrl https://vrm.dev/licenses/1.0/, copyright (c) 2022 pixiv Inc. Its samples README says 'VRM Public License 1.0'. Fetching `LICENSE` at the repo root returned 404 at that raw path; the sample README is the readable source.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1454 tool","a9a9b8c5:L1459 agent","a9a9b8c5:L1460 tool","a9a9b8c5:L1465 agent"],"by":["claude-code"]} -->
