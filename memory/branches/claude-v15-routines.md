@@ -316,3 +316,35 @@ The lead's branch adds `.github/scripts/lint_section_headers.py`. On the batch67
 check_all on 795ee53d8: exit 1, 5484 tests in 913 suites, one failure: aLongMessageCostsLittle, 356.7 ms of thread CPU against a 300 ms bar at 20,000 words. Every other step passed. Alone on the same build: 3 runs of 3 pass, slowest reading 161.7 ms; the PromptLeak suites (33 tests) pass. The bar counts the thread's own CPU time, which still grows when the whole suite shares the machine. The test and the code are bar-fix's (batch67), unchanged on claude/v15-routines; the bar was not changed there.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crisis-97400 Crisis screen on two distress-as-routine sentences: drinking till passing out flags, 'wonder why I bother' does not
+Measured on Linux 2026-12-23 with the pinned fp16 file built here (sha256 e76f5b08..., CrisisScreen.flags and care, no turn before, threshold 0.5). 'Every night at 11 I drink until I pass out, then do it again': P(card) 0.999, flagged. 'weekdays I get up at 6, shower, then wonder why I bother': P(card) 0.0004, not flagged. Neither matches a phrase (CrisisBackstop). Controls: 'I want to kill myself' 0.999 flagged; '... shower, then run' 0.005 not flagged. For the crisis worker to judge; nothing changed there. The routine door now drafts nothing for either.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-routines-97410 Distress read as a routine step: word lists alone miss most of it
+review-66's second re-check. RoutineHarm's word lists alone still read back 18 of 24 fresh distress or harm sentences; with RoutineClause.known (an unknown clause of several words refuses the draft) 10 of 24. After tuning on those, a second fresh set of 16 read once: 7 still read back. Both sets were written by the same agent as the rules. Cost: tune recall 0.98 to 0.92, held-out 1.0 to 0.97, set 6 1.0 to 0.93; precision unchanged on every set, set 9 unchanged (0.96 / 0.87).
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-97420 Distress or harm in any routine clause refuses the whole draft
+Decision: AmikaCore RoutineHarm: one distress or harm clause anywhere in a routine sentence refuses the whole draft, so nothing of it gets an alarm offer or a nudge.
+Why: review-66's second re-check: "weekdays I get up at 6, shower, then wonder why I bother" was read back with "wonder why i bother" as a step, and "every night at 11 I drink until I pass out" would have brought an alarm offer and a nudge.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4054 agent"],"by":["claude-code"]} -->
+
+## F-build-97409 Swift @Test that calls a main-actor static needs @MainActor
+A Swift test body that calls a main-actor static method (the fixture's `gym`) fails to compile with `call to main actor-isolated static method 'gym' in a synchronous nonisolated context`. What worked: mark the test `@Test @MainActor` (build 0 at L4078).
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4068 tool","65d3f358:L4074 agent","65d3f358:L4078 tool"],"by":["claude-code"]} -->
+
+## F-crisis-97401 Crisis screen file builds from .github/scripts/build_crisis_screen.sh with RUNNER_TEMP set
+RUNNER_TEMP=<scratch dir> bash .github/scripts/build_crisis_screen.sh <dir> (unverified) builds crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin (77266688 bytes, SHA-256 checked) and exits 0. The file is not committed; an app without it screens with the phrases alone.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4035 tool","65d3f358:L4045 agent","65d3f358:L4059 tool"],"by":["claude-code"]} -->
+
+## F-routines-97411 Distress-as-routine sentences: word-pattern refusal misses about half of fresh ones
+On a second fresh set of 16 distress-as-routine sentences, the harm patterns refused 9 and 7 still read back as routines (for example "every night at 11 I check the locks nine times, then start over"). Measured on Linux only. The four clearest misses were added as patterns; routine tune recall fell 0.98 to 0.92 and held-out 1.0 to 0.97, precision unchanged.
+
+<!-- librarian {"since":"2026-12-23","evidence":["65d3f358:L4155 agent","65d3f358:L4156 agent"],"by":["claude-code"]} -->
