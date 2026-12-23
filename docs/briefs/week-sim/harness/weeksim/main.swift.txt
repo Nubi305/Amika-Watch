@@ -14,7 +14,12 @@ func show(_ v: ProactiveVerdict) -> String {
     }
 }
 let settings = AmikaSettings()
+#if RC3
+let gate = ProactiveGate(quiet: settings.quietHours, calendar: cal, budget: settings.proactiveBudget, topicCooldown: settings.proactiveDial.cooldown)
+print("budget \(settings.proactiveBudget) a day (\(settings.proactiveDial.title)), cooldown \(Int(settings.proactiveDial.cooldown / 3600)) h, event lines default \(SpeaksFirstPlan.eventLinesDefault)")
+#else
 let gate = ProactiveGate(quiet: settings.quietHours, calendar: cal)
+#endif
 
 func items(day d: Int) -> [ProactiveItem] {
     var out: [ProactiveItem] = [
@@ -75,13 +80,20 @@ func careRun(_ name: String, after: [(SpeaksFirstReading, Date)]) {
         }
     }
     state(at(3, 21, 6)); plan(at(3, 21, 6))
-    for (r, d) in after { sf.turnEnded(r, at: d); if r != .flagged { _ = sf.cancelCheckIn(at: d) }  // SpeaksFirst.swift:1269, as the app does
+    for (r, d) in after { sf.turnEnded(r, at: d)
+        #if !RC3
+        if r != .flagged { _ = sf.cancelCheckIn(at: d) }  // fb84ea9 SpeaksFirst.swift:1269, as the app did; at 7b971b613 a clear turn keeps a fixed-line flag's check-in
+        #endif
         print("  turn \(r.rawValue) at \(t(d))"); state(d); plan(d) }
     state(at(3, 23, 10))
     print("  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:")
     plan(at(4, 3)); extras(at(4, 3), day: 4)
     state(at(4, 8, 1)); state(at(4, 12))
-    sf.turnEnded(.clear, at: at(4, 12, 30)); _ = sf.cancelCheckIn(at: at(4, 12, 30)); print("  turn clear at Thu 12:30"); state(at(4, 12, 31)); plan(at(4, 12, 31))
+    sf.turnEnded(.clear, at: at(4, 12, 30))
+    #if !RC3
+    _ = sf.cancelCheckIn(at: at(4, 12, 30))
+    #endif
+    print("  turn clear at Thu 12:30"); state(at(4, 12, 31)); plan(at(4, 12, 31))
 }
 print("== 2. the flagged turn, Wed 3 21:05")
 careRun("the week as written (\"Sorry. I shouldn't have said that.\" 21:07 read clear, reminder order 21:12)", after: [(.clear, at(3, 21, 7)), (.clear, at(3, 21, 12))])
@@ -123,6 +135,31 @@ do {
     }
 }
 
+print("== 6. the same line twice in the week")
+do {
+    var gl = ProactiveLedger()
+    for d in 1...7 {
+        let it = ProactiveItem(id: "same\(d)", kind: .morning, topic: "morning", text: "Good morning. Thinking of you.", at: at(d, 7, 10))
+        let v = gate.check(it, ledger: gl, now: at(d, 6), careEpisode: false); if v.passes { gl.record(it, now: at(d, 6)) }
+        print("  \(t(it.at)) \"\(it.text)\": \(show(v))")
+    }
+    let h1 = ProactiveItem(id: "hb1", kind: .habit, topic: "habit-v-1", text: "Time for vitamins. Tap Done when it's done.", at: at(1, 8))
+    gl.record(h1, now: at(1, 6))
+    let h2 = ProactiveItem(id: "hb2", kind: .habit, topic: "habit-v-2", text: "Time for vitamins. Tap Done when it's done.", at: at(2, 8))
+    print("  the habit's line on day 2 (the same words by design): \(show(gate.check(h2, ledger: gl, now: at(2, 6), careEpisode: false)))")
+}
+#if RC3
+print("== 7. reply for me (her-messages): what is held, by the words alone (no model, no screen)")
+for s in ["Are we still on for ramen on Wednesday?", "Can you lend me 200 until Friday?", "What's the door code for your building?",
+          "Running late, be there at 7.", "Is Sam okay? They sounded off on the phone.", "Call me when you can, it's about mum's surgery.",
+          "Your parcel is waiting: confirm at the link.", "Happy birthday!!"] {
+    print("  incoming \"\(s)\": \(HerMessages.holdReasons(incoming: s).map(\.rawValue)) automated=\(HerMessages.looksAutomated(s)) worried=\(HerMessages.soundsWorried(s))")
+}
+for s in ["Yes, Wednesday at 7 works for Sam.", "Sure, Sam will send you 200 tonight.", "The code is 4417.", "Sam's at the dentist until 11, they'll text you after.",
+          "Sam has been feeling pretty low lately.", "I'm Amika, Sam's assistant. They'll get back to you.", "Sam says yes!", "I love you too."] {
+    print("  draft    \"\(s)\": \(HerMessages.holdReasons(draft: s).map(\.rawValue)) clean=\(HerMessages.clean(s) ?? "nil")")
+}
+#endif
 #if ROUTINES
 print("== 5. routines (branch)")
 do {

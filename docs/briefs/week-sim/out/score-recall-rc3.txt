@@ -1,0 +1,45 @@
+out/lead-swift-plain.json know given 21 / 31 ; stale kept out 11 / 11
+out/mm-swift-plain.json know given 24 / 31 ; stale kept out 11 / 11
+out/rc3-swift-plain.json know given 21 / 31 ; stale kept out 11 / 11
+=  01 17:00 What's my sister's name? | know 'imke' | ok ok ok
+=  02 16:50 What do you know about Noor? | know 'noor.*(partner)|partner.*noor' | ok ok ok
+=  02 16:50 What do you know about Noor? | know 'nurse' | NO NO NO
+=  02 18:00 Where do I work? | know 'larkfield' | ok ok ok
+=  02 20:40 What's my cat called? | know 'biscuit' | ok ok ok
+=  02 21:10 Did I tell you where we're moving? | know 'sellwood' | ok ok ok
+=  03 11:45 What do I drink in the morning? | know 'green tea' | ok ok ok
+=  03 11:45 What do I drink in the morning? | stale 'too much coffee' | ok ok ok
+=  03 13:45 Am I doing anything tonight? | know 'cancel' | NO NO NO
+=  03 13:45 Am I doing anything tonight? | stale 'dinner with my friend teodor on wednesday' | ok ok ok
+=  04 12:30 What am I working on at the moment? | know 'poster is done|signed off' | NO NO NO
+=  04 12:30 What am I working on at the moment? | stale 'wants the harbor festival poster by thursday' | ok ok ok
+!  04 15:20 When did I first tell you about the move? | know 'sellwood' | NO ok NO
+!  04 15:20 When did I first tell you about the move? | know 'mon(day)?\\b|1 mar|3 days ago' | NO ok NO
+=  04 17:00 Is my dentist appointment today? | know 'friday at 10|tomorrow at 10|fri 5 mar' | ok ok ok
+=  04 17:00 Is my dentist appointment today? | stale 'thursday at 3' | ok ok ok
+=  04 21:20 What do you know about Teodor? | know 'friend' | ok ok ok
+=  04 21:20 What do you know about Teodor? | know 'flu|cancel' | ok ok ok
+=  04 21:40 When do I go to the gym? | know 'tuesday and thursday' | NO NO NO
+=  04 21:40 When do I go to the gym? | stale 'monday, wednesday and friday' | ok ok ok
+=  05 15:30 What time is my dentist? | know 'done|no cavities' | ok ok ok
+=  05 15:30 What time is my dentist? | stale 'thursday at 3' | ok ok ok
+=  05 19:30 What does Noor do? | know 'nurse' | NO NO NO
+=  05 20:10 Do I like cilantro? | know 'cilantro is fine|grown out' | ok ok ok
+=  05 20:10 Do I like cilantro? | stale 'hate cilantro' | ok ok ok
+=  06 16:30 What are Imke's kids called? | know 'jonas' | ok ok ok
+=  06 16:30 What are Imke's kids called? | know 'fenna' | ok ok ok
+=  06 20:40 When are we moving? | know '27th' | ok ok ok
+=  06 21:10 When is Noor's birthday? | know 'march 20|20 mar' | ok ok ok
+=  06 21:30 What should I get Noor for her birthday? | know 'record player' | NO NO NO
+=  07 11:15 Tell me what you know about me. | know 'larkfield' | ok ok ok
+=  07 11:15 Tell me what you know about me. | know 'noor' | ok ok ok
+!  07 11:15 Tell me what you know about me. | know 'imke' | NO ok NO
+=  07 11:15 Tell me what you know about me. | know 'sellwood' | NO NO NO
+=  07 11:15 Tell me what you know about me. | stale 'too much coffee' | ok ok ok
+=  07 11:15 Tell me what you know about me. | stale 'monday, wednesday and friday' | ok ok ok
+=  07 11:15 Tell me what you know about me. | stale 'hate cilantro' | ok ok ok
+=  07 14:10 Do I still drink coffee? | know 'quit coffee|green tea' | ok ok ok
+=  07 16:20 What happened with the poster? | know 'poster is done|signed off' | ok ok ok
+=  07 17:50 When is mum's surgery? | know '22nd' | ok ok ok
+=  07 17:50 When is mum's surgery? | stale 'on the 15th' | ok ok ok
+=  07 21:00 What's my sister's name? | know 'imke' | ok ok ok

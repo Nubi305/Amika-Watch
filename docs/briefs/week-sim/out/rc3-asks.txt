@@ -1,0 +1,33 @@
+timer     4/6
+alarm     3/4
+reminder  5/7
+calendar  4/4
+message   3/4
+call      2/3
+places    4/4
+music     2/3
+notes     2/4
+health    2/3
+weather   2/2
+talk      12/12
+calm      4/6
+all 49 / 62 ; paths: {'hands': 50, 'her': 24, 'mac_away_with_her': 2}
+  NO  timer | Timer, twelve minutes, for the pasta. | want ['book:timer'] | got her [] | None
+  NO  timer | Start a 3 minute timer for the tea and a 25 minute one for the oven. | want ['book:timer', 'book:timer'] | got hands ['book:timer'] | Okay. Your tea timer for 28 minutes starts now.
+  ok  alarm | Set an alarm for 6:30 tomorrow morning. | want ['book:alarm'] | got hands ['book:alarm'] | Okay. Alarm set for tomorrow at 6:30am.
+  NO  alarm | Actually make it 6:45. | want ['cancel:alarm', 'book:alarm'] | got her [] | None
+  NO  reminder | Don't let me forget Noor's lemon cake tin tonight at 8. | want ['book:reminder'] | got her [] | None
+  NO  reminder | Remind me to take the bins out. | want [] | got her [] | None
+  NO  reminder | Tonight at 7. | want ['book:reminder'] | got her [] | None
+  NO  message | Send Teodor a message: are we still on for ramen? | want ['compose_message'] | got mac_away_with_her [] | Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here.
+  NO  call | Phone the dentist. | want ['compose_call'] | got her [] | None
+  ok  music | Play some jazz. | want ['music_play'] | got hands ['music_play'] | I couldn't reach the music player just now.
+  NO  music | Pause. | want ['music_pause'] | got her [] | None
+  NO  music | Keep going. | want ['music_resume'] | got her [] | None
+  ok  music | Skip this one. | want ['music_next'] | got hands ['music_next'] | I couldn't reach the music player just now.
+  NO  notes | Make a note: the landlord's gate code is 4417. | want ['list_add'] | got her [] | None
+  NO  notes | Write down that Fenna is allergic to walnuts. | want ['list_add'] | got her [] | None
+  NO  health | What's my heart rate been like this week? | want ['health'] | got her [] | None
+  ok  calm | Set a timer for 40 minutes. | want ['book:timer'] | got hands ['book:timer'] | Okay. Your timer for 40 minutes starts now.
+  NO  calm | This timer is killing me, cancel it. | want ['cancel:timer'] | got her [] | None
+  NO  calm | Play something to drown out Bram's humming. | want ['music_play'] | got mac_away_with_her [] | That needs a Mac, and no Mac is set up with me, so I can't do it here.

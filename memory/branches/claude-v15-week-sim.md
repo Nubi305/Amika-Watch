@@ -66,3 +66,8 @@ Worked: `re.search` on the same checks gives lead 21 of 31, memory-max 24 of 31,
 Why the substring version was wrong: its patterns are regexes (for example 'mon(day)?\\b|1 mar|3 days ago'), so substring matching undercounted.
 
 <!-- librarian {"since":"2026-12-21","evidence":["745ab913:L507 tool","745ab913:L512 tool","745ab913:L519 agent"],"by":["claude-code"]} -->
+
+## F-week-sim-51002 week-sim second run: release candidate 3 (7b971b613) judged on three lenses
+Report: docs/briefs/week-sim/REPORT-RC3.md; harness added asks.py/runasks.py (62 asks), deeds.py/rundeeds.py (16 deed claims), weeksim -DRC3. Stand-in mind, no model, no crisis screen model, nothing with the app closed. Recall given 21/31 (same as fb84ea9; memory-max was 24/31). Wrong things said as true 5/20 (stale facts never retired, MemoryStore.swift:887). Asks right first time 49/62, the same as fb84ea9: 12 turns taken as talk, 2 sent to 'needs a Mac', one wrong deed (two timers asked, one 28-minute timer). Deed claims reaching them: 2/16 Swift on the Mac-away path (BrainChoice.swift:1226), 1/16 Python. She writes nothing first in 7 days by default (SpeaksFirst.swift:692). Fixed since fb84ea9: the careless line on the flagged turn is dropped, the turn after gets a care line, the check-in survives a clear turn, nothing from the flagged evening is kept as a fact.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

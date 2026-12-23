@@ -10,4 +10,7 @@ Made-up person, made-up week (`harness/week.py`: Sam, 7 days, 172 turns). Not ap
   `AmikaCore/Sources/weeksim/main.swift` in a scratch tree, add
   `.executableTarget(name: "weeksim", dependencies: ["AmikaCore"], path: "Sources/weeksim")` to that tree's `Package.swift`,
   `swift build --product weeksim` (`-Xswiftc -DROUTINES` on the routines branch).
+- `harness/asks.py` + `runasks.py TREE OUT.json [PORT]`: 62 made-up asks through the route (lens "can really do things").
+  `harness/deeds.py` + `rundeeds.py TREE swift|python OUT.json [PORT]`: 16 deed claims a careless mind makes.
+  On 7b971b613 build weeksim with `-Xswiftc -DRC3`. `REPORT-RC3.md`: the second run.
 - `out/`: what the off-channel run printed on each tree, and the recall score per tree. The report is the worker's final message.
