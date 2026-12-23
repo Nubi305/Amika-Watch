@@ -399,7 +399,7 @@ def test_steps_are_theirs_alone(w):
         assert out.status == "refused"
     assert item(w.look(turn), "textbox", "Your name")["value"] == ""
     names = [t["name"] for t in w.hands.listing(untrusted=True)]
-    assert names == ["web_look", "web_check"]  # all a caller that is not the person can run: reads
+    assert names == ["web_look", "web_check", "web_find"]  # all a caller that is not the person can run: reads
 
 
 def test_another_device_has_no_page(w):
@@ -665,6 +665,10 @@ def test_the_sites_they_turned_on_come_from_a_file_and_none_by_default(tmp_path)
     (tmp_path / web.SITES_FILE).write_text("# my sites\nKettles.Example.test.\n\n  shop.example.test  # the shop\n"
                                            "http://not-a-host/\n", encoding="utf-8")
     assert web.allowed_sites(tmp_path) == {"kettles.example.test", "shop.example.test"}
+    (tmp_path / web.SITES_FILE).write_text("kettles.example.test: The Kettle Shop, maple  kettles, 12\nplain.example.test\n"
+                                           "https://not-a-host.example.test: nope\n", encoding="utf-8")
+    assert web.site_names(tmp_path) == {"kettles.example.test": ["the kettle shop", "maple kettles"],
+                                        "plain.example.test": []}  # the names they call a site, for the ask reader
     (tmp_path / web.SITES_FILE).write_bytes(b"\xff\xfe\x00bad")
     assert web.allowed_sites(tmp_path) == set()
 

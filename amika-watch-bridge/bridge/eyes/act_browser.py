@@ -26,7 +26,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .act import BrowserGone, Guard, Node, Snap
+from .act import TEXT_ROLES, BrowserGone, Guard, Node, Snap
 from .browser import LOAD_TIMEOUT_MS, profile_dir
 
 IDLE_S = 300.0
@@ -94,7 +94,7 @@ def parse_aria(snapshot: str) -> list[Node]:
             checked = "[checked]" in states or "[checked=true]" in states
         nth = counts.get((role, name), 0)
         counts[(role, name)] = nth + 1
-        if role in ("heading", "paragraph", "text", "status", "alert", "listitem", "cell") and not name:
+        if role in TEXT_ROLES and role != "img" and not name:
             name, text = text, ""
         nodes.append(Node(role=role, name=name, value=text, checked=checked, disabled="[disabled]" in states, nth=nth))
         if role == "combobox":

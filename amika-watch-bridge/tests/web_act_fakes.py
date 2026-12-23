@@ -389,6 +389,12 @@ class FakeActBrowser:
             return "heading"
         if el.tag == "p":
             return "paragraph"
+        if el.tag in ("td", "th"):
+            return "cell"
+        if el.tag in ("dt", "dd"):
+            return "term" if el.tag == "dt" else "definition"
+        if el.tag == "li" and not any(c is not el and c.tag not in ("b", "i", "em", "strong", "span") for c in el.walk()):
+            return "listitem"
         if el.tag == "img":
             return "img"
         return ""
@@ -402,7 +408,8 @@ class FakeActBrowser:
             role = self._role(el)
             if not role or el.hidden():
                 continue
-            name = self._name(el) if role not in ("heading", "paragraph") else el.text()
+            name = self._name(el) if role not in ("heading", "paragraph", "cell", "term", "definition", "listitem") \
+                else el.text()
             nth = counts.get((role, name), 0)
             counts[(role, name)] = nth + 1
             kind = ""
