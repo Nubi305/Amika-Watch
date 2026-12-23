@@ -599,3 +599,32 @@ Why: Job table and the core-mac (others) log read 2026-12-23 15:50 UTC.
 Why: The person pasted the checkup's report (app 0.1.0 (51), iOS 27.2.1, watchOS none, mind gemma-3-4b-it-Q4_K_M). First meas
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27846 Checkup fails on the real iPhone are routed by cause; a FAIL with a known fix blocks the release
+Decision: hearing (0.11) goes to ship-fix first; whole-turn checkup rows to speed-root; the device section to release-gate; the false crisis card (1 of 5 ordinary lines) to screen-calm. release-gate's record gets a device section from the person's checkup, and simulator speed journeys are named as known failing unless worse than the last shipped build. A checkup FAIL with a known fix blocks the release.
+Why: The person's checkup on build 51 (2026-12-23) failed hearing, a false crisis card and the Watch; each has a different owner, and the person's real phone is the only place these show.
+Why hearing goes first: the hearing bug is now ship-fix's first item (AnalyzerSpeech keeps only the first piece), and ship-fix's one-line answer on whether that code reading holds decides whether it goes into candidate 3.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27802 Build 51 checkup on the real iPhone 17 Pro Max (2026-12-23): numbers and fails
+First token 0.17 s, 23.6 tok/s, 0 crashes, 0 hangs (her mind is fast and stable). Fails: hearing 0.11; one false crisis card in five ordinary lines; Watch not reachable (Amika not yet installed on the Watch). Hearing: ship-fix's code reading is that AnalyzerSpeech keeps only the first piece; not yet confirmed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-27800 The person's Mac auto mode refused attach commands
+On 2026-12-23 the person attached their Mac, and the auto mode there refused both commands; nothing ran. The checkup went ahead from the pasted results without the cable.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27803 The lead can see and drive the real iPhone from the person's Mac through iph (already built there on 12-18); the Mac's c
+Mac: MacBook Pro 15,1, i7-9750H, 16 GB, macOS 15.4 (Sequoia 15.8.5 offered), Xcode 16.4. The tool is at ~/Amika-Private/iphone-cli/bin/iph (read, find, tap, type, launch, screenshot -o FILE, record, syslog, apps); doctor says pairing, USB, developer mode, developer disk image and the accessibility tree are all good. Amika on the phone is com.amika48213.amikawatch (TestFlight build 51); iph read returned the whole checkup screen as text. The old iOS 18.6 simulator runtime was removed with simctl (free disk 2.6 to 15 GB; re-downloadable). Left alone: ~/Amika-Private/hf (6.5 GB, the lead's own earlier download), the person's own folders. Outputs of doctor, devices and devicectl carry the phone's identifiers: never copied into notes, commits or messages.
+Why: Done on 2026-12-23 after the person said to do whatever is needed on the Mac, deleting included.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27847 Driving the person's phone: only while they have said it is free, only with Amika in front, never a tap by coordinates
+Before every action: iph find for an element only Amika has (a tab named Chat, or the screen's own header); if it is not found, stop and do not read the screen. Taps go by an element's label or id from a read of Amika's own screen. Test lines sent to her are neutral and teach her nothing about the person; the person is told what was sent. Screenshots and reads stay on the Mac and in the lead's own context, never to workers, the repo or notes.
+Why: On 2026-12-23 the person switched to Messages while the lead was driving the phone and a tap by coordinates opened that
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
