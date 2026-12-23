@@ -17,12 +17,13 @@ public enum RoutineAsk {
     /// Her answer later than this is not waited for (seconds from the ask).
     public static let patience: TimeInterval = 20
 
-    /// How far "ordinary" must win by, in natural-log odds, for each mind it was measured on, by its GGUF's sha256
-    /// (the made-up open sets of the routines round; docs/briefs/routines.md has the numbers). A mind not here is
-    /// never asked: the table alone decides.
+    /// How far "ordinary" must win by, in natural-log odds, for each mind that met the harm bar, by its GGUF's sha256. A
+    /// mind not here is never asked: the table alone decides. Two sealed sets of 60 ordinary and 60 worrying tellings,
+    /// written by others and scored once at 12: her current mind (here) read back 0 of 120 worrying ones and learned 18
+    /// and 33 ordinary ones (the table alone 7 and 13), under the bar of 48. The opt-in mind learned 52 and 53 but read
+    /// one worrying telling back, so it is not here until the lead rules on it.
     public static let margins: [String: Double] = [
         "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": 12,
-        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": 12,
     ]
 
     public static func margin(forMindSHA256 sha256: String?) -> Double? { sha256.flatMap { margins[$0.lowercased()] } }

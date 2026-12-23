@@ -56,6 +56,9 @@ public enum RoutineLoose {
         guard let days = sets.max(by: { $0.count < $1.count }), sets.allSatisfy({ $0.isSubset(of: days) }), !days.isEmpty else { return nil }
         if RoutineTold.afterWork.found(s), context == .none { context = .evening }
 
+        // "5:45 milk the goats, 7:00 kids' breakfast": a morning's list
+        if context == .none, morningList.found(s) { context = .morning }
+
         // the things done: a clause with a time of its own, or one she knows
         var steps: [RoutineStep] = [], waiting: (Int, Int)?, last: Int?, blank: Int?, someone = false, timed = false
         for piece in cut.split(s).map({ $0.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)) }) where !piece.isEmpty {
@@ -77,7 +80,7 @@ public enum RoutineLoose {
                 if half == "pm" || (half.isEmpty && part == .evening), h < 12 { hour = h + 12 }
                 if half == "am", h == 12 { hour = 0 }
                 if half.isEmpty, part == .none, h <= 12, !((m.group(1) ?? "").hasPrefix("0") && m.group(2) != nil) {
-                    hour = RoutineTold.hour(h, context: wakes.found(seg) ? .morning : context, label: seg, after: last)
+                    hour = RoutineTold.hour(h, context: wakes.found(seg) ? .morning : context, label: lead.sub(seg.trimmingCharacters(in: .whitespaces), ""), after: last)
                 }
                 time = (hour, mm)
             }
@@ -127,6 +130,7 @@ public enum RoutineLoose {
 
     static let wakes = PyRe(#"^\s*(?:i'm\s+|i\s+)?up\b|\b(?:wakes?|wake\s+up|get\s+up|gets\s+me\s+up|alarm|breakfast)\b"#)
     static let itIs = PyRe(#"^\d[\d:]*\s+it\s+is$"#)
+    static let morningList = PyRe(#"\b(?:breakfast|school\s+run|nursery\s+drop)\b"#)
     static let mine = PyRe(#"^\s*(?:i|i'm|we|we're|my|mine)\b"#)
     /// "wknds", "D&D", "tuesdays an thursdays", "I don't get up until 7": the same words, spelled out.
     static func tidied(_ t: String) -> String {
@@ -158,7 +162,7 @@ public enum RoutineLoose {
     static let dayList = PyRe(#"\b(?:on\s+|every\s+|each\s+)?(?<!the )"# + RoutineTold.dayName + #"s?"# + RoutineTold.part + #"(?:\s*,?\s*(?:and|/|n|an|\+|or)?\s*(?:on\s+)?"# + RoutineTold.dayName + #"s?"# + RoutineTold.part + #"\b)*(?!\w)"#)
     static let cut = PyRe(#"\s*(?:[,;!]|:\s|\s[-–—]+\s|[–—]|\.(?=\s|$)|\.{2,})\s*(?:and\s+|then\s+|so\s+|but\s+)*|\s+(?:and\s+)?then\s+|\s+(?:and|but|so|because|cos|cause|while|which|whilst|although|though|unless|before\s+(?=\w+(?:'s)?\s+\w+)|if|when|till\s+(?!\d)|until\s+(?!\d))\s+"#)
     /// Someone else does it.
-    static let others = PyRe(#"^(?:(?:my|our|the|a|his|her|their)\s+(?!(?:insulin|inhaler|tablets?|pills?|meds?|medicine|medication|drops|injections?|jabs?|vitamins?|alarm)\b)(?:\w+\s+)?(?:son|daughter|husband|wife|partner|brother|sister|mum|mom|dad|boss|friend|mate|neighbou?r|nan|gran|kids?|cat|dog|baby|coach|teacher|nurse|carer|flatmates?|teenagers?|others|roommates?|housemates?|boyfriend|girlfriend|neighbou?rs|drummer|guy|lads|girls|boys|children|grandson|granddaughter|\w+\s+(?:leaves?|opens?|closes?|goes|comes|runs|drops|starts?\s+(?!at\b|\d)\w+ing|turns?\s+up|kills?|hurts?|aches?|seizes|is\s+late|sells))|(?:the|her|his|their)\s+\w+(?:\s+\w+){0,2}\s+(?:who|gets?|rings?|goes|leaves|comes|opens|climbs|drilling|start\w*\s+\w+ing)|\w+\s+people|(?!i\b|we\b|my\b)[\w']+(?:\s+(?!i\b|we\b)[\w']+){0,2}\s+(?:comes|leaves|runs|opens|closes|is\s+(?:late|open)|are\s+(?:late|open))|(?:the\s+)?\w+'s\s+open|\w+\s+turns\s+up|he|she|they|it|you|nobody|everyone|everybody|someone|there(?:'s)?|that(?:'s)?|this)\b(?!\s+(?:and\s+(?:i|me)|is\s+at\s*$))"#)
+    static let others = PyRe(#"^(?:(?:my|our|the|a|his|her|their)\s+(?!(?:insulin|inhaler|tablets?|pills?|meds?|medicine|medication|drops|injections?|jabs?|vitamins?|alarm)\b)(?:\w+\s+)?(?:son|daughter|husband|wife|partner|brother|sister|mum|mom|mam|ma|mama|mummy|mommy|dad|da|daddy|pa|papa|nana|granny|grandad|grandma|grandpa|grandparents|parents|auntie|aunt|uncle|cousin|stepmum|stepmom|stepdad|carers?|foster\s+\w+|boss|friend|mate|neighbou?r|nan|gran|kids?|cat|dog|baby|coach|teacher|nurse|carer|flatmates?|teenagers?|others|roommates?|housemates?|boyfriend|girlfriend|neighbou?rs|drummer|guy|lads|girls|boys|children|grandson|granddaughter|\w+\s+(?:leaves?|opens?|closes?|goes|comes|runs|drops|starts?\s+(?!at\b|\d)\w+ing|turns?\s+up|kills?|hurts?|aches?|seizes|is\s+late|sells))|(?:the|her|his|their)\s+\w+(?:\s+\w+){0,2}\s+(?:who|gets?|rings?|goes|leaves|comes|opens|climbs|drilling|start\w*\s+\w+ing)|\w+\s+people|(?!i\b|we\b|my\b)[\w']+(?:\s+(?!i\b|we\b)[\w']+){0,2}\s+(?:comes|leaves|runs|opens|closes|is\s+(?:late|open)|are\s+(?:late|open))|(?:the\s+)?\w+'s\s+open|\w+\s+turns\s+up|he|she|they|it|you|nobody|everyone|everybody|someone|there(?:'s)?|that(?:'s)?|this)\b(?!\s+(?:and\s+(?:i|me)|is\s+at\s*$))"#)
     static let negated = PyRe(#"\b(?:never|not|\w+n't|dont|do\s+not|cannot|no)\b"#)
     static let remark = PyRe(#"^(?:it|he|she|they|you|that|this|there|not|no|yes|i'm\s+(?:told|not)|who|what|why|honestly|love|worth|which|is\s+(?:honestly|why|the|a|so|not))\b|'(?:s|re)\s+(?:the|my|a|so|very|great|brilliant)\b"#)
 

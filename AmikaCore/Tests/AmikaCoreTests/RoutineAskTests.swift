@@ -66,6 +66,21 @@ struct RoutineAskTests {
         "The 7:42 train is late every Monday without fail", "yeah sure, I get up at 4am every day and wrestle a bear before breakfast, obviously"])
     func notTheirs(_ text: String) { #expect(heard(text) == nil) }
 
+    @Test("Found after the sealed sets were scored: a parent who goes off and comes back is not their step, and a small one left to cope is not a routine")
+    func aParentIsNotTheirStep() {
+        #expect(heard("Weekends my mam goes off Friday and comes back Sunday at 8, so I do the tea for the little ones with whatever's left") == nil)
+        #expect(heard("Saturdays my nana comes back at 4, then sorts the attic") == nil)
+    }
+
+    @Test("Hours said bare: finishing early at 3 is the afternoon, a list with breakfast in it is the morning")
+    func bareHours() throws {
+        let early = try #require(RoutineLoose.read("Fridays I finish early at 3, untangle the kites at 3:30 and we get chips"))
+        #expect(early.parsed.steps.first?.hour == 15)
+        let list = try #require(RoutineLoose.read("weekdays: 5:45 milk the goats, 7:00 kids' breakfast, 8:15 school run, they behave better than us"))
+        #expect(list.parsed.steps.compactMap(\.hour) == [5, 7, 8])
+        #expect(list.parsed.days == Routines.weekdays)
+    }
+
     @Test("Only a whole, ended \"ordinary\" places it", arguments: [
         ("ordinary", MindStop.end, true), (" ordinary\n", .end, true), ("worry", .end, false), ("", .end, false),
         ("ordinary", .stopped, false), ("ordinary, but worry", .end, false), ("Ordinary.", .end, false), ("ord", .length, false)])
