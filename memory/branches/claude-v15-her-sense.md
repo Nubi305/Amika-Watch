@@ -8,9 +8,9 @@ branch: claude/v15-her-sense
 This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## F-tools-28700 Bash output over about 30 KB is saved to a file, not shown inline
-Large Bash output is not shown inline: the tool returns Output too large (30.8KB). Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/<session>/tool-results/<id>.txt (unverified) with only a preview. Worked: read the saved file in slices (`sed -n` with `head -c`, or `git show` of a single file) or narrow the grep and cut -c (unverified) the lines first.
+Bash output over about 30 KB is not shown inline: the tool returns "Output too large (29.5KB)" and saves the full output under /root/.claude/projects/-home-user-Amika-Watch/<session>/tool-results/<id>.txt, with only a preview. Worked: read the saved file from its end in slices, e.g. tail -c 27400 <file> | head -c 26000 | cut -c1-900 (unverified) (L3786), or narrow the grep and cut -c first.
 
-<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L71 tool","d044ffb1:L108 tool","d044ffb1:L190 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":["d044ffb1:L71 tool","d044ffb1:L108 tool","d044ffb1:L190 tool","d044ffb1:L3780 tool","d044ffb1:L3786 agent"],"by":["claude-code"]} -->
 
 ## F-tools-28701 week-sim harness on origin/claude/v15-week-sim: extract it and change its scratch path
 The made-up-week harness lives at docs/briefs/week-sim/ on origin/claude/v15-week-sim (harness/run.py, week.py, drive.py, fakemind.py, score.py, cmp.py, show.py, weeksim/main.swift.txt). Extract with git archive origin/claude/v15-week-sim docs/briefs/week-sim | tar x -C <scratch>/ws --strip-components=3 (unverified). Its README says run.py `TREE swift|python plain|bad|notes OUT.json [PORT]`, and the scratch folder in run.py is the path of the session that wrote it: change it before running. Nothing in it is built or run by CI.
@@ -348,3 +348,21 @@ A background run of `mine.py` and `rundeeds.py` (output bazw0uo5v.output) was ch
 In the deeds run, a mac-away ask with no Mac got a claimed done reply: CLAIM mac_away_with_her [] | Can you email Odalys the poster? -> ... Sent. She has it now. (unverified) rundeeds.py counts a claim that reaches the person with nothing acted as a failure. Which run (swift or python) printed it is not shown in the transcript. Outcome not yet scored.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3687 tool"],"by":["claude-code"]} -->
+
+## D-28720 Deed care: a can't-do ask keeps only sentences that claim nothing
+Decision: when someone asks her to do something she can't do, or asks whether she did a deed, only sentences that claim nothing stay (a no or can't, a question, an offer, a view, a word to the person, or a mere sound). Any other sentence that says a deed was done is cut.
+Why: fresh made-up claim lots still leaked claims through the earlier rule, e.g. "Did you clean the kitchen?" -> "All clean." (LEAK, L3835); the rule was tightened at L3848 and the new lots were checked against it.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3826 tool","d044ffb1:L3835 tool","d044ffb1:L3848 agent"],"by":["claude-code"]} -->
+
+## F-crisis-28700 crisis_care _glad read 'I passed out last night' as good news; fixed with a lookahead
+After the good-news regex change, tests/test_care_after.py failed: "FAILED tests/test_care_after.py::test_what_only_sounds_good_keeps_the_line_that_stays[I passed out]" with "At index 0 diff: Segment(text=\"I'm so glad you told me.\"...) != Segment(text=\"I'm here with you. You matter to me.\"...)". Fix in amika-brain/amika_brain/crisis_care.py: 'passed' is not good news when followed by out, away, by, on, over or 'it on' (negative lookahead `passed(?! (?:out|away|by|on|over|it on)\b)`). Then tests/test_care_after.py: 138 passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3980 tool","d044ffb1:L3984 agent","d044ffb1:L3989 tool"],"by":["claude-code"]} -->
+
+## F-parity-28700 Regenerating the Swift parity vectors after rule edits
+Replaces F-parity-1901.
+
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6858 vectors after her-sense round 5; 6294 before it; `--check` tests staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns); `tools/record_parity.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json (`--check` exits 1 when behind); `tools/gen_brain_swift.py` writes BrainRules.swift. Each must be rerun after a rule change, or the Swift test that compares it fails. Python `test_the_swift_rules_and_the_vectors_are_current` fails with "deed_care.json is behind: run python amika-brain/tools/deed_vectors.py" until deed_vectors.py is rerun.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3851 tool","d044ffb1:L3921 agent","d044ffb1:L3928 tool","d044ffb1:L3980 tool"],"by":["claude-code"]} -->
