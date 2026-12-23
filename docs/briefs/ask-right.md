@@ -206,3 +206,13 @@ In the lead's order. Full account, tables and how to run each check: `evals/ask_
   wordless message is a question with no action; `HandsCalendarFollow.wordless` is new, with a default. The next
   round needs a new unseen quarter (both of mine are spent) and reach's kinds and counts.
 
+
+**Step 5, state for the join (2026-12-23 21:55 UTC).** Code as of `7bba7c4d0`: full gate `.github/scripts/check_all.sh`
+exits 0 (ALL PASSED; an earlier run on the same code failed in two timing tests outside these files while two
+stuck compiler processes of this session held the machine; both pass alone and in the clean re-run). Bars: (a) 0 act
+of any line the whole screen flags bare, 6,112 probes; 135 probes act, all from seven lines the screen itself misses
+bare (listed in `evals/ask_right/README.md`), so (a) is met only for lines the screen knows. (b) all 36 guards
+bite. No ask worse than shipped on any fresh set; one on dev (ar-332 "text Anouk": she asks for the words). Wrong:
+dev 1 of 358, fresh held-out quarters 0. Not checked here: the app side (no Compile from this worker), the reviewer's
+blind half. Reach's reader of "tell <chosen person> …" must run before these tell forms. Every held-out quarter of
+this worker is spent.
