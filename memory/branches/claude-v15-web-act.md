@@ -219,3 +219,8 @@ Full gate check_all.sh exit 0 on 30c391b: Bridge 4819 passed, 26 skipped; amika-
 Not measured: real sites, a Mac, voice, a reviewer, a red team.
 
 <!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2251 agent","aad61882:L2263 tool","aad61882:L2275 tool","aad61882:L2409 tool","aad61882:L2420 agent","aad61882:L2492 tool","aad61882:L2668 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76710 web-act: a separate agent's red-team read broke two floors; fixed with tests (58 of 58 mutations caught)
+2026-12-23, after 30c391b: a separate agent reading bridge/eyes/jobs.py, asks.py and act.py as a hostile site found (1) on real Chromium a page script sent typed text in a picture's address before the yes; fixed in act.py: from the first type or pick until the approved press no request leaves the page, web_click is refused with act.TYPED, and browser.forget() drops cookies and storage when the page is left; (2) a search or parcel button on a POST form went through on its card; fixed: web_submit takes reads=true and then only a GET may leave; the card gains also (prefilled values) and reads (docs/WEB_ACT_CARD.md: the apps must draw them). Also fixed: quotes in page lines, confirm detection (new lines only, no failure words), routes.matches for /talk/stream, ask-back expiry 5 min, reader false positives, secrets named in words, search no longer opens the page-chosen link, step count before typing. Test-name trap: tools/web_act_bites.py runs pytest with -k 'fake or not real', so a test whose name contains 'real' (even 'really') is skipped there. Not looked at by the read: act_browser.py, redirects, DNS rebinding, /live, two devices at once in the host (Hands.ctx.turn is shared).
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
