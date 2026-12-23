@@ -990,6 +990,8 @@ extension Hands {
             let said = [line, strength.confirmation].compactMap { $0 }.joined(separator: " ")
             // ask-right step 4: the day they named is the day she rings, or she asks.
             var made = HandsSaidTimes.checked(HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed), said: text, clock: clock)
+            // Step 5: a bare hour that lands in the night is asked about, never booked on a guess.
+            made = HandsSaidTimes.whichHalf(made, said: text, clock: clock)
             // Step 5: "remind me at 5pm", then "to pick up the parcel": the one with no words yet, set for that same
             // minute, becomes this one (the new one first, as a move does).
             if case .book(let new)? = made.actions.first, made.actions.count == 1, new.text != HandsReminder.defaultText,
@@ -1005,6 +1007,14 @@ extension Hands {
         case .cancelReminders:
             return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, spoken: among)
         case .timer:
+            // Step 5: two lengths that are not one length are two timers: both set, or she asks. Never their sum.
+            if HandsSaidFix.lengths(text) != nil {
+                guard let two = HandsSaidFix.twoTimers(text) else { return HandsReply(text: HandsSaidFix.oneAtATime) }
+                func one(_ order: String, _ n: Int) -> HandsReply {
+                    HandsSaidFix.named(HandsTimer.timer(order, clock: clock, id: "\(id)-\(n)"), said: order, clock: clock, id: "\(id)-\(n)")
+                }
+                return Self.both(one(two.first, 1), one(two.second, 2)) ?? HandsReply(text: HandsSaidFix.oneAtATime)
+            }
             return HandsSaidFix.named(HandsTimer.timer(text, clock: clock, id: id), said: text, clock: clock, id: id)
         case .listTimers:
             let timers = ledger.pending(.timer, now: clock.now)

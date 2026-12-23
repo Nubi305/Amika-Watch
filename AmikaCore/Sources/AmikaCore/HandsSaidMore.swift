@@ -68,6 +68,8 @@ enum HandsSaidMore {
         // the name after "for": "a 10 minute timer for the eggs", "timer for the laundry, 40 minutes"
         Form(pattern: lead + timerAsk + det + length + #"\s+"# + timerWord + #"\s+(?:for|on)\s+(?:the\s+|my\s+)?"# + name + end, order: "set a $2 timer for $1"),
         Form(pattern: lead + timerAsk + det + timerWord + #"\s+(?:for|on)\s+(?:the\s+|my\s+)?"# + name + #"(?:,|\s+for|\s+of)?\s+"# + length + end, order: "set a $1 timer for $2"),
+        // "timer, 12 minutes, for the pasta"
+        Form(pattern: lead + timerAsk + det + timerWord + timerPrep + #"\s+"# + length + #",?\s+(?:for|on)\s+(?:the\s+|my\s+)?"# + name + end, order: "set a $2 timer for $1"),
         // length on the clock: "put 10 minutes on the clock", "stick 5 minutes on the timer for the eggs"
         Form(pattern: lead + ask + "(?:(?:put|stick|pop|throw|set)|" + want + #")\s+"# + length + #"\s+on\s+(?:the|a|my)\s+(?:clock|timer)\s+for\s+(?:the\s+|my\s+)?"# + name + end,
              order: "set a $2 timer for $1"),
@@ -90,6 +92,8 @@ enum HandsSaidMore {
         Form(pattern: lead + ask + #"(?:kill|end|scrap|ditch|drop|lose|get\s+rid\s+of|shut\s+off|switch\s+off|dismiss|clear|stop|cancel)\s+(?:the|my|that)\s+((?:[a-z]+\s+)?timer)"# + end,
              order: "cancel the $1"),
         Form(pattern: lead + #"(?:you\s+can\s+)?"# + ask + #"(?:kill|end|scrap|stop|cancel|turn\s+off)\s+(?:the|my|that)\s+countdown"# + end, order: "cancel the timer"),
+        // the timer named, then "cancel it": "this timer is too long, cancel it"
+        Form(pattern: lead + #"(?:this|that|the|my)\s+(timer|alarm)\b[^,.;!?]{0,40}[,.;!]\s*"# + ask + #"(?:cancel|stop|kill|end|scrap|turn\s+off|switch\s+off|get\s+rid\s+of)\s+it"# + end, order: "cancel the $1"),
     ]
 
     // MARK: reminders
@@ -104,8 +108,13 @@ enum HandsSaidMore {
     /// What follows the head: an optional when, then "to / about / that" and the thing. Talk has no such join
     /// ("reminder at 5pm went off while i was driving").
     static let remindRest = #"((?:(?:at|for|by|around|in|on|this|tomorrow|tonight|today|"# + dayNC + #")\b[^,]{0,40}?\s+)?(?:to|about|that)\s+.+?)"#
+    static let forgetHead = #"(?:don'?t\s+let\s+me\s+forget|make\s+sure\s+i\s+(?:remember|don'?t\s+forget)|help\s+me\s+remember)"#
+    /// A when said whole at the turn's end: a day or a part of it with its hour, or a clock with am or pm.
+    static let whenTail = #"(?:(?:tonight|today|tomorrow|this\s+(?:morning|afternoon|evening)|"# + dayNC + #")(?:\s+"# + partNC + #")?\s+at\s+\d{1,2}(?::\d{2})?(?:\s*(?:am|pm))?|at\s+"# + clockNC + #"(?:\s+"# + dayNC + ")?)"
     static let reminders: [Form] = [
         Form(pattern: lead + ask + remindHead + #":?\s+"# + remindRest + end, order: "remind me $1", free: [1]),
+        // the thing first, its when at the end: "don't let me forget the cake tin tonight at 8"
+        Form(pattern: lead + ask + forgetHead + #"\s+(?!to\b|about\b|that\b)(.+?)\s+("# + whenTail + ")" + end, order: "remind me $2 about $1", free: [1]),
         Form(pattern: lead + remindWish + #":?\s+("# + remindWhen + #"\s+(?:to|about|that)\s+.+?)"# + end, order: "remind me $1", free: [1]),
         Form(pattern: lead + remindWish + #"\s+("# + remindWhen + #"):\s*(.+?)"# + end, order: "remind me $1 to $2", free: [2]),
         Form(pattern: lead + ask + remindHead + #"\s+((?:at|for|by|around|in|on|this|tomorrow|tonight|today|"# + dayNC + #")\b[^,:]{0,40}?):\s*(.+?)"# + end, order: "remind me $1 to $2", free: [2]),
@@ -257,6 +266,8 @@ enum HandsSaidMore {
         Form(pattern: lead + #"(?:(?:have\s+you\s+)?got|do\s+you\s+have)\s+any\s+"# + mood + #"\s+"# + musicWord + musicFor + end, order: "play some $1 music"),
         // a wish × a known mood × "music"
         Form(pattern: lead + "(?:" + want + #"|i'?d\s+love|i'?m\s+in\s+the\s+mood\s+for|i\s+fancy|how\s+about|start)\s+(?:some\s+|a\s+bit\s+of\s+|a\s+little\s+)?"# + mood + #"\s+"# + musicWord + musicFor + end, order: "play some $1 music"),
+        // no mood, what it is to do: "play something to drown out the humming" ("something for the kids" stays talk)
+        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?(?:something|anything|some\s+"# + musicWord + #")\s+to\s+[a-z' ]{1,40}"# + end, order: "play some music"),
         // controls: verb × the music (a bare "pause", "stop", "next" or "skip" is never read)
         Form(pattern: lead + ask + #"(?:stop|pause|halt|kill|cut|hold|turn\s+off|shut\s+off|switch\s+off)\s+(?:the|this|that|my)\s+"# + musicThing + end, order: "pause the music"),
         Form(pattern: lead + ask + #"turn\s+(?:the|this|that|my)\s+"# + musicThing + #"\s+off"# + end, order: "pause the music"),

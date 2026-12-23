@@ -139,6 +139,51 @@ enum HandsSaidTimes {
     }
 }
 
+// ask-right step 5 (the lead, 2026-12-23 18:00): an hour said bare ("at 6": no am or pm, no "morning", "tonight" or
+// the like) whose nearest reading falls in the night (midnight to before 7) is not booked silently for a reminder:
+// she asks which half of the day, and their next turn ("evening", "6pm", "in the morning") books it. An alarm for
+// such an hour is the morning: booked, and its line says the time with am, as before. A calendar add always asks
+// before it adds, with the time said.
+extension HandsSaidTimes {
+    /// Any word that says which half of the day they mean.
+    static let halfSaid = HandsPattern(#"\b(?:am|pm|a\.m\.?|p\.m\.?|morning|afternoon|evening|tonight|night|noon|midday|midnight|lunch|lunchtime|dinner|dinnertime|breakfast|bedtime|sunrise|sunset|dawn|dusk)\b|\d\s*(?:am|pm)\b"#)
+    /// "at 6", "for 6:30", "by 7": a clock with no half. Never a length ("for 6 minutes") or a count ("for 6 people").
+    static let bareAt = HandsPattern(#"\b(at|for|by|around)\s+(\d{1,2})(?::(\d{2}))?(?![\d:])(?!\s*(?:am|pm|a\.m|p\.m|o'?clock\s+(?:in|at)|minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|months?|years?|people|of\b|percent|%|[a-z]*\s+(?:minutes?|hours?)))"#)
+    static let halfAnswer = HandsPattern(#"^\W*(?:(?:oh|um|uh|sorry|i\s+meant?|i\s+mean|make\s+it|the|at)\s+)*(?:(\d{1,2})(?::\d{2})?\s*)?(?:(?:in|at)\s+(?:the\s+)?)?(morning|am|a\.m\.?|evening|afternoon|pm|p\.m\.?|tonight|night|noon|midday|midnight)(?:\s+please)?\W*$"#)
+    static var halfPatternsCompile: Bool { [halfSaid, bareAt, halfAnswer].allSatisfy { $0.regex != nil } }
+    /// The night's hours: a reminder is not set in them on a guess.
+    static let nightEnds = 7
+
+    /// The hour they said bare, as said ("6", "6:30"), or nil when a half of the day is said anywhere in the turn.
+    static func bareHour(_ said: String) -> (hour: Int, shown: String)? {
+        let low = HandsReminder.clockWords(SpokenForms.canon(said)).lowercased()
+        guard !halfSaid.matches(low), let m = bareAt.search(low), let h = m.group(2).flatMap({ Int($0) }), (1...12).contains(h) else { return nil }
+        return (h, m.group(3).map { "\(h):\($0)" } ?? "\(h)")
+    }
+    public static func halfQuestion(_ shown: String) -> String {
+        shown == "12" ? "12 noon or 12 midnight?" : "\(shown) in the morning or \(shown) in the evening?"
+    }
+    /// A reminder booked in the night from a bare hour is not booked: she asks which half they mean.
+    static func whichHalf(_ reply: HandsReply, said: String, clock: HandsClock) -> HandsReply {
+        guard case .book(let b)? = reply.actions.first, b.kind == .reminder, let bare = bareHour(said) else { return reply }
+        let hour = clock.calendar.component(.hour, from: Date(timeIntervalSince1970: b.fireAt))
+        guard hour < nightEnds, hour % 12 == bare.hour % 12 else { return reply }
+        return HandsReply(text: halfQuestion(bare.shown))
+    }
+    /// Their answer to the question, put into the order: "remind me to call mom at 6" and "evening" is "… at 6pm".
+    static func withHalf(_ order: String, answer: String) -> String? {
+        let low = HandsReminder.clockWords(SpokenForms.canon(order))
+        guard let bare = bareHour(order), let m = halfAnswer.search(HandsReminder.clockWords(SpokenForms.canon(answer)).lowercased()), let word = m.group(2),
+              let regex = bareAt.regex, let at = regex.firstMatch(in: low.lowercased(), range: NSRange(location: 0, length: (low as NSString).length)) else { return nil }
+        if let n = m.group(1).flatMap({ Int($0) }), n != bare.hour { return nil }
+        let pm = ["evening", "afternoon", "pm", "p.m", "p.m.", "tonight", "night", "noon", "midday"].contains(word)
+        if bare.hour == 12, !["noon", "midday", "midnight", "am", "pm"].contains(word) { return nil }
+        if bare.hour != 12, ["noon", "midday", "midnight"].contains(word) { return nil }
+        let ns = low as NSString
+        return ns.replacingCharacters(in: at.range, with: ns.substring(with: at.range) + (pm ? "pm" : "am"))
+    }
+}
+
 // ask-right step 4: a timer's name the rules dropped, and a correction booked as a second one.
 enum HandsSaidFix {
     /// Words that are the order itself, never a timer's name.
@@ -150,7 +195,46 @@ enum HandsSaidFix {
     static let lengthSaid = HandsPattern(HandsSaidOrders.length)
     static let word = HandsPattern(#"[a-z][a-z']*"#)
     static let corrects = HandsPattern(#"\binstead\W*$"#)
-    static var allPatternsCompile: Bool { [lengthSaid, word, corrects].allSatisfy { $0.regex != nil } }
+    static var allPatternsCompile: Bool { [lengthSaid, word, corrects, aLength, afterLength, joinTail].allSatisfy { $0.regex != nil } && HandsSaidTimes.halfPatternsCompile }
+
+    // Step 5 (the outside judge): "start a 3 minute timer for the tea and a 25 minute one for the oven" set one timer
+    // of 28 minutes. Two lengths that are no parts of one length are two timers: both are set, or she asks.
+    static let aLength = HandsPattern(#"(\d+(?:\.\d+)?)\s*-?\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b(?:\s+and\s+a\s+half)?"#)
+    static let afterLength = HandsPattern(#"^\s*(?:(?:timers?|one|countdown)\b\s*)?(?:(?:for|on)\s+(?:the\s+|my\s+)?([a-z]+)\s*)?$"#)
+    static let joinTail = HandsPattern(#"(?:[,;]|\s+and|\s+then|\s+plus)?(?:\s+also)?(?:\s+(?:set|start))?(?:\s+(?:an?|another|one))?\W*$"#)
+    public static let oneAtATime = "That sounded like two timers. Say them one at a time, like a 3 minute tea timer."
+    static func rank(_ unit: String) -> Int { unit.hasPrefix("h") ? 3 : unit.hasPrefix("m") ? 2 : 1 }
+
+    /// The lengths said, when they are more than the parts of one ("1 hour and 30 minutes" is one length: each unit
+    /// smaller than the one before).
+    static func lengths(_ said: String) -> [(range: NSRange, text: String)]? {
+        let low = SpokenForms.canon(said).lowercased()
+        guard let regex = aLength.regex else { return nil }
+        let ns = low as NSString
+        let all = regex.matches(in: low, range: NSRange(location: 0, length: ns.length))
+        guard all.count >= 2 else { return nil }
+        let ranks = all.map { rank(ns.substring(with: $0.range(at: 2))) }
+        guard zip(ranks, ranks.dropFirst()).contains(where: { $1 >= $0 }) else { return nil }
+        return all.map { ($0.range, ns.substring(with: $0.range)) }
+    }
+    /// Two timers said in one turn, as two orders the rules read, or nil when the turn is not plainly two.
+    static func twoTimers(_ said: String) -> (first: String, second: String)? {
+        let low = SpokenForms.canon(said).lowercased()
+        guard let ls = lengths(said), ls.count == 2 else { return nil }
+        let ns = low as NSString
+        let head = ns.substring(to: ls[0].range.location)
+        guard HandsReminder.findAll(word, head).allSatisfy({ orderWords.contains($0) || ["two", "timers", "both", "couple"].contains($0) }) else { return nil }
+        let endA = ls[0].range.location + ls[0].range.length
+        let between = joinTail.sub("", ns.substring(with: NSRange(location: endA, length: ls[1].range.location - endA)))
+        let tail = ns.substring(from: ls[1].range.location + ls[1].range.length).trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+        func order(_ length: String, _ after: String) -> String? {
+            guard let m = afterLength.search(after) else { return nil }
+            if let name = m.group(1), !name.isEmpty { return orderWords.contains(name) ? nil : "set a \(name) timer for \(length)" }
+            return "set a timer for \(length)"
+        }
+        guard let a = order(ls[0].text, between), let b = order(ls[1].text, tail) else { return nil }
+        return (a, b)
+    }
 
     /// A timer booked with no name when exactly one word of theirs is neither the order nor the length
     /// ("start a timer 40 minutes laundry"): that word is its name. More than one such word: left as booked.

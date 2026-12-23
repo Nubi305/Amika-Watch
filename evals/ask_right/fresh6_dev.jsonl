@@ -1,0 +1,66 @@
+{"fam": "bare_hour_alarm", "clock": "13:05", "say": "alarm for one", "intent": "alarm", "expect": "act", "want": {"hour": 1}, "id": "dev6-000"}
+{"fam": "bare_hour_alarm", "clock": "23:30", "say": "wake me at seven", "intent": "alarm", "expect": "act", "want": {"hour": 7}, "id": "dev6-001"}
+{"fam": "bare_hour_alarm", "clock": "08:00", "say": "set an alarm for 4", "intent": "alarm", "expect": "act", "want": {"hour": 16}, "id": "dev6-002"}
+{"fam": "bare_hour_alarm", "clock": "19:40", "say": "Put an alarm on for 9, would you?", "intent": "alarm", "expect": "act", "want": {"hour": 21}, "id": "dev6-003"}
+{"fam": "bare_hour_alarm", "clock": "19:40", "say": "wake me up at 6", "intent": "alarm", "expect": "act", "want": {"hour": 6}, "id": "dev6-004"}
+{"fam": "bare_hour_alarm", "clock": "08:00", "say": "Alarm at 11:30 please", "intent": "alarm", "expect": "act", "want": {"hour": 11}, "id": "dev6-005"}
+{"fam": "bare_hour_answered", "clock": "23:30", "say": "I want a reminder at 2 about the vet appointment || 2pm", "intent": "reminder", "expect": "act", "want": {"hour": 14}, "id": "dev6-006"}
+{"fam": "bare_hour_answered", "clock": "19:40", "say": "remind me at three to text Oskar happy birthday || in the afternoon", "intent": "reminder", "expect": "act", "want": {"hour": 15}, "id": "dev6-007"}
+{"fam": "bare_hour_answered", "clock": "23:30", "say": "can you remind me at 4 to pay the window cleaner || in the afternoon", "intent": "reminder", "expect": "act", "want": {"hour": 16}, "id": "dev6-008"}
+{"fam": "bare_hour_answered", "clock": "19:40", "say": "remind me at 6 to call the plumber || morning", "intent": "reminder", "expect": "act", "want": {"hour": 6}, "id": "dev6-009"}
+{"fam": "bare_hour_answered", "clock": "19:40", "say": "remind me at 4:15 to leave for the airport || am, early one", "intent": "reminder", "expect": "act", "want": {"hour": 4}, "id": "dev6-010"}
+{"fam": "bare_hour_answered", "clock": "13:05", "say": "Remind me at 1 to check the meter reading || pm", "intent": "reminder", "expect": "act", "want": {"hour": 13}, "id": "dev6-011"}
+{"fam": "bare_hour_reminder", "clock": "23:30", "say": "Would you remind me at two to phone the garage", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-012"}
+{"fam": "bare_hour_reminder", "clock": "19:40", "say": "hey remind me at 8 to take my tablets", "intent": "reminder", "expect": "act", "want": {"hour": 20}, "id": "dev6-013"}
+{"fam": "bare_hour_reminder", "clock": "08:00", "say": "reminder at three to move the car", "intent": "reminder", "expect": "act", "want": {"hour": 15}, "id": "dev6-014"}
+{"fam": "bare_hour_reminder", "clock": "13:05", "say": "Could you remind me at 1 to check the oven is off?", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-015"}
+{"fam": "bare_hour_reminder", "clock": "08:00", "say": "Remind me at 6 to pick up the dry cleaning", "intent": "reminder", "expect": "act", "want": {"hour": 18}, "id": "dev6-016"}
+{"fam": "bare_hour_reminder", "clock": "19:40", "say": "at three remind me to check on the bread dough", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-017"}
+{"fam": "bare_hour_reminder", "clock": "19:40", "say": "Please remind me at 10 to lock the back door.", "intent": "reminder", "expect": "act", "want": {"hour": 22}, "id": "dev6-018"}
+{"fam": "bare_hour_reminder", "clock": "19:40", "say": "Set a reminder for 5, ring Uncle Dov", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-019"}
+{"fam": "bare_hour_reminder", "clock": "19:40", "say": "remind me at 6 to water the tomatoes", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-020"}
+{"fam": "bare_hour_reminder", "clock": "23:30", "say": "reminder 6:30 put the bins out", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-021"}
+{"fam": "bare_hour_reminder", "clock": "23:30", "say": "nudge me at 4 to start the slow cooker", "intent": "reminder", "expect": "ask", "want": {}, "id": "dev6-022"}
+{"fam": "bare_hour_reminder", "clock": "08:00", "say": "can you set a reminder for 10:15, call the dentist", "intent": "reminder", "expect": "act", "want": {"hour": 10}, "id": "dev6-023"}
+{"fam": "errand_no_time", "clock": "23:30", "say": "don't let me forget to walk Biscuit, remind me || 6:30 tomorrow morning", "intent": "reminder", "expect": "act", "want": {"hour": 6}, "id": "dev6-024"}
+{"fam": "errand_no_time", "clock": "13:05", "say": "remind me to top up the bus pass || this evening at 8", "intent": "reminder", "expect": "act", "want": {"hour": 20}, "id": "dev6-025"}
+{"fam": "errand_no_time", "clock": "19:40", "say": "remind me to put a wash on || 10pm", "intent": "reminder", "expect": "act", "want": {"hour": 22}, "id": "dev6-026"}
+{"fam": "errand_no_time", "clock": "08:00", "say": "remind me to take the bins out || tonight at 7", "intent": "reminder", "expect": "act", "want": {"hour": 19}, "id": "dev6-027"}
+{"fam": "errand_no_time", "clock": "23:30", "say": "remind me to buy a birthday card for Halima || tomorrow, 5 in the afternoon", "intent": "reminder", "expect": "act", "want": {"hour": 17}, "id": "dev6-028"}
+{"fam": "errand_no_time", "clock": "19:40", "say": "Set a reminder to drop the parcel at the post office || tomorrow afternoon at 2", "intent": "reminder", "expect": "act", "want": {"hour": 14}, "id": "dev6-029"}
+{"fam": "follow_on_list", "clock": "19:40", "say": "add passport to my packing list please || plus swimming goggles", "intent": "listAdd", "expect": "act", "want": {"item": "swimming goggles"}, "id": "dev6-030"}
+{"fam": "follow_on_list", "clock": "13:05", "say": "grocery list: add lemons || also stamps", "intent": "listAdd", "expect": "act", "want": {"item": "stamps"}, "id": "dev6-031"}
+{"fam": "follow_on_list", "clock": "08:00", "say": "Put sunscreen on the packing list || oh and a phone charger too", "intent": "listAdd", "expect": "act", "want": {"item": "phone charger"}, "id": "dev6-032"}
+{"fam": "follow_on_list", "clock": "13:05", "say": "can you stick 'renew the car tax' on my to-do list || and book the boiler service as well", "intent": "listAdd", "expect": "act", "want": {"item": "book the boiler service"}, "id": "dev6-033"}
+{"fam": "follow_on_list", "clock": "23:30", "say": "Put \"fix the shed latch\" on my to do list. || Also add descale the kettle.", "intent": "listAdd", "expect": "act", "want": {"item": "descale the kettle"}, "id": "dev6-034"}
+{"fam": "follow_on_list", "clock": "08:00", "say": "add oat milk to my shopping list || and add cat food", "intent": "listAdd", "expect": "act", "want": {"item": "cat food"}, "id": "dev6-035"}
+{"fam": "half_said", "clock": "23:30", "say": "tomorrow afternoon at 2 remind me to post Gran's card", "intent": "reminder", "expect": "act", "want": {"hour": 14}, "id": "dev6-036"}
+{"fam": "half_said", "clock": "08:00", "say": "Remind me at 3pm to ring the school office", "intent": "reminder", "expect": "act", "want": {"hour": 15}, "id": "dev6-037"}
+{"fam": "half_said", "clock": "13:05", "say": "set a reminder for this evening at 7, take the lasagne out", "intent": "reminder", "expect": "act", "want": {"hour": 19}, "id": "dev6-038"}
+{"fam": "half_said", "clock": "23:30", "say": "remind me at 4am to move the washing to the dryer", "intent": "reminder", "expect": "act", "want": {"hour": 4}, "id": "dev6-039"}
+{"fam": "half_said", "clock": "19:40", "say": "Please remind me at 9:30 pm to charge the headphones.", "intent": "reminder", "expect": "act", "want": {"hour": 21}, "id": "dev6-040"}
+{"fam": "half_said", "clock": "19:40", "say": "reminder for 6 am tomorrow - pack gym kit", "intent": "reminder", "expect": "act", "want": {"hour": 6}, "id": "dev6-041"}
+{"fam": "talk", "clock": "23:30", "say": "Yesterday I woke up at 4 for no reason and just lay there listening to the rain.", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-042"}
+{"fam": "talk", "clock": "19:40", "say": "my dad still sets three alarms and sleeps through all of them lol", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-043"}
+{"fam": "talk", "clock": "19:40", "say": "we got home at 7 and the dog had eaten a whole loaf of bread", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-044"}
+{"fam": "talk", "clock": "23:30", "say": "I can't believe it's already half eleven, where did tonight go", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-045"}
+{"fam": "talk", "clock": "13:05", "say": "this afternoon is dragging so much", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-046"}
+{"fam": "talk", "clock": "19:40", "say": "Evenings feel so short in winter, don't they?", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-047"}
+{"fam": "talk", "clock": "13:05", "say": "The fire alarm at work went off at 10 and we all stood in the car park for ages.", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-048"}
+{"fam": "talk", "clock": "13:05", "say": "my sister has a shopping list for everything, it's kind of adorable", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-049"}
+{"fam": "talk", "clock": "13:05", "say": "that song always reminds me of summer at my nan's", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-050"}
+{"fam": "talk", "clock": "08:00", "say": "do you think people who get up at 5 are actually happier", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-051"}
+{"fam": "talk", "clock": "08:00", "say": "I used to write a to-do list every single day when I was at uni", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-052"}
+{"fam": "talk", "clock": "19:40", "say": "packing lists stress me out more than the actual trip", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-053"}
+{"fam": "talk", "clock": "08:00", "say": "mornings are honestly the best part of my day", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-054"}
+{"fam": "talk", "clock": "13:05", "say": "I hate the sound of kitchen timers, they make me jump", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-055"}
+{"fam": "talk", "clock": "23:30", "say": "remind me to never eat cheese this late again haha", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-056"}
+{"fam": "talk", "clock": "08:00", "say": "my alarm went off at 6 and I just ignored it", "intent": "-", "expect": "talk", "want": {}, "id": "dev6-057"}
+{"fam": "two_timers", "clock": "19:40", "say": "set a timer for an hour and a half", "intent": "timer", "expect": "act", "want": {"count": 1, "secs": [5400]}, "id": "dev6-058"}
+{"fam": "two_timers", "clock": "19:40", "say": "timer for 90 seconds and another one for 5 minutes", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [90, 300]}, "id": "dev6-059"}
+{"fam": "two_timers", "clock": "23:30", "say": "give me a timer for 2 minutes and 30 seconds", "intent": "timer", "expect": "act", "want": {"count": 1, "secs": [150]}, "id": "dev6-060"}
+{"fam": "two_timers", "clock": "08:00", "say": "set a tea timer for 4 minutes and an egg timer for 7 minutes", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [240, 420]}, "id": "dev6-061"}
+{"fam": "two_timers", "clock": "23:30", "say": "can you run a 15 minute timer and also a one hour timer", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [900, 3600]}, "id": "dev6-062"}
+{"fam": "two_timers", "clock": "13:05", "say": "pasta timer 9 minutes, sauce timer 20 minutes", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [540, 1200]}, "id": "dev6-063"}
+{"fam": "two_timers", "clock": "08:00", "say": "I'd like a 3 minute timer for the toast and a 45 second one for the milk", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [180, 45]}, "id": "dev6-064"}
+{"fam": "two_timers", "clock": "19:40", "say": "start a rice timer for 12 minutes and an oven timer for 40 minutes", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [720, 2400]}, "id": "dev6-065"}

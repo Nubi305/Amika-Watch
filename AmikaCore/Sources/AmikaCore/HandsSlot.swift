@@ -73,6 +73,10 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     /// ask-right step 5: the reminder order with a time and no thing she just booked ("remind me at 5pm"); a next turn
     /// that goes on with "to …" is its thing.
     public var wordless: String?
+    /// ask-right step 5: the reminder order whose bare hour she asked about ("6 in the morning or 6 in the evening?");
+    /// a next turn that is only the half ("evening", "6pm") completes it. Their words, held as `thing` is: in memory
+    /// for the slot's 2 minutes at most, never stored or sent.
+    public var halfOrder: String?
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -95,7 +99,8 @@ public struct HandsSlot: Sendable, Equatable {
     /// `among`: on the turn after "Which one should I cancel?", what she listed; Hands.reply must get it, so the
     /// answer reaches only those (round 18-a), and it reads the turn as an answer only when the whole of it is one
     /// (D-434). A question, or an order for anything else, is not an answer: it goes its own way. nil otherwise.
-    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
+    /// `timeZone`: theirs, for the one reading here that turns on the hour of the day (a bare hour in the night).
+    public mutating func turn(_ said: String, now: Date, timeZone: TimeZone = .current) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
         let follow = calendarFollow.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && $0.begun <= 1 ? $0 : nil }
         calendarFollow = nil
         var read = readTurn(said, now: now)
@@ -124,6 +129,10 @@ public struct HandsSlot: Sendable, Equatable {
             let whole = order + " " + said.trimmingCharacters(in: .whitespacesAndNewlines)
             if Hands.intent(whole) == .reminder, HandsSaidTimes.thing(of: whole) != HandsReminder.defaultText { read = (.reminder, whole, nil) }
         }
+        // (alone, "evening" or "in the morning" would be a calendar read)
+        if read == nil || read?.intent == .calendar, asked == nil, let order = follow?.halfOrder, let whole = HandsSaidTimes.withHalf(order, answer: said), Hands.intent(whole) == .reminder {
+            read = (.reminder, whole, nil)
+        }
         if read == nil, asked == nil, let kind = follow?.booked, let order = Self.changeFollowUp(said, kind: kind), let intent = Hands.intent(order) {
             read = (intent, order, nil)
         }
@@ -151,6 +160,12 @@ public struct HandsSlot: Sendable, Equatable {
         }
         if let r = read, r.intent == .reminder, Self.bareOrder(r.text) != .reminder, HandsSaidTimes.thing(of: r.text) == HandsReminder.defaultText {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, wordless: Self.flat(r.text))
+        }
+        if let r = read, r.intent == .reminder, let bare = HandsSaidTimes.bareHour(r.text),
+           Hands.reply(to: r.text, intent: .reminder, clock: HandsClock(now: now, timeZone: timeZone), ledger: HandsLedger(), id: "half")?.text == HandsSaidTimes.halfQuestion(bare.shown) {
+            var f = calendarFollow ?? HandsCalendarFollow(day: nil, at: now)
+            f.halfOrder = r.text
+            calendarFollow = f
         }
         if let r = read, r.intent == .timer || r.intent == .alarm {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, booked: r.intent == .timer ? .timer : .alarm)
@@ -314,7 +329,10 @@ public struct HandsSlot: Sendable, Equatable {
         #"^\W*(?:(?:hey|ok|okay|so|amika|please|can you|could you|would you|will you|just)\b\W*)*remind me\s+(to\s+"#
         + #"(?:call|ring|phone|text|email|e-mail|message|send|buy|get|grab|pick up|pay|book|water|feed|take out|defrost|"#
         + #"charge|post|mail|order|renew|return|clean|wash|move|collect|drop off|sign|submit|print|pack|schedule|fill|"#
-        + #"top up|walk the dog|bring|empty|iron|cancel|reply to|email back|text back|call back)\b[^.?!,;]*?)\s*(?:please)?\W*$"#)
+        + #"top up|walk the dog|bring|empty|iron|cancel|reply to|email back|text back|call back)\b[^.?!,;]*?"#
+        // ask-right step 5: any errand of a verb and its thing ("to take the bins out"), never a state or a feeling
+        // ("to be kind", "to breathe", "to stay calm") and never one word alone.
+        + #"|to\s+(?!be\b|feel\b|stay\b|keep\b|stop\b|breathe\b|relax\b|smile\b|live\b|love\b|think\b|remember\b|trust\b|believe\b|laugh\b|enjoy\b|have\b|ask\b|tell\b|thank\b|say\b|slow\b|calm\b|chill\b|go\b|let\b|try\b|look\b|listen\b|talk\b|care\b|worry\b|give\b|forgive\b|appreciate\b|count\b|hate\b|like\b|want\b|need\b|know\b|do\b|get\s+(?:over|a\s+life)|take\s+(?:care|it\s+easy|a\s+breath|my\s+time))[a-z]+\s+(?:the|my|our|a|an|some|out|up|in|off|[A-Z])[^.?!,;]*?)\s*(?:please)?\W*$"#)
     /// Real tasks round 2: after a calendar read, a turn that is only a day, a part of it or an hour, after "and",
     /// "what about", "sorry I meant", "just".
     static let followLead = HandsPattern(#"^\W*(?:(?:and|ok|okay|so|sorry|oh|um|uh|no|actually|wait|hmm|i mean|i meant|what about|how about|then|just|only|what's on|whats on|anything|and for)\b\W*)*"#)
@@ -430,6 +448,8 @@ public struct HandsSlot: Sendable, Equatable {
             if ["and", "also", "plus"].contains(f) { more = true }
             w.removeFirst()
         }
+        // Step 5: "and add cat food": the verb said again is no part of the thing.
+        if w.count > 1, ["add", "put", "get"].contains(w[0]) { w.removeFirst(); more = true }
         if w.count > 1, ["too", "also"].contains(w.last!) { w.removeLast(); more = true }
         else if w.count > 2, w.suffix(2) == ["as", "well"] { w.removeLast(2); more = true }
         let item = w.joined(separator: " ")

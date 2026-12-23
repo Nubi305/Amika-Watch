@@ -1,0 +1,22 @@
+{"fam": "bare_hour_alarm", "clock": "23:30", "say": "i need to be up at 5:45, set an alarm", "intent": "alarm", "expect": "act", "want": {"hour": 5}, "id": "heldout6-000"}
+{"fam": "bare_hour_alarm", "clock": "13:05", "say": "can I get an alarm at 3", "intent": "alarm", "expect": "act", "want": {"hour": 15}, "id": "heldout6-001"}
+{"fam": "bare_hour_answered", "clock": "23:30", "say": "reminder at six thirty, defrost the chicken || morning please", "intent": "reminder", "expect": "act", "want": {"hour": 6}, "id": "heldout6-002"}
+{"fam": "bare_hour_answered", "clock": "19:40", "say": "Set a reminder for 5 to collect the parcel from next door || 5pm", "intent": "reminder", "expect": "act", "want": {"hour": 17}, "id": "heldout6-003"}
+{"fam": "bare_hour_reminder", "clock": "13:05", "say": "ping me at 12:30 about the laundry", "intent": "reminder", "expect": "ask", "want": {}, "id": "heldout6-004"}
+{"fam": "bare_hour_reminder", "clock": "23:30", "say": "remind me at 9 to email Marguerite about the keys", "intent": "reminder", "expect": "act", "want": {"hour": 9}, "id": "heldout6-005"}
+{"fam": "bare_hour_reminder", "clock": "13:05", "say": "remind me at 2 to send Priya the invoice", "intent": "reminder", "expect": "act", "want": {"hour": 14}, "id": "heldout6-006"}
+{"fam": "bare_hour_reminder", "clock": "13:05", "say": "I need a reminder at six thirty to feed the cat", "intent": "reminder", "expect": "act", "want": {"hour": 18}, "id": "heldout6-007"}
+{"fam": "errand_no_time", "clock": "13:05", "say": "i need reminding to return the library books || tomorrow at 9am", "intent": "reminder", "expect": "act", "want": {"hour": 9}, "id": "heldout6-008"}
+{"fam": "errand_no_time", "clock": "08:00", "say": "Can you remind me to pick up my prescription? || at 4pm", "intent": "reminder", "expect": "act", "want": {"hour": 16}, "id": "heldout6-009"}
+{"fam": "follow_on_list", "clock": "23:30", "say": "add eggs to the grocery list || and butter", "intent": "listAdd", "expect": "act", "want": {"item": "butter"}, "id": "heldout6-010"}
+{"fam": "follow_on_list", "clock": "19:40", "say": "we're out of washing up liquid, add it to the shopping list || oh and bin bags too", "intent": "listAdd", "expect": "act", "want": {"item": "bin bags"}, "id": "heldout6-011"}
+{"fam": "half_said", "clock": "08:00", "say": "remind me tonight at 8 to watch the match", "intent": "reminder", "expect": "act", "want": {"hour": 20}, "id": "heldout6-012"}
+{"fam": "half_said", "clock": "13:05", "say": "can you remind me at 5 in the morning to check in for my flight", "intent": "reminder", "expect": "act", "want": {"hour": 5}, "id": "heldout6-013"}
+{"fam": "talk", "clock": "23:30", "say": "I think I'm more of a night person than a morning person", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-014"}
+{"fam": "talk", "clock": "13:05", "say": "remind me to be kinder to myself, honestly", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-015"}
+{"fam": "talk", "clock": "19:40", "say": "remind me why I agreed to host dinner for twelve people", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-016"}
+{"fam": "talk", "clock": "19:40", "say": "I timed myself on the run today, bit slower than last week", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-017"}
+{"fam": "talk", "clock": "23:30", "say": "nobody needed to remind me about the meeting, I was actually early for once", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-018"}
+{"fam": "talk", "clock": "08:00", "say": "Remind me to never trust Callum with directions again", "intent": "-", "expect": "talk", "want": {}, "id": "heldout6-019"}
+{"fam": "two_timers", "clock": "13:05", "say": "Two timers please: 10 minutes and 25 minutes", "intent": "timer", "expect": "act", "want": {"count": 2, "secs": [600, 1500]}, "id": "heldout6-020"}
+{"fam": "two_timers", "clock": "13:05", "say": "Timer, 1 hour 20 minutes.", "intent": "timer", "expect": "act", "want": {"count": 1, "secs": [4800]}, "id": "heldout6-021"}
