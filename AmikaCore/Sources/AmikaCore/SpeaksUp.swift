@@ -111,6 +111,8 @@ public enum SpeaksUp {
     /// sentence's subject ("my friend Leo starts…", "Leo starts…", "my sister has…"). nil: their own (also "dinner with
     /// Leo", "I'm seeing my sister"). The name as her memory holds it, else the relation.
     public static func owner(of text: String, people: [String]) -> String? {
+        // someone coming to them ("my mum visits on Saturday") is a day of their own: she may ask how it went
+        if found(comesToThem, text) { return nil }
         var words = tokens(text)
         while let first = words.first, leads.contains(first) { words.removeFirst() }
         if words.first == "on", words.count > 2 { words.removeFirst(2) }
@@ -130,6 +132,8 @@ public enum SpeaksUp {
         if next < words.count, let n = name(words[next]) { return follows(words, next + 1) ? n : nil }
         return follows(words, next) ? relation : nil
     }
+
+    static let comesToThem = re(#"\b(?:visits?|visiting|(?:is |are |'s )?coming (?:over|round|around|to stay|to visit|to see (?:me|us)|home)|comes (?:over|round|to stay|to visit|home)|stay(?:s|ing) with (?:me|us))\b"#)
 
     /// The subject is theirs alone: not "Leo and I", not "my sister and I".
     private static func follows(_ words: [String], _ i: Int) -> Bool {
@@ -395,7 +399,7 @@ public enum SpeaksUp {
         fingers crossed crush crushing nail nailing smash smashing shine shining rock rocking ace acing kill killing it \
         amazing wonderful awesome brilliant fantastic incredible special exciting excited fun enjoy enjoying enjoyed love \
         loving lovely nice sweet sending strength hug hugs heart behind beside side moment today's tomorrow's it's that's \
-        absolutely totally definitely certainly truly seriously honestly promise promised
+        absolutely totally definitely certainly truly seriously honestly promise promised you're you've i'm i've having have
         """)
     static let dayWords = re(#"\b(today|tonight|tomorrow|yesterday|this (?:morning|afternoon|evening|week|weekend)|last night|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:'s)?\b"#)
     static let guilt = re(#"\b(?:miss(?:ed|ing)? you|where (?:have|did|are) you|long time|forgot(?:ten)?|ignor\w+|been quiet|so quiet|silent|disappear\w*|stranger|abandon\w*|finally|at last|worried about you|lonely|without you)\b"#)

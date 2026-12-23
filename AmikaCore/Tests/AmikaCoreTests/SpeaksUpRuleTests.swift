@@ -215,6 +215,24 @@ struct SpeaksUpPickTests {
                 == .pass("Leo starts at the bakery today."))
     }
 
+    /// Someone coming to them is a day of their own: how it went may be asked; someone's own news stays that person's.
+    @Test func aVisitToThemIsTheirOwnDay() {
+        #expect(SpeaksUp.owner(of: "my mum visits on Saturday", people: []) == nil)
+        #expect(SpeaksUp.owner(of: "my sister is coming to stay on Friday", people: []) == nil)
+        #expect(SpeaksUp.owner(of: "my sister has her driving test on Friday", people: []) == "sister")
+        #expect(SpeaksUp.owner(of: "Leo starts at the bakery on Thursday", people: ["Leo"]) == "Leo")
+        let visit = src("v", "my mum visits on Thursday", on: "2026-12-10", said: t(7, 19))
+        let said = heard((visit.text, t(7, 19)), ("ok, night", t(10, 21)))
+        #expect(picks(.morning, t(11, 7, 10), dated: [visit], heard: said).map(\.topic) == [.went])
+        #expect(SpeaksUp.check("How did your mum's visit go?", pick: SpeaksUpPick(topic: .went, source: visit, dayWord: "yesterday"),
+                               ring: t(11, 7, 10), calendar: cal, heldName: nil) == .pass("How did your mum's visit go?"))
+        // a plain hello of hers in everyday words passes the closed list
+        #expect(SpeaksUp.check("Thinking of you, Sam. Hope you're alright.", pick: SpeaksUpPick(topic: .hello, source: nil), ring: t(11, 7, 10),
+                               calendar: cal, heldName: "Sam") == .pass("Thinking of you, Sam. Hope you're alright."))
+        #expect(SpeaksUp.check("The sun is out, Sam.", pick: SpeaksUpPick(topic: .hello, source: nil), ring: t(11, 7, 10),
+                               calendar: cal, heldName: "Sam") == .drop("not a plain word"))
+    }
+
     @Test func aLightHelloAfterTwoDaysWithoutAWordOnce() {
         let said = heard(("hey, long day", t(7, 19)))
         #expect(picks(.morning, t(8, 7, 10), heard: said).isEmpty)

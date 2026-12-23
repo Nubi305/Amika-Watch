@@ -202,7 +202,28 @@ def main():
     text = "\n".join(out)
     print(text)
     if a.md:
-        open(a.md, "w").write(text + "\n")
+        # the report's long lists (not printed): every line of hers that rang, and every line the check dropped
+        import states as st
+        about = {x["name"]: x["summary"] for x in st.STATES}
+        more = ["", "## Her lines as they rang", "", "| state (what was made up) | seed | when | about | written by | her line |", "|---|---|---|---|---|---|"]
+        for r in recs:
+            by = {}
+            for p in r["plans"]:
+                for l in p["lines"]:
+                    if l["booked"]:
+                        by[l["booked"]] = l["by"] or l["kind"]
+            for l in r["rung"]:
+                if l.get("hers"):
+                    more.append(f"| {r['state']}: {about.get(r['state'], '')} | {r['seed']} | {l['at'][5:16].replace('T', ' ')} | {l.get('topic') or l['kind']} "
+                                f"| {by.get(l['text'], '')} | {l['text']} |")
+        seen = []
+        for d in dropped:
+            if d not in seen:
+                seen.append(d)
+        more += ["", f"## Every line of her mind the check dropped ({len(seen)}; the fixed line or her second try stood in)", "",
+                 "| state | seed | her line | why |", "|---|---|---|---|"]
+        more += [f"| {d[0]} | {d[1]} | {d[2]} | {d[3]} |" for d in seen]
+        open(a.md, "w").write(text + "\n" + "\n".join(more) + "\n")
 
 
 if __name__ == "__main__":
