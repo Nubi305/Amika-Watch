@@ -294,3 +294,8 @@ Tried: herWordsMoveHerSmoothly over seeds 1 to 3 gave max step 4.26 px, then ove
 Mutation check: each guard in turn was broken and the focused run recorded which tests went red. The `care-word` mutation exited 0 with no failing test; sad, held, reason-kept, answer, fast, three, sides, eyes-first and (later) care-both and stiff-shoulders each turned at least one test red. So the care-word guard has no test that reads it. Linux, focused run.
 
 <!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4715 tool","1063e2fc:L4716 tool","1063e2fc:L4734 tool"],"by":["claude-code"]} -->
+
+## F-tests-42203 test_reading_ahead_waits_while_her_voice_speaks failed once in a full gate run, not on its own
+In a full `bash .github/scripts/check_all.sh` run on claude/v15-voice-wire, amika-brain/tests/test_brain_protocol.py::test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk (unverified) failed once (`FAILED: amika-brain pytest`). Run alone it passed 6 of 6 times, and the whole file passed 127 in 23.21 s. The test uses preread_idle_s=0.2 timing, so it is timing-sensitive; the same class of flake as F-build-25. Not yet fixed; treat a single red here as a possible timing flake and rerun before changing code.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4826 agent","1063e2fc:L4833 tool","1063e2fc:L4840 agent","1063e2fc:L4854 tool","1063e2fc:L4860 tool","1063e2fc:L4872 agent"],"by":["claude-code"]} -->
