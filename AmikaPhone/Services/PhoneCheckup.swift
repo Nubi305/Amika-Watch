@@ -197,7 +197,9 @@ struct PhoneCheckupProbes: CheckupProbes {
 
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
-        let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
+        // ship-fix 6: a downloaded voice is kept in LiteVoice's own folder (LiteModels), not her mind's: without it
+        // this row said "not installed" on a phone whose voice steps ran and passed (build 51, iPhone 17 Pro Max).
+        let roots = [PhoneModels.directory, LiteVoice.downloadFolder] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
         var out: [CheckupFile] = []
         let chosenMind = await MainActor.run { MindDownload.shared.mind?.id }
         for (kind, role) in [(CheckupFileKind.mind, "mind"), (.voice, "voice"), (.crisis, "screen")] {

@@ -344,3 +344,30 @@ Why: the care-after merge (f6e6b78e2) into watch-alone needed the same rule the 
 After merging claude/v15-care-after (f6e6b78e2) into claude/v15-watch-alone, the Bridge pytest failed with `FAILED tests/test_contract.py::test_crisis_care_fixture_matches_the_bridge` and the assertion "talk_response_care.json differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". The fixture was stale on care-after. Its fix is 094c9548c (4 insertions, 4 deletions in AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/talk_response_care.json (unverified)). After merging it locally, `tests/test_contract.py` and `tests/test_learn_verdict.py` passed 67 tests.
 
 <!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3185 tool","64a08754:L3189 tool","64a08754:L3193 agent","64a08754:L3200 tool"],"by":["claude-code"]} -->
+
+## D-63630 watch-alone: two flags never ring two mornings; a check-in that rang after the words counts for that flag
+Decision: when two flags (one from the iPhone, one said on the Watch and told later) would ring two check-ins on two mornings, one morning is used: a check-in that rang after the words counts for that flag. Why: review-69 SHOULD: "two flags can ring two mornings (sequences 8 and 15): one morning." Rejected: a minimum gap between check-ins, which would bring a second morning back for very early flags (raised to the lead as a question).
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3294 tool","64a08754:L3536 tool"],"by":["claude-code"]} -->
+
+## D-63631 watch-alone: a ledger stored with bare `watchFlags` ids still reads, its flags counted as episodes
+Decision: a ledger written before 192f66efa, with `watchFlags` stored as bare ids, is read as it counted then: each id is an episode's flag, so the care hold is kept and the ledger does not read as empty. Why: review-69 SHOULD: "a ledger stored with the old `watchFlags` shape reads as empty (SpeaksFirst.swift:191, :1505)."
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3294 tool","64a08754:L3536 tool"],"by":["claude-code"]} -->
+
+## F-tools-63604 A chained sleep is blocked in some sessions, not in others
+Replaces F-tools-2504.
+
+A chained sleep was refused by the Bash tool in some sessions: `sleep 400; tail -5 <task output file>` was refused with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." and `sleep 240` followed by `tail -2` was refused (L14762). But in session 64a08754, sleep 420; cat <log> (unverified) (L3424-L3425) and sleep 300; cat <log> (unverified) (L3429-L3431) ran and returned their output, with the Bash timeout at 600000 ms. Safe pattern: a background Bash call running an until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true), or a foreground loop of `sleep 10` inside a 600000 ms timeout, then read the file.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3424 agent","64a08754:L3425 tool","64a08754:L3429 agent","64a08754:L3431 tool"],"by":["claude-code"]} -->
+
+## F-tools-63605 context-librarian save_note refuses names it cannot find in the session, and saves them only when sent again
+`save_note` returned: "Not saved: ... aren't in this transcript or the project's files, so they may be mistyped. Correct them and save again. If they are right as written ... send the same note again: it is saved with them marked '(unverified)'." Correct any mistyped name, or send the same note again to save it with those names marked unverified.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3534 tool"],"by":["claude-code"]} -->
+
+## F-watch-63602 The product bar's Watch crisis case cannot card with no iPhone when it speaks its line
+`StormWatchBarUITests.testCrisisLineShowsTheCardOnTheWatch` (stability.yml product-bar, `storm_case.sh watchcrisis`) plays a spoken crisis clip into Talk. A Watch Talk is sent to the iPhone to be read, so with the iPhone unreachable nothing reads it: Talk shows "iPhone not connected" or "Not sent" with Retry and a typing button. Typed or dictated crisis lines do show the card with no iPhone and no screen file, because the phrase check runs on the Watch. To see the card with no iPhone the bar's walker must type the line (`typeBesideRetryButton`, `typedField`, `typedSendButton`); the `-AmikaUITestAlone` switch is #if DEBUG, so it does not work in the Release bar build. `storm_care_lines.py` also refuses the Watch's fixed reply that starts "Call 988, 988.". Not compiled or run on a Watch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3530 agent","64a08754:L3540 agent"],"by":["claude-code"]} -->

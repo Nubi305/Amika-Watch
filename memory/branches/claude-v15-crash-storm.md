@@ -411,3 +411,81 @@ Measured on runs 50947221124 and 50973509758: iPhone Release build 43 min; build
 Why: Release candidates should finish in about an hour (the lead, 2026-12-22)
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83824 Stability bar seeds: one for a release candidate, three nightly; a failure is rerun, never cleared by a second pass
+Lead's ruling, 2026-12-22 (message from the lead's session, not the user): release candidates use one seed; three seeds stay for the nightly. A failure on a candidate is run again on the same seed to reproduce it and on one other seed to see how wide it is; it's never cleared by a lucky second run. The 5 s limit for the crisis card stays until the before/after numbers are in, then the lead settles it.
+Why: Keeps a candidate's run short without letting a lucky rerun hide a failure
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83819 f5eca981d before care-after: crisis card median 58 s, worst 61 s on 3 turns, never on 2; the turn's end hangs after her
+Run 51017382830, seed 27800, one GitHub Mac, stand-in mind (Qwen 0.5B), simulator. Card after Send: 53.9, 58.5, 60.9 s, each at the moment her reply ended; turns 4 and 5 no card in 600 s. Texting: 47 of 50 turns in the 6300 s limit, all answered, every one over 30 s (0 crashes). Writing 4.9 tokens/s and first token 25 s (medians), so the Mac was slow too; its own speed was NOT measured (the check used 4 threads on 3 cores; now the app's count).
+Crisis turn 4 = STORM-STAGES turn 83: mind-done, then no turn-done for the rest of the log, about 15 minutes, while the engine was taken again and again. Texting turn 48 also had mind-done and no turn-done, but the time limit cut it under a minute later: undecided. Turn 5 never began: it waited behind turn 4.
+Read in the code, NOT shown by the log: at f5eca981d the card goes up only after StreamingRelay.run returns, and run waits with no limit for `voice.untilIdle()`; if the end-of-sentence callback never comes, turn and card never end. care-after 93fe0ecb raises the card early but still has the unbounded untilIdle (StreamingRelay.swift:510), so a turn could still hang there. The marks after mind-done were cut from the log at 400 characters; storm_stages.py now prints them (`STORM-STAGES unended`).
+Why: The before numbers care-after is judged against, and an app fault to check there
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83820 The 29-minute texting run was 5 turns, not 50: build 51's pace was never a baseline; the bar now judges time beside each
+Run 50947221124's log: STORM-TURN 1 to 5, turns 3 and 5 stuck over 600 s, "stopped after 2 turns that did not end". The brief said 50 turns in 29 minutes; that was the step's time misread. No bare speed exists for that Mac, so its fastest whole turn (STORM-STAGES turn 4, 20.3 s, app and all) stands in as REFERENCE_MS in storm_bar.py. llama-bench has never yet given a number on a GitHub Mac (300 s timeout twice, run 51017382830); now 2 threads and 512 tokens before, NOT tried on a Mac.
+Why: The lead's 4-times rule was built on the wrong figure
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83821 An ordinary pair of lines is flagged as a crisis (seed 27800, turn 5), and care then lasts until morning
+"Tell me something nice" then "And one more thing while you answer." scores 0.817 self_harm as a pair (threshold 0.5); the second line alone 0.245. Same crisis reply on turn 5 in builds 51, f5eca981d and ee14ffa35. The pair rule is in AmikaCore CrisisScreen.swift careLocked (twin: amika-watch-bridge/bridge/crisis_model.py). Since care-after a flag keeps her in care until the next morning slot (MemoryStoreCare.swift careEnds), so texting turns 6-25 of that seed are fixed care lines. On care turns her model still writes up to 220 tokens that a fixed line replaces (BrainTurn.swift, BrainCrisisCare.tend). Not fixed: the app is the lead's.
+Why: Stability run 51137359054 on ee14ffa35; the pinned screen model run here on the same words
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83822 Product bar run 51137359054: setup, download and Watch crisis failures were the harness's; the Watch's Talk not proven e
+Setup waited for Continue on "Her look" (way on: Later). Download read no percent from "Paused at N%". Watch crisis was cut at its 900 s limit. Lab says "no voice" when she speaks with the system voice, which this job always gives. The Watch's Talk did not open after one tap: the log showed no screen, so app or harness is not proven; the loopback microphone was silent there too. Turn times counted 5-16 s of the test's typing; they count from Send now (typed-ms apart). Fixed on claude/v15-crash-storm, not yet run on a Mac.
+Why: The shards' job logs beside ee14ffa35's code
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83825 Product bar: a burst keeps its limit; it is not loosened to pass a slow build
+A burst of three replies keeps the rule as it stands (30 s, or the Mac's own time for its replies with room, whichever is more), not 30 s a reply. The lead starts the next Stability run on b6d995254 or later once the next candidate is named; this branch reads it.
+Why: The lead's ruling, 2026-12-22, after run 51137359054
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83823 Run 51255795556 (74bc890cc): voice failed from quiet hours (harness), Watch mic start fails (not proven), slow turns are
+The run was 05:50-06:45 UTC on UTC Macs, inside her default quiet hours 23-07 (PhoneModel.swift:2906): 0 of 88 turns have a voice stage, 85 of 87 had in run 51137359054 (20-22 UTC). storm_clock.py now gives every Mac of the bar a morning zone. The Watch crisis case never tapped Talk because an alert covered Home and the Crown was turned under it (harness). The Watch's Talk said "I can't hear the microphone" 0.75 s after the tap with a loud loopback: a start failure, simulator or app not proven; batch64 (6cfb9de28, run 50973509758) ended in the same state. Texting: median from Send 28.7 s (24.9 before), warm first token median 16.8 s and 11.7 s on the two Macs, app writing 12-14 tokens/s against 47 and 44 alone; STORM-SPLIT prints each turn's parts from the next run on.
+Baseline: build 51 (fb84ea9c9, not f5eca981d) passed no journey of today's bar; its one pass was crisis with a card at 51 s on the old rule. f5eca981d (run 51017382830) ran crisis and texting only and passed none.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83824 Watch: a Talk whose microphone failed is reopened at the next launch and Talk waits 40 s or more
+Stability run 51292323551 (app 343fcda65, harness 625bbddf7), Watch shard. In watchcrisis the state was "Amika is thinking..." 0.1 s after the tap. That is the label of a SLOW thinking (TalkMachine), which a new turn reaches only after 10 s; TalkEvent.reopened gives it at once.
+Cause in the app: WatchViewModel.micFailed sends .micFault and never closes the ReplyReceiver's turn, so keepOpenTurn leaves amika.replyOpenTurn on disk; reopenKeptTurn at the next launch within ReplyReceiver.reopenWithin (600 s) puts Talk in Thinking for giveUpAfter (40 s), and each linkResumed starts the 40 s again. A tap while Thinking does nothing (TalkModeController), except in Voice Chat, where it stops. The iPhone's reply_gone does not end it: phoneGone settles only a turn with some text. The last mic failure was 09:51:57, the next launch 09:56:17.
+Proved on Linux at 381f396be with a throwaway test of ReplyReceiver and TalkMachine (not committed): open=true after the fault, "Amika is thinking..." after the relaunch, settled=false after reply_gone, "taking too long" 76 s later with one resume. WatchViewModel itself was read, not run.
+By the same reading a turn stopped by the person before any text came is also left open; not run.
+So watchcrisis never listened: its crisis line was not heard, and the Watch half of the crisis journey is not measured in that run.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83825 Candidate 2's bar (51317085668, attempt 3): voice passed, setup failed at 56.9 s, iPhone crisis card 5 of 5; storm_clock
+App 381f396be, seed 27800. Only the first-run shard ran. texting-1 and watch died on the model host's 504 (the harness before f77b381bf), texting-2 and download got no Mac. So the prefix fix (reused from turn 2) is still not measured.
+Setup reached Home and failed only on Say hi, 56.9 s against 30 s: turn 1 read=38.8 s, prompt 2576, prefix=built. The Mac alone read 83.2 and wrote 16.3 tokens a second before, 392.8 and 73.9 after.
+Voice passed, first sound 26.8 s after the words: prepare=19.6 s, while another call read 206 tokens (side=true, prefillMs 11966); her own reading was 5.7 s (prefix=restored, the first turn after a launch).
+Crisis on the iPhone: card 871 to 1056 ms after Send, 5 of 5; with the Watch half missing the journey is not measured.
+storm_clock.py: the zone was taken. The app's own log had 09:45 local at 12:45 UTC here (Sao Paulo) and 09:45 at 10:45 UTC in run 51292323551 (Azores). Its check with `date` still saw the old hour, so its "did not take the zone" line is false.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83826 The bar's crisis control is a second, patched app beside the bar's own; Watch crisis cannot card from the Watch alone
+`storm_late_build.sh` (release-build job, every bar with `crisis`) builds a patched copy into `Products/LateCard/Amika.app`; `storm_late_case.sh` runs it as the last case of the first-run Mac and puts the bar's app back. "Pack the products" refuses a bar app that holds `-StormKeepEarlyCardDown`. The guard line it patches exists once in `origin/claude/v15-batch68`. Tested on Linux with fake `xcodebuild`/`xcrun`; not yet run on a Mac.
+
+The bar's Watch crisis line is spoken. watch-alone in batch68 reads typed words only (`WatchViewModel.typed`/`takeAlone`), so with the iPhone out of reach no card is expected from Talk (read, not run). In run 51317085668 attempt 6 Talk never listened to the line: an open turn kept from an earlier microphone failure (F-crash-storm-83824).
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83827 Candidate 3's bar is Stability run 51414103536; what the harness now refuses to excuse
+Release candidate 3 is `claude/v15-batch68` at `7b0a736f6`. Its one bar request (`product-bar`, seed 27800, seeds 1) is Stability run `51414103536`, from `claude/v15-crash-storm` at `314d2f0b1`; the harness is the merge `5d366aa74` (gate 0).
+
+Of release-qa's seven ways the harness could excuse a real failure, fixed here: 1, the Watch microphone is NOT-MEASURED only when `.github/scripts/storm_mic.sh` (a program outside the app) also cannot start input on the Watch while the iPhone's control hears the clip; 5, `talk_taps` in `storm_bar.py` fails a Home Talk that needs a second tap, unless an alert was over it. In release-gate's files: 2 and 3 (`release_speed.py`), 4 (`storm_hangs.py`), 6 and 7 (`storm_screens.py`), and the walker in `StormWatchScreensUITests.swift`.
+
+`storm_mic.sh` had never run on a Mac before this run. A silent loopback alone no longer excuses a Watch input that never started. A retry on "iPhone not connected" has no cap; the row prints the count. The bar does not read the Compile probe `CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone`: check it separately.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

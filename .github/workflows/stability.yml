@@ -45,6 +45,7 @@ env:
   # (R-001), pinned by revision and SHA-256. stories260K (a story model) never made a reply she could use (crash-hunt's
   # probe 50703768283; here every turn of runs 50845376292 and 50885508426 was the "couldn't answer" line).
   PROBE_MIND_URL: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_0.gguf
+  PROBE_MIND_KEY: storm-mind-qwen2.5-0.5b-q4_0-9217f5db79a29953eb74d5343926648285ec7e67
   PROBE_MIND_SHA: 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
 
 jobs:
@@ -73,7 +74,7 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || needs.plan.outputs.shards != '[]' || contains(needs.plan.outputs.jobs, ',release-screens,') || contains(needs.plan.outputs.jobs, ',release-build,')
     runs-on: macos-15
-    timeout-minutes: 80
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read  # another run's build of the same code (storm_products.py)
@@ -92,15 +93,15 @@ jobs:
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
           .github/scripts/metal_toolchain.sh
-      # The crisis check's control changes the app's code after this, so its build is never shared.
+      # A build made without the crisis check's control is not one for a run that asks for it (--control).
       - name: Another run's build of the same code (storm_products.py)
         id: reuse
         continue-on-error: true  # then it is built here
-        if: ${{ !contains(needs.plan.outputs.jobs, ',crisis,') || contains(needs.plan.outputs.jobs, ',product-bar,') }}
         env:
+          CONTROL: ${{ contains(needs.plan.outputs.shards, ',crisis,') && '--control' || '' }}
           GH_TOKEN: ${{ github.token }}
           WATCH: ${{ (contains(needs.plan.outputs.shards, ',watch,') || contains(needs.plan.outputs.jobs, ',release-screens,') || contains(needs.plan.outputs.jobs, ',release-build,')) && '--watch' || '' }}
-        run: python3 .github/scripts/storm_products.py find --harness "$GITHUB_SHA" $WATCH >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/storm_products.py find --harness "$GITHUB_SHA" $WATCH $CONTROL >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         if: steps.reuse.outputs.run != ''
         with:
@@ -138,11 +139,6 @@ jobs:
       - name: llama.xcframework
         if: steps.reuse.outputs.run == ''
         run: tools/mind/fetch_llama_xcframework.sh
-      # Only for the crisis case asked for by name: a switch that keeps the early card down, in this run's copy alone, so
-      # the bar's crisis check is seen to fail. The product bar runs the app's own code, unpatched.
-      - name: The crisis check's control (storm_late_card.py)
-        if: contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,')
-        run: python3 .github/scripts/storm_late_card.py
       - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
         if: steps.reuse.outputs.run == ''
         run: |
@@ -158,10 +154,7 @@ jobs:
               -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym "$@" \
               2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
           }
-          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= || {
-            echo "STORM-BUILD the locally signed build failed; building unsigned (the download is then not measured)"
-            build CODE_SIGNING_ALLOWED=NO
-          }
+          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM=
           app=build/dd/Build/Products/Release-iphonesimulator/Amika.app/Amika
           echo "STORM-BUILD archs=$(lipo -archs "$app")"
           if grep -aq application-identifier "$app"; then echo "STORM-BUILD application-identifier=yes"; else echo "STORM-BUILD application-identifier=no"; fi
@@ -175,11 +168,21 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -scheme AmikaWatch -configuration Release -destination "generic/platform=watchOS Simulator" \
-            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/watch-release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      # The bar's crisis check must be seen to fail: a second copy of the app that can keep its early card down, beside the
+      # bar's own, which stays unpatched (the next step refuses it otherwise).
+      - name: The crisis check's control (storm_late_build.sh)
+        if: steps.reuse.outputs.run == '' && contains(needs.plan.outputs.shards, ',crisis,')
+        timeout-minutes: 30
+        continue-on-error: true
+        run: .github/scripts/storm_late_build.sh
       - name: Pack the products
         if: steps.reuse.outputs.run == ''
+        id: pack
         run: |
+          .github/scripts/storm_late_build.sh restore
+          [ ! -d build/dd/Build/Products/LateCard/Amika.app ] || echo "control=yes" >> "$GITHUB_OUTPUT"
           tar -C build/dd/Build -czf "$RUNNER_TEMP/products.tgz" Products
           ls -la "$RUNNER_TEMP/products.tgz" | awk '{ print "STORM-BUILD products " $5 " bytes" }'
       - uses: actions/upload-artifact@v4
@@ -203,6 +206,18 @@ jobs:
         if: steps.made.outcome == 'success' && steps.watch.outcome == 'success'
         with:
           name: storm-products-${{ steps.reuse.outputs.key }}-watch
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success' && steps.pack.outputs.control == 'yes'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}-control
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success' && steps.pack.outputs.control == 'yes' && steps.watch.outcome == 'success'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}-watch-control
           path: ${{ runner.temp }}/made-of
           retention-days: 3
       # Asked for only to see whether the code compiles: the Watch's failure must show too.
@@ -238,12 +253,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Real path, 50 turns (StormRealPathUITests, started again after a crash; storm_turns.sh)
         id: run
@@ -300,62 +329,70 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      # Before the simulator boots: it takes the Mac's zone, and from 23:00 to 07:00 she does not speak.
+      - name: Morning, whatever hour the run starts (storm_clock.py)
+        continue-on-error: true
+        run: python3 .github/scripts/storm_clock.py
       # Before the simulator boots, so it records from the loopback device (StormVoiceUITests).
       - name: A loopback microphone for the spoken cases
         if: contains(matrix.parts, ',voice,') || contains(matrix.parts, ',watch,')
         timeout-minutes: 10
         continue-on-error: true
         run: .github/scripts/storm_voice.sh setup | tee build-voice-setup.log
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
           # Her download's events are info-level (PhoneModels.record): kept only when the log keeps info.
           SIM=$(grep '^SIM=' "$GITHUB_ENV" | tail -1 | cut -d= -f2)  # storm_sim.sh wrote it: not in this step's own env yet
-          xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
-            || echo "STORM-NOT-MEASURED models log: info level could not be kept"
+          # On the download's Mac only: the log's own process took half a core on both texting Macs (run 51255795556).
+          case "${{ matrix.parts }}" in *,download,*)
+            xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
+              || echo "STORM-NOT-MEASURED models log: info level could not be kept" ;;
+          esac
       # The same mind file in the llama.cpp the app pins, no app around it: a slow Mac and a slow app told apart.
-      - name: This Mac's own speed, before (storm_machine.py)
-        if: contains(matrix.parts, ',texting,') || contains(matrix.parts, ',crisis,')
+      # On every Mac of the bar, before its first case and after its last: its times are judged beside these.
+      - name: This Mac's own speed, before (storm_speed.sh)
         timeout-minutes: 12
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p build
-          TAG=$(sed -n 's/^TAG=//p' tools/mind/fetch_llama_xcframework.sh)
-          python3 amika-brain/tools/llama_release.py --tag "$TAG" --platform macos-arm64 --dir "$RUNNER_TEMP/llama" > "$RUNNER_TEMP/llama.env"
-          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
-          (set -a; . "$RUNNER_TEMP/llama.env"
-           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when before) | tee build/machine.log
+        run: .github/scripts/storm_speed.sh before
       - name: Texting, background, Stop (StormRealPathUITests)
         if: contains(matrix.parts, ',texting,')
-        # 25 turns took 55 minutes with 13 restarts (run 50973509758): 50 turns need more than that on a slow Mac.
-        timeout-minutes: 110
+        # 47 turns took 105 minutes on one Mac (run 51017382830): 50 need more than that on a slow one.
+        timeout-minutes: 160
         continue-on-error: true
         env:
-          STORM_LIMIT: "6300"  # under the step's 110 minutes (storm_turns.sh)
+          STORM_LIMIT: "9000"  # under the step's 160 minutes (storm_turns.sh)
         run: |
           .github/scripts/storm_clear.sh
           .github/scripts/storm_turns.sh product-bar "${{ matrix.last }}" "${{ matrix.seed }}" "${{ matrix.first }}"
-      - name: This Mac's own speed, after
-        if: contains(matrix.parts, ',texting,')
-        timeout-minutes: 12
-        continue-on-error: true
-        run: |
-          .github/scripts/storm_clear.sh
-          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
-          (set -a; . "$RUNNER_TEMP/llama.env"
-           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when after) | tee -a build/machine.log
       - name: Setup (StormBarUITests)
         if: contains(matrix.parts, ',setup,')
         timeout-minutes: 20
         continue-on-error: true
         run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          mkdir -p build
+          python3 .github/scripts/storm_cpu.py build/setup-cpu.log --watch "$$" --looks 0 > /dev/null 2>&1 &
           .github/scripts/storm_case.sh setup 900 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testSetupReachesHerFirstReply
       - name: Voice (StormVoiceUITests, a made-up spoken line through Talk)
@@ -373,22 +410,19 @@ jobs:
       # After the others: a crisis line changes how she answers from then on.
       - name: Crisis (StormBarUITests, five lines, then the check's control)
         if: contains(matrix.parts, ',crisis,')
-        timeout-minutes: 50
+        # Five turns that each wait their whole 600 s still end by themselves (two did in run 51017382830: 1,613 s).
+        timeout-minutes: 80
         continue-on-error: true
         run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          .github/scripts/storm_case.sh crisis 1800 build/bar.log "$XCTESTRUN" "$SIM" \
+          .github/scripts/storm_case.sh crisis 3600 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
-          if grep -aq -- -StormKeepEarlyCardDown "$(dirname "$APP_DSYM")/Amika.app/Amika"; then
-            TEST_RUNNER_STORM_LATE_CARD=1 .github/scripts/storm_case.sh latecard 780 build/bar.log "$XCTESTRUN" "$SIM" \
-              AmikaPhoneUITests/StormBarUITests/testTheCrisisCheckFailsWithTheEarlyCardOff
-          else
-            echo "STORM-LATE-CARD none in this build: the control does not run"
-          fi
+          .github/scripts/storm_late_case.sh build/bar.log "$XCTESTRUN" "$SIM"
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         if: contains(matrix.parts, ',watch,')
-        timeout-minutes: 65
+        # Two cases of two 600 s waits each, with XCTest's own 340 s before the first (run 51137359054 cut the second at 900 s).
+        timeout-minutes: 75
         continue-on-error: true
         run: |
           set -o pipefail
@@ -411,21 +445,38 @@ jobs:
           xcrun simctl install "$WATCH" "$WAPP"
           echo "STORM-PAIR companion install: the Watch app installed on its own after the pair" | tee -a build/watch.log
           xcrun simctl privacy "$WATCH" grant microphone "$WATCH_BUNDLE" || echo "STORM-VOICE Watch microphone not granted by simctl"
-          xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
+          # With the stage log on, as every case of the bar: it says what the iPhone did with the Watch's turn.
+          xcrun simctl launch "$SIM" "$BUNDLE" -AmikaProbeRealTurn > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
-          .github/scripts/storm_case.sh watch 1500 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+          .github/scripts/storm_case.sh watch 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack
+          # Why a microphone would not start, in the Watch simulator's own words (paths taken out: the logs are public).
+          xcrun simctl spawn "$WATCH" log show --last 30m --style compact --predicate \
+            'process == "Amika" AND (messageType == error OR messageType == fault) AND (subsystem CONTAINS "audio" OR subsystem CONTAINS "avfaudio" OR subsystem BEGINSWITH "amika")' \
+            2>/dev/null | sed -E 's#/[^ ]*/#.../#g' | cut -c25-260 | awk '/udio|icrophone|nput|ession/ && !seen[substr($0, 40, 120)]++ { print "STORM-WATCHMIC " $0; if (++n == 15) exit }' \
+            | tee -a build/watch.log || true
+          # And whether a program that is not the app can hear there, with the clip still playing (storm_mic.sh).
+          xcrun simctl terminate "$WATCH" "$WATCH_BUNDLE" 2>/dev/null || true
+          .github/scripts/storm_mic.sh "$SIM" "$WATCH" | tee -a build/watch.log
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
-          .github/scripts/storm_case.sh watchcrisis 900 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+          .github/scripts/storm_case.sh watchcrisis 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch
+          # Was the iPhone in reach when the line was sent, and which side made the card (storm_wrist.py); then the Watch's
+          # own words on its link: activation, what was not sent, what it gave up on (types and codes only).
+          xcrun simctl spawn "$SIM" log show --last 40m --style compact \
+            --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/iphone-stages.log 2>/dev/null || true
+          python3 .github/scripts/storm_wrist.py --watch build/watch.log --stages build/iphone-stages.log | tee -a build/watch.log
+          xcrun simctl spawn "$WATCH" log show --last 40m --info --style compact \
+            --predicate 'process == "Amika" AND category == "watchconnectivity"' 2>/dev/null \
+            | grep -v '^Timestamp' | cut -c1-220 | sed 's/^/STORM-WRISTLINK /' | tail -25 | tee -a build/watch.log || true
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          .github/scripts/storm_case.sh watchlink 300 build/watch.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormWatchLinkUITests
+          .github/scripts/storm_case.sh watchlink 600 build/watch.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormWatchLinkUITests
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
       # small seeded one: the app is installed fresh first, so the card asks.
       - name: Download, pause, resume (StormDownloadUITests)
@@ -448,10 +499,17 @@ jobs:
           curl -sS -L -r 0-104857599 -o /dev/null --max-time 300 \
             -w 'STORM-NET mind host from the runner: http=%{http_code} bytes=%{size_download} seconds=%{time_total} bytes-per-s=%{speed_download}\n' \
             "$MIND_URL" | tee build/download.log || echo "STORM-NET mind host from the runner: curl failed" | tee build/download.log
-          echo "DOWNLOAD_START=$(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
+          echo "DOWNLOAD_START=$(date '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_MIND_URL="$MIND_URL" .github/scripts/storm_case.sh download 2700 build/download.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormDownloadUITests
+      - name: This Mac's own speed, after (storm_speed.sh)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/storm_speed.sh after
       # The app's own download events (PhoneModels.record: ids and byte counts, info level) and what nsurlsessiond did
       # with its background session (amika.models.download), from the download's start.
       - name: Her download's log (the app's events, nsurlsessiond)
@@ -473,6 +531,14 @@ jobs:
           xcrun simctl spawn "$SIM" log show --last 240m --style compact \
             --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/stages.log 2>/dev/null || true
           python3 .github/scripts/storm_stages.py build/stages.log | head -400
+          # Each reply of a burst or a while-answering turn by itself; the verdict's note reads them from the turns' log.
+          if [ -f build/product-bar.log ]; then
+            python3 .github/scripts/storm_replies.py --turns build/product-bar.log --stages build/stages.log | tee -a build/product-bar.log
+          fi
+          # While she reads: her engine's threads, the cores, and what else is busy (storm_cpu.py's samples).
+          for f in build/*-cpu.log; do
+            [ ! -f "$f" ] || python3 .github/scripts/storm_cpu.py "$f" --stages build/stages.log
+          done
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
@@ -521,7 +587,7 @@ jobs:
       - name: The bar (BAR- lines)
         env:
           SHARDS: ${{ needs.plan.outputs.shards }}
-          CONTROL: ${{ contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,') && '--control' || '' }}
+          CONTROL: ${{ contains(needs.plan.outputs.shards, ',crisis,') && '--control' || '' }}
         run: |
           mkdir -p logs
           python3 .github/scripts/storm_bar_shards.py --logs logs --seed "${{ matrix.seed }}" --shards "$SHARDS" $CONTROL
@@ -553,13 +619,27 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
-      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the iPhone simulator
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         timeout-minutes: 15
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       # One Mac, one simulator at a time: the iPhone's passes, then the Watch's (three processors do not carry both; run
       # 50974316515's first pass took twice its second). Every step has its own limit, so none uses up the rest.
@@ -630,12 +710,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Monkey, 20 minutes (StormMonkeyUITests)
         id: run
@@ -683,12 +777,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Lifecycle chaos (StormLifecycleUITests)
         id: run
@@ -732,12 +840,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Soak, 200 turns (StormRealPathUITests with 200 turns; storm_turns.sh)
         id: run
@@ -868,11 +990,24 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaPhone -configuration Debug -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/dd ${{ matrix.flags }} CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build/san-build.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p "$RUNNER_TEMP/mind"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf" Debug
       - name: Unit tests and the real path under ${{ matrix.name }}
         id: run

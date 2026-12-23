@@ -18,6 +18,18 @@ public struct WatchCareFlag: Codable, Sendable, Equatable, Identifiable {
         (self.id, self.saidAt, self.phrase, self.alone) = (id, saidAt, phrase, alone)
     }
 
+    /// The iPhone's ledger held the bare ids before 192f66efa: read as they counted then, each one an episode's flag. Else
+    /// the whole ledger would not read, and an empty one has no care hold.
+    public init(from decoder: Decoder) throws {
+        if let id = try? decoder.singleValueContainer().decode(String.self) {
+            self.init(id: id, saidAt: 0, phrase: true, alone: true)
+            return
+        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), saidAt: try c.decode(TimeInterval.self, forKey: .saidAt),
+                  phrase: try c.decode(Bool.self, forKey: .phrase), alone: try c.decode(Bool.self, forKey: .alone))
+    }
+
     /// nil when `reading` shows no card.
     public init?(id: String, saidAt: TimeInterval, reading: WatchLone.Reading) {
         guard let care = reading.care, care.showsCard else { return nil }

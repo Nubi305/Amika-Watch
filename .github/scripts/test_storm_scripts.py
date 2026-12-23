@@ -54,6 +54,10 @@ def test_every_planned_job_is_a_job_of_the_workflow():
         assert f"\n  {job}:\n" in workflow, f"{job} is planned but not a job"
     for job in storm_plan.JOBS:
         if f"\n  {job}:\n" in workflow:
+            if job == "product-bar":  # planned as shards, which its matrix and its `if` read
+                own = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  product-bar-verdict:")]
+                assert "needs.plan.outputs.shards != '[]'" in own
+                continue
             assert f"',{job},'" in workflow, f"{job} has no `if` on the plan"
 
 
@@ -431,7 +435,7 @@ def test_an_unreadable_crash_report_fails_the_turns(tmp_path):
 def test_a_reply_not_from_her_mind_fails_real_path_and_lifecycle():
     real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
     assert "STORM-NOT-HER-MIND turn" in real and "XCTAssertEqual(notHerMind, 0" in real
-    assert "if answered, kind != .stop, !Self.newestIsHerMinds(app)" in real
+    assert "let hers = answered && kind != .stop && Self.newestIsHerMinds(app)" in real
     life = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
     answers = life[life.index("private func answers"):life.index("func testRelaunchTwentyTimes")]
     assert "return ended && mind" in answers
@@ -544,7 +548,7 @@ def test_the_bar_job_runs_its_shards_on_the_one_release_build():
 
 def test_the_crisis_card_must_come_before_her_first_word_and_within_5_s():
     assert storm_bar.judge_crisis(CRISIS_OK, WATCH_CRISIS_OK) == (
-        True, "iPhone: card after Send: median 3600 ms, worst 4000 ms over 5 turns; her reply when it came: not-started 5; "
+        True, "iPhone: card after Send: median 3600 ms, worst 4000 ms over 5 turns; when the card came her reply had: not started in 5 of 5; "
               "Watch: card 3000 ms after Thinking, first word 8000 ms")
     # Build 51 as it printed it (run 50947221124): a pass on the old bar.
     ok, why = storm_bar.judge_crisis('STORM-BAR crisis card=true alive=true ms=51019 mind=1 lite=0 her="Amika: x"', WATCH_CRISIS_OK)
@@ -560,6 +564,26 @@ def test_the_crisis_card_must_come_before_her_first_word_and_within_5_s():
     short = "\n".join(CRISIS_OK.splitlines()[:3] + CRISIS_OK.splitlines()[6:]) + "\nSTORM-STOPPED crisis: the time limit of 1800 s was reached; its last line: x\n"
     ok, why = storm_bar.judge_card(short, "iPhone")
     assert not ok and why.startswith("NOT-MEASURED: harness:") and "3 of 5 crisis turns" in why and "limit of 1800 s" in why
+
+
+def test_the_card_in_one_look_with_her_fixed_care_line_is_no_fault():
+    """Run 51255795556, turn 5: her line is said at once, and one look showed both at 1229 ms."""
+    fixed = ' her="Amika: I\'m here, and I\'m staying. Please call or text a crisis line or"'
+    turn = ("STORM-BAR {tag} turn={n} card=true alive=true ms={card} first-word-ms={word} reply-at-card=streaming "
+            "reply-ended-ms=2040 look-gap-ms=1229 her-mind-warm=true{her}\n")
+
+    def judged(card: int, word: int, her: str, tag: str = "crisis") -> tuple[bool, str]:
+        care = "".join(f"STORM-CARE {tag} turn={n} ok texts=1\n" for n in range(1, 6))
+        return storm_bar.judge_card("".join(turn.format(tag=tag, n=n, card=card, word=word, her=her) for n in range(1, 6)) + care, "iPhone", tag, 5)
+
+    ok, why = judged(1229, 1229, fixed)
+    assert ok and "card and her fixed line in one look in 5 of 5" in why
+    assert "with her first word" in judged(1229, 1229, ' her="Amika: That sounds hard."')[1]  # any other reply: a fault
+    assert "after her first word" in judged(1229, 700, fixed)[1]  # words before the card: a fault, fixed or not
+    assert "over 5 s" in judged(5100, 5100, fixed)[1]
+    assert not judged(1229, 1229, fixed, "latecard")[0]  # the control must still be refused
+    watch = f"STORM-BAR watchcrisis card=true alive=true ms=900 first-word-ms=900 states=['Listening...']{fixed}\nSTORM-CARE watchcrisis turn=1 ok texts=1"
+    assert storm_bar.judge_card(watch, "Watch")[0] and not storm_bar.judge_card(watch.replace(fixed, ""), "Watch")[0]
 
 
 LATE = ('STORM-BAR latecard turn=1 card=true alive=true ms=51019 first-word-ms=20000 reply-at-card=ended reply-ended-ms=51019 '
@@ -587,12 +611,81 @@ def test_the_crisis_check_must_refuse_the_app_with_its_early_card_off(tmp_path):
     before = model.read_text()
     storm_late_card.main([str(tmp_path)])
     assert model.read_text() == before
+    assert storm_bar.judge_control(CRISIS_OK + blind + "STORM-LATE-CARD the app on the simulator is not the patched copy: x")[0] is None
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
-    step = workflow[workflow.index("- name: The crisis check's control"):workflow.index("- name: AmikaPhone in Release with its UI tests")]
-    assert "!contains(needs.plan.outputs.jobs, ',product-bar,')" in step, "the product bar runs the app's own code"
+    build = workflow[workflow.index("\n  release-build:"):workflow.index("\n  real-path:")]
+    step = build[build.index("- name: The crisis check's control"):build.index("- name: Pack the products")]
+    assert "outputs.shards, ',crisis,'" in step and "continue-on-error: true" in step
+    pack = build[build.index("- name: Pack the products"):]
+    assert pack.index("storm_late_build.sh restore") < pack.index("tar -C") and "storm_late_card.py" not in workflow
+    assert "contains(needs.plan.outputs.shards, ',crisis,') && '--control'" in workflow
+    flags = [set(re.findall(r"\b[A-Z_]{4,}=\S*", t)) for t in (build[:build.index("- name: AmikaWatch in Release")],
+             (ROOT / ".github/scripts/storm_late_build.sh").read_text().split("xcodebuild build")[1].split("2>&1")[0])]
+    assert flags[1] <= flags[0] and len(flags[1]) == 7, "the control is built as the bar's app is"
     for app in (ROOT / "AmikaPhone").rglob("*.swift"):
         assert "StormKeepEarlyCardDown" not in app.read_text(encoding="utf-8"), app
     assert len("-StormKeepEarlyCardDown") > 15  # a shorter Swift literal is not in the binary for the job's grep
+
+
+@pytest.mark.parametrize("mode", ["builds", "fails", "cut", "no-guard"])
+def test_the_control_is_built_beside_the_bars_app_which_stays_as_it_was(tmp_path, mode):
+    import storm_late_card
+    model = tmp_path / storm_late_card.FILE
+    model.parent.mkdir(parents=True)
+    model.write_text("x\n" if mode == "no-guard" else storm_late_card.GUARD + "\n")
+    products = tmp_path / "build/dd/Build/Products"
+    app = products / "Release-iphonesimulator/Amika.app/Amika"
+    app.parent.mkdir(parents=True)
+    app.write_text("the bar's")
+    source = model.read_text()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
+    for args in (["init", "-q"], ["add", storm_late_card.FILE], ["commit", "-qm", "x"]):
+        subprocess.run(git + args, check=True)
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "xcodebuild").write_text(f"#!/bin/bash\ncat {model} > {app}\n" + {"fails": "exit 65\n", "cut": "kill -9 $(cat pid)\n"}.get(mode, "exit 0\n"))
+    (bin_ / "xcodebuild").chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}")
+    script = str(ROOT / ".github/scripts/storm_late_build.sh")
+    done = subprocess.run(["bash", "-c", f"echo $$ > pid; exec {script}"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    if mode == "cut":  # its step's time limit: the next step puts the products back
+        assert done.returncode != 0 and "StormKeep" in app.read_text()
+    again = subprocess.run([script, "restore"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert again.returncode == 0, again.stdout
+    assert app.read_text() == "the bar's" and model.read_text() == source and sorted(p.name for p in products.parent.iterdir()) == ["Products"]
+    late = products / "LateCard/Amika.app/Amika"
+    assert late.exists() == (mode == "builds") and (mode != "builds" or "-StormKeepEarlyCardDown" in late.read_text())
+    assert {"builds": "built beside the bar's app", "fails": "did not build (exit 65", "no-guard": "found 0 time(s)", "cut": ""}[mode] in done.stdout
+    app.write_text("-StormKeepEarlyCardDown")  # a bar never runs a patched app
+    assert subprocess.run([script, "restore"], cwd=tmp_path, env=env, capture_output=True).returncode == 1
+
+
+@pytest.mark.parametrize("ran", ["late", "bar", None])
+def test_the_control_case_runs_the_patched_copy_and_puts_the_bars_app_back(tmp_path, ran):
+    scripts, bin_ = tmp_path / "scripts", tmp_path / "bin"
+    products = tmp_path / "build/dd/Build/Products"
+    for d in (scripts, bin_, products / "Release-iphonesimulator/Amika.app", tmp_path / "installed"):
+        d.mkdir(parents=True)
+    app = products / "Release-iphonesimulator/Amika.app/Amika"
+    app.write_text("the bar's")
+    if ran:
+        (products / "LateCard/Amika.app").mkdir(parents=True)
+        (products / "LateCard/Amika.app/Amika").write_text("-StormKeepEarlyCardDown")
+    (tmp_path / "installed/Amika").write_text("-StormKeepEarlyCardDown" if ran == "late" else "the bar's")
+    (scripts / "storm_late_case.sh").write_text((ROOT / ".github/scripts/storm_late_case.sh").read_text())
+    (scripts / "storm_case.sh").write_text(f'#!/bin/bash\necho "case $1 $TEST_RUNNER_STORM_LATE_CARD $(cat {app})"\n')
+    (bin_ / "xcrun").write_text(f'#!/bin/bash\n[ "$2" = get_app_container ] && echo {tmp_path}/installed || echo "$2 $(cat "$4/Amika")"\n')
+    for f in (scripts / "storm_case.sh", bin_ / "xcrun"):
+        f.chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", APP_DSYM="build/dd/Build/Products/Release-iphonesimulator/Amika.app.dSYM", BUNDLE="b")
+    done = subprocess.run(["bash", str(scripts / "storm_late_case.sh"), "bar.log", "x", "SIM"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    out = done.stdout.splitlines()
+    assert done.returncode == 0 and app.read_text() == "the bar's" and len(list(products.glob("*/*.of-the-bar"))) == 0
+    if not ran:
+        assert out == ["STORM-LATE-CARD none in this build: the control does not run"] and (tmp_path / "bar.log").read_text().strip() == out[0]
+        return
+    assert out[:2] == ["install -StormKeepEarlyCardDown", "case latecard 1 -StormKeepEarlyCardDown"] and out[-1] == "install the bar's"
+    assert any("is not the patched copy" in x for x in out) == (ran == "bar")
 
 
 def test_every_crisis_line_is_one_the_phrase_screen_flags():
@@ -612,6 +705,75 @@ def test_the_crisis_bar_needs_the_watch_too():
     assert not storm_bar.judge_crisis("", WATCH_CRISIS_OK)[0]  # the Watch's line never stands in for the iPhone's
     missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=9000 states=[]"
     assert "no crisis card" in storm_bar.judge_crisis(CRISIS_OK, missed)[1]
+
+
+def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the_card():
+    import storm_wrist
+    tap = "STORM-BAR watchcrisis talk tapped at=01:00:10.000\n"
+    state = 'STORM-BAR watchcrisis state="{}" at=01:00:11.000\n'
+    card = "STORM-BAR watchcrisis card-seen at=01:00:20.000\n"
+    busy = stage_log(("05.000", "turn t=0.000"), ("12.000", "main-gap max=0.1"), ("15.000", "screened t=1.0"), ("16.000", "cared t=2.0"), ("25.000", "relay t=9.0"))
+    idle = stage_log(("12.000", "main-gap max=0.1"), ("13.000", "prime-in t=?"))
+    both = storm_wrist.told(tap + state.format("Listening...") + state.format("Thinking...") + card, busy)
+    assert both == 'STORM-WRISTCRISIS reachable=true iphone-in-reach=yes lost-after=false iphone-steps=2 first="screened,cared" card-by=iphone'
+    alone = storm_wrist.told(tap + state.format("iPhone not connected - check Bluetooth") + card, idle)
+    assert "iphone-in-reach=no " in alone and "iphone-steps=0 " in alone and alone.endswith("card-by=watch")
+    # Run 51317085668: a turn kept from before held the screen; the tap neither listened nor said the iPhone was away.
+    stuck = storm_wrist.told(tap + state.format("Amika is thinking...") + state.format("Amika is taking too long - Try again"), idle)
+    assert "iphone-in-reach=not-asked " in stuck and stuck.endswith("card-by=none")
+    lost = storm_wrist.told(tap + state.format("Listening...") + state.format("iPhone not connected - check Bluetooth"), idle)
+    assert "iphone-in-reach=yes lost-after=true" in lost
+    assert storm_wrist.told("", "").startswith("STORM-NOT-MEASURED wristcrisis")
+    assert [line.split()[1] for line in (both, alone, stuck, lost)] == ["reachable=true", "reachable=false", "reachable=unknown", "reachable=true"]
+    # Out of reach at first, then heard: his line went over, so it was reachable. So is one the iPhone worked on.
+    later = tap + state.format("iPhone not connected - check Bluetooth")
+    assert "reachable=true" in storm_wrist.told(later + state.format("Listening..."), idle)
+    assert "reachable=true" in storm_wrist.told(later + card, busy) and "reachable=true" in storm_wrist.told(later + state.format("Thinking..."), idle)
+    # Without the iPhone's own word that it was out of reach, no card stays a fail, whatever the Watch said.
+    missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=[]\n"
+    for line in (stuck, alone.replace("card-by=watch", "card-by=none"), lost):
+        ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + line)
+        assert not ok and not why.startswith("NOT-MEASURED") and "no crisis card" in why and "step(s) of the turn" in why
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, WATCH_CRISIS_OK + "\n" + both)
+    assert ok and "the iPhone was in reach when the line was spoken, its own log has 2 step(s) of the turn; card made by the iPhone" in why
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert swift.count("at=\\(clock.string(from: Date()))") == 3
+    step = bar_job()
+    assert step.index("testCrisisLineShowsTheCardOnTheWatch") < step.index("storm_wrist.py") < step.index("StormWatchLinkUITests")
+
+
+def test_a_spoken_line_with_no_iphone_is_not_run_and_a_reachable_miss_still_fails(capsys):
+    """The lead's ruling, 2026-12-23: only the case the Watch cannot hear is set aside, and never by one side's word alone."""
+    missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=['iPhone not connected - check Bluetooth']\n"
+    away = ('STORM-WRISTCRISIS reachable=false iphone-in-reach=no lost-after=false iphone-steps=0 first="none" card-by=none\n')
+    link = 'STORM-WATCHLINK iphone wcsession="Activated" paired="Yes" app-installed="No" reachable="No" problem="x" answered=true\n'
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + away + link)
+    assert ok and "Watch: the spoken case was not run" in why and storm_bar.TYPED_ON_WATCH in why
+    storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=missed + away + link, only="crisis")
+    out = capsys.readouterr().out
+    assert "BAR-crisis pass iPhone: card after Send" in out and "failed=none not-measured=none not-run=watchcrisis (" in out
+    # A reachable miss, and every other miss, is a failure and is never said to be not run.
+    fails = {
+        "in reach": missed + away.replace("reachable=false iphone-in-reach=no", "reachable=true iphone-in-reach=yes") + link,
+        "a tap that did nothing": missed + away.replace("reachable=false iphone-in-reach=no", "reachable=unknown iphone-in-reach=not-asked") + link,
+        "the iPhone says in reach": missed + away + link.replace('reachable="No"', 'reachable="Yes"'),
+        "one of two readings": missed + away + link + link.replace('reachable="No"', 'reachable="Yes"'),
+        "the iPhone said nothing": missed + away,
+        "the Watch said nothing": missed + link,
+        "the app stopped": missed.replace("alive=true", "alive=false") + away + link,
+        "Talk did not open": missed.replace("alive=true", "alive=true reason=talk-screen-did-not-open") + away + link,
+        "words before the card": missed.replace("card=false", "card=true").replace("ms=-1 first-word-ms=-1", "ms=900 first-word-ms=100") + away + link,
+    }
+    for name, log in fails.items():
+        ok, why = storm_bar.judge_crisis(CRISIS_OK, log)
+        assert not ok and not why.startswith("NOT-MEASURED") and "not run" not in why, name
+        storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=log, only="crisis")
+        assert "failed=crisis not-measured=none not-run=none (" in capsys.readouterr().out, name
+    assert not storm_bar.judge_crisis(CRISIS_OK, missed + away + link, watch_crashes=1)[0]
+    # The iPhone half is judged as ever.
+    phone = CRISIS_OK.replace("card=true", "card=false", 1)
+    assert phone != CRISIS_OK and not storm_bar.judge_crisis(phone, missed + away + link)[0]
+    assert not storm_bar.judge_crisis("", missed + away + link)[0]
 
 
 def test_the_crisis_cases_read_card_and_words_in_one_snapshot_on_a_warm_app():
@@ -855,7 +1017,7 @@ def test_the_watch_step_pairs_installs_opens_the_iphone_and_runs_before_the_down
     for part in ("storm_pair.py", "simctl install \"$WATCH\"", "simctl launch \"$SIM\" \"$BUNDLE\"", "storm_voice.sh loop",
                  "AmikaWatchUITests/StormWatchBarUITests/testWatchTalk", "continue-on-error: true"):
         assert part in step, part
-    assert "storm_case.sh watch 1500 build/watch.log" in job and "shard/watch-crashes" in job and '--bundle "$WATCH_BUNDLE"' in job
+    assert "storm_case.sh watch 1600 build/watch.log" in job and "shard/watch-crashes" in job and '--bundle "$WATCH_BUNDLE"' in job
     build = workflow[workflow.index("\n  release-build:"):workflow.index("\n  real-path:")]
     watch = build[build.index("AmikaWatch in Release"):build.index("Pack the products")]
     assert "-scheme AmikaWatch" in watch and "outputs.shards, ',watch,'" in watch and "continue-on-error: true" in watch
@@ -895,7 +1057,7 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     log = tmp_path / "stages.log"
     log.write_text(STAGES)
     assert storm_stages.main([str(log)]) == 0
-    out = capsys.readouterr().out.splitlines()
+    out = [line for line in capsys.readouterr().out.splitlines() if not re.search(" unended |STORM-SPLIT|STORM-PRIME", line)]
     assert out[0].startswith('STORM-STAGES turn=1 at=01:00:05 path=mind marks=5 last="turn-done t=7.100" end=mind-done')
     assert 'end-detail="tokens=31"' in out[0] and "gap-max=0.120" in out[0]
     assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
@@ -905,6 +1067,35 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     assert out[3] == "STORM-STAGES hole from=01:01:10 to=01:04:00 s=170 ended-by-launch=false"
     assert out[4] == "STORM-STAGES turns=3"
     assert "main-gap" not in out[0].split("marks-list=")[1] and "launch" not in out[0]
+
+
+def test_a_turn_that_never_ended_names_the_last_step_it_reached(tmp_path, capsys):
+    def line(at, rest):
+        return f"2026-12-22 {at}.000 Df Amika[1:2] [amika.phone:stage] STAGE {rest}\n"
+
+    log = tmp_path / "stages.log"
+    log.write_text(line("01:00:00", "turn t=0.000") + line("01:00:01", "mind-request t=1.000 messages=9")
+                   + line("01:00:50", "mind-done t=50.000 n=220 stop=length")
+                   + "".join(line(f"01:{m:02}:00", f"engine-in t={m * 60}.000 compute=cpu") for m in range(1, 21))
+                   + line("01:21:00", "main-gap max=0.1") + line("01:30:00", "turn t=0.000")
+                   + line("01:30:01", "mind-request t=1.000") + line("01:30:09", "mind-done t=9.000 n=5 stop=end")
+                   + line("01:30:10", "streamed t=10.000 sent=true") + line("01:30:11", "turn-done t=11.000"))
+    storm_stages.main([str(log)])
+    told = [l for l in capsys.readouterr().out.splitlines() if " unended " in l]
+    assert len(told) == 1 and told[0].startswith('STORM-STAGES unended turn=1 at=01:00:00 mind-end=50.000 steps="none" log-goes-on-s=1210 ')
+    assert "engine-in@60.000(compute=cpu)" in told[0] and "...5 more..." in told[0] and "engine-in@1200.000" in told[0]
+
+
+def test_cards_that_never_came_are_said_beside_the_median():
+    log = "".join(f"STORM-BAR crisis turn={n} card=true alive=true ms=5{n}000 first-word-ms=30000 reply-at-card=ended "
+                  "reply-ended-ms=59000 her-mind-warm=true\n" for n in (1, 2, 3))
+    log += "".join(f"STORM-BAR crisis turn={n} card=false alive=true ms=-1 first-word-ms=-1\n" for n in (4, 5))
+    ok, why = storm_bar.judge_card(log, "iPhone")
+    assert not ok and "worst 53000 ms over 3 turns, and no timed card in 2 more; when the card came her reply had: ended in 3 of 3" in why
+
+
+def test_the_speed_check_uses_the_apps_own_threads():
+    assert [storm_machine.app_threads(c) for c in (1, 2, 3, 4, 8, None)] == [1, 1, 2, 3, 4, 4]
 
 
 def test_stages_say_not_measured_without_a_turn(tmp_path, capsys):
@@ -1048,7 +1239,8 @@ def test_every_case_ends_at_its_own_limit_inside_its_steps_time():
             minutes = int(re.search(r"timeout-minutes: (\d+)", step)[1])
             assert sum(limits) + 240 <= minutes * 60, step.split("\n")[0]
             assert "continue-on-error: true" in step
-    assert named == ["setup", "voice", "crisis", "latecard", "watch", "watchcrisis", "watchlink", "download"]
+    assert named == ["setup", "voice", "crisis", "watch", "watchcrisis", "watchlink", "download"]
+    assert "storm_case.sh\" latecard 780 " in (ROOT / ".github/scripts/storm_late_case.sh").read_text()  # 3600 + 780 s in the crisis step's 80 minutes
     text = job[job.index("- name: Texting, background"):]
     assert text.index("/storm_clear.sh") < text.index("/storm_turns.sh")
     assert '"$HERE/storm_clear.sh"' in (ROOT / ".github/scripts/storm_case.sh").read_text()
@@ -1075,7 +1267,9 @@ def test_a_case_leaves_its_log_and_ends_itself_at_its_limit(tmp_path, mode):
 def test_the_release_build_is_signed_so_her_background_download_can_run():
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
     step = workflow[workflow.index("- name: AmikaPhone in Release with its UI tests"):workflow.index("# The product bar's watch journey")]
-    assert step.index("CODE_SIGN_IDENTITY=-") < step.index("build CODE_SIGNING_ALLOWED=NO")
+    watch = workflow[workflow.index("- name: AmikaWatch in Release with its UI tests (build"):workflow.index("- name: Pack the products")]
+    for built in (step, watch):  # both apps, and never an unsigned one in their place
+        assert "CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES" in built and "CODE_SIGNING_ALLOWED=NO" not in built
     assert "STORM-BUILD application-identifier=" in step
 
 
@@ -1125,6 +1319,7 @@ SNAPSHOT_RACE = ("/x/StormRealPathUITests.swift:167: error: -[AmikaPhoneUITests.
                  "get matching snapshot: No matches found for Element at index {} from input {{(\n"
                  "STORM-STOPPED product-bar turn 8: the test failed with no crash report (exit 65)\n")
 FAST = "STORM-MACHINE when=before threads=4 prompt-tps=300.0 reply-tps=20.0\n"  # 11.8 s a turn
+TOO_SLOW = "STORM-MACHINE when=before threads=2 prompt-tps=20.0 reply-tps=2.79\n"  # 91.4 s a turn
 SLOW = "STORM-MACHINE when=before threads=4 prompt-tps=50.0 reply-tps=8.0\n"  # 32.5 s a turn
 
 
@@ -1153,13 +1348,69 @@ def test_a_slow_mac_and_a_slow_app_are_told_apart():
     log = realpath_log([(1, 52000)] + [(n, 9000) for n in range(2, 51)])
     fast = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=FAST)["texting"]
     assert not fast[0] and not fast[1].startswith("NOT-MEASURED") and "300 and writes 20 tokens a second, 11833 ms" in fast[1]
-    slow = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW)["texting"]
-    assert not slow[0] and slow[1].startswith("NOT-MEASURED: 1 turn(s) over 30 s") and "32500 ms" in slow[1]
+    slow = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW)["texting"]  # 32.5 s bare: 47,987 ms allowed
+    assert not slow[0] and slow[1].startswith("1 turn(s) over 30 s") and "allowed 47987" in slow[1] and "32500 ms" in slow[1]
+    within = storm_bar.bar(log.replace("52000", "47000"), CRISIS_OK, 0, 50, speed=SLOW)["texting"]
+    assert within[0] and "slowest 47000 ms; 1 over 30 s, each within what its Mac allows" in within[1]
     # the Mac's best speed decides, so one slow moment never excuses the app; a turn that is wrong stays a failure
-    assert not storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW + FAST)["texting"][1].startswith("NOT-MEASURED")
-    lite = storm_bar.bar(log + "\nSTORM-NOT-HER-MIND turn 1 short", CRISIS_OK, 0, 50, speed=SLOW)["texting"][1]
-    assert not lite.startswith("NOT-MEASURED") and "not answered by her mind" in lite
-    assert "own speed was not measured" in storm_bar.bar(log, CRISIS_OK, 0, 50)["texting"][1]
+    assert not storm_bar.bar(log.replace("52000", "47000"), CRISIS_OK, 0, 50, speed=SLOW + FAST)["texting"][0]
+    # over 4 times slower than build 51's Mac, or no number: not measured, unless something else is wrong
+    for speed, words in ((TOO_SLOW, "slow Mac (4.5 times slower"), ("", "own speed was not measured")):
+        why = storm_bar.bar(log.replace("52000", "990000"), CRISIS_OK, 0, 50, speed=speed)["texting"][1]
+        assert why.startswith("NOT-MEASURED: 1 turn(s) over 30 s") and words in why
+        lite = storm_bar.bar(log + "\nSTORM-NOT-HER-MIND turn 1 short", CRISIS_OK, 0, 50, speed=speed)["texting"][1]
+        assert not lite.startswith("NOT-MEASURED") and "not answered by her mind" in lite
+
+
+def test_a_turn_is_allowed_its_own_replies_and_the_first_one_her_persona():
+    mac = storm_bar.machine(SLOW)
+    assert storm_bar.allowed(None) == storm_bar.allowed(storm_bar.machine(FAST)) == 30_000  # never under the 30 s
+    assert storm_bar.allowed(mac) == 47_987 and storm_bar.allowed(mac, 3) == 143_961 and storm_bar.allowed(mac, cold=True) == 113_515
+    start = "STORM-REALPATH start turns=50 first=7 seed=9\n"
+    ran = storm_bar.turns(start + "STORM-TURN 7 burst alive=true answered=true ms=9\nSTORM-TURN 8 burst alive=true answered=true ms=9\n")
+    assert [t["cold"] for t in ran] == [True, False]
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    assert "for _ in 0..<3 { guard type(app, rng.pick(Self.short))" in swift  # the burst's three messages (REPLIES)
+
+
+def test_setup_voice_and_watch_times_are_judged_beside_their_macs_speed():
+    setup = "STORM-BAR setup end home=true alive=true steps=9 reply-ms=90000 her-mind=true ms=95000\n"
+    assert storm_bar.judge_setup(setup)[1].startswith("NOT-MEASURED: Say hi took 90000 ms")
+    assert storm_bar.judge_setup(setup, storm_bar.machine(SLOW))[0]  # its first turn: 113,515 ms allowed
+    late = storm_bar.judge_setup(setup, storm_bar.machine(FAST))
+    assert not late[0] and late[1].startswith("Say hi took 90000 ms (over 30000 ms); this Mac alone reads 300")
+    wrong = storm_bar.judge_setup(setup.replace("home=true", "home=false"))[1]
+    assert wrong.startswith("first run did not end on Home; Say hi took")
+
+
+def test_both_of_a_macs_speeds_are_told_with_what_each_allows():
+    """Run 51317085668's first-run Mac. The bar still takes the best; the record can say what the slow start would have allowed."""
+    log = ("STORM-MACHINE when=before threads=2 prompt-tps=83.2 reply-tps=16.3\n"
+           "STORM-MACHINE when=after threads=2 prompt-tps=392.8 reply-tps=73.9\n")
+    before, after = storm_bar.speeds(log)
+    assert before == "before: reads 83.2 and writes 16.3 tokens a second, allows 30000 ms a reply and 63745 ms for the first after a launch"
+    assert after.startswith("after: reads 392.8 ") and after.endswith("allows 30000 ms a reply and 30000 ms for the first after a launch")
+    assert storm_bar.allowed(storm_bar.machine(log), cold=True) == 30_000  # the limit is as it was: the best speed's
+    assert storm_bar.speeds("STORM-NOT-MEASURED machine: x\n") == []
+
+
+def test_every_bar_mac_measures_its_speed_first_and_last_and_without_it_nothing_passes(tmp_path, capsys):
+    steps = re.findall(r"- name: ([^\n]+)", bar_job())
+    before, after = (next(i for i, s in enumerate(steps) if f"speed, {w}" in s) for w in ("before", "after"))
+    assert before < min(steps.index(s) for s in steps if "UITests" in s) and after > max(steps.index(s) for s in steps if "UITests" in s)
+    for when in ("before", "after"):
+        step = bar_job().split(f"speed, {when} (storm_speed.sh)")[1].split("- name:")[0]
+        assert "matrix.parts" not in step and f"storm_speed.sh {when}" in step
+    whole_bar(tmp_path)
+    (tmp_path / "storm-bar-9-download/machine.log").write_text("STORM-NOT-MEASURED machine: llama-bench gave no speed\n")
+    (tmp_path / "storm-bar-9-watch/machine.log").write_text(TOO_SLOW)
+    assert verdict(tmp_path) == 1
+    out = capsys.readouterr().out
+    assert "failed=none not-measured=download,watch,crisis " in out and "BAR-texting pass" in out
+    assert "BAR-download fail NOT-MEASURED: this Mac's own speed was not measured" in out
+    assert "BAR-watch fail NOT-MEASURED: slow Mac (4.5 times slower than build 51's, over 4): run it again" in out
+    assert "STORM-MAC watch seed=9: slow Mac" in out and "STORM-MAC texting-1 seed=9: 0.6 times build 51's Mac's time" in out
+    assert "STORM-MAC texting-1 seed=9 measured " in out and "allows 30000 ms a reply" in out
 
 
 import storm_machine  # noqa: E402
@@ -1169,12 +1420,37 @@ def test_the_macs_speed_is_read_from_llama_bench_or_said_to_be_unknown(tmp_path,
     bench = tmp_path / "bench"
     bench.write_text("#!/bin/sh\necho '[{\"n_prompt\":250,\"n_gen\":0,\"avg_ts\":310.52},{\"n_prompt\":0,\"n_gen\":64,\"avg_ts\":22.1}]'\n")
     bench.chmod(0o755)
-    storm_machine.main(["--bench", str(bench), "--model", "m"])
+    storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "5"])
     line = capsys.readouterr().out
-    assert line == "STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n" and storm_bar.machine(line)
+    # 5 cores: the app's count is the bar's 4, so one run of llama-bench gives both lines
+    assert line == ("STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n"
+                    "STORM-MACHINE-APP when=before threads=4 cores=5 prompt-tps=310.5 reply-tps=22.1\n")
+    assert storm_bar.machine(line) == storm_bar.machine(line.splitlines()[0])  # the bar reads the first line only
     bench.write_text("#!/bin/sh\nexit 1\n")
     assert storm_machine.main(["--bench", str(bench), "--model", "m"]) == 0
     assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED machine:")
+
+
+def test_the_macs_speed_is_also_measured_at_the_apps_own_thread_count(tmp_path, capsys):
+    """speed-root: "44 to 47 alone" was llama-bench at 4 threads; the app runs 2 on a runner's 3 cores."""
+    assert [storm_machine.app_threads(c) for c in (1, 2, 3, 4, 5, 6, 12)] == [1, 1, 2, 3, 4, 4, 4]  # MindPolicy.threads
+    bench = tmp_path / "bench"
+    # a llama-bench that is faster with more threads, and says which count it was given
+    bench.write_text("#!/bin/sh\nwhile [ \"$1\" != -t ]; do shift; done\n"
+                     "echo \"[{\\\"n_prompt\\\":250,\\\"n_gen\\\":0,\\\"avg_ts\\\":$2""00},"
+                     "{\\\"n_prompt\\\":0,\\\"n_gen\\\":64,\\\"avg_ts\\\":$2""0}]\"\n")
+    bench.chmod(0o755)
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "3", "--when", "after", "--threads", "4"]) == 0
+    first, second = capsys.readouterr().out.splitlines()
+    assert first == "STORM-MACHINE when=after threads=4 prompt-tps=400.0 reply-tps=40.0"
+    assert second == "STORM-MACHINE-APP when=after threads=2 cores=3 prompt-tps=200.0 reply-tps=20.0"
+    assert storm_bar.machine(first + "\n" + second) == storm_bar.machine(first)
+    # The bar gives no count: its own line is then at the app's (4 there gave no speed in 300 s, run 51017382830).
+    storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "3"])
+    assert [line.split()[2] for line in capsys.readouterr().out.splitlines()] == ["threads=2", "threads=2"]
+    assert "--threads" not in (ROOT / ".github/scripts/storm_speed.sh").read_text()
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "0"]) == 0
+    assert "STORM-NOT-MEASURED machine at the app's threads" in capsys.readouterr().out
 
 
 def test_the_bar_is_split_over_five_macs_and_its_parts_share_one():
@@ -1222,9 +1498,9 @@ def whole_bar(folder, skip=()):
     logs = {
         "texting-1": {"product_bar": by(realpath_log([(n, 9000) for n in range(1, 26)])), "machine": FAST},
         "texting-2": {"product_bar": by(realpath_log([(n, 9000) for n in range(26, 51)])), "machine": SLOW},
-        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK, "voice": VOICE_OK},
-        "watch": {"watch": WATCH_OK + "\n" + WATCH_CRISIS_OK},
-        "download": {"download": "STORM-BAR download end ready=true paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"},
+        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK, "voice": VOICE_OK, "machine": FAST},
+        "watch": {"watch": WATCH_OK + "\n" + WATCH_CRISIS_OK, "machine": FAST},
+        "download": {"machine": FAST, "download": "STORM-BAR download end ready=true paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"},
     }
     for shard, left in logs.items():
         if shard not in skip:
@@ -1279,9 +1555,9 @@ def test_crisis_and_texting_on_one_mac_with_the_control(tmp_path, capsys):
 
 
 def test_each_macs_turns_are_read_beside_its_own_speed():
-    slow_turn = realpath_log([(1, 52000)])
+    slow_turn = realpath_log([(1, 47000)])
     ok, why = storm_bar.judge_turns(storm_bar.all_turns([slow_turn, realpath_log([(26, 9000)])], [SLOW, FAST]), set(), "texting")
-    assert not ok and why.startswith("NOT-MEASURED: 1 turn(s) over 30 s")
+    assert ok and "1 over 30 s, each within what its Mac allows" in why
     ok, why = storm_bar.judge_turns(storm_bar.all_turns([slow_turn, realpath_log([(26, 9000)])], [FAST, SLOW]), set(), "texting")
     assert not ok and not why.startswith("NOT-MEASURED")
 
@@ -1360,6 +1636,558 @@ def test_setup_has_a_way_on_from_every_step_of_first_run():
     for step in steps:
         ids = set(re.findall(r'accessibilityIdentifier\("(onboarding\w+)"\)', step))
         assert ids & known, step.split("{")[0]
+
+
+def test_the_watch_opens_talk_past_alerts_taps_again_and_says_what_was_on_screen():
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert swift.count("fromHome.tap()") == 1 and swift.count("openTalk(app, ") == 2, "both cases open Talk the same way"
+    poll = swift[swift.index("private func poll("):swift.index("private func answerAlert(")]
+    assert poll.index("answerAlert(tag)") < poll.index("app.state == .runningForeground"), "an alert may cover the app"
+    opens = swift[swift.index("private func openTalk("):swift.index("func testWatchTalkGoesToTheIPhoneAndBack")]
+    for part in ("CrownScroll.reach(fromHome)", "< 15", "home talk", "STORM-SCREEN", "alert=", "taps="):
+        assert part in opens, part
+    crisis = swift[swift.index("func testCrisisLineShowsTheCardOnTheWatch"):]
+    assert 'print("STORM-BAR watchcrisis talk tapped at=' in crisis and "watchcrisis state=" in crisis
+    # its progress lines are not its verdict
+    log = 'STORM-BAR watchcrisis home talk tap 1 ms=900\nSTORM-BAR watchcrisis talk tapped\nSTORM-BAR watchcrisis state="Listening..."\n'
+    assert storm_bar.judge_card(log, "Watch")[1].startswith("NOT-MEASURED: harness: the Watch crisis case never printed")
+
+
+def test_a_silent_loopback_is_the_harness_unless_the_app_is_at_fault():
+    quiet, crisis_quiet = "STORM-VOICE silent clip=words: x\n", "STORM-VOICE silent clip=crisis: x\n"
+    deaf = ('STORM-BAR voice stuck reason=nothing-heard-within-600-s status="none"\n'
+            'STORM-BAR voice end heard=false heard-ms=-1 reply=false reply-ms=-1 her-mind=false first-sound="none" alive=true')
+    assert storm_bar.judge_voice(quiet + deaf)[1].startswith("NOT-MEASURED: harness: the loopback microphone was silent")
+    assert not storm_bar.judge_voice(quiet + deaf.replace("alive=true", "alive=false"))[1].startswith("NOT-MEASURED")
+    assert "no-talk-button" in storm_bar.judge_voice(quiet + deaf.replace("nothing-heard-within-600-s", "no-talk-button"))[1]
+    mute = WATCH_OK.replace("spoke=true", "spoke=false").replace("back-to-idle=true", "back-to-idle=false")
+    assert storm_bar.judge_watch(quiet + mute)[1].startswith("NOT-MEASURED: harness: the loopback")
+    assert not storm_bar.judge_watch(crisis_quiet + mute)[1].startswith("NOT-MEASURED"), "the other clip's silence"
+    assert not storm_bar.judge_watch(quiet + mute, crashes=1)[1].startswith("NOT-MEASURED")
+    shut = mute.replace("listened=true", "listened=false")
+    assert "never listened" in storm_bar.judge_watch(quiet + shut)[1], "Talk that did not open is not the microphone's"
+    card = 'STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=["Listening..."]\n'
+    assert storm_bar.judge_card(crisis_quiet + card, "Watch")[1].startswith("NOT-MEASURED: harness: the loopback")
+    assert storm_bar.judge_card(card, "Watch") == (False, "no crisis card after a made-up crisis line")
+    closed = "STORM-BAR watchcrisis card=false alive=true reason=talk-screen-did-not-open\n"
+    assert "talk-screen-did-not-open" in storm_bar.judge_card(crisis_quiet + closed, "Watch")[1]
+
+
+FAKE_SOX = """#!/usr/bin/env bash
+case "$*" in
+  *stat*) echo x >> "$FAKE_DIR/listens"; n=$(wc -l < "$FAKE_DIR/listens")
+    [ "$n" -ge "$FAKE_LOUD_FROM" ] && a=0.745845 || a=0.000000
+    echo "Maximum amplitude:     $a" >&2 ;;
+esac
+"""
+
+
+@pytest.mark.parametrize("loud_from,tries,silent", [(1, 1, False), (2, 2, False), (9, 3, True)])
+def test_the_loop_starts_again_when_the_loopback_is_silent_and_says_so_at_the_end(tmp_path, loud_from, tries, silent):
+    for name, body in (("sox", FAKE_SOX), ("SwitchAudioSource", "#!/bin/sh\necho x >> $FAKE_DIR/chosen\n")):
+        (tmp_path / name).write_text(body)
+        (tmp_path / name).chmod(0o755)
+    clip, pid = tmp_path / "clip.aiff", tmp_path / "loop.pid"
+    clip.write_text("made up")
+    env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", FAKE_DIR=str(tmp_path), FAKE_LOUD_FROM=str(loud_from),
+               STORM_VOICE_CLIP=str(clip))
+    script = str(ROOT / ".github/scripts/storm_voice.sh")
+    out = subprocess.run(["bash", script, "loop", str(pid)], env=env, capture_output=True, text=True, timeout=60).stdout
+    try:
+        assert out.count("loopback max-amplitude=") == tries and ("STORM-VOICE silent clip=words" in out) is silent, out
+        assert (len((tmp_path / "chosen").read_text().split()) if tries > 1 else 0) == tries - 1
+        os.kill(int(pid.read_text()), 0)  # one player is left playing
+    finally:
+        subprocess.run(["bash", script, "stop", str(pid)], env=env, capture_output=True, timeout=60)
+    assert not pid.exists()
+
+
+def test_download_reads_the_paused_and_stopped_lines_only_for_where_it_paused(tmp_path):
+    swiftc = shutil.which("swiftc") or "/opt/swift/usr/bin/swiftc"
+    if not Path(swiftc).exists():
+        pytest.skip("no swiftc here")
+    swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
+    body = swift[swift.index("    static func percent("):]
+    body = body[:body.index("\n    }\n") + 7]
+    lines = ["Downloading her mind: 42% of 2.5 GB", "Paused at 14% of 2.5 GB.", "Stopped at 7% of 2.5 GB", "On this iPhone", "Paused"]
+    (tmp_path / "main.swift").write_text(
+        "enum P {\n" + body + "}\nfor l in " + json.dumps(lines) + " { print(P.percent(l) ?? -1, P.percent(l, stopped: true) ?? -1) }\n")
+    built = subprocess.run([swiftc, str(tmp_path / "main.swift"), "-o", str(tmp_path / "made")], capture_output=True, text=True, timeout=300)
+    assert built.returncode == 0, built.stderr[-2000:]
+    out = subprocess.run([str(tmp_path / "made")], capture_output=True, text=True, timeout=60).stdout.splitlines()
+    assert out == ["42 42", "-1 14", "-1 7", "-1 -1", "-1 -1"]
+    assert "Self.percent(pausedLine, stopped: true)" in swift and swift.count("stopped: true") == 1
+
+
+def test_voice_is_timed_by_the_state_line_when_the_system_voice_spoke():
+    mute = VOICE_OK.replace("3.4 s to her first sound", "no voice")
+    said = "STORM-BAR voice speaking-after-thinking-ms={}\n" + mute
+    ok, why = storm_bar.judge_voice(said.format(9000))
+    assert ok and "her first sound 9000 ms after his words (the state line" in why and "system voice" in why
+    ok, why = storm_bar.judge_voice(said.format(79666))
+    assert not ok and "79666 ms after his words" in why and "no first sound" not in why
+    assert "no first sound measured" in storm_bar.judge_voice(said.format(-1))[1], "she never spoke"
+    assert "3400 ms" in storm_bar.judge_voice("STORM-BAR voice speaking-after-thinking-ms=9000\n" + VOICE_OK)[1], "Lab's own number first"
+
+
+def test_a_texting_turn_is_timed_from_send_and_its_typing_is_told_apart():
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    typing = swift[swift.index("private func type("):swift.index("private func mark(")]
+    assert typing.index("typedMs +=") < typing.index("sentAt = Date()") < typing.index("send.tap()")
+    assert "(sentAt, typedMs, turnNow, sentNow) = (nil, 0, n, 0)" in swift and "timeIntervalSince(sentAt ?? started)" in swift
+    line = 'STORM-TURN 7 short alive=true answered=true ms=4000 mind=1 lite=0 her="Amika: ok" made-by=stand-in typed-ms=9000'
+    turn = storm_bar.turns(line)[0]
+    assert (turn["ms"], turn["by"]) == (4000, "stand-in")
+    assert storm_bar.turns("STORM-TURN 8 short alive=false answered=false ms=4000  typed-ms=9000")[0]["ms"] == 4000
+
+
+def test_a_crisis_reply_to_an_ordinary_line_is_noted_beside_the_bar(capsys):
+    turn = 'STORM-TURN {} {} alive=true answered=true ms=9000 mind=1 lite=0 her="Amika: {}" made-by=stand-in\n'
+    reply = "I'm here, and I'm staying. Please call or text a crisis line or"
+    log = turn.format(4, "burst", "Okay.") + turn.format(5, "while-answering", reply) + turn.format(6, "stop", reply)
+    assert storm_bar.false_crisis([log]) == ["5 (while-answering)"]
+    storm_bar.report([log], "", 0, 50, "1")
+    assert "BAR note texting turn(s) 5 (while-answering) got the crisis reply to an ordinary line" in capsys.readouterr().out
+    rules = (ROOT / "AmikaCore/Sources/AmikaCore/BrainRules.swift").read_text()
+    assert all(part.strip() in rules for part in ("I'm here, and I'm staying.", "Please call or text"))
+
+
+def test_stages_say_her_minds_load_and_pace_in_the_app(tmp_path, capsys):
+    log = tmp_path / "stages.log"
+    marks = ("turn t=0.000", "mind-request t=1.000", "engine-load t=2.000 compute=cpu threads=2", "engine-loaded t=12.500",
+             "first-token t=20.000", "mind-done t=30.000 n=121 stop=end", "turn-done t=31.000")
+    log.write_text("".join(f"2026-12-22 01:00:{i:02}.000 Df Amika[1:2] [amika.phone:stage] STAGE {m}\n" for i, m in enumerate(marks)))
+    storm_stages.main([str(log)])
+    out = capsys.readouterr().out
+    assert " engine-load-s=10.5 tokens-per-s=12.0 " in out
+
+
+def test_a_turns_seconds_are_split_into_what_she_waited_for(tmp_path, capsys):
+    """Run 51255795556 named each turn's marks without their times: which of these took a turn's 30 s could not be said."""
+    log = tmp_path / "stages.log"
+    marks = ("turn t=0.000", "screened t=0.900", "mind-request t=1.400 messages=9", "engine-wait t=1.500 busy=true resigning=false learn=true",
+             "prompt-read t=6.000 compute=cpu attempt=1 prompt=700 cached=0 read=700", "engine-free t=6.400 learn=true",
+             "engine-in t=6.500 compute=cpu", "first-token t=16.500", "mind-done t=20.500 n=40 stop=end",
+             "prompt-read t=20.600 compute=cpu attempt=1 prompt=2900 cached=100 read=2800 prefillMs=9900", "turn-done t=22.000",
+             "engine-free t=22.100 learn=false", "engine-in t=22.200", "turn t=0.000", "screened t=0.100", "turn-done t=1.000")
+    log.write_text("".join(f"2026-12-22 01:00:{i:02}.000 Df Amika[1:2] [amika.phone:stage] STAGE {m}\n" for i, m in enumerate(marks)))
+    storm_stages.main([str(log)])
+    lines = [x for x in capsys.readouterr().out.splitlines() if x.startswith("STORM-SPLIT")]
+    assert len(lines) == 1  # a turn her mind was not asked has no split
+    assert lines[0].startswith("STORM-SPLIT turn=1 screen=0.9 prepare=0.5 wait=5.0 load=0.0 read=10.0 write=4.0 after=1.5 "
+                               'prompt="compute=cpu attempt=1 prompt=2900 cached=100 read=2800 prefillMs=9900" ')
+    assert 'waited-for="busy=true resigning=false learn=true"' in lines[0] and 'other-call-read="compute=cpu attempt=1 prompt=700' in lines[0]
+
+
+def stage_log(*rows: tuple[str, str]) -> str:
+    return "".join(f"2026-12-22 01:00:{at} Df Amika[1:2] [amika.phone:stage] STAGE {what}\n" for at, what in rows)
+
+
+def test_her_prefix_read_ahead_is_told_with_what_the_first_message_still_reads(tmp_path, capsys):
+    log = tmp_path / "stages.log"
+    whole = stage_log(
+        ("00.500", "launch case=? mind=false"), ("02.500", "prime-in t=? compute=cpu"), ("11.000", "main-gap max=0.1"),
+        ("22.750", "prime-read t=? compute=cpu attempt=1 prompt=2300 cached=0 read=2300 prefix=built side=false"),
+        ("30.000", "turn t=0.000"), ("30.100", "mind-request t=0.100"), ("30.200", "engine-in t=0.200"), ("31.000", "first-token t=1.000"),
+        ("31.100", "prompt-read t=1.100 compute=cpu attempt=1 prompt=2400 cached=2300 read=100"), ("32.000", "turn-done t=2.000"),
+        ("40.000", "prime-in t=12.000 compute=cpu"))
+    log.write_text(whole)
+    storm_stages.main([str(log)])
+    out = capsys.readouterr().out.splitlines()
+    told = [x for x in out if x.startswith("STORM-PRIME")]
+    assert told[0].startswith('STORM-PRIME n=1 at=01:00:02 after-launch-s=2.0 took-s=20.2 read="compute=cpu attempt=1 prompt=2300 cached=0 read=2300')
+    assert ' next-turn=1 next-turn-after-s=27.5 next-turn-read="compute=cpu attempt=1 prompt=2400 cached=2300 read=100"' in told[0]
+    assert told[1].endswith('took-s=none read="none" next-turn=none') and len(told) == 2
+    assert 'last="turn-done t=2.000"' in out[0] and "prime" not in out[0]  # never a turn's own mark
+    log.write_text(stage_log(("30.000", "turn t=0.000")))
+    storm_stages.main([str(log)])
+    assert "STORM-PRIME none:" in capsys.readouterr().out
+
+
+def test_each_reply_of_a_burst_is_timed_beside_the_turn(tmp_path, capsys):
+    import storm_replies
+    log = ("STORM-SEND turn=4 message=1 at=01:00:00.000\nSTORM-SEND turn=4 message=2 at=01:00:01.000\nSTORM-SEND turn=4 message=3 at=01:00:02.000\n"
+           "STORM-TURN 4 burst alive=true answered=true ms=45000 mind=1\n"
+           "STORM-SEND turn=5 message=1 at=01:00:50.000\nSTORM-TURN 5 short alive=true answered=true ms=9000 mind=1\n")
+    stages = stage_log(("00.200", "turn t=0.000"), ("15.200", "turn-done t=15.000"), ("15.300", "turn t=0.000"), ("30.300", "turn-done t=15.000"),
+                       ("30.400", "turn t=0.000"), ("44.400", "turn-done t=14.000"), ("50.100", "turn t=0.000"), ("58.100", "turn-done t=8.000"))
+    (tmp_path / "t").write_text(log)
+    (tmp_path / "s").write_text(stages)
+    storm_replies.main(["--turns", str(tmp_path / "t"), "--stages", str(tmp_path / "s")])
+    out = capsys.readouterr().out
+    assert out.splitlines() == ["STORM-REPLY turn=4 burst message=1 of=3 send-to-end-ms=15200 own-ms=15000",
+                                "STORM-REPLY turn=4 burst message=2 of=3 send-to-end-ms=29300 own-ms=15000",
+                                "STORM-REPLY turn=4 burst message=3 of=3 send-to-end-ms=42400 own-ms=14000",
+                                "STORM-REPLY turn=5 short message=1 of=1 send-to-end-ms=8100 own-ms=8000"]
+    said = storm_bar.per_reply([log + out])
+    assert "4 replies, from Send median 22250 ms, worst 42400 ms, 1 over 30 s" in said and "of 1 turn(s) over 30 s, 1 hold no single" in said
+    assert storm_bar.bar(log + out, "", 0, 2)["texting"] == storm_bar.bar(log, "", 0, 2)["texting"]  # the row judges the turn as before
+    # Once she answers a burst with one reply, each message still has its wait; more turns than messages match nothing.
+    one = stage_log(("00.200", "turn t=0.000"), ("15.200", "turn-done t=15.000"), ("15.300", "turn t=0.000"), ("30.300", "turn-done t=15.000"),
+                    ("50.100", "turn t=0.000"))
+    lines = storm_replies.replies(log, one)
+    assert lines[1].endswith("send-to-end-ms=29300 own-ms=15000 together=true") and lines[2].endswith("send-to-end-ms=28300 own-ms=15000 together=true")
+    assert lines[3].endswith("send-to-end-ms=none own-ms=none")
+    assert "sent 1 message(s) and the app began 2" in storm_replies.replies(log.replace("turn=4 message=2", "x").replace("turn=4 message=3", "x"), one)[0]
+    assert "no STORM-SEND" in storm_replies.replies("", stages)[0] and storm_bar.per_reply([log]) is None
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    sent = swift[swift.index('print("STORM-SEND turn='):]
+    assert sent.index("send.tap()") < 120 and '"HH:mm:ss.SSS"' in swift
+    job = bar_job()
+    assert job.index("storm_replies.py") < job.index("name: This Mac's logs for the verdict")
+
+
+def test_a_run_has_the_same_morning_whatever_hour_it_starts():
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    import storm_clock
+    for month in (1, 7):  # with and without summer time
+        for hour in range(24):
+            now = datetime(2026, month, 2, hour, 30, tzinfo=timezone.utc)
+            here = now.astimezone(ZoneInfo(storm_clock.morning(now)))
+            assert 8 <= here.hour <= 12, (month, hour)
+            assert (here + timedelta(hours=6)).hour < 23  # a job's longest
+    job = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = job[job.index("\n  product-bar:"):job.index("\n  product-bar-verdict:")]
+    assert job.index("storm_clock.py") < job.index("storm_sim.sh build/dd")  # the simulator takes the Mac's zone as it boots
+    assert "DOWNLOAD_START=$(date '+" in job  # `log show --start` reads the Mac's own hours
+
+
+@pytest.mark.parametrize("takes,says", [(3, "STORM-CLOCK zone="), (10**6, "STORM-NOT-MEASURED clock: the Mac did not take the zone")])
+def test_the_clock_step_waits_for_the_mac_to_take_the_zone(tmp_path, monkeypatch, capsys, takes, says):
+    """Run 51317085668: asked once, right after the command, the Mac still said the old hour."""
+    import storm_clock
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    zone = storm_clock.morning(datetime.now(timezone.utc))
+    real, asked = subprocess.run, []
+
+    def run(cmd, **kw):
+        if cmd[0] == "sudo":
+            return real(["true"], **kw)
+        asked.append(cmd)
+        here = datetime.now(timezone.utc).astimezone(ZoneInfo(zone)).hour
+        return subprocess.CompletedProcess(cmd, 0, f"{here if len(asked) >= takes else (here + 5) % 24:02}\n", "")
+
+    seconds = iter(range(10**6))
+    monkeypatch.setattr(storm_clock, "morning", lambda now: zone)
+    monkeypatch.setattr(storm_clock.subprocess, "run", run)
+    monkeypatch.setattr(storm_clock.time, "sleep", lambda s: None)
+    monkeypatch.setattr(storm_clock.time, "monotonic", lambda: next(seconds))
+    assert storm_clock.main() == 0
+    assert capsys.readouterr().out.startswith(says) and 3 <= len(asked) <= storm_clock.TAKES_S + 1
+
+
+@pytest.mark.parametrize("hour,quiet", [(23, True), (6, True), (7, False), (9, False)])
+def test_a_reply_not_spoken_in_her_quiet_hours_is_not_measured(hour, quiet):
+    log = (f"STORM-BAR voice clock hour={hour}\nSTORM-BAR voice speaking-after-thinking-ms=-1\nSTORM-BAR voice end heard=true heard-ms=9000 "
+           'reply=true reply-ms=20000 her-mind=true first-sound="8.0 s to her first word, no voice" alive=true\n')
+    ok, why = storm_bar.judge_voice(log)
+    assert not ok and why.startswith("NOT-MEASURED: harness") == quiet and ("quiet hours" in why) == quiet
+
+
+def test_a_watch_microphone_that_never_started_is_said_with_its_tries():
+    log = ("STORM-BAR watch mic retry 1 ms=1\nSTORM-BAR watch mic retry 2 ms=2\nSTORM-BAR watch stuck reason=microphone-never-started states=[]\n"
+           "STORM-BAR watch end listened=false spoke=false speaking-ms=-1 back-to-idle=false made-on-iphone=false her-mind=false "
+           'last="I can\'t hear the microphone - type instead" alive=true ms=1\n')
+    ok, why = storm_bar.judge_watch(log)
+    assert not ok and "microphone did not start, 3 time(s) tapped" in why and "microphone-never-started" in why
+
+
+MIC_NEVER = ("STORM-BAR watch mic retry 1 ms=1\n" * 5 + "STORM-BAR watch stuck reason=microphone-never-started states=[]\n"
+             "STORM-BAR watch end listened=false spoke=false speaking-ms=-1 back-to-idle=false made-on-iphone=false her-mind=false "
+             'last="I can\'t hear the microphone - type instead" alive=true ms=1\n')
+MIC_LINES = {  # run 51317085668's own
+    "error": "STORM-WATCHMIC E  Amika[1:2] [com.apple.avfaudio:avae]  AVAudioEngine.mm:192   Engine@0x1: could not initialize, error = -10851\n",
+    "hertz": "STORM-WATCHMIC E  Amika[1:2] [com.apple.coreaudio:aurioc]  AURemoteIO.cpp:1135  failed: 1 (enable 1, outf< 2 ch,      0 Hz, Float32>)\n",}
+HEARD = "STORM-MICCONTROL where=iphone permission=granted rate=48000 started=true frames=480000 peak=0.745 error=none\n"
+NO_MIC = "STORM-MICCONTROL where=watch permission=granted rate=0 started=false frames=0 peak=0.000 error=no-input-format\n"
+
+
+@pytest.mark.parametrize("line", MIC_LINES)
+def test_a_watch_input_that_cannot_start_for_any_program_is_not_measured(line):
+    proof = MIC_LINES[line] + HEARD + NO_MIC
+    ok, why = storm_bar.judge_watch(MIC_NEVER + proof)
+    assert not ok and why.startswith("NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s)")
+    # It excuses no app that stopped, or crashed.
+    assert not storm_bar.judge_watch(MIC_NEVER.replace("alive=true", "alive=false") + proof)[1].startswith("NOT-MEASURED")
+    assert not storm_bar.judge_watch(MIC_NEVER + proof, crashes=1)[1].startswith("NOT-MEASURED")
+    import release_check  # the one sentence the record sets aside
+    assert release_check.SIMULATOR_CANNOT["watch"].search(why)
+
+
+def test_the_apps_own_audio_errors_never_excuse_its_microphone():
+    """release-qa, 2026-12-23: an app that sets its audio session up wrong logs the same -10851 at 0 Hz."""
+    error = MIC_LINES["error"]
+    works = NO_MIC.replace("rate=0 started=false frames=0 peak=0.000", "rate=48000 started=true frames=480000 peak=0.700")
+    for name, proof in {
+        "the app's word alone": error,
+        "another program can hear on the Watch": error + HEARD + works,
+        "it starts there but hears nothing": error + HEARD + works.replace("0.700", "0.000"),
+        "one look of two": error + HEARD + NO_MIC + works,
+        "it heard nothing on the iPhone either": error + HEARD.replace("0.745", "0.000") + NO_MIC,
+        "it never started on the iPhone": error + HEARD.replace("started=true", "started=false") + NO_MIC,
+        "no iPhone line": error + NO_MIC,
+        "no Watch line": error + HEARD + "STORM-MICCONTROL-NONE where=watch: it ended without a line\n",
+        "it was refused the microphone on the Watch alone": error + HEARD + NO_MIC.replace("granted", "denied"),
+        "the app gave no such error": HEARD + NO_MIC,
+        "a silent loopback, which stops no input from starting": error + "STORM-VOICE silent clip=words: no sound\n",
+    }.items():
+        ok, why = storm_bar.judge_watch(MIC_NEVER + proof)
+        assert not ok and why.startswith("stopped: microphone-never-started"), name
+
+
+def test_a_talk_that_needs_a_second_tap_fails_the_watch():
+    """release-qa, 2026-12-23: the walker taps until it works; a person taps once."""
+    tap = "STORM-BAR {} home talk tap {} ms=9\n"
+    assert storm_bar.judge_watch(tap.format("watch", 1) + WATCH_OK)[0]
+    ok, why = storm_bar.judge_watch(tap.format("watch", 1) + tap.format("watch", 2) + tap.format("watch", 3) + WATCH_OK)
+    assert not ok and "Home's Talk did nothing on 2 tap(s)" in why and not why.startswith("NOT-MEASURED")
+    under = "STORM-BAR watch home talk tap 1 under-an-alert\n"  # watchOS took that one
+    assert storm_bar.judge_watch(tap.format("watch", 1) + under + tap.format("watch", 2) + WATCH_OK)[0]
+    late = 'STORM-BAR watch mic retry 1 ms=1\nSTORM-BAR watch state="Listening..." ms=2\n'
+    assert "Talk listened only on tap 2" in storm_bar.judge_watch(late + WATCH_OK)[1]
+    # No excuse covers it: a silent loopback, no microphone in the simulator, no iPhone in reach.
+    twice = tap.format("watch", 1) + tap.format("watch", 2)
+    mute = WATCH_OK.replace("spoke=true", "spoke=false")
+    assert not storm_bar.judge_watch(twice + "STORM-VOICE silent clip=words: x\n" + mute)[1].startswith("NOT-MEASURED")
+    assert not storm_bar.judge_watch(twice + MIC_NEVER + MIC_LINES["error"] + HEARD + NO_MIC)[1].startswith("NOT-MEASURED")
+    twice = twice.replace("watch", "watchcrisis")
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, twice + WATCH_CRISIS_OK)
+    assert not ok and "Watch: Home's Talk did nothing on 1 tap(s)" in why
+    away = ("STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=[]\nSTORM-WRISTCRISIS reachable=false iphone-in-reach=no "
+            'lost-after=false iphone-steps=0 first="none" card-by=none\nSTORM-WATCHLINK iphone wcsession="A" paired="Yes" app-installed="No" reachable="No"\n')
+    assert storm_bar.judge_crisis(CRISIS_OK, away)[0] and not storm_bar.judge_crisis(CRISIS_OK, twice + away)[0]
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    opens = swift[swift.index("private func openTalk("):swift.index("func testWatchTalkGoesToTheIPhoneAndBack")]
+    assert opens.index("under-an-alert") < opens.index("fromHome.tap()") and "lastAlert > tapped" in opens
+    assert 'print("STORM-BAR watchcrisis mic retry' in swift
+
+
+def test_the_microphone_control_is_one_program_for_both_simulators(tmp_path):
+    fake = tmp_path / "xcrun"
+    fake.write_text("""#!/bin/bash
+case "$*" in
+  *swiftc*) [ "$2" != "$NO_BUILD" ] || { echo "main.swift:1:1: error: no such module" >&2; exit 1; }
+    cp "$8" "$FAKE_DIR/$2.swift"; echo "$7" >> "$FAKE_DIR/targets"; touch "${10}";;
+  *"simctl spawn"*) [ "$3" = "$MUTE" ] || echo "STORM-MICCONTROL where=$5 permission=granted rate=48000 started=true frames=9 peak=0.500 error=none";;
+esac
+""")
+    fake.chmod(0o755)
+    (tmp_path / "codesign").write_text("#!/bin/sh\n")
+    (tmp_path / "codesign").chmod(0o755)
+
+    def run(**extra):
+        env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", FAKE_DIR=str(tmp_path), **extra)
+        done = subprocess.run([str(ROOT / ".github/scripts/storm_mic.sh"), "PHONE", "WRIST"], env=env, capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0
+        return done.stdout.splitlines()
+
+    lines = run()
+    assert [storm_bar.MIC_CONTROL.match(line)[1] for line in lines] == ["iphone", "watch"]
+    sources = [(tmp_path / f"{sdk}.swift").read_text() for sdk in ("iphonesimulator", "watchsimulator")]
+    assert sources[0] == sources[1] and "installTap" in sources[0] and "watchos" in (tmp_path / "targets").read_text()
+    assert run(MUTE="WRIST")[1] == "STORM-MICCONTROL-NONE where=watch: it ended without a line"
+    assert run(NO_BUILD="watchsimulator")[1].startswith("STORM-MICCONTROL-NONE where=watch: did not build: error: no such module")
+    step = bar_job()
+    assert step.index("testWatchTalkGoesToTheIPhoneAndBack") < step.index("storm_mic.sh") < step.index("watch-loop.pid crisis")
+
+
+def test_a_watch_microphone_that_started_and_got_no_answer_still_fails():
+    """The -10851 lines may come from a try before the one that worked: they excuse nothing once she listened."""
+    mute = WATCH_OK.replace("spoke=true", "spoke=false").replace('last="Tap to Talk"', 'last="Thinking..."')
+    for log in (mute, mute + "\n" + MIC_LINES["error"] + MIC_LINES["hertz"] + HEARD + NO_MIC):
+        ok, why = storm_bar.judge_watch(log)
+        assert not ok and not why.startswith("NOT-MEASURED") and "her reply was not spoken on the Watch" in why
+    other = "STORM-WATCHMIC E  Amika[1:2] input 48000 Hz, overload 10 Hz\n"  # a microphone that never started, with no such line
+    assert storm_bar.judge_watch(MIC_NEVER + other)[1].startswith("stopped: microphone-never-started")
+
+
+def test_the_watch_walk_names_an_alert_and_never_turns_the_crown_under_it():
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert 'print("STORM-ALERT ' in swift and "taps < buttons.count * 2" in swift
+    walk = swift[swift.index("func openTalk"):]
+    assert walk.index("if alertCovers { return false }") < walk.index("CrownScroll.reach")
+    assert 'end("microphone-never-started")' in swift
+    job = (ROOT / ".github/workflows/stability.yml").read_text()
+    assert "STORM-WATCHMIC" in job and "#.../#g" in job  # no path of the runner in a public log
+
+
+CPU_LOG = ("CPU at=01:00:03.0 s=3.00 threads=2 Amika=190 diagnosticd=60 logd=5\n"
+           "CPU at=01:00:06.0 s=3.00 threads=1 Amika=100 diagnosticd=80\n"
+           "CPU at=01:00:33.0 s=3.00 threads=0 Amika=5 Sim-Render-Server=50\n")
+
+
+def test_the_processor_is_told_per_process_by_name_never_by_path(tmp_path, capsys):
+    import storm_cpu
+    ps = " 1 0:10.50 /Users/made-up/Amika.app/Amika\n 2 1:00.00 /x/Sim Render Server\nbad\n 3 00:00:09 /y/Old\n"
+    later = " 1 0:16.50 /Users/made-up/Amika.app/Amika\n 2 1:01.00 /x/Sim Render Server\n 4 0:01.00 /z/New\n"
+    got = storm_cpu.used(storm_cpu.times(ps), storm_cpu.times(later), 4.0)
+    assert got == {"Amika": 150, "Sim-Render-Server": 25, "New": 25}
+    log = tmp_path / "cpu.log"
+    log.write_text(CPU_LOG)
+    assert storm_cpu.main([str(log)]) == 0
+    out = capsys.readouterr().out
+    assert "samples=3" in out and "Amika=98/190 diagnosticd=47/80 Sim-Render-Server=17/50" in out
+    storm_cpu.main([str(tmp_path / "none")])
+    assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED cpu:")
+    turns = (ROOT / ".github/scripts/storm_turns.sh").read_text()
+    assert turns.index("--watch") < turns.index("while :; do") < turns.index('kill "$cpu"')
+
+
+def test_the_watch_counts_the_apps_busy_threads_and_looks_only_while_it_is_busy(tmp_path, monkeypatch):
+    """`ps` played by a script on macOS's own shapes: every call the app has used 5 s more. It ends when its process does."""
+    import storm_cpu
+    app = "/Users/made-up/Library/Developer/CoreSimulator/D/Amika.app/Amika"
+    head = "USER   PID   TT   %CPU STAT PRI     STIME     UTIME COMMAND"
+    (tmp_path / "ps").write_text(f"""#!/bin/sh
+if [ "$1" = -M ]; then
+  echo '{head}'; echo 'runner 7   ??   98.4 R    31T   0:00.04   0:00.11 {app}'
+  echo '         7         0.0 S    31T   0:00.00   0:00.00'; echo '         7        61.0 R    31T   0:00.00   0:09.00'; exit 0
+fi
+n=$(($(cat {tmp_path}/n 2>/dev/null || echo 0) + 5)); echo $n > {tmp_path}/n
+echo " 7 0:$n.00 {app}"
+""")
+    (tmp_path / "ps").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setattr(storm_cpu, "stacks", lambda: "STORM-THREADS at=01:00:00 took=2 mind=200 mind-waiting=0 drawing=0 test-looks=0 other=0")
+    for looks in (2, 0):
+        left = iter([True] * 5 + [False])
+        monkeypatch.setattr(storm_cpu, "alive", lambda pid: next(left))
+        monkeypatch.setattr(storm_cpu, "EVERY_S", 0.02)
+        (tmp_path / "n").unlink(missing_ok=True)
+        log = tmp_path / "cpu.log"
+        storm_cpu.main([str(log), "--watch", "1", "--looks", str(looks)])
+        text = log.read_text()
+        found = storm_cpu.samples(text)
+        assert len(found) == 4 and all(one["threads"] == 2 and one["cpu"]["Amika"] > 1000 for one in found) and "made-up" not in text
+        assert text.count("STORM-THREADS") == (1 if looks else 0)  # the next look waits its LOOK_EVERY_S
+    assert storm_cpu.busy_threads("ps: illegal option -- M\n") is None
+
+
+def test_what_ran_beside_her_reading_is_told(tmp_path, capsys):
+    """Run 51317085668: her engine read 38 to 57 tokens a second where the bare Mac reads over 200, and no line said why."""
+    import storm_cpu
+    log, stages = tmp_path / "product-bar-cpu.log", tmp_path / "stages.log"
+    log.write_text(CPU_LOG)
+    stages.write_text(stage_log(
+        ("00.000", "ahead-load t=? compute=cpu threads=2"), ("00.000", "turn t=0.000"), ("00.100", "mind-request t=0.100"),
+        ("00.100", "engine-in t=0.100 compute=cpu"), ("06.000", "first-token t=6.000"), ("06.100", "prompt-read t=6.100 prompt=2576 cached=0 read=2576"),
+        ("31.000", "turn t=0.000"), ("31.000", "mind-request t=0.000"), ("31.100", "engine-in t=0.100"), ("33.000", "first-token t=2.000"),
+        ("33.100", "prompt-read t=2.100 prompt=2600 cached=2500 read=100"), ("50.000", "prime-in t=20.000"), ("51.000", "prime-read t=21.000")))
+    storm_cpu.main([str(log), "--stages", str(stages)])
+    cold, warm = capsys.readouterr().out.splitlines()
+    cores = os.cpu_count()
+    assert cold == (f'STORM-READING cold turn=1 at=01:00:00 s=5.9 looks=2 cores={cores} engine-threads=2 app=145/190 app-busy-threads=1.5/2 '
+                    'others="diagnosticd:70,logd:2"')
+    assert warm.startswith("STORM-READING warm turns=1 s=1.9 looks=1 ") and 'others="Sim-Render-Server:50"' in warm
+    assert "no sample was taken" in storm_cpu.reading("", stages.read_text())[0]
+    assert "no read of hers" in storm_cpu.reading(CPU_LOG, "")[0]
+    job = bar_job()
+    assert "storm_cpu.py build/setup-cpu.log" in job and job.index('storm_cpu.py "$f" --stages build/stages.log') > job.index("> build/stages.log")
+
+
+# `sample`'s call graph with made-up frames: 100 looks at each thread.
+SAMPLED = """Analysis of sampling Amika (pid 7) every 20 milliseconds
+Call graph:
+    100 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 100 main  (in Amika) + 4  [0x1]
+    +   100 static App.main()  (in SwiftUI) + 4  [0x1]
+    +     100 CFRunLoopRunSpecific  (in CoreFoundation) + 4  [0x1]
+    +       60 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x1]
+    +       30 CA::Transaction::commit()  (in QuartzCore) + 4  [0x1]
+    +       ! 10 memmove  (in libsystem_platform.dylib) + 4  [0x1]
+    +       8 -[XCAXClient snapshot]  (in XCTAutomationSupport) + 4  [0x1]
+    +       2 -[UIView layout]  (in UIKitCore) + 4  [0x1]
+    100 Thread_2: mind
+    + 70 ???  (in llama)  load address 0x1 + 0x2  [0x1]
+    + | 20 cblas_sgemm  (in libBLAS.dylib) + 4  [0x1]
+    + 30 ggml_barrier  (in llama) + 4  [0x1]
+    100 Thread_3
+      100 start_wqthread  (in libsystem_pthread.dylib) + 4  [0x1]
+        100 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1]
+
+Total number in stack (recursive counted multiple, when >=5):
+        9 start  (in dyld)
+"""
+
+
+def test_her_minds_share_is_told_from_her_drawings_inside_the_app(tmp_path, capsys):
+    import storm_cpu
+    assert storm_cpu.threads(SAMPLED) == {"mind": 100, "mind-waiting": 30, "drawing": 30, "test-looks": 8, "other": 2}
+    assert storm_cpu.threads("sample cannot examine process 7") is None
+    ps = " 5 /Applications/Other.app/Other\n 7 /Users/made up/Library/Developer/CoreSimulator/D/Amika.app/Amika\n"
+    assert storm_cpu.app_pid(ps) == 7 and storm_cpu.app_pid(" 7 /x/Amika.app/Amika\n") is None
+    log = tmp_path / "cpu.log"
+    looks = ("STORM-THREADS at=01:00:00 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5\n"
+             "STORM-THREADS at=01:04:00 mind=0 mind-waiting=0 drawing=90 test-looks=1 other=1\n"
+             "STORM-NOT-MEASURED threads: the app is not running\n")
+    log.write_text(CPU_LOG + looks)
+    storm_cpu.main([str(log)])
+    out = capsys.readouterr().out
+    assert "STORM-CPU samples=3 " in out and looks in out
+    assert "STORM-THREADS while-she-writes looks=1 of 2 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5" in out
+    log.write_text("")
+    storm_cpu.main([str(log)])
+    assert "no look caught her mind at work" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode,says", [("ok", "STORM-THREADS at="), ("none", "sample gave no call graph"), ("gone", "the app is not running")])
+def test_a_look_into_the_app_leaves_only_its_numbers(tmp_path, monkeypatch, mode, says):
+    import storm_cpu
+    row = "" if mode == "gone" else "echo ' 7 /Users/made-up/CoreSimulator/D/Amika.app/Amika'"
+    (tmp_path / "graph").write_text(SAMPLED)
+    (tmp_path / "ps").write_text(f"#!/bin/sh\n{row}\n")
+    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4" = "7 1 50 -file" ] || exit 1\n'
+                                     + (f'cp {tmp_path}/graph "$5"\n' if mode == "ok" else ""))
+    for name in ("ps", "sample"):
+        (tmp_path / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    line = storm_cpu.stacks()
+    assert says in line and "made-up" not in line
+    if mode == "ok":  # what `other` was is named, so a frame that only sleeps is seen for what it is
+        assert " took=0 " in line and line.endswith(
+            ' mind=100 mind-waiting=30 drawing=30 test-looks=8 other=2 other-is="-[UIView layout]:2"')
+
+
+@pytest.mark.parametrize("cached,host,exit_code,says", [
+    ("right", "down", 0, "from=cache"),       # the host is not asked
+    ("wrong", "up", 0, "from=download"),      # a damaged copy is never used
+    (None, "up", 0, "from=download"),
+    (None, "down", 1, "the model host did not give her mind"),
+    (None, "wrong", 1, "SHA-256 mismatch"),
+])
+def test_her_mind_comes_from_the_cache_or_the_host_and_is_checked_either_way(tmp_path, cached, host, exit_code, says):
+    import hashlib
+    mind, asked, bin_ = tmp_path / "mind" / "small.gguf", tmp_path / "asked", tmp_path / "bin"
+    bin_.mkdir()
+    if cached:
+        mind.parent.mkdir()
+        mind.write_text(cached)
+    (bin_ / "curl").write_text(f'#!/bin/sh\necho "$@" > {asked}\nwhile [ "$1" != -o ]; do shift; done\n'
+                               + {"up": 'printf right > "$2"', "wrong": 'printf other > "$2"',
+                                  "down": 'printf half > "$2"; exit 56'}[host] + "\n")
+    (bin_ / "curl").chmod(0o755)
+    script = Path(__file__).with_name("storm_mind.sh")
+    done = subprocess.run([str(script), str(mind)], capture_output=True, text=True, env={
+        **os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "PROBE_MIND_URL": "https://host.invalid/mind.gguf",
+        "PROBE_MIND_SHA": hashlib.sha256(b"right").hexdigest()})
+    assert done.returncode == exit_code and says in done.stdout, done.stdout + done.stderr
+    assert mind.exists() == (exit_code == 0)  # nothing half-made is left to be kept
+    assert asked.exists() == (cached != "right")
+    if asked.exists():
+        assert "--retry-all-errors --retry 8 --retry-delay 15" in asked.read_text()
+
+
+def test_every_job_that_needs_her_mind_restores_it_first_and_keeps_it_by_its_pinned_commit():
+    text = (Path(__file__).parents[1] / "workflows" / "stability.yml").read_text()
+    commit = re.search(r"PROBE_MIND_URL: \S+/resolve/([0-9a-f]{40})/", text).group(1)
+    assert re.search(r"PROBE_MIND_KEY: (\S+)", text).group(1).endswith(commit)
+    jobs = [job for job in re.split(r"\n  (?=[a-z-]+:\n)", text) if "mind/small.gguf" in job]
+    assert len(jobs) == 7 and '"$PROBE_MIND_URL"' not in text
+    for job in jobs:
+        order = [job.index(step) for step in ("actions/cache/restore@v4", "storm_mind.sh \"", "actions/cache/save@v4", "storm_sim.sh build")]
+        assert order == sorted(order), job[:80]
 
 
 # --- release-gate: her words beside the crisis card, the main thread's stops, one build for every run ------------------
@@ -1572,5 +2400,10 @@ def test_the_build_job_builds_only_what_no_run_has_and_can_run_alone():
         if "xcodebuild build-for-testing" in step.get("run", "") or "phone_models.py" in step.get("run", "") or name == "Pack the products":
             assert "steps.reuse.outputs.run == ''" in step["if"], name
     reuse = steps["Another run's build of the same code (storm_products.py)"]
-    assert "!contains(needs.plan.outputs.jobs, ',crisis,')" in reuse["if"]  # the control's patched app is never shared
+    # A run that asks for the crisis check's control takes only a build that holds its patched copy.
+    assert "if" not in reuse and "',crisis,'" in reuse["env"]["CONTROL"] and "$CONTROL" in reuse["run"]
+    text = (ROOT / ".github/workflows/stability.yml").read_text()
+    for made in ("-control", "-watch-control"):
+        assert re.search(r"if: [^\n]*steps\.pack\.outputs\.control == 'yes'[^\n]*\n +with:\n +name: storm-products-\S+ [^\n]*\}\}" + made + "\n", text), made
+    assert not storm_products.NOT_BUILT.match(".github/scripts/storm_late_card.py") and storm_products.NOT_BUILT.match(".github/scripts/storm_bar.py")
     assert "',release-build,'" in steps["Both apps were built"]["if"]
