@@ -303,7 +303,7 @@ struct HandsMusicSaidTests {
     @Test(arguments: [
         ("play some jazz", MusicOrder.play(mood: "jazz", artist: nil)),
         ("play sum hip hop", .play(mood: "hip hop", artist: nil)),
-        ("play somethin chill", .play(mood: "calm", artist: nil)),
+        ("play somethin chill", .play(mood: "chill", artist: nil)),
         ("put on some classical music", .play(mood: "classical", artist: nil)),
         ("I need something upbeat for my run", .play(mood: "upbeat", artist: nil)),
         ("can you unpause", .resume),

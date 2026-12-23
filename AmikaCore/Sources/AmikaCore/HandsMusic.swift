@@ -23,7 +23,14 @@ public enum HandsMusic {
     public static let unavailable = "I couldn't reach the music player just now."
 
     /// Moods, each the genres in their library it plays (genre names as the Music app gives them, matched in part).
-    public static let moods: [String: [String]] = [
+    /// ask-right step 5: a mood is kept as they said it ("relaxing", not "calm"), so each word for a mood is a key
+    /// too, with that mood's genres: the order carries their word and her line says it back.
+    public static let moods: [String: [String]] = {
+        var all = named
+        for (word, mood) in moodWords where !genres.contains(mood) { all[word] = named[mood] }
+        return all
+    }()
+    static let named: [String: [String]] = [
         "calm": ["classical", "ambient", "new age", "jazz", "acoustic", "easy listening", "singer/songwriter", "piano", "lo-fi", "chill"],
         "upbeat": ["pop", "dance", "electronic", "disco", "funk", "house", "hip-hop", "rock", "latin", "k-pop"],
         "focus": ["classical", "ambient", "instrumental", "soundtrack", "piano", "lo-fi", "electronic", "new age"],
@@ -48,6 +55,12 @@ public enum HandsMusic {
         "soul": "soul", "r&b": "r&b", "rnb": "r&b", "metal": "metal", "punk": "punk", "disco": "disco", "lo-fi": "lo-fi",
         "lofi": "lo-fi", "gospel": "gospel", "latin": "latin", "k-pop": "k-pop", "kpop": "k-pop", "funk": "funk",
     ]
+
+    /// The mood an order carries: their own word for a mood, the genre's one name for a genre ("lofi" is "lo-fi").
+    static func moodSaid(_ word: String) -> String? {
+        guard let mood = moodWords[word] else { return nil }
+        return genres.contains(mood) ? mood : word
+    }
 
     static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"#
     static let tail = #"(?:\s+please)?(?:\s+for me)?(?:\s+on my phone)?$"#
@@ -90,7 +103,7 @@ public enum HandsMusic {
         let s = said(text)
         // A question about music is talk: "should I play some music?", "do you play music?".
         if s.hasPrefix("should ") || s.hasPrefix("do you ") || s.hasPrefix("did ") { return nil }
-        if let m = compiled[0].search(s), let word = m.group(1), let mood = moodWords[word] { return .play(mood: mood, artist: nil) }
+        if let m = compiled[0].search(s), let word = m.group(1), let mood = moodSaid(word) { return .play(mood: mood, artist: nil) }
         if compiled[1].matches(s) { return .play(mood: nil, artist: nil) }
         if let m = compiled[2].search(s), let name = m.group(1)?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
            !BrainSanitize.looksLikeOrders(name, name) { return .play(mood: nil, artist: name) }
@@ -98,7 +111,7 @@ public enum HandsMusic {
         if compiled[4].matches(s) { return .resume }
         if compiled[5].matches(s) { return .next }
         if compiled[6].matches(s) { return .previous }
-        if let m = compiled[7].search(s), let word = m.group(1), let mood = moodWords[word] { return .play(mood: mood, artist: nil) }
+        if let m = compiled[7].search(s), let word = m.group(1), let mood = moodSaid(word) { return .play(mood: mood, artist: nil) }
         if let m = compiled[8].search(s) { return m.group(1) != nil ? .resume : .previous }
         return nil
     }

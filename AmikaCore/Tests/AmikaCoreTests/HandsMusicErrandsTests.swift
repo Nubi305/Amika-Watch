@@ -20,10 +20,10 @@ struct HandsMusicErrandsTests {
     @Test func readsTheOrders() {
         let rows: [(String, MusicOrder)] = [
             ("play something calm", .play(mood: "calm", artist: nil)),
-            ("Play some relaxing music", .play(mood: "calm", artist: nil)),
+            ("Play some relaxing music", .play(mood: "relaxing", artist: nil)),
             ("Hey Amika, put on something upbeat", .play(mood: "upbeat", artist: nil)),
             ("can you play some focus music please", .play(mood: "focus", artist: nil)),
-            ("play me something chill", .play(mood: "calm", artist: nil)),
+            ("play me something chill", .play(mood: "chill", artist: nil)),
             ("play some music", .play(mood: nil, artist: nil)),
             ("play my music", .play(mood: nil, artist: nil)),
             ("play music by The Made-Up Band", .play(mood: nil, artist: "the made-up band")),
@@ -82,6 +82,11 @@ struct HandsMusicErrandsTests {
         #expect(HandsMusic.line(.pause, .nothingPlaying) == HandsMusic.nothingPlaying)
         #expect(HandsMusic.line(.next, .done) == "Next song.")
         #expect(HandsMusic.line(.play(mood: "calm", artist: nil), .notAllowed) == HandsMusic.notAllowed)
+        // ask-right step 5: their word for a mood is kept ("relaxing"), plays that mood's genres, and is said back
+        #expect(HandsMusic.moods["relaxing"] == HandsMusic.moods["calm"] && HandsMusic.moods["happy"] == HandsMusic.moods["upbeat"])
+        #expect(HandsMusic.matches(mood: "relaxing", genre: "Classical Crossover") && !HandsMusic.matches(mood: "relaxing", genre: "Heavy Metal"))
+        #expect(HandsMusic.line(.play(mood: "relaxing", artist: nil), .playing(count: 12)) == "Playing something relaxing from your library.")
+        #expect(HandsMusic.order("play some lofi music") == .play(mood: "lo-fi", artist: nil))
         #expect(HandsMusic.matches(mood: "calm", genre: "Classical Crossover"))
         #expect(!HandsMusic.matches(mood: "calm", genre: "Heavy Metal"))
         #expect(!HandsMusic.matches(mood: "calm", genre: nil))
