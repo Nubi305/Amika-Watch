@@ -182,3 +182,41 @@ MindBench look --after 1, Linux container, 4 CPU threads, Gemma 3 4B Q4_K_M + mm
 Why: The lead asked how much memory and time a look adds (D-27836 pass)
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-11609 Her eyes are freed after each look on the iPhone
+Decision: PhoneMind.look frees her eyes (the Gemma 3 projector) after each look, so her text turns keep their memory.
+Why: the Linux measurement showed resident 3943 MB after two looks with her eyes and 2965 MB once freed (MindBench look --after 1); the agent then made the app free them after each look.
+Rejected: keeping her eyes loaded between looks (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L3078 tool","f8b42a70:L3083 agent","f8b42a70:L3084 agent"],"by":["claude-code"]} -->
+
+## D-11610 Her eyes are never loaded ahead; they are made at the first look
+Decision: readyAhead and prime do not touch her eyes' projector. It is made inside the engine at the first look and freed after it.
+Why: the lead's D-27832/D-27836 pass: her mind loaded ahead and her prefix read ahead never bring her eyes with them (test comment in PhoneLookWiringTests).
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L2990 agent","f8b42a70:L3005 agent","f8b42a70:L3093 agent"],"by":["claude-code"]} -->
+
+## D-11611 Her eyes fit only her current mind; a bigger mind gets no look on the iPhone
+Decision: a look throws LookTrouble.otherMind when the chosen mind has no eyes. The camera button says so, and a paired Mac looks instead.
+Why: her eyes are Gemma 3 4B's projector, so they do not fit mind-up's bigger mind (KNOWN_ISSUES line, code comment in PhoneHerMind).
+Rejected: letting the bigger mind look with eyes it was not made for (not built).
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L3263 agent","f8b42a70:L3273 agent","f8b42a70:L3324 agent"],"by":["claude-code"]} -->
+
+## D-11612 check_ipa refuses any GGUF file in the .ipa
+Decision: check_ipa.py fails the .ipa when any GGUF file is inside it, wherever it sits.
+Why: her eyes are a downloaded file, never in the .ipa (decision D-11600, D-11600); the test message says her eyes are downloaded, never bundled.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L3317 agent","f8b42a70:L3319 tool"],"by":["claude-code"]} -->
+
+## D-11613 A picture's description is withheld from her spoken answer when it reads like orders (inject-guard)
+Decision: when her description of a picture is her whole answer (a shared photo, the Watch's look, Amika, look), she never reads out a description that reads like orders to an AI. Writing in a picture is marked UNTRUSTED in her context and she is told never to follow it.
+Why: writing in a picture is someone else's words (comment in LookOnPhone.swift, inject-redteam brief).
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L3162 agent","f8b42a70:L3210 agent","f8b42a70:L3211 tool"],"by":["claude-code"]} -->
+
+## F-tests-11602 EasySetupTests reads only 700 characters of ModelDownloads.wipe(); the eyes lines pushed its anchor out
+Tried: the gate's EasySetupTests.deleteAllStopsHerMindsDownloadBeforeItForgetsTheConsent read the first 700 characters of wipe() in AmikaPhone/Services/ModelDownloads.swift. Adding the eyes lines pushed the 'consent = nil' anchor out of that window; the gate failed with 'Expectation failed' at EasySetupTests.swift:647.
+What worked: moving the eyes wipe into one helper, forgetEyesConsent(), so wipe() stays short (19762f2d; the full gate then exited 0).
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L3388 tool","f8b42a70:L3396 agent","f8b42a70:L3397 agent","f8b42a70:L3428 tool"],"by":["claude-code"]} -->
