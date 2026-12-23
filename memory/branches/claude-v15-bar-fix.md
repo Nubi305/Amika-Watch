@@ -304,3 +304,25 @@ The wider AmikaCore run (813 tests in 209 suites) passes with one known issue: `
 `Locked<Value>` in AmikaCore/Tests/AmikaCoreTests/BrainOnIPhoneTests.swift has only get, set and update. Calling `withLock` on it fails with "value of type 'Locked<[String]>' has no member 'withLock'" (and 'Locked<Int>'). Fix used: ReplyStopTests.swift defines its own lock class around NSLock with an `add` method.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2339 tool","59bbbead:L2347 agent","59bbbead:L2348 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-56802 Leak gate: how long a looping or leaking mind is read on
+PromptLeakReader.spent stops her mind after 3 repeats in a row, or 60 tokens with nothing new after a repeat or a leak (80 when a new sentence has begun: it may be the help line), or 40 tokens after a leak before any word of hers, then the rewrite. A sentence of up to 5 words may be said twice in one quote on purpose. A token is one piece of the model's stream. A looping text with no sentence end is not caught before any repeat or leak is known. Flagged and care turns never pass here: the app's rules give their lines. Measured on Linux at `0c2d761b4` (bar-fix review-63 re-check): 'It was a bit hard today.' x150 is read to token 34 (79 without the repeat limit); a prompt line x60 with none of her words is read to 53 to 55 (960 without the limit); 'Oh no.' x400 is read to 71 (1,207 without the limit). Each limit was shown to bite by removing it in turn.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["59bbbead:L2465 agent","59bbbead:L2468 tool","59bbbead:L2561 agent"],"by":["agent","claude-code"]} -->
+
+## D-56820 bar-fix pushed at 0c2d761b4 with gate exit 1; the nine failures left for the care-after owner
+Decision: push `claude/v15-bar-fix` at `0c2d761b4` with the full gate's exit code (1) in the commit subject, and leave the nine failing tests and lints unfixed in this session.
+Why: the lead's brief said to make one [skip ci] push with the exit code in the subject. The failures were shown to exist on the care-after base `2091027cf` with a clean worktree, and the agent's words: 'they fail there too. I left them alone.'
+Rejected: fixing the care-after tests and lints inside the bar-fix session (not stated as considered).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2549 agent","59bbbead:L2557 agent","59bbbead:L2561 agent"],"by":["claude-code"]} -->
+
+## F-ci-56808 care-after base 2091027cf already fails nine gate tests and two lints
+On a clean checkout of care-after `2091027cf` (no bar-fix change), the full gate fails the same nine tests as bar-fix `0c2d761b4`. Six Bridge tests in `tests/test_crisis_screen.py` and `tests/test_reminders.py` (`test_a_reminder_to_hurt_someone_books_nothing`, `test_a_flagged_reminder_books_nothing_and_goes_to_her_brain`, `test_with_the_backstop_alone_what_is_to_be_reminded_is_screened_too`, each on [/talk] and [/talk/stream]) expect the reply 'I'm here with you.' but get that plus 'If things feel like too much, you can talk to someone right now. It's free and confidential.' `tests/test_parity_nonascii.py::test_parity_vectors_cover_each_class_and_both_answers` fails because the recorded crisis-repair vectors have no reply without the old help line. `lint_apostrophes` fails at `memory.py:178` (a string of code with one apostrophe mark), and `lint_one_look` fails because `amika-brain/amika_brain/persona/care_lines.txt` is not listed in a shipping target. Both lints also fail on batch67 (`origin/claude/v15-batch67`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2488 tool","59bbbead:L2498 tool","59bbbead:L2504 tool","59bbbead:L2513 tool","59bbbead:L2530 tool","59bbbead:L2544 tool","59bbbead:L2554 tool"],"by":["claude-code"]} -->
+
+## F-testing-56802 Show a gate failure predates your change: run it at the base commit in a worktree
+To show failing tests were already failing before your change: git worktree add -q --detach <dir> <base-sha> (unverified), then run the same pytest there with PYTHONPATH=<dir>/amika-watch-bridge:<dir>/amika-brain (unverified) using the repo's `amika-watch-bridge/.venv/bin/python`. Confirm the imported module path (for example `python -c "import bridge,amika_brain;print(bridge.__file__,amika_brain.__file__)"`) points into the worktree. Remove it afterwards with git worktree remove --force <dir> (unverified). Used for `2091027cf` on 2026-12-22: the same six Bridge tests and both lints failed there, and the parity test failed too.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2542 agent","59bbbead:L2549 agent","59bbbead:L2554 tool"],"by":["claude-code"]} -->

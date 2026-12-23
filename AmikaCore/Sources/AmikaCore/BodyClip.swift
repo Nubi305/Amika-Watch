@@ -250,6 +250,13 @@ extension AliveManifest {
         return (c.name, shown.frame, c.frames)
     }
 
+    /// The clips a player of this picture hands the director: every one the pack draws, unless it shows her head and
+    /// shoulders only (`square`), where a gesture would be cut off. Every player asks here: one that forgets to leaves
+    /// her standing still whatever she is asked to do (build 51 on a phone, 2026-12-22).
+    public func playerClips(square: Bool) -> [BodyClipName: TimeInterval] {
+        square ? [:] : clipLengths
+    }
+
     /// How long each of the pack's clips plays (the director picks only among these).
     public var clipLengths: [BodyClipName: TimeInterval] {
         var out: [BodyClipName: TimeInterval] = [:]

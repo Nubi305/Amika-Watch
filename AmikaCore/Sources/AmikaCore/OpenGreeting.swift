@@ -238,7 +238,7 @@ public enum OpenGreetingWriter {
             do {
                 for try await piece in session.model.stream(messages) {
                     if Task.isCancelled { return }
-                    raw += piece.replacingOccurrences(of: BrainSegmentStream.over, with: "")
+                    raw += BrainSegmentStream.unmarked(piece)
                     if raw.count > 600 { break }
                 }
             } catch {

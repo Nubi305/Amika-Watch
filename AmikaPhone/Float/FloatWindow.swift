@@ -287,7 +287,7 @@ final class AmikaFloat: NSObject {
         let bubble = floating && rate != nil ? attention.bubble(at: date, care: now.care) : nil
         if clock.due(at: uptime, fps: rate) != nil {
             let started = ProcessInfo.processInfo.systemUptime
-            if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble) {
+            if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble, floating: floating) {
                 if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
                 layer.sampleBufferRenderer.enqueue(sample)
                 showsImage = true
