@@ -178,3 +178,42 @@ Why: the care episode already holds those lines (the agent's commit message).
 Method: `swift build --build-tests` once, then one swift test --skip-build --filter "<name>" (unverified) per filter, each under `timeout 540`, with its own log. Helper script: scratchpad `shards.sh` (bash shards.sh "HandsMemory|SpeaksFirst" (unverified)). Used for the review-69 suites; the shell helper prints the recorded issues and the run totals.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L2202 tool","d044ffb1:L2289 tool","d044ffb1:L2307 tool"],"by":["claude-code"]} -->
+
+## D-28710 batch68 merged with its Forget rewrite as the base
+Decision: take batch68's ForgetSpoken and MemoryForgetSaid as the base of the merge, then re-apply her-sense's named-Forget work (ForgetTopic.swift, forget_topics in memory.py) on top.
+Why: "The forget-fix rewrite overlaps my named-Forget work. My side's diffs are small, so I'll take theirs as the base and re-apply mine on top." The lead's direction: "merge claude/v15-batch68 (29e970a59) first so you sit on what you will join."
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2509 agent","d044ffb1:L2564 agent"],"by":["claude-code"]} -->
+
+## D-28711 learn_from never deletes or files a Forget sentence
+Decision: learn_from returns early when the message is a Forget sentence (`forget_names_only`), and the Forget-deletion tests in amika-brain/tests/test_her_sense.py call `forget_spoken` instead of `learn_from`.
+Why: after the batch68 join, `6 failed, 6207 passed` in tests/test_her_sense.py (for example `test_what_is_not_there_changes_nothing` and `AssertionError: assert ('bread' not in 'i want to l... bake bread.'`), because learn_from kept the Forget sentence as a fact.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2689 tool","d044ffb1:L2699 agent","d044ffb1:L2705 agent","d044ffb1:L2716 agent"],"by":["claude-code"]} -->
+
+## D-28712 Whose a thing is comes from the sentence's grammar
+Decision: a sentence is theirs only when its subject is I, my, we or our and nothing between that subject and the thing hands it to someone else. Any other sentence is not theirs, whatever words it holds. Implemented in AmikaCore/Sources/AmikaCore/HandsMemoryOwn.swift (review-69 round 3).
+Why: the lead's bar for the next fresh lines: "0 answers that state another's or a taken-back thing as theirs and true."
+Rejected: a list of 'other' words alone; the file's own comment says it is not enough.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2509 agent","d044ffb1:L2722 agent","d044ffb1:L2752 agent"],"by":["claude-code"]} -->
+
+## F-build-28705 Stale AmikaCore objects crash the test run with signal 11
+Tried: the gate's AmikaCore swift test on an incremental build after a merge. `AmikaCorePackageTests.xctest` crashed with `Program crashed: Bad pointer dereference at 0x0000000000000000` in HandsRound30UndoSetTests.four() and `Exited with unexpected signal code 11`. RouteMirror.swift.o (23:44) was older than HandsMemory.swift.o (23:49). Worked: `rm -rf .build` in AmikaCore, then `swift build --build-tests` (exit 0), and the same test passed (`Test run with 3 tests in 1 suite passed`). The next full gate exited 0.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2402 tool","d044ffb1:L2428 tool","d044ffb1:L2446 tool"],"by":["claude-code"]} -->
+
+## F-build-28706 A throwing call inside && in ForgetTopic.swift needs try
+`AmikaCore/Sources/AmikaCore/ForgetTopic.swift:161:97: error: operator can throw but expression is not marked with 'try'`, from return topics.contains { ... } && (try isHard(...)) (unverified). Worked: a guard for the topic test on its own line, then the throwing call in its own statement; `swift build --target AmikaCore` then compiled.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2660 tool","d044ffb1:L2664 agent","d044ffb1:L2746 tool"],"by":["claude-code"]} -->
+
+## F-build-28707 Editing a test file while swift build runs stops the build
+`swift build` failed with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/HandsMemoryTests.swift' was modified during the build`. Worked: rerun the build once no edit is in flight; `swift build --target AmikaCore` then compiled.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2737 tool","d044ffb1:L2746 tool"],"by":["claude-code"]} -->
+
+## F-tools-28702 A piped gate run hides the gate's exit code
+Tried: the gate run as check_all.sh ... | tee log (unverified) in the background. The task notice said exit 0, but the gate had exited 1 (`FAILED: AmikaCore swift test`, `GATE EXIT 1` in the log): the notice reported tee's exit code. Worked: check_all.sh > log 2>&1; r=$?; echo "GATE EXIT $r" >> log; exit $r (unverified), then read the log's last line before pushing.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2388 tool","d044ffb1:L2391 agent","d044ffb1:L2427 agent"],"by":["claude-code"]} -->

@@ -221,4 +221,34 @@ struct ProactiveGateTests {
         let leave = ProactiveItem.leave(nudge, text: "Leave in 10.")
         #expect(leave.kind == .leave && leave.need == .timely && leave.at == nudge.fireAt && leave.id == nudge.identifier)
     }
+
+    // MARK: review-67
+
+    @Test("One greeting a morning: a visit holds the line; a line that rang holds the visit; one still to ring gives way")
+    func oneGreeting() {
+        let g = gate(ny, budget: 1), now = at(2027, 3, 1, 6, 0, ny), eight = at(2027, 3, 1, 8, 0, ny)
+        let line = item("m", at: eight), visit = item("v", .visit, at: eight, topic: "visit")
+        func with(_ kept: ProactiveItem) -> ProactiveLedger { var l = ProactiveLedger(); l.record(kept, now: now); return l }
+        #expect(gate(ny).check(line, ledger: with(visit), now: now, careEpisode: false).decision == .skip(.greeted))
+        #expect(g.check(visit, ledger: with(line), now: now, careEpisode: false).passes)  // and it takes the line's place in the budget
+        #expect(gate(ny).check(visit, ledger: with(item("m", at: at(2027, 3, 1, 5, 30, ny))), now: now, careEpisode: false).decision == .skip(.greeted))
+        #expect(g.check(visit, ledger: with(item("f", .followUp, at: at(2027, 3, 1, 9, 0, ny))), now: now, careEpisode: false).reason == .budget)
+        // another day's, or an afternoon visit, is no greeting of this morning's
+        #expect(gate(ny).check(line, ledger: with(item("v", .visit, at: at(2027, 3, 2, 8, 0, ny))), now: now, careEpisode: false).passes)
+        #expect(gate(ny).check(line, ledger: with(item("v", .visit, at: at(2027, 3, 1, 15, 0, ny))), now: now, careEpisode: false).passes)
+    }
+
+    @Test("The bedtime wind-down rings as quiet hours start and uses none of the day; care and a snooze hold it")
+    func bedtime() {
+        let now = at(2027, 3, 1, 12, 0, ny), eleven = at(2027, 3, 1, 23, 0, ny)
+        let night = item("b", .bedtime, at: eleven, recurring: true)
+        var ledger = ProactiveLedger()
+        for i in 0..<ProactiveGate.dailyBudget { ledger.record(item("x\(i)", .followUp, at: at(2027, 3, 1, 9 + i, 0, ny)), now: now) }
+        ledger.record(item("yesterday", .bedtime, at: at(2027, 2, 28, 23, 0, ny), text: "made-up line b"), now: now)
+        #expect(gate(ny).check(night, ledger: ledger, now: now, careEpisode: false).passes)
+        #expect(!ProactiveKind.bedtime.counted)
+        #expect(gate(ny).check(night, ledger: ledger, now: now, careEpisode: true).reason == .careEpisode)
+        ledger.snoozedUntil = at(2027, 3, 2, 9, 0, ny)
+        #expect(gate(ny).check(night, ledger: ledger, now: now, careEpisode: false).decision == .skip(.snoozed))
+    }
 }

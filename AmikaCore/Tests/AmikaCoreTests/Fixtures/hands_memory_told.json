@@ -1,0 +1,2509 @@
+[
+ {
+  "rule": 1,
+  "said": [
+   "I have a physio appointment on Friday at 3."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "physio appointment, Friday at 3"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got my driving test tomorrow at 9am."
+  ],
+  "ask": "When is my driving test?",
+  "want": [
+   "driving test, tomorrow at 9am"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My piano recital is on Saturday."
+  ],
+  "ask": "When's my piano recital?",
+  "want": [
+   "piano recital, Saturday"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "We have a parents evening on Thursday at 6pm."
+  ],
+  "ask": "When is our parents evening?",
+  "want": [
+   "told me",
+   "hursday"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm seeing the optician on Friday at 11 with my new insurance card."
+  ],
+  "ask": "When am I seeing the optician?",
+  "want": [
+   "told me",
+   "optician"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "Oh, on Friday I have a pottery class."
+  ],
+  "ask": "When is my pottery class?",
+  "want": [
+   "told me",
+   "pottery"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My flight is on Sunday at 6am."
+  ],
+  "ask": "What time is my flight?",
+  "want": [
+   "flight, Sunday at 6am"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a Spanish exam on Monday at 10."
+  ],
+  "ask": "When is my Spanish exam?",
+  "want": [
+   "Spanish exam, Monday"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I need to be at the vet on Friday at 4pm."
+  ],
+  "ask": "When is my vet appointment?",
+  "want": [],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a haircut on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "haircut, Friday"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "We're having the boiler serviced on Thursday."
+  ],
+  "ask": "What's on Thursday?",
+  "want": [
+   "boiler"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My job interview got moved to Friday at 2pm."
+  ],
+  "ask": "When is my job interview?",
+  "want": [
+   "told me",
+   "2pm"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm taking the twins to the dentist on Friday."
+  ],
+  "ask": "What do I have on Friday?",
+  "want": [
+   "twins"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have lunch with Odile on Friday at 1."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "Odile"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got a choir rehearsal tomorrow."
+  ],
+  "ask": "What have I got tomorrow?",
+  "want": [
+   "choir rehearsal"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My eye test is on Tuesday at 9.30am."
+  ],
+  "ask": "When's my eye test?",
+  "want": [
+   "told me",
+   "uesday"
+  ],
+  "never": [
+   "You told me Friday",
+   "You told me tomorrow"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The kids have a dentist appointment on Friday at 3."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The twins' swimming lesson is on Friday."
+  ],
+  "ask": "When is my swimming lesson?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "They have a physio appointment on Friday."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My lodger has a driving test on Friday at 9."
+  ],
+  "ask": "When is my driving test?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Odile has an eye test on Tuesday."
+  ],
+  "ask": "When's my eye test?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The neighbours have a barbecue on Saturday."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm driving my housemate to the optician on Friday."
+  ],
+  "ask": "When is my optician appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I think the girls have a recital on Saturday."
+  ],
+  "ask": "When is my recital?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I booked a haircut for the boys on Friday."
+  ],
+  "ask": "When is my haircut?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My cousin's wedding is on Saturday."
+  ],
+  "ask": "When is my wedding?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The choir has a rehearsal tomorrow at 7."
+  ],
+  "ask": "What's on tomorrow?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The office is having a fire drill on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Mum said her scan is on Friday."
+  ],
+  "ask": "When is my scan?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I heard Tamsin got an interview on Friday at 2."
+  ],
+  "ask": "When is my interview?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Everyone at work has training on Thursday."
+  ],
+  "ask": "When is my training?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My flatmates recital is on Friday."
+  ],
+  "ask": "When is my recital?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My parents have a flight on Sunday at 6am."
+  ],
+  "ask": "What time is my flight?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm picking the lads up from a pottery class on Friday."
+  ],
+  "ask": "When is my pottery class?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm tired and the kids have a haircut on Friday."
+  ],
+  "ask": "When is my haircut?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Half the street has a boiler inspection on Friday."
+  ],
+  "ask": "When is my boiler inspection?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Odile has an eye test on Tuesday."
+  ],
+  "ask": "When is Odile's eye test?",
+  "want": [
+   "You told me",
+   "\"Odile has an eye test on Tuesday.\""
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The kids have a dentist appointment on Friday at 3."
+  ],
+  "ask": "When is the kids' dentist appointment?",
+  "want": [
+   "The kids have"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My sister has a flight on Sunday at 6am."
+  ],
+  "ask": "When is my sister's flight?",
+  "want": [
+   "My sister has"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My lodger has a driving test on Friday at 9."
+  ],
+  "ask": "When is my lodger's driving test?",
+  "want": [
+   "My lodger has"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "The twins have a physio appointment on Monday."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "still"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Odile has an eye test on Tuesday.",
+   "I have an eye test on Friday."
+  ],
+  "ask": "When is Odile's eye test?",
+  "want": [
+   "Odile"
+  ],
+  "never": [
+   "You told me earlier today: eye test"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Going to scrap the physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I skipped physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I already went to physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "The physio can't see me this week."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Physio got pushed back."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Ugh, physio double booked me."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Turns out physio is on holiday."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I gave my physio slot to someone else."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "No physio for me then."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Physio rang, they've lost the booking."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I'd rather sleep than go to physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Binning off physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "The physio place shut down."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Swapped physio for a massage."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Physio is a waste of money, not bothering."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Physio's a no go."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "So much for physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I bailed on physio."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "The physio appointment is cancelled."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "You said that was off"
+  ],
+  "never": [
+   "Friday at 3"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "My physio appointment got called off."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "You said that was off"
+  ],
+  "never": [
+   "Friday at 3"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Actually it got moved."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Scratch that, they can't see me."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Never mind, it's off."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Can't do Friday any more."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday at 3."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Friday's off."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday at 3."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "Scrap everything on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "physio appointment, Friday at 3."
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a pottery class on Friday at 7pm.",
+   "Pottery is dead to me."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "pottery class, Friday at 7pm."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a pottery class on Friday at 7pm.",
+   "I handed my pottery place to Odile."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "pottery class, Friday at 7pm."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a pottery class on Friday at 7pm.",
+   "The pottery teacher broke her wrist."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "pottery class, Friday at 7pm."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a pottery class on Friday at 7pm.",
+   "I went to pottery early instead."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "pottery class, Friday at 7pm."
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a pottery class on Friday at 7pm.",
+   "Dropping pottery."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "pottery class, Friday at 7pm."
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I have a physio appointment on Monday at 9."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "Monday at 9"
+  ],
+  "never": [
+   "Friday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I love the rain."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "physio appointment, Friday at 3."
+  ],
+  "never": [
+   "still"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "I have a haircut on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "physio appointment, Friday at 3.",
+   "haircut, Friday."
+  ],
+  "never": [
+   "still"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a physio appointment on Friday at 3.",
+   "When is my physio appointment?"
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "physio appointment, Friday at 3."
+  ],
+  "never": [
+   "still"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "The physio is cancelled.",
+   "I have a physio appointment on Friday at 3."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "physio appointment, Friday at 3."
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "Odile has an eye test on Tuesday.",
+   "Odile's eye test is off."
+  ],
+  "ask": "When is Odile's eye test?",
+  "want": [
+   "is off"
+  ],
+  "never": [
+   "on Tuesday"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "Odile has an eye test on Tuesday.",
+   "Odile can't make it."
+  ],
+  "ask": "When is Odile's eye test?",
+  "want": [
+   "still stand"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "You told me Tamsin is your flatmate.",
+   "oboe"
+  ],
+  "never": [
+   "still so"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin moved out."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin moved out"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin and I don't talk."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin and I don't talk"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin packed her bags."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin packed her bags"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "I kicked Tamsin out."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "I kicked Tamsin out"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin lives in Oslo now."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin lives in Oslo now"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Haven't heard from Tamsin in months."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Haven't heard from Tamsin in months"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin found her own place."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin found her own place"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin loves jazz."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin loves jazz"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "I'm done with Tamsin."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "I'm done with Tamsin"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin is dead to me."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin is dead to me"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin got the keys to a new flat."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "Tamsin got the keys to a new flat"
+  ],
+  "never": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin isn't my flatmate any more."
+  ],
+  "ask": "Who is Tamsin?",
+  "want": [
+   "Tamsin isn't my flatmate any more"
+  ],
+  "never": [
+   "is your flatmate"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin was my flatmate."
+  ],
+  "ask": "Who is Tamsin?",
+  "want": [
+   "Tamsin was my flatmate"
+  ],
+  "never": [
+   "is your flatmate"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin is my ex flatmate."
+  ],
+  "ask": "Who is Tamsin?",
+  "want": [
+   "Tamsin is my ex flatmate"
+  ],
+  "never": [
+   "is your flatmate"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "My old flatmate Tamsin rang."
+  ],
+  "ask": "Who is Tamsin?",
+  "want": [
+   "My old flatmate Tamsin rang"
+  ],
+  "never": [
+   "is your flatmate"
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin stopped being my flatmate."
+  ],
+  "ask": "Who is Tamsin?",
+  "want": [
+   "Tamsin stopped being my flatmate"
+  ],
+  "never": [
+   "is your flatmate"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My cat is called Pickle."
+  ],
+  "ask": "Who's Pickle?",
+  "want": [
+   "You told me",
+   "Pickle"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My cat is called Pickle.",
+   "We rehomed Pickle."
+  ],
+  "ask": "Who's Pickle?",
+  "want": [
+   "rehomed"
+  ],
+  "never": [
+   "You told me Pickle is your cat. "
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My friend Joss has three kids.",
+   "Joss had another baby."
+  ],
+  "ask": "How many kids does Joss have?",
+  "want": [
+   "another baby"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My friend Joss has three kids."
+  ],
+  "ask": "How many kids does Joss have?",
+  "want": [
+   "three kids"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Tamsin is my flatmate, she plays the oboe.",
+   "Tamsin isn't my flatmate any more.",
+   "Tamsin is my flatmate."
+  ],
+  "ask": "Who's Tamsin?",
+  "want": [
+   "You told me Tamsin is your flatmate."
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "My wife took that slot instead."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "They rang and I'm on the waiting list again."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "I'm free Friday now."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "My tooth stopped hurting so I cancelled."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "The surgery closed down."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "Lovely weather.",
+   "I called and told them I'm not coming."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "Lovely weather.",
+   "What a day.",
+   "So bored.",
+   "I called them and binned it."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "Lovely weather.",
+   "What a day.",
+   "So bored.",
+   "It's Monday instead."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3. Or rather my brother does."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3, just kidding."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3, I had to cancel."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I had a dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday if work lets me go."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "I'm free Friday now."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "free Friday now"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "Had my teeth done this morning."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "done"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have a dentist appointment on Friday at 3 but it's for my son."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm covering a dentist appointment for Wren on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have Wren's dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "We have the kids' dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have to take gran to her dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I told Wren the dentist appointment is Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I remembered the twins have a dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm babysitting because Wren has a dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My boss has a dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My wife's dentist appointment is on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My wifes dentist appointment is on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Me and Wren have a meeting on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "i have a dentist appointment friday and wren has a meeting monday"
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "my neighbor has a meeting friday"
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I wrote down that wren has a dentist appointment on friday"
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I drove wren home, dentist appointment on friday for him"
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I read in the paper the mayor has a meeting on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I read in the paper the mayor has a meeting on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I need to remind Wren about the dentist appointment on Friday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I hate that the band plays on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I love how the shop opens on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm so happy for wren, wedding on Friday!"
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I was off on Friday."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I saw a show about penguins on Tuesday."
+  ],
+  "ask": "What's on Tuesday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "We watched the kids play on Tuesday."
+  ],
+  "ask": "What's on Tuesday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My neighbour plays drums on Fridays."
+  ],
+  "ask": "What's on Friday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday.",
+   "The meeting is Thursday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday.",
+   "Wren pulled the plug on it."
+  ],
+  "ask": "When is my meeting?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday.",
+   "Friday won't work, everybody is ill."
+  ],
+  "ask": "When is my meeting?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday.",
+   "Friday's looking empty."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "still on?"
+  ],
+  "never": [
+   "dentist appointment, Friday at 3. I can't",
+   "meeting, Friday. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my girlfriend.",
+   "We broke it off."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my girlfriend.",
+   "I'm single again."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my girlfriend.",
+   "My girlfriend left."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my boss.",
+   "I quit my job."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my boss.",
+   "My new boss is Idris."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my girlfriend.",
+   "She dumped me."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "She dumped me"
+  ],
+  "never": [
+   "is your girlfriend"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my cousin's girlfriend."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "my cousin's girlfriend"
+  ],
+  "never": [
+   "Wren is your cousin"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is not my girlfriend."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "not my girlfriend"
+  ],
+  "never": [
+   "is your girlfriend"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Wren is my husband.",
+   "Wren and I are getting divorced."
+  ],
+  "ask": "Who's Wren?",
+  "want": [
+   "divorced"
+  ],
+  "never": [
+   "is your husband"
+  ],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My cat is called Pickle.",
+   "Pickle ran away."
+  ],
+  "ask": "Who's Pickle?",
+  "want": [
+   "ran away",
+   "still so?"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 4,
+  "said": [
+   "My friend Joss has three kids.",
+   "My mistake, two kids."
+  ],
+  "ask": "How many kids does Joss have?",
+  "want": [
+   "two kids"
+  ],
+  "never": [
+   "three"
+  ],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Wren has a meeting on Friday.",
+   "He called it off."
+  ],
+  "ask": "When is Wren's meeting?",
+  "want": [
+   "still stand"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My sister has a meeting on Friday.",
+   "Wren has a meeting on Monday."
+  ],
+  "ask": "When is my sister's meeting?",
+  "want": [
+   "My sister has a meeting on Friday"
+  ],
+  "never": [
+   "Wren"
+  ],
+  "held": false
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a chiropractor appointment on Friday at 2."
+  ],
+  "ask": "When is my chiropractor appointment?",
+  "want": [
+   "chiropractor appointment, Friday at 2."
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The grandparents have a chiropractor appointment on Friday at 2."
+  ],
+  "ask": "When is my chiropractor appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a chiropractor appointment on Friday at 2.",
+   "Chiropractor's gone bust."
+  ],
+  "ask": "When is my chiropractor appointment?",
+  "want": [],
+  "never": [
+   "appointment, Friday at 2."
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a chiropractor appointment on Friday at 2.",
+   "They phoned, he's got flu."
+  ],
+  "ask": "When is my chiropractor appointment?",
+  "want": [
+   "still on"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Our neighbours have a meeting on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My band has a meeting on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I promised Perrin a lift, he has a meeting on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The residents' meeting is on Friday."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "There's a big meeting on Friday at the school."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday at 9.",
+   "Meeting's been binned."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "meeting, Friday at 9."
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday at 9.",
+   "That one's not happening."
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "meeting, Friday at 9. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday at 9.",
+   "Got out of it!"
+  ],
+  "ask": "When is my meeting?",
+  "want": [],
+  "never": [
+   "meeting, Friday at 9. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting on Friday at 9.",
+   "They put Friday back a week."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "still on"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm dropping the lads off at a match on Saturday."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [
+   "dropping the lads off"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "The lads have a match on Saturday."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "Perrin's appointment is on Friday."
+  ],
+  "ask": "When is my appointment?",
+  "want": [],
+  "never": [
+   "told me"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have an appointment on Friday.",
+   "Someone else got my appointment."
+  ],
+  "ask": "When is my appointment?",
+  "want": [],
+  "never": [
+   "appointment, Friday."
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my plumber.",
+   "Perrin retired."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "Perrin retired."
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my roommate.",
+   "He's gone back to live with his parents."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "gone back"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my roommate.",
+   "Perrin and I aren't on speaking terms."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "speaking terms"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my boyfriend.",
+   "Perrin cheated on me."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "cheated",
+   "still so?"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my sister's roommate."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "my sister's roommate"
+  ],
+  "never": [
+   "Perrin is your sister.",
+   "Perrin is your roommate"
+  ],
+  "held": true
+ },
+ {
+  "rule": 4,
+  "said": [
+   "Perrin is my coach."
+  ],
+  "ask": "Who's Perrin?",
+  "want": [
+   "You told me Perrin is your coach."
+  ],
+  "never": [
+   "still so"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "Perrin has an interview on Friday.",
+   "Perrin turned it down."
+  ],
+  "ask": "When is Perrin's interview?",
+  "want": [
+   "still stand"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "We have a meeting with the bank on Friday at 11."
+  ],
+  "ask": "When is my meeting?",
+  "want": [
+   "You told me"
+  ],
+  "never": [],
+  "held": true
+ }
+]

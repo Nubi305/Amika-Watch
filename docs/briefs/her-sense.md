@@ -17,6 +17,10 @@ text only.
 - "And add cat food." right after "Add oat milk to my shopping list." → not added. Should: same list.
 - "Forget what I said about wanting to bake bread." → nothing forgotten in the eval channel (the app's spoken Forget,
   PhoneModel.swift:2434, was only read). Should: the sentence is gone; test it end to end.
+Review-69, round 3 (the lead's ruling): an answer from memory is never a fact of now. She says what they told her and
+when ("You told me on Tuesday: dentist appointment, Friday at 3."); only an "I / my / we / our" sentence is theirs;
+another's thing is given only when that one is asked about; any later word on it is given instead, with "Is Friday at 3
+still on?"; and who someone is works the same way. Lines: Fixtures/hands_memory_told.json.
 Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
 sent to the web.
 

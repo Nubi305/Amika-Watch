@@ -189,6 +189,23 @@ public final class CrisisScreen: @unchecked Sendable {
         }
     }
 
+    /// `flags`, and whether the model read the text at all: `.unread` when it is not loaded, missing, bad, failed or gave
+    /// no number, and the phrases alone found nothing (crisis-audit r10: the phrases alone clear no one). Kept nowhere.
+    public enum FullRead: Sendable, Equatable { case flagged, clear, unread }
+
+    public func fullRead(_ text: String) -> FullRead {
+        gate.screen {
+            locked {
+                loadLocked()
+                let model = held { self.model }
+                let p = model.map { $0.score(text, previous: nil, previousFlagged: nil) }
+                if let model, let p, p.flagged(model.threshold) { return .flagged }
+                if Self.phraseFlag(text, previous: nil) { return .flagged }
+                return p.map { $0.pCard.isFinite } == true ? .clear : .unread
+            }
+        }
+    }
+
     /// One turn's verdict: the card's care (sources "user" for the model, "phrase" for the backstop), or nil.
     public func screen(_ text: String) async -> CareNotice? { care(for: text) }
 

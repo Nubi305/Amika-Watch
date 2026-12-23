@@ -50,6 +50,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneHerMessages.shared.start()  // her-messages step 3: what waits to be sent goes when the app comes in front
         PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
@@ -152,8 +153,13 @@ struct AmikaPhoneApp: App {
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
+                    await HerFocusFilter.readNow()  // her-morning: a filter they changed or removed meanwhile
+                    await PhoneLockVisit.plan(settings: model.settings)  // her-morning: after her lines, which come first
                 }
             }
+        }
+        .onChange(of: model.settings.quietHours) {
+            Task { await PhoneLockVisit.plan(settings: model.settings) }  // her-morning: a waiting visit never lands in them
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()

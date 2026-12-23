@@ -181,9 +181,13 @@ enum HerLookTestPack {
                       ("shoulder_right", 90, 196), ("elbow_right", 86, 290), ("wrist_right", 86, 370), ("hip_left", 172, 360),
                       ("knee_left", 172, 540), ("ankle_left", 172, 715), ("hip_right", 128, 360), ("knee_right", 128, 540), ("ankle_right", 128, 715)]
             .map { #""\#($0.0)": {"x": \#($0.1), "y": \#($0.2)}"# }.joined(separator: ", ")
-        // Four seconds each, so a test that looks once a second sees it.
+        // Four seconds each, so a test that looks once a second sees it. A frame holds 6 ticks at most (BodyClip.problem:
+        // with 48 the manifest was refused and no test of this pack ever saw her, Compile 51180570696), so each of the
+        // two pictures is named eight times: 16 frames of 6 ticks at 24 a second.
+        let frames = (0..<16).map { #"{"file": "gesture_\#($0 < 8 ? 1 : 2).png", "hold": 6}"# }.joined(separator: ", ")
+        let necks = (0..<16).map { #"{"x": 150, "y": 184, "angle": \#($0 < 8 ? 0 : 2)}"# }.joined(separator: ", ")
         let clips = ["wave", "chest", "hair", "chin", "shrug", "hips", "clasped"].map {
-            #"{"name": "\#($0)", "canvas": {"width": \#(width), "height": \#(height)}, "fade_in": 4, "fade_out": 4, "frames": [{"file": "gesture_1.png", "hold": 48}, {"file": "gesture_2.png", "hold": 48}], "neck_track": [{"x": 150, "y": 184, "angle": 0}, {"x": 150, "y": 184, "angle": 2}]}"#
+            #"{"name": "\#($0)", "canvas": {"width": \#(width), "height": \#(height)}, "fade_in": 4, "fade_out": 4, "frames": [\#(frames)], "neck_track": [\#(necks)]}"#
         }.joined(separator: ",\n")
         let manifest = #"""
         {"schema": "amika-alive/1", "target": "\#(target)", "canvas": {"width": \#(width), "height": \#(height)},

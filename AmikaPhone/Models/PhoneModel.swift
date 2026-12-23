@@ -548,6 +548,16 @@ final class PhoneModel {
         AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
 
+    /// her-messages step 2: an order the person typed for someone she answers, that the crisis screen flagged. Nothing of
+    /// it is kept; her care follows as after a flagged turn of theirs, and the card when it is on in Settings.
+    func typedOrderReadsAsCrisis(_ text: String, screened: CareNotice) {
+        SpeaksFirstPhone.turnRead(.flagged)
+        PhoneNeedsYou.shared.flagged("her-order-" + UUID().uuidString)
+        let care: CareNotice? = screened.showsCard ? screened : CrisisBackstop.care(forUserText: text, cardEnabled: settings.crisisCard)
+        guard settings.crisisCard, let card = CrisisCard.forReply(care, settings: settings) else { return }
+        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+    }
+
     /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look
     /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
     private func lookAtShared(_ photo: Data) async -> String {
@@ -723,6 +733,8 @@ final class PhoneModel {
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
+        case .herSent(let m):  // her-messages step 4: the She sent log and its pause on the Watch
+            PhoneHerMessages.shared.handleWatch(m)
         case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
             PhoneHabits.shared.handle(m)
         default:
@@ -1586,6 +1598,8 @@ extension PhoneModel {
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhoneTomorrow.clear()  // her-morning: a pack being made now is not kept (its file goes with the next line)
+        PhoneHerMessages.shared.wipe()  // her-messages: the people she answers, her ledger, the replies she holds (PrivateFiles.herMessages)
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
@@ -1640,6 +1654,7 @@ extension PhoneModel {
         replyRelays = []
         replyDesk.clear()
         PhoneCrisisScreen.shared.forget()
+        PhoneTomorrow.clear()  // her-morning: made from the old memory
         verdicts.forget()
         PhoneMindFiles.deleteAll()
         chat = []
@@ -2828,24 +2843,28 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
-            // review 67 A: "Forget that." (the whole utterance), or the answer to her "which one?": the delete runs in
-            // the turn's place in her chain, is read back, and only then does she say so, naming the thing in a few
-            // words (her-sense: "Forget what I said about ..." too). A flagged turn keeps her own reply and forgets nothing. `before`: the message shown just before
-            // this one; when her memory does not hold it (the hands, a Look, the Mac) she asks what "that" is.
-            var closing: (@Sendable () -> ForgetSaid?)?
+            // review 67 A: "Forget that." (the whole utterance) is about their last message: she asks, and on a clear yes
+            // the delete runs in the turn's place in her chain, is read back, and only then does she say so. A flagged
+            // turn keeps her own reply and forgets nothing. `before`: the message shown just before this one; when her
+            // memory does not hold it (the hands, a Look, the Mac) nothing goes, and she says so. "Forget what I said about
+            // ..." names the thing itself (her-sense), and is done with no question.
+            var closing: (@Sendable (Bool) -> ForgetSaid?)?
             if turnVerdict?.showsCard != true {
                 let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)
                 let before = chat.last { !$0.fromAmika && $0.turnId != id }.map { $0.turnId ?? "chat" }
-                closing = {
+                closing = { care in
                     guard let store else { return ForgetSpoken.isWhole(asked) ? ForgetSaid(state: .failed) : nil }
-                    return store.closeForget(asked, turnId: id, before: before)
+                    return store.closeForget(asked, turnId: id, before: before, care: care)
                 }
             }
+            // her-morning: the day's first turn knows what today holds (tomorrow's pack); never a flagged one
+            let today = turnVerdict?.showsCard == true ? [] : await PhoneTomorrow.firstTurn(id, words: mindHeard, settings: settings)
+            guard !gone(id) else { brain.untimed(id); return true }
             // crash-hunt (review-62 SHOULD 5): a reply her bound cut partway ends with the part line, said and sent as hers.
             snapshots = MindCut.endingWithPartLine(
                 herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                   closing: closing,
-                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                                  extra: NothingDone.extra(route.path, acted: false) + today + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut })
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
@@ -3009,7 +3028,9 @@ extension PhoneModel {
         if let line = relay.chatLine {
             // crash-hunt stall step 2: a reply her bound cut partway ends with MindCut.partLine, inside her reply
             // (MindCut.endingWithPartLine): said, sent to the Watch and kept here with the rest of it.
-            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
+            // Her question about a Forget: a private message is shown here and not read aloud (ForgetSaid.shown).
+            let shownText = relay.careReplaced ? line.text : herEnding.forgot?.shown ?? line.text
+            chat.append(ChatLine(fromAmika: true, text: shownText, at: Date(), mode: label, care: line.care, turnId: id))
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))

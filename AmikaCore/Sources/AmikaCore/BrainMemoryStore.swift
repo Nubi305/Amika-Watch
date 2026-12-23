@@ -88,7 +88,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         // Learned later (`learns` false): owed, in the keep's own transaction (fable-review-core round 8).
         let care = turn.kind == "talk" && !flagged && (care || store.careUntil(at: at) != nil)
         // her-sense: a Forget that named a thing, and is done, is kept without the name (memory.py `forget_kept`).
-        let words = try turn.kind == "talk" && ForgetSpoken.namesOnly(turn.text) && store.forgetDone(turn.turnId) ? ForgetSpoken.plainAsk : turn.text
+        let words = try turn.kind == "talk" && ForgetSpoken.namesOnly(turn.text) && store.isForgetDone(turn.turnId) ? ForgetSpoken.plainAsk : turn.text
         try store.addTurn(turnId: turn.turnId, userText: words, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at,
                           owed: turn.kind == "talk" && !flagged && !care && !learns)
         if turn.kind == "talk", flagged { try store.flagTurn(turnId: turn.turnId) }

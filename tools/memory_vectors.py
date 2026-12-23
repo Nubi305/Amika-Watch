@@ -62,7 +62,7 @@ SUITES = {
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
            "threads", "forget_thread", "forget_spoken", "is_forget", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
-           "close", "fill_vectors", "why", "promises", "due_promise", "mark_promise", "nightly")
+           "close", "fill_vectors", "flag_turn", "why", "promises", "due_promise", "mark_promise", "nightly")
 FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
              "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",
              "follow_up_moment", "thread_due", "follow_up_line", "people_from", "unsaid", "stated_name", "promises_in",

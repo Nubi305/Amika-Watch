@@ -616,16 +616,6 @@ public final class MemoryStore: @unchecked Sendable {
     private var depth = 0
     /// A forget was written inside the open transaction: the log is emptied once it commits.
     var forgetOwed = false
-    /// "Forget that" also deletes other turns that say the thing in other words (`forgetTurnsSaid`); the message itself
-    /// goes by its id either way. Off where the rows must be memory.py's row for row (MemoryParityTests' replay).
-    public var forgetsTranscript: Bool {
-        get { lock.withLock { transcriptForget } }
-        set { lock.withLock { transcriptForget = newValue } }
-    }
-    private var transcriptForget = true
-    /// Read with the lock held (forgetTurnsSaid).
-    var transcriptWords: Bool { transcriptForget }
-
     func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
 
     /// A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what she
@@ -959,17 +949,17 @@ public final class MemoryStore: @unchecked Sendable {
         // her-sense: a Forget that names a thing takes that thing (ForgetTopic.swift); she learns only from the rest.
         // A message that only names it is forgetSpoken's, below, and is done once.
         if let named = ForgetSpoken.topics(in: userText), !named.rest.isEmpty {
-            _ = try forgetNamed(named.topics, ask: userText, rest: named.rest, at: at, turnId: turnId.map { Py.prefix($0, 80) })
+            if try !holdsNamed(named.topics, at: at) { _ = try forgetNamed(named.topics, ask: userText, rest: named.rest, at: at, turnId: turnId.map { Py.prefix($0, 80) }) }
             return try learnFrom(named.rest, at: at, turnId: turnId)
         }
         return try atomically { try recording(at: at, turnId: turnId, source: "rules") {
             let saidOn = day(at)
             var count = 0
             var keys = Set<String>()
-            // "Forget that.", or their answer to "which one?" (MemoryForgetSaid.swift): nothing in it is a thing of their life.
-            // Inside a longer message only the notes go, and only when it is plain what it means (blind round 64-4).
-            if try forgetSpoken(userText, at: at, turnId: turnId) != nil { return 0 }
-            if MemoryRules.forget.test(userText) && !ForgetSpoken.talk.test(userText) { try forgetInTalk(userText, at: at, turnId: turnId) }
+            // A Forget, or their answer to her question (MemoryForgetSaid.swift did it), is no thing of their life, and
+            // learning never deletes.
+            if ForgetSpoken.isWhole(userText) { return 0 }
+            if let turnId, try forgetDone().contains(Py.prefix(turnId, 80)) { return 0 }
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
@@ -1163,51 +1153,10 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
-    /// "Forget that.", said now: whether anything went (`forgetSpoken`).
+    /// "Forget that." and "Yes.", said now: whether anything went (`forgetSpoken`).
     @discardableResult
-    public func forgetThread(at: Double? = nil) throws -> Bool { try forgetSpoken("Forget that.", at: at)?.state == .gone }
-
-    /// memory.py `_forget_thread`: the thread under `key` is deleted, with the words of theirs that hold it. Returns the
-    /// words that went whole and the turns they came from. Inside `forgetAll`'s transaction, nothing recorded.
-    func forgetThreadRows(_ key: String, _ at: Double) throws -> ([String], Set<String>) {
-        guard let last = try threads().first(where: { $0.key == key }) else { return ([], []) }
-        var ids = Set(try read("SELECT turn_id FROM facts WHERE key = ? UNION SELECT turn_id FROM fact_history WHERE key = ?",
-                               [.text(key), .text(key)]).compactMap { $0[0].text })
-        // memory.py forget_thread: nothing of it kept, not its older words in history, not his words since that moved
-        // or called it off (reviewer 11-2), not a new job or a move a sentence of it made (with what that replaced back).
-        let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
-                                            [.text(last.key), .text(last.key)])).map { $0[0].text ?? "" }
-        let unmoved = MemoryRules.changeWords.union(MemoryRules.cancelWords)
-        let about = words.reduce(into: Set<String>()) { $0.formUnion(MemoryRules.topic($1)) }.subtracting(unmoved)
-        func movesIt(_ sentence: String) -> Bool {
-            (MemoryRules.change.test(sentence) || MemoryRules.cancel.test(sentence))
-                && about.intersection(MemoryRules.topic(sentence).subtracting(unmoved)).count >= 2
-        }
-        let saidOn = day(last.saidAt)
-        var derived: [(key: String, text: String)] = []
-        for w in words {
-            for sentence in MemoryRules.sentences(w) where MemoryRules.threadOf(sentence, saidOn: saidOn) != nil {
-                for f in MemoryRules.factsFrom(sentence) {
-                    guard let tail = Self.changedLife[f.key], f.text.unicodeScalars.reversed().starts(with: tail.unicodeScalars.reversed())
-                    else { continue }
-                    if let i = derived.firstIndex(where: { $0.key == f.key }) { derived[i].text = f.text } else { derived.append((f.key, f.text)) }
-                }
-            }
-        }
-        // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
-        // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
-        var gone = words
-        try forgetKey(last.key)
-        for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
-        for row in try read("SELECT key, text, at, turn_id FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?", [.real(last.saidAt), .real(at)]) {
-            let text = row[1].text ?? "", sentences = MemoryRules.sentences(text)
-            let kept = sentences.filter { !movesIt($0) }
-            if kept.count == sentences.count { continue }
-            if let id = row[3].text { ids.insert(id) }
-            if kept.isEmpty { gone.append(text) }
-            try keepRest(row[0].text ?? "", kept, row[2].real ?? 0)
-        }
-        return (gone, ids)
+    public func forgetThread(at: Double? = nil) throws -> Bool {
+        try forgetSpoken("Forget that.", at: at)?.state == .ask && forgetSpoken("Yes.", at: at)?.state == .gone
     }
 
     /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`
@@ -1217,17 +1166,6 @@ public final class MemoryStore: @unchecked Sendable {
         _ = try? db?.query("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
-    /// memory.py `_CHANGED_LIFE`: the facts a move or a new job makes, by their key and the end of their words.
-    static let changedLife = ["home": " (he moved there).", "work": " now (a new job)."]
-
-    /// Deletes a key's thread, fact and history, and what the take-back record held of them.
-    func forgetKey(_ key: String) throws {
-        try write("DELETE FROM threads WHERE key = ?", [.text(key)])
-        try write("DELETE FROM facts WHERE key = ?", [.text(key)])
-        try dropHistory("key = ?", [.text(key)])
-        try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
-    }
-
     /// Deletes history rows (`condition` on fact_history), and the take-back record's rows of them.
     func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
         for row in try read("SELECT id FROM fact_history WHERE \(condition)", params) {
@@ -1235,75 +1173,6 @@ public final class MemoryStore: @unchecked Sendable {
             try write("DELETE FROM takeback WHERE tbl = 'fact_history' AND key = ?", [.text(String(id))])
             try write("DELETE FROM fact_history WHERE id = ?", [.int(id)])
         }
-    }
-
-    /// memory.py `_unlearn_change`: a new job or a move the forgotten words made, as if never said. The fact goes and
-    /// what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his old boss."),
-    /// unless something newer replaced it since; then only its words in history go.
-    private func unlearnChange(key: String, text derived: String, since: Double, until: Double) throws {
-        // memory.py _unlearn_change. What it replaced is the newest history row of its key: a second saying moves the
-        // fact's time but replaces nothing (round 14-2). A fact an earlier version of the rule filed with more words
-        // is the same fact when these words wrote it and it opens with their place (14-4).
-        let suffix = Self.changedLife[key] ?? ""
-        let head = String(derived.unicodeScalars.dropLast(suffix.unicodeScalars.count)) + " "
-        guard let row = try read("SELECT at, text FROM facts WHERE key = ? AND (text = ? OR (substr(text, 1, ?) = ? AND "
-                                 + "substr(text, -?) = ? AND at >= ? AND at <= ?))",
-                                 [.text(key), .text(derived), .int(Int64(head.unicodeScalars.count)), .text(head),
-                                  .int(Int64(suffix.unicodeScalars.count)), .text(suffix), .real(since), .real(until)]).first else {
-            // Replaced since by something newer: only its own words go, from history and from the take-back record,
-            // where the newer fact's turn holds it as its "before" (round 14-1). That turn taken back gives what the
-            // forgotten fact replaced, or no fact when it replaced nothing.
-            let forgotten = try read("SELECT id FROM fact_history WHERE key = ? AND text = ? ORDER BY id DESC LIMIT 1",
-                                     [.text(key), .text(derived)]).first?[0]
-            let prior = try forgotten.flatMap { id in
-                try read("SELECT kind, text, at, id, replaced_at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
-                         [.text(key), id, .text(derived)]).first
-            }
-            if let prior {
-                // That turn now replaced the prior fact itself: taken back, the prior fact's history row goes with it,
-                // and for a job, the people the forgotten job made "his old boss" are his boss again (round 15).
-                let mine = "FROM takeback t WHERE t.tbl = 'facts' AND t.key = ? AND t.text = ?"
-                let none = "NOT EXISTS (SELECT 1 FROM takeback u WHERE u.wid = t.wid AND u.tbl = ? AND u.key = ?)"
-                var undo: [(tbl: String, key: String, existed: Int64, with: [MemoryValue])] = [
-                    ("fact_history", String(prior[3].int ?? -1), 0, [])]
-                if key == "work" {
-                    for row in try read("SELECT h.id, h.key, h.text, f.id, f.kind, f.at, f.event_on, f.person FROM fact_history h "
-                                        + "JOIN facts f ON f.key = h.key WHERE h.kind = 'person' AND h.replaced_at = ? "
-                                        + "AND f.text LIKE '% is his old %'", [prior[4]]) {
-                        undo.append(("facts", row[1].text ?? "", 1, [row[3], row[4], row[2], row[5], row[6], row[7]]))
-                        undo.append(("fact_history", String(row[0].int ?? -1), 0, []))
-                    }
-                }
-                for u in undo {
-                    if u.existed == 0 {
-                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed) "
-                                  + "SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 0 \(mine) AND \(none)",
-                                  [.text(u.tbl), .text(u.key), .text(key), .text(derived), .text(u.tbl), .text(u.key)])
-                    } else {
-                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, "
-                                  + "event_on, person, vec) SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 1, ?, ?, ?, ?, ?, ?, "
-                                  + "NULL \(mine) AND \(none)",
-                                  [.text(u.tbl), .text(u.key)] + u.with + [.text(key), .text(derived), .text(u.tbl), .text(u.key)])
-                    }
-                }
-                try write("UPDATE takeback SET kind = ?, text = ?, at = ?, event_on = NULL, person = NULL, vec = NULL "
-                          + "WHERE tbl = 'facts' AND key = ? AND text = ?", [prior[0], prior[1], prior[2], .text(key), .text(derived)])
-            } else {
-                try write("UPDATE takeback SET existed = 0, rid = NULL, kind = NULL, text = NULL, at = NULL, event_on = NULL, "
-                          + "person = NULL, vec = NULL WHERE tbl = 'facts' AND key = ? AND text = ?", [.text(key), .text(derived)])
-            }
-            try dropHistory("key = ? AND text = ?", [.text(key), .text(derived)])
-            return
-        }
-        try write("DELETE FROM facts WHERE key = ?", [.text(key)])
-        try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [.text(key)])
-        try dropHistory("key = ? AND text IN (?, ?)", [.text(key), .text(derived), row[1]])
-        guard let before = try read("SELECT id, kind, text, at, replaced_at, valid_from, turn_id FROM fact_history WHERE key = ? "
-                                    + "ORDER BY id DESC LIMIT 1", [.text(key)]).first else { return }
-        try dropHistory("id = ?", [before[0]])
-        try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, turn_id) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)",
-                  [.text(key), before[1], before[2], before[3], before[5], before[6]])
-        if key == "work" { try sameBoss(before[4]) }
     }
 
     /// memory.py `_same_boss`: the work people a new job relabelled ("old boss") are theirs again.

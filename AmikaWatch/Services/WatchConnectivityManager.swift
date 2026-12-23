@@ -407,6 +407,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let word = WindDownWord(dictionary: dictionary) {  // the gate's word on tonight's wind-down, new or taken back
+            Task { @MainActor in MomentsWatch.shared.heard(word) }
+            return
+        }
         if let version = newerProtocol.versionToLog(dictionary) {
             AmikaLog.link.notice("the iPhone app speaks protocol_version \(version, privacy: .public), newer than this app's: update the Watch app")
         }

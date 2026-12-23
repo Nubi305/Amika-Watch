@@ -662,3 +662,23 @@ def test_a_start_state_inside_debug_or_in_a_comment_passes(tmp_path):
         "    #endif\n"
         "}\n")
     assert g.start_state_only_in_debug(tmp_path) == []
+
+
+def test_her_messages_read_on_an_intents_turn_is_caught(tmp_path):
+    f = tmp_path / "AmikaPhone" / "Services" / "PhoneHands.swift"
+    f.parent.mkdir(parents=True)
+    f.write_text(
+        "// PhoneHerMessages.shared.command(text) in a comment is fine\n"
+        "if let order = PhoneHerMessages.shared.command(text) { }\n"
+        "if !notTheirsTurn, let send = PhoneHerMessages.shared.sendOrder(text) { }\n"
+        "if let send = PhoneHerMessages.shared.sendOrder(text) { }\n")
+    problems = g.her_messages_never_from_an_intents_turn(tmp_path)
+    assert len(problems) == 2, problems
+    assert "PhoneHands.swift:2: PhoneHerMessages.shared.command" in problems[0]
+    assert "PhoneHands.swift:4: PhoneHerMessages.shared.sendOrder" in problems[1]
+
+
+def test_her_messages_guard_passes_on_the_repository():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    assert g.her_messages_never_from_an_intents_turn(root) == []

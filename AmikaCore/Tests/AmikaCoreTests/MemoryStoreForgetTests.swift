@@ -28,6 +28,10 @@ struct MemoryStoreForgetTests {
 
     /// A turn kept and learned from as the app does it (addTurn, then learnFrom with the turn's id).
     static func say(_ store: MemoryStore, _ id: String, _ text: String, at: Double, reply: String = "Oh, nice.") throws {
+        if text == "Forget that." {  // she asked, and they said yes
+            #expect(try store.forgetThread(at: at))
+            return
+        }
         try store.addTurn(turnId: id, userText: text, replyText: reply, replyRaw: reply, at: at)
         _ = try store.learnFrom(text, at: at, turnId: id)
     }
@@ -88,13 +92,12 @@ struct MemoryStoreForgetTests {
 
     /// The gap check's finding (docs/briefs/memory-see.md): "Forget that" removed the thread and its fact but left
     /// the person's words in the transcript, where recall's moments read them. No turn holds
-    /// them now; `forgetsTranscript` only says whether other turns that say it in other words go too.
+    /// them now.
     @Test("\"Forget that\" leaves none of the thread's words in the turns table")
     func forgetThatDeletesTheTurns() throws {
-        for transcript in [false, true] {
+        do {
             let clock = Clock(Self.noon - 900)
             let store = try Self.store(clock)
-            store.forgetsTranscript = transcript
             try Self.filler(store, count: 5, from: Self.noon - 4000)
             let said = "I have a pottery exam at the old granary on Friday."
             try Self.say(store, "a", said, at: Self.noon - 900)

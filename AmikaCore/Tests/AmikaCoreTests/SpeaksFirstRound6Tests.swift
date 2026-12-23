@@ -179,7 +179,7 @@ struct SpeaksFirstRound6Tests {
         // 1. an ordinal with its noun: never the ordinal alone
         for row in ["my second interview is on monday", "second interview monday", "got my second interview on monday"] {
             for p in picks([SpeaksFirstSource(key: "k", text: row, eventOn: "2026-12-07", at: said)]) {
-                #expect(p.thing == "second interview", "\(row) -> \(p.line)")
+                #expect(p.thing == "" && !p.line.contains("second"), "\(row) -> \(p.line)")  // review-67: no everyday plan, so its day only
             }
         }
         for row in ["my second is on monday", "second one monday", "the second monday"] {

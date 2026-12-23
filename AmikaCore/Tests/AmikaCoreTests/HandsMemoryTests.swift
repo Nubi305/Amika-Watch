@@ -42,7 +42,7 @@ struct HandsMemoryTests {
     @Test func theDentistIsAnsweredFromTheirWordsThenTheCalendarIsSaidUnseen() throws {
         let s = try store(["I have a dentist appointment on Friday at 10am."])
         let line = try #require(reply("When is my dentist appointment?", s)).text
-        #expect(line.contains("You told me") && line.contains("Friday") && line.contains("10"), "\(line)")
+        #expect(line.hasPrefix("You told me earlier today: dentist appointment, Friday at 10am."), "\(line)")
         #expect(line.contains("can't see your calendar"), "\(line)")
         // nothing told: the calendar line alone, as before
         let empty = try #require(reply("When is my dentist appointment?", try store([]))).text
@@ -88,7 +88,7 @@ struct HandsMemoryTrueTests {
                     "I wish I had a dentist appointment on Friday instead of work.", "I might have a dentist appointment on Friday, not sure yet",
                     "Turns out there's no dentist appointment on Friday", "I need to book a dentist appointment on Friday."] {
             let line = try asked([row])
-            #expect(!line.contains("You told me Friday") && line.contains("can't see your calendar"), "\(row) -> \(line)")
+            #expect(!line.contains("dentist appointment, Friday") && line.contains("can't see your calendar"), "\(row) -> \(line)")
             #expect(!line.contains("told me") || line.contains(row.trimmingCharacters(in: .punctuationCharacters)), "\(row) -> \(line)")
         }
     }
@@ -97,7 +97,7 @@ struct HandsMemoryTrueTests {
         for back in ["Actually the dentist isn't Friday, I got that wrong.", "Turns out there's no dentist appointment on Friday",
                      "I don't have the dentist any more.", "The dentist is cancelled."] {
             let line = try asked([mine, back])
-            #expect(!line.contains("You told me Friday") && !line.contains("10am"), "\(back) -> \(line)")
+            #expect(!line.contains("dentist appointment, Friday") && !line.contains("10am"), "\(back) -> \(line)")
             let day = try reply("What's on Friday?", store([mine, back]))?.text ?? ""
             #expect(!day.contains("10am"), "\(back) -> \(day)")
         }
@@ -105,10 +105,12 @@ struct HandsMemoryTrueTests {
     }
 
     @Test func theirOwnDayStillStandsBesideOtherWords() throws {
-        for (said, want) in [([mine, "My sister has a dentist appointment on Thursday at 9am."], "You told me Friday at 10am."),
-                             ([mine, "I'm not looking forward to the dentist."], "You told me Friday at 10am."),
-                             (["The dentist is cancelled.", mine], "You told me Friday at 10am."),  // called off, then a new one
-                             ([mine, "I have a dentist appointment on Saturday at 9am."], "You told me Saturday at 9am.")] {
+        let own = "dentist appointment, Friday at 10am."
+        // Any later word on it brings the question; what a sister has is never the answer by itself.
+        for (said, want) in [([mine, "My sister has a dentist appointment on Thursday at 9am."], "Is Friday at 10am still on?"),
+                             ([mine, "I'm not looking forward to the dentist."], "Is Friday at 10am still on?"),
+                             (["The dentist is cancelled.", mine], own),  // called off, then a new one
+                             ([mine, "I have a dentist appointment on Saturday at 9am."], "dentist appointment, Saturday at 9am. Is that still right?")] {
             let line = try asked(said)
             #expect(line.contains(want), "\(said) -> \(line)")
         }
@@ -116,11 +118,11 @@ struct HandsMemoryTrueTests {
 
     @Test func whoSomeoneWasIsNotWhoTheyAre() throws {
         let bram = "Bram is my neighbour, he fixes old radios."
-        #expect(try asked([bram], "Who's Bram?").contains("Bram is your neighbour."))
+        #expect(try asked([bram], "Who's Bram?").contains("You told me Bram is your neighbour."))
         let gone = try asked([bram, "Bram isn't my neighbour any more, he moved away."], "Who's Bram?")
         #expect(!gone.contains("is your neighbour") && !gone.contains("radios") && gone.contains("any more"), "\(gone)")
         let again = try asked([bram, "Bram isn't my neighbour any more, he moved away.", "Bram is my neighbour again."], "Who's Bram?")
-        #expect(again.contains("Bram is your neighbour."), "\(again)")
+        #expect(again.contains("You told me Bram is your neighbour."), "\(again)")
         let died = try asked([bram, "Bram died last week."], "Who's Bram?")
         #expect(!died.contains("is your neighbour") && !died.contains("died"), "\(died)")
     }
@@ -172,7 +174,10 @@ struct ForgetTopicTests {
     @Test func theSentenceIsGoneAndTheRestStays() throws {
         let s = try store(["I want to learn to bake bread this spring.", "My sister Wren lives in Galway."])
         #expect(try texts(s).contains("bread") && texts(s).contains("galway"))
-        _ = try s.learnFrom("Forget what I said about wanting to bake bread.", at: noon.timeIntervalSince1970, turnId: "ask")
+        let ask = "Forget what I said about wanting to bake bread."
+        _ = try s.learnFrom(ask, at: noon.timeIntervalSince1970, turnId: "ask")  // learning never deletes, nor files the ask
+        #expect(try texts(s).contains("bread") && !texts(s).contains("wanting"))
+        #expect(try s.forgetSpoken(ask, at: noon.timeIntervalSince1970, turnId: "ask")?.state == .gone)
         #expect(try !texts(s).contains("bread"))
         #expect(try texts(s).contains("galway"))
     }
@@ -193,6 +198,17 @@ struct ForgetTopicTests {
         #expect(try s.closeForget("Forget what I said about the sailing lessons.", turnId: "ask", before: nil)?.line == ForgetSpoken.notFound)
         _ = try s.learnFrom("Forget what I said about the sailing lessons.", at: noon.timeIntervalSince1970, turnId: "ask")
         #expect(try texts(s) == before)
+    }
+
+    /// forget-fix's rule for "Forget that." holds for a named one too: nothing goes by voice in the careful time, nor from
+    /// a hard message.
+    @Test func nothingNamedGoesInTheCarefulTimeOrFromAHardMessage() throws {
+        let s = try store(["I have a flight on Saturday at 6am."]), at = noon.timeIntervalSince1970
+        #expect(try s.forgetSpoken("Forget what I said about my flight.", at: at, turnId: "a", care: true)?.state == .later)
+        _ = try s.addTurn(turnId: "hard", userText: "I have a flight and I want to end it all.", replyText: "", replyRaw: "", at: at - 60)
+        #expect(try s.forgetSpoken("Forget what I said about my flight.", at: at, turnId: "b")?.state == .later)
+        _ = try s.learnFrom("Forget what I said about my flight. The kettle broke.", at: at, turnId: "c")
+        #expect(try texts(s).contains("flight on saturday"))
     }
 
     /// Done before she answers, the ask is kept without the name, and learning from it later takes nothing more.

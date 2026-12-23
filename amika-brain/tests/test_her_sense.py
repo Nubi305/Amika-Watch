@@ -29,7 +29,10 @@ def tell(s, *said):
 def test_the_sentence_is_gone_and_the_rest_stays(store):
     tell(store, "I want to learn to bake bread this spring.", "My sister Wren lives in Galway.")
     assert "bread" in texts(store) and "galway" in texts(store)
-    store.learn_from("Forget what I said about wanting to bake bread.", at=NOON)
+    ask = "Forget what I said about wanting to bake bread."
+    store.learn_from(ask, at=NOON)  # learning never deletes, nor files the ask
+    assert "wanting" not in texts(store) and "bread" in texts(store)
+    assert store.forget_spoken(ask, at=NOON).state == "gone"
     assert "bread" not in texts(store) and "galway" in texts(store)
 
 
@@ -38,15 +41,28 @@ def test_the_sentence_is_gone_and_the_rest_stays(store):
                                  "Can you forget what I told you about my flight?"])
 def test_other_ways_to_ask_for_it(store, ask):
     tell(store, "I have a flight on Saturday at 6am.", "My sister Wren lives in Galway.")
-    store.learn_from(ask, at=NOON)
+    store.forget_spoken(ask, at=NOON)
     assert "flight" not in texts(store) and "galway" in texts(store)
 
 
 def test_what_is_not_there_changes_nothing(store):
     tell(store, "My sister Wren lives in Galway.")
     before = texts(store)
-    store.learn_from("Forget what I said about the sailing lessons.", at=NOON)
+    ask = "Forget what I said about the sailing lessons."
+    store.learn_from(ask, at=NOON)
+    assert store.forget_spoken(ask, at=NOON).state == "missing"
     assert texts(store) == before
+
+
+@pytest.mark.parametrize("ask", ["Forget what I said about my flight.", "Forget what I said about my flight. The kettle broke."])
+def test_nothing_named_goes_by_voice_in_the_careful_time_or_from_a_hard_message(store, ask):
+    tell(store, "I have a flight on Saturday at 6am.")
+    assert store.forget_spoken("Forget what I said about my flight.", at=NOON, care=True).state == "later"
+    store.add_turn("hard", "I have a flight and I want to end it all.", "", "", at=NOON - 60)
+    if not ask.endswith("broke."):
+        assert store.forget_spoken(ask, at=NOON).state == "later"
+    store.learn_from(ask, at=NOON)
+    assert "flight on saturday" in texts(store)
 
 
 @pytest.mark.parametrize("text", ["I can't forget what you said about bread", "Don't forget the bread",

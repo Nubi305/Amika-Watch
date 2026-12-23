@@ -47,10 +47,10 @@ struct HowItWentTests {
     // MARK: when
 
     @Test func aMorningReminderIsAskedThatEvening() throws {
-        let got = try #require(slot([reminder("b1", "buy milk", rang: at(2027, 2, 3, 10, 0, cal))], now: at(2027, 2, 3, 12, 30, cal)))
+        let got = try #require(slot([reminder("b1", "call my brother", rang: at(2027, 2, 3, 10, 0, cal))], now: at(2027, 2, 3, 12, 30, cal)))
         #expect(got.kind == .asked)
         #expect(got.fireDate == at(2027, 2, 3, 18, 10, cal))
-        #expect(got.fixed == "Did you get milk?")
+        #expect(got.fixed == "Did you call your brother?")
         #expect(got.thread?.key == "remind:b1")
         #expect(got.identifier == HowItWent.identifier("b1"))
     }

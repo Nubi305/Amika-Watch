@@ -959,6 +959,8 @@ final class WatchViewModel {
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         case .needsYou(let m):
             NeedsYouWatchModel.shared.handle(m)  // needs-you's list from the iPhone (NeedsYouWatchView.swift)
+        case .herSent(let m):
+            HerSentWatchModel.shared.handle(m)  // her-messages step 4: She sent and its pause (HerSentWatchView.swift)
         case .habits(let m):
             HabitsWatchModel.shared.handle(m)  // round 3: their habits from the iPhone (HabitsWatchView.swift)
         default:
@@ -1034,6 +1036,7 @@ final class WatchViewModel {
         HabitsWatchModel.shared.wipe()  // round 3: their habits (memory only)
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
         NeedsYouWatchModel.shared.wipe()  // needs-you's list (memory only)
+        HerSentWatchModel.shared.wipe()  // her-messages' She sent log (memory only)
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)

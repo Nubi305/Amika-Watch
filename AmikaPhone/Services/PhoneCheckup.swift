@@ -270,6 +270,14 @@ struct PhoneCheckupProbes: CheckupProbes {
         let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
     }
+
+    func nightPass() async -> CheckupNight {
+        func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+        let store = await MainActor.run { PhoneHerMind.shared.memory() }
+        let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))),
+                            visit: hours(await PhoneLockVisit.lastSeen))
+    }
 }
 
 /// The kept reports: Application Support/Checkups, out of backups (DeleteAll.Store.checkups).

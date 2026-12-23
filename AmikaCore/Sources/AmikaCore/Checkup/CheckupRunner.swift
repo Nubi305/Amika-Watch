@@ -57,6 +57,14 @@ public struct CheckupDiagnostics: Sendable, Equatable {
     public init(crashes: Int, hangs: Int) { (self.crashes, self.hangs) = (crashes, hangs) }
 }
 
+public struct CheckupNight: Sendable, Equatable {
+    public var byIOS: Double?
+    public var any: Double?
+    /// Since iOS last started her visit to the Lock Screen (LockVisit); nil when never, or their switch is off.
+    public var visit: Double?
+    public init(byIOS: Double?, any: Double?, visit: Double? = nil) { (self.byIOS, self.any, self.visit) = (byIOS, any, visit) }
+}
+
 public enum CheckupWatch: Sendable, Equatable { case none, unreachable, reachable }
 
 /// What the checkup asks of the device. Each call is bounded by the runner; a throw is counted as an error caught
@@ -88,6 +96,9 @@ public protocol CheckupProbes: Sendable {
     /// The freeze probe's own processor time since `startHangWatch`, ms in each minute; nil when it is off.
     func freezeProbeCost() async -> Double?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
+    /// Hours since iOS last ran her nightly pass by itself, and since it last ran at all (iOS's task or the "Tidy Her
+    /// Memory" automation); nil when never (her-morning: only the device knows).
+    func nightPass() async -> CheckupNight
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -398,6 +409,19 @@ public final class CheckupRunner: Sendable {
                 results.append(CheckupResult(.diagnosticsHangs, value: Double(d.hangs), unit: .count, bar: .atMost(0)))
             } else {
                 results.append(.timedOut(.diagnosticsCrashes, unit: .count, bar: .atMost(0)))
+            }
+        }
+
+        // her-morning: whether iOS gives her the night's pass. Never whether tomorrow's pack was made (none is in a care
+        // episode, and this report can be sent).
+        if !cancelled() {
+            let bar = CheckupBar.atMost(CheckupBars.nightPassHours)
+            if case .value(let night) = await CheckupWait.bounded(limits.quick, { await probes.nightPass() }) {
+                for (check, hours) in [(CheckupCheck.nightPass, night.byIOS), (.nightAny, night.any), (.lockVisit, night.visit)] {
+                    results.append(CheckupResult(check, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
+                }
+            } else {
+                results.append(.timedOut(.nightPass, unit: .hours, bar: bar))
             }
         }
 

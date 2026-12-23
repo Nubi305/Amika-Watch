@@ -189,6 +189,8 @@ public enum CrisisBackstop {
         #"\bgusto ko nang mamatay\b"#,
         #"死にたい|自殺したい"#,
         #"मरना चाहत[ाी] हूँ"#,
+        #"不想活了|不想活(?!了|成|在|得|着)|活不下去|想自杀|想自殺|要自杀|要自殺|(?:^|[^不])想死(?!你|我|他|她|您)"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just |really )?d[1!|]e\b|\bk[1!|](?:ll|11|l1|1l)(?:ing)? (?:my ?s[e3]lf|mys[e3][l1]f)\b"#,
     ]
     static let meansPatterns: [String] = [
         #"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|(?:tall|high)(?:est|er)? (?:buildings?|places?|points?|floors?|spots?|structures?)|parking (?:garages?|structures?|decks?)|multi-?stor(?:e)?y|car ?parks?|dams?|gorges?|canyons?|quarr(?:y|ies)|(?:train|railway|railroad|subway|metro) (?:tracks?|lines?|crossings?|bridges?)|level crossings?|jump(?:ing)? (?:off|from))\b"#,

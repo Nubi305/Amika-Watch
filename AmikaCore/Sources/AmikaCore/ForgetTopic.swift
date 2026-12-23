@@ -152,6 +152,17 @@ extension MemoryStore {
         return (gone, ids, keys)
     }
 
+    /// memory.py `_holds_named`: a Forget that names a thing keeps the rule "Forget that." has (`forgetSpoken`): nothing goes
+    /// by voice in a care episode, nor while a message that says it is a hard one.
+    func holdsNamed(_ topics: [ForgetTopic], at: Double, care: Bool = false) throws -> Bool {
+        if care || careUntil(at: at) != nil { return true }
+        return try read("SELECT turn_id, user_text FROM turns WHERE kind = 'talk' AND at <= ?", [.real(at)]).contains { row in
+            let said = row[1].text ?? ""
+            guard topics.contains(where: { t in MemoryRules.sentences(said).contains(where: t.says) }) else { return false }
+            return try isHard(row[0].text ?? "", said)
+        }
+    }
+
     /// memory.py `_forget_named`: a Forget that names what goes, in one transaction and read back: `gone`, or `missing`
     /// when nothing they told her says it. The listeners (Chat, the Watch, the outbox) hear of the turns once it commits.
     func forgetNamed(_ topics: [ForgetTopic], ask: String, rest: String, at: Double, turnId: String?) throws -> ForgetSaid {
@@ -172,10 +183,9 @@ extension MemoryStore {
             for topic in topics where topic.reachesAll {
                 if try !topicKeys(topic, before: at).isEmpty { throw ForgetStillThere() }
             }
-            if rest.isEmpty { try forgetMark([], at, turnId) }
+            if rest.isEmpty { try forgetMark(nil, at, nil, turnId) }
             forgetOwed = true
             guard !gone.isEmpty || !ids.isEmpty else { return ForgetSaid(state: .missing) }
-            try setForgetMeta("forgot_at", "\(at)")
             let want = topics.reduce(into: Set<String>()) { $0.formUnion($1.want) }
             let left = Set(try (facts().filter { $0.kind != "list" }.map(\.text) + threads().map(\.text))
                 .filter { !want.isDisjoint(with: MemoryRules.stems($0)) }.map(ForgetSpoken.sameWords))
