@@ -81,3 +81,6 @@ Made-up versions, open and not blind, through this branch on Linux:
 | Moving a kept one to new days | 2 of 3, after "Do you mean go swimming?" | not asked: a change is the table's only |
 
 Open: days with no time are never learned, and a call "at 6" is read as the morning.
+
+**For review-66's fourth pass:** the code at `f5cb6c61d` (full gate exit 0). To rule on: the recall floor of held-out sets
+5, 8 and 9 (`658636a19`): 0.8 with her current mind's recorded answers, 0.7 for the table alone.
