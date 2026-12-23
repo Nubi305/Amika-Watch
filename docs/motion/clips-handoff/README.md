@@ -1,4 +1,4 @@
-# Motion clips: item 4 done, her line on the drawn figure done
+# Motion clips: item 4 done, her line and her feelings on the drawn figure done
 
 Branch `claude/v15-motion-clips`. Resumed by the lead 2026-12-23.
 
@@ -15,6 +15,11 @@ Branch `claude/v15-motion-clips`. Resumed by the lead 2026-12-23.
   now slows down instead of stopping dead, and 0 of 60 go over (`DrawnSpeechSeedTests`).
 - Drawn figure, 540,000 idle frames: 32.7 G instructions after the merge, 10.38 G now. The lead's bar is 11.19 G (10.66 G
   + 5 %). Candidate 3's drawn figure is 3.95 G: it has no bending body. The 3D director is 10.69 G.
+- **Her feelings are named sets of layer states in the pack** (the lead's second part of that step): `feelings` in the
+  manifest, shape and rules in `art/MANIFEST.md`; `PackFeelings.swift` draws them, `FeltFaces` (Feeling.swift) holds one
+  for the length of her line and eases to the next. Made-up pack with all seven: `art/proofpack.py --feelings`.
+  Drawn figure's idle count with this step run on every frame: 10.63 G, under the 11.19 G bar.
+  Full gate exit 0 at `88b86bdfb`, before the feelings; the feelings' own gate is named in the commit after them.
 - Drawn-stage videos and numbers: `docs/reports/talk/`; tools: `drawn-video/`.
 - Her line does not yet reach her body for: the opening greeting, the floating window's own voice, a finished job's line,
   the presence clip; nor on Watch and Mac.
