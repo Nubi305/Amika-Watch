@@ -44,6 +44,10 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
         case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .visit: true
         }
     }
+    /// awake-2 (the lead, 2026-12-23: a made-up day carried 8 of her lines, 4 counted and 4 not): a line that is not
+    /// counted still takes room in its day. A counted line passes only while the day's lines, counted or not, are
+    /// under the budget; what they asked for is never held by it. The check-in takes no place from another line.
+    public var takesRoom: Bool { self != .checkIn }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
     /// rings plain, as their own reminders do.
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
@@ -293,12 +297,24 @@ public struct ProactiveGate: Sendable {
         }
         if item.kind.counted {
             let day = HourlyMute.dayKey(item.at, calendar: calendar)
-            let spent = others.filter { $0.kind.counted && HourlyMute.dayKey($0.at, calendar: calendar) == day }.count
+            let spent = others.filter { $0.kind.takesRoom && HourlyMute.dayKey($0.at, calendar: calendar) == day }.count
             if spent >= budget { return held(.budget, until: nextDay(after: item.at)) }
+        }
+        // awake-2 (the lead, 2026-12-23): a line they asked for is never held by the budget, and it takes its room:
+        // when its day would then be over, her own counted lines of that day still to ring give way, the latest first
+        // (the app withdraws them with the unread ones it replaces). One that has rung cannot be taken back.
+        var gone = replaces
+        if !item.kind.counted, item.kind.takesRoom {
+            let day = HourlyMute.dayKey(item.at, calendar: calendar)
+            let same = others.filter { $0.kind.takesRoom && HourlyMute.dayKey($0.at, calendar: calendar) == day }
+            let over = same.count + 1 - budget
+            if over > 0 {
+                gone += same.filter { $0.kind.counted && $0.at > now }.sorted { $0.at > $1.at }.prefix(over).map(\.id)
+            }
         }
         let interruption = item.need.interruption
         return ProactiveVerdict(decision: .pass(at: item.at, interruption: interruption, voice: !(presence.onCall || presence.carPlay)),
-                                replaces: replaces)
+                                replaces: gone)
     }
 
     /// Ruling D-66001: a one-shot held until a time is booked at that time, not dropped. The wait is followed (checked

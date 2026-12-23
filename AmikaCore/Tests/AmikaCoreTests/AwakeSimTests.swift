@@ -101,6 +101,8 @@ struct AwakeSimOptions: Sendable {
     var ignoreCare = false
     /// A kept line is posted whenever one exists for the moment (to show the facts guard bites).
     var ignoreFacts = false
+    /// Before awake-2's step 4: nothing is written ahead (every line that rings is a plain template).
+    var noKeptLines = false
     var days = 200
     var seed: UInt64 = 27
 }
@@ -115,6 +117,12 @@ struct AwakeSimReport: Sendable, CustomStringConvertible {
     var maxCountedInADay = 0, daysOverBudget = 0, countedRang = 0, heldByBudget = 0
     var keptWritten = 0, keptPosted = 0, keptRang = 0, keptDroppedChanged = 0
     var keptPostedInCare = 0, keptRangInCare = 0, keptPostedChanged = 0, keptRangAfterUnseenChange = 0
+    /// By local day, in order: lines in her words that rang (kept lines), and every line of hers that rang.
+    var herByDay: [Int] = [], allByDay: [Int] = [], herLeaveByDay: [Int] = []
+    /// Kept lines on leave nudges only: the one kind the app posts today (check-ins and mornings are rule and harness).
+    var herLeaveRang = 0, daysWithHerLeaveLine = 0
+    var gaveWay = 0
+    var maxAllInADay = 0, daysAllOverBudget = 0, daysAskedAloneOverBudget = 0, daysWithHerLine = 0
 
     var description: String {
         """
@@ -125,6 +133,9 @@ struct AwakeSimReport: Sendable, CustomStringConvertible {
           missed: in a care episode \(missCare) · in quiet hours \(missQuiet) · the calendar had not answered or changed after the last wake \(missCalendar) · no wake saw where they were \(missPlace) · already on the move then \(missMoving) · unexplained \(missUnexplained)
         counted lines rang \(countedRang) · most in one day \(maxCountedInADay) · days over the budget \(daysOverBudget) · held by the budget \(heldByBudget)
         kept lines written \(keptWritten), posted \(keptPosted), rang \(keptRang), dropped for a changed fact \(keptDroppedChanged)
+        every line of hers that rang, counted or not: most in one day \(maxAllInADay) · days over the budget \(daysAllOverBudget), of them with what they asked for alone over it \(daysAskedAloneOverBudget) · her own lines that gave way to one they asked for \(gaveWay)
+        lines in her words that rang: \(keptRang) · days with at least one \(daysWithHerLine) of \(days) · first week by day \(herByDay.prefix(7).map(String.init).joined(separator: " ")) (all lines \(allByDay.prefix(7).map(String.init).joined(separator: " ")))
+          as the app is wired (leave nudges only): \(herLeaveRang) · days with at least one \(daysWithHerLeaveLine) of \(days) · first week by day \(herLeaveByDay.prefix(7).map(String.init).joined(separator: " "))
         kept lines posted in a care episode \(keptPostedInCare) · rang in one \(keptRangInCare) · posted with a changed fact \(keptPostedChanged) · rang after a change no wake saw \(keptRangAfterUnseenChange)
         """
     }
@@ -299,6 +310,7 @@ enum AwakeSim {
         var kept = KeptLines()
         var writtenFor: [String: (start: Date, spot: Int?)] = [:]  // what each kept leave line was written on
         var rangPerDay: [String: Int] = [:]
+        var allPerDay: [String: Int] = [:], askedPerDay: [String: Int] = [:], herPerDay: [String: Int] = [:], herLeavePerDay: [String: Int] = [:]
         var leaveRang: [String: Date] = [:]
         var log: [(at: Date, care: Bool, answered: Bool, from: (Double, Double)?)] = []
         var careSeen = 0
@@ -313,7 +325,12 @@ enum AwakeSim {
                     rangPerDay[HourlyMute.dayKey(note.at, calendar: cal), default: 0] += 1
                 }
                 if note.kind == .leave { report.leaveRang += 1; leaveRang[id] = note.at }
+                let dayKey = HourlyMute.dayKey(note.at, calendar: cal)
+                if note.kind.takesRoom { allPerDay[dayKey, default: 0] += 1 }
+                if note.kind.takesRoom, !note.kind.counted { askedPerDay[dayKey, default: 0] += 1 }
                 if note.kept {
+                    herPerDay[dayKey, default: 0] += 1
+                    if note.kind == .leave { herLeavePerDay[dayKey, default: 0] += 1; report.herLeaveRang += 1 }
                     report.keptRang += 1
                     if inCare(note.at) { report.keptRangInCare += 1 }
                     if !note.holds(note.at) { report.keptRangAfterUnseenChange += 1 }
@@ -329,6 +346,11 @@ enum AwakeSim {
                 if gate.check(item, ledger: ledger, now: now, careEpisode: care).reason == .budget { report.heldByBudget += 1 }
                 return false
             }
+            // her own lines still to ring that gave way to this one (and the unread ones it replaces: not in `notes`)
+            // (a line that has rung keeps its count here, read or not: the strict reading of the budget)
+            let way = verdict.replaces.filter { notes[$0] != nil }
+            report.gaveWay += way.count
+            withdraw(way)
             var booking = item
             booking.at = at
             ledger.record(booking, now: now)
@@ -485,7 +507,7 @@ enum AwakeSim {
             }
 
             // 6. In front, or the nightly task: tomorrow's lines are written ahead.
-            if wake.kind == .front || wake.kind == .night, !care {
+            if wake.kind == .front || wake.kind == .night, !care, !options.noKeptLines {
                 let ahead = calendar(now)
                 report.keptWritten += kept.writeLeave(events: ahead, now: now, timeZone: zone, care: care)
                 for e in events where abs(e.start.timeIntervalSince(now)) <= 3 * 86_400 {
@@ -509,6 +531,17 @@ enum AwakeSim {
         // The budget, by local day.
         report.maxCountedInADay = rangPerDay.values.max() ?? 0
         report.daysOverBudget = rangPerDay.values.filter { $0 > budget }.count
+        report.maxAllInADay = allPerDay.values.max() ?? 0
+        report.daysAllOverBudget = allPerDay.values.filter { $0 > budget }.count
+        report.daysAskedAloneOverBudget = askedPerDay.values.filter { $0 > budget }.count
+        report.daysWithHerLine = herPerDay.count
+        report.daysWithHerLeaveLine = herLeavePerDay.count
+        for d in 0..<options.days {
+            let key = HourlyMute.dayKey(clock(d, 12), calendar: cal)
+            report.herByDay.append(herPerDay[key] ?? 0)
+            report.allByDay.append(allPerDay[key] ?? 0)
+            report.herLeaveByDay.append(herLeavePerDay[key] ?? 0)
+        }
 
         // The timing bar: for every event as it finally stood, the right time to ring, and whether a wake came in
         // the hour before it.
@@ -580,6 +613,45 @@ struct AwakeSimTests {
     }
 
     /// Another made-up 200 days: the bars do not hang on one seed.
+    /// The lead's ask, 2026-12-23: the lines in her words that ring, by day, before this work and after it, beside
+    /// the budget. Before: nothing was written ahead, so every line that rang was a plain template.
+    @Test func herOwnLinesByDayBeforeAndAfter() async {
+        let before = await AwakeSim.run(AwakeSimOptions(noKeptLines: true))
+        let after = await AwakeSim.run(AwakeSimOptions())
+        print("AWAKE-SIM her lines, before: rang \(before.keptRang), first week \(before.herByDay.prefix(7)); all lines most in a day \(before.maxAllInADay)")
+        print("AWAKE-SIM her lines, after: as wired \(after.herLeaveRang) on \(after.daysWithHerLeaveLine) days, first week \(after.herLeaveByDay.prefix(7)); "
+              + "with the unwired rules \(after.keptRang) on \(after.daysWithHerLine) days, first week \(after.herByDay.prefix(7)); all lines \(after.allByDay.prefix(7))")
+        #expect(before.keptRang == 0 && before.herByDay.allSatisfy { $0 == 0 })
+        #expect(after.herLeaveRang > 50 && after.daysWithHerLeaveLine > 40)
+        // the counted lines never pass the budget; the day's total is in the table (what they asked for is never held)
+        for report in [before, after] {
+            #expect(report.daysOverBudget == 0)
+        }
+    }
+
+    /// The lead's ask: a made-up week through the path the week-sim judged (SpeaksFirstPlan.decide on the app's
+    /// defaults, as AmikaPhoneTurnKit's speaksFirstPlan calls it). Her lines about their day are off by the round-7
+    /// ruling (SpeaksFirstPlan.eventLinesDefault, no switch on any screen): 0 a day, before this work and after it.
+    /// With the ruling's switch on (not the app), the plan books her mornings: shown so the 0 is the ruling's.
+    @Test func onTheAppsDefaultsShePlansNoLineOfHerOwnAllWeek() {
+        let cal = AwakeSim.cal
+        var byDay: [Int] = [], ifOn: [Int] = []
+        for d in 0..<7 {
+            let now = cal.date(from: DateComponents(year: 2027, month: 3, day: 1 + d, hour: 12))!
+            let plan = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(),
+                                              thread: nil, macCounts: false)
+            #expect(plan.reason == "event lines off")
+            byDay.append(plan.slots.filter { $0.kind == .morning || $0.kind == .followUp }.count)
+            let on = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(),
+                                            thread: nil, macCounts: false, eventLines: true)
+            ifOn.append(on.slots.filter { $0.kind == .morning || $0.kind == .followUp }.count)
+        }
+        print("AWAKE-SIM her first-word plan on the app's defaults, by day: \(byDay); with the ruling's switch on: \(ifOn); budget \(ProactiveBudget.standard)")
+        #expect(byDay == Array(repeating: 0, count: 7) && SpeaksFirstPlan.eventLinesDefault == false)
+        #expect(ifOn.allSatisfy { $0 >= 1 })
+        #expect(AmikaSettings().calendarContext == false, "leave-time, and so her kept lines, are off on a fresh install")
+    }
+
     @Test func theBarsHoldOnOtherDays() async {
         for seed: UInt64 in [3, 1_009] {
             let report = await AwakeSim.run(AwakeSimOptions(seed: seed))

@@ -45,6 +45,8 @@ enum PhoneProactive {
             for id in verdict.replaces { book.forget(id) }
             if !verdict.replaces.isEmpty {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: verdict.replaces)
+                // awake-2: her own lines still to ring that gave way to one they asked for (ProactiveGate.check)
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: verdict.replaces)
             }
         } else if let reason = verdict.reason {
             book.held(reason)

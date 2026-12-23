@@ -3,6 +3,54 @@
 The brief is `docs/briefs/awake-2.md`. Everything below was run on Linux in AmikaCore, with the clock moved by the
 test. Nothing here was run on an iPhone, a Watch or a Mac: see "Not measured".
 
+## First: on a fresh install she still says nothing first in her own words
+
+- Her lines about their day (her mornings and the evening follow-up, `SpeaksFirstPlan`) are off by the round-7
+  ruling (`SpeaksFirstPlan.eventLinesDefault = false`, F-rules-01), with no switch on any screen. A made-up week
+  through that planner on the app's defaults books 0 of her lines a day, before this work and after it
+  (`AwakeSimTests.onTheAppsDefaultsShePlansNoLineOfHerOwnAllWeek`: `[0, 0, 0, 0, 0, 0, 0]`, budget 4; with the
+  ruling's switch on, 1 a day). This work did not change that ruling: it is the lead's.
+- What this work adds in her words is the leave nudge's line, written ahead. It needs, all of them: Settings'
+  Calendar switch (off by default), calendar access given, location allowed, the calendar and places tools left on
+  in her permissions, and an event with a time and an address. On a fresh install none of that is on, so she is
+  silent there too.
+- With those on, over 200 made-up days a line in her words rang on about half the days (96, 96 and 101 of 200; 149,
+  135 and 144 lines); before this work, 0 on every day (`herOwnLinesByDayBeforeAndAfter`). First week by day,
+  before: `0 0 0 0 0 0 0`; after: `1 1 0 0 1 0 0` (seed 27), `0 3 0 0 1 3 1` (seed 3), `0 1 1 3 1 0 2` (seed 1009).
+- These lines are forms picked by code (four forms, her name on them), not text from her model: the round-3 ruling
+  has her first words that way. Whether her model may write them is the lead's decision.
+- Rules for a habit's check-in and a morning written ahead exist and run in the harness, and are not wired into
+  the app.
+
+## A day with 8 of her lines: why, and what holds now
+
+The budget (4) counts her own lines only. By rulings D-66001 and review-53, what the person asked for is not counted:
+a habit's check-in, a leave nudge, a recap, a note they asked for, the wind-down, the check-in after a hard moment.
+So a day could carry 4 counted lines and any number of the others; the 200 made-up days had up to 7.
+
+Changed in `ProactiveGate.check`: a line they asked for takes room in its day. A counted line passes only while the
+day's lines, counted or not, are under the budget, and when a line they asked for is booked into a full day, her own
+lines of that day still to ring give way, the latest first. The check-in after a hard moment takes no room. What they
+asked for is still never held.
+
+| Every line of hers that rang, counted or not | seed 27 | seed 3 | seed 1009 |
+| --- | --- | --- | --- |
+| Days over 4, before the change | 66 | 62 | 70 |
+| Days over 4, after | 36 | 35 | 39 |
+| Of those, days where what they asked for alone was over 4 | 1 | 1 | 2 |
+| Most in one day, before and after | 7 | 7 | 7 |
+| Her own lines that gave way | 77 | 80 | 91 |
+| Counted lines that rang, before and after | 496, 422 | 454, 383 | 489, 413 |
+
+It is not held on every day. On the days still over, her own lines had already rung when a leave nudge was booked
+(a nudge is planned at most 3 hours ahead), and a line that has rung cannot be taken back. Holding those days too
+means dropping something the person asked for, or her saying less every morning in case a nudge comes: the lead's
+decision. The cost of what is in: about 15% fewer of her own lines ring. Taking the change out is `takesRoom` in
+`ProactiveGate.swift`.
+
+Seen on the way, not changed: when a new line replaces an unread one of its kind that has rung, the app forgets the
+old one (`PhoneProactive.admit`), so it stops counting and a fifth counted line can ring that day.
+
 ## The bars, over 200 made-up days
 
 `AwakeSimTests.theBarsOverTwoHundredDays` (seed 27), and the same on two other sets of days (seeds 3 and 1009,
@@ -60,7 +108,7 @@ The harness does not press the nudge's two buttons; those are in `LeaveAnswersTe
 5. `KeptLinesSourceTests`
 6. `LeaveAnswersSourceTests`
 7. `AwakeWiringTests`
-8. `AlertsTests.oneCatalogHoldsEveryCategoryOnce`
+8. `ProactiveGateTests` (the day's room, the weekly leave nudge)
 
 New app files a Mac build must compile: `PhoneWhereabouts.swift`, `PhoneMoveWakes.swift`, `PhoneKeptLines.swift`,
 `AwakeViews.swift`; changed: `PhoneLeaveTime.swift`, `Notifications.swift`, `MemoryNightTask.swift`,

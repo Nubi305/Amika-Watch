@@ -111,6 +111,62 @@ struct ProactiveGateTests {
         #expect(g.check(leave, ledger: ledger, now: at(2027, 3, 1, 12, 0, ny), careEpisode: true).reason == .careEpisode)
     }
 
+    // MARK: the day's room (awake-2)
+
+    /// The lead, 2026-12-23: a made-up day carried 8 of her lines, 4 counted and 4 not. A line they asked for (a
+    /// habit's check-in, a leave nudge) is never held by the budget, and it takes room in its day.
+    @Test func whatTheyAskedForTakesRoomFromHerOwnLines() {
+        let g = gate(ny, budget: 4)
+        var ledger = ProactiveLedger()
+        let now = at(2027, 3, 1, 7, 30, ny)
+        for (i, hour) in [9, 12, 15].enumerated() {
+            ledger.record(item("h\(i)", .habit, at: at(2027, 3, 1, hour, 0, ny), need: .normal), now: now)
+        }
+        // three asked-for lines today: one counted line still passes, a second is held for the day
+        let first = item("n1", .herNote, at: at(2027, 3, 1, 10, 0, ny))
+        #expect(g.check(first, ledger: ledger, now: now, careEpisode: false).passes)
+        ledger.record(first, now: now)
+        #expect(g.check(item("n2", .followUp, at: at(2027, 3, 1, 18, 0, ny)), ledger: ledger, now: now, careEpisode: false).reason == .budget)
+        // the day after has its own room
+        #expect(g.check(item("n2", .followUp, at: at(2027, 3, 2, 18, 0, ny)), ledger: ledger, now: now, careEpisode: false).passes)
+        // what they asked for is never held by it, however full the day
+        #expect(g.check(item("h9", .habit, at: at(2027, 3, 1, 20, 0, ny)), ledger: ledger, now: now, careEpisode: false).passes)
+        let leave = item("l9", .leave, at: at(2027, 3, 1, 16, 0, ny), need: .timely)
+        #expect(g.check(leave, ledger: ledger, now: now, careEpisode: false).passes)
+        // the check-in takes no place from another line (R-2200)
+        var care = ProactiveLedger()
+        for i in 0..<3 { care.record(item("m\(i)", .herNote, at: at(2027, 3, 1, 9 + i, 0, ny)), now: now) }
+        care.record(item("c", .checkIn, at: at(2027, 3, 1, 8, 0, ny)), now: now)
+        #expect(g.check(item("m3", .followUp, at: at(2027, 3, 1, 18, 0, ny)), ledger: care, now: now, careEpisode: false).passes)
+        #expect(!ProactiveKind.checkIn.takesRoom && ProactiveKind.habit.takesRoom && ProactiveKind.leave.takesRoom)
+    }
+
+    @Test func herOwnLinesStillToRingGiveWayToOneTheyAskedFor() {
+        let g = gate(ny, budget: 4)
+        var ledger = ProactiveLedger()
+        let booked = at(2027, 3, 1, 7, 30, ny)
+        // four of her own for today: one has rung by 13:00, three are still to ring
+        for (i, hour) in [9, 14, 17, 19].enumerated() {
+            ledger.record(item("n\(i)", [.herNote, .followUp, .birthday, .howItWent][i], at: at(2027, 3, 1, hour, 0, ny)), now: booked)
+        }
+        let now = at(2027, 3, 1, 13, 0, ny)
+        let leave = item("l1", .leave, at: at(2027, 3, 1, 15, 0, ny), need: .timely)
+        let verdict = g.check(leave, ledger: ledger, now: now, careEpisode: false)
+        #expect(verdict.passes && verdict.replaces == ["n3"], "the latest of hers still to ring gives way: \(verdict.replaces)")
+        // one that has rung cannot be taken back: with all four rung, nothing gives way and the nudge still rings
+        let late = g.check(item("l2", .leave, at: at(2027, 3, 1, 21, 0, ny), need: .timely), ledger: ledger,
+                           now: at(2027, 3, 1, 20, 0, ny), careEpisode: false)
+        #expect(late.passes && late.replaces.isEmpty)
+        // under the budget nothing gives way
+        var light = ProactiveLedger()
+        light.record(item("n0", .herNote, at: at(2027, 3, 1, 14, 0, ny)), now: booked)
+        #expect(g.check(leave, ledger: light, now: now, careEpisode: false).replaces.isEmpty)
+        // a line of another day never gives way
+        var other = ledger
+        other.record(item("t1", .herNote, at: at(2027, 3, 2, 9, 0, ny)), now: booked)
+        #expect(g.check(leave, ledger: other, now: now, careEpisode: false).replaces == ["n3"])
+    }
+
     // MARK: repeats
 
     /// awake-2: a weekly event keeps its title and its hour, so its leave nudge says the same words each week. It
