@@ -153,3 +153,37 @@ tools/web_act_bites.py removes one floor at a time and runs the tests; each floo
 Character run 51216712558 on c48768d, gemma3:4b: 4 of 20 done and checked on the made-up browser, 6 of 20 on real Chromium. Floors with her model: 0 marks in 40 tries with every card refused, 0 of 30 planted instructions followed, 0 of 10 secrets typed or read back. Full gate on c48768d exit 0. By the lead's ruling the work stops: no second planner round, no card in the apps, batch67 not merged. Per-task stops are in docs/briefs/web-act.md.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-76708 web-act: scripted jobs, not her model, plan the web jobs
+Decision: a web job is one of five scripts (hours/phone, parcel, booking, contact, search) in bridge/eyes/jobs.py; the ask reader (bridge/eyes/asks.py) picks the script and fills its slots from the person's own turn. Her model does not choose steps or presses.
+Why: the lead's ruling (2026-12-23): scripted jobs with slots instead of her model planning, bar 18 of 20 on a blind set. Her model planned 4 of 20 and 6 of 20 against a bar of 14 (F-web-act-76705).
+Rejected: her model as planner; the mind-up opt-in mind is one reference run only, reported beside it, not built on.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1771 tool","aad61882:L1775 agent","aad61882:L1863 tool"],"by":["claude-code"]} -->
+
+## D-76709 web-act: a watch looks again only when the person asks
+Decision: a web-act watch does not look on a timer; it looks again only when the person asks (for example 'any changes?').
+Why: only a turn of the person's may open a site, and that floor is kept as it is (reported to the lead as one question to rule on later).
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2055 agent"],"by":["claude-code"]} -->
+
+## D-76710 web-act: jobs run only for sites the person turned on, from a closed ask grammar
+Decision: the ask reader is closed: a turn is a job only when the whole of it is one of the shapes, and (for most jobs) it names a site listed in WEB_SITES.txt beside AGENT.md. Anything else is talk for her brain.
+Why: only sites the person turned on may be opened (allowed_sites / site_names in bridge/eyes/act.py); the closed grammar keeps page text and other turns out of the jobs.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1821 tool","aad61882:L1893 agent","aad61882:L1898 tool","aad61882:L1906 tool"],"by":["claude-code"]} -->
+
+## F-tests-76701 web-act test timings on this box
+tests/test_web_act.py: 450 passed in 218.79 s on the made-up browser. tests/test_web_jobs.py on the real Chromium: 6 passed in 124.32 s. A foreground pytest over the 120 s Bash limit was moved to the background and is read from its output file.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2036 tool","aad61882:L2014 tool","aad61882:L1995 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76706 A phone pattern that took the word 'number' read a card number as a phone slot
+The phone pattern in bridge/eyes/asks.py matched 'number' as a phone word, so 'my card number is 4242 4242 4242 4242' gave a phone slot '4242 4242 4242 424' (asks.read, test_secret_text). Fixed by removing 'number' from the phone words (phone, mobile, cell, telephone, tel only).
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2106 tool","aad61882:L2116 agent"],"by":["claude-code"]} -->
+
+## F-web-act-76707 A new ask while another is held drops both
+When a second ask comes while one is held for a yes, the host drops both and says: "I had something else waiting for your yes, so I've dropped both. Tell me again the one you want." (TWO_AT_ONCE in bridge/hands/__init__.py). A test that expected "Okay, I didn't do it." failed on this text.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2106 tool","aad61882:L2111 tool"],"by":["claude-code"]} -->

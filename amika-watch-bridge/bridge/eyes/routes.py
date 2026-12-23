@@ -27,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
@@ -98,6 +99,25 @@ def default_act(state: dict):
     return WebAct(PlaywrightActBrowser(), allowed=lambda: allowed_sites(agent_gate._home(state)))
 
 
+def install_jobs(state: dict, jobs) -> None:
+    """The scripted web jobs (bridge/eyes/jobs.py) answer /talk turns from now on; None takes them off again."""
+    if jobs is None:
+        state.pop("web_jobs", None)
+    else:
+        state["web_jobs"] = jobs
+
+
+def default_jobs(state: dict, now, env=os.environ):
+    """Off unless AMIKA_WEB_JOBS=on (docs/WEB_ACT_JOBS.md): the scripted jobs on the Bridge's host, for the sites
+    the person turned on and named in WEB_SITES.txt."""
+    if env.get("AMIKA_WEB_JOBS", "off").strip().lower() != "on":
+        return None
+    from .. import agent_gate as gate
+    from .act import site_names
+    from .jobs import Jobs
+    return Jobs(host(state), sites=lambda: site_names(gate._home(state)), now=now)
+
+
 def host(state: dict):
     """The Bridge's tool host, with web-eyes' tools on it, and web-act's."""
     hands = hands_of(state)
@@ -109,6 +129,9 @@ def host(state: dict):
         register_tools(hands.registry, state["eyes_parts"], lookup=lambda: state.get("eyes_tools", {}),
                        remember=lambda result: state.get("eyes_remember", lambda _r: None)(result))
     return hands
+
+
+JOB_TOOL = "web.job"  # what a scripted job's answer is logged as: no site, no page, no value
 
 
 def last_links(state: dict, session: str) -> list[str]:
@@ -185,6 +208,24 @@ async def answer_turn(state: dict, session: str, text: str, screening, now: date
         return None
     hands = host(state)
     shown = _shown(state)
+    jobs = state.get("web_jobs")
+    if jobs is not None:  # the scripted web jobs first: a job's hold is answered by the job, never as web-eyes' own
+        # each /talk request is one turn of theirs, with its own id: the host lets a yes through after a page was
+        # read only when it comes in a later turn than the read (hands._trusted)
+        turn = Turn(session=session, text=text, origin=origin, at=now, id=uuid.uuid4().hex)
+        if not jobs.takes(turn):
+            await asyncio.to_thread(jobs.leave, turn)
+        else:
+            flagged, care = await _flagged(state, text, {}, screening)
+            if flagged:
+                hands.flag(now)  # every hold and every paused job dropped, a care episode started
+                shown.clear()
+                return None, care
+            said = await asyncio.to_thread(jobs.turn, turn)
+            shown.pop(session, None)
+            if said is None:  # takes() said yes: not reached; the screening is finished, so the turn ends here
+                return Seen(NOTHING_WAITING, JOB_TOOL, "none"), care
+            return Seen(said.text, JOB_TOOL, said.status, preview=said.card), care
     held = hands.holding(session)
     if held is None:
         shown.pop(session, None)
@@ -263,5 +304,6 @@ def register(app: FastAPI, ctx) -> None:
     storage.register(StoreSpec("eyes_notes", SCHEMA, purge=purge, wipe=wipe))
     install(ctx.state, default_parts(ctx.now), storage, ctx.now)
     install_act(ctx.state, default_act(ctx.state))
+    install_jobs(ctx.state, default_jobs(ctx.state, ctx.now))
     # A flagged live turn on any route (/talk, /live, /brain/screen ...), card on or off, starts the host's care
     # episode through crisis.CrisisScreen.on_flag, which bridge/hands registers: web-eyes adds no hook of its own.

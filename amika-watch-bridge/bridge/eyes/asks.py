@@ -135,6 +135,7 @@ RULES: list[tuple[re.Pattern[str], str, dict]] = [
     (_p(rf"search (?:site |there |their site )?for (?P<query>.+?){_READ_TOP}?"), "search", {}),
     (_p(rf"(?:read|tell|give) me (?:the )?(?:top|first|best) (?:result|hit|match) for (?P<query>.+?)"), "search", {}),
     (_p(rf"what does site (?:say|have|know|tell us) (?:about|on|for) (?P<query>.+?)"), "search", {}),
+    (_p(rf"search(?: site| there| their site)?{_READ_TOP}?"), "search", {}),  # no query: she asks back
     (_p(rf"(?:look for|look up|find(?: me)?|search for|search|look) (?P<query>.+?){_READ_TOP}?"), "search", {}),
 ]
 NEEDS_SITE_NAMED = ("hours", "phone", "watch", "search", "contact")  # with no site named these are not ours
@@ -189,7 +190,7 @@ def _name(text: str) -> Optional[str]:
 
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"(?:\b(?:phone|number|mobile|cell|tel)(?: number)?(?: is|:)? ?)(\+?\d[\d ()-]{5,16}\d)", re.I)
+_PHONE = re.compile(r"(?:\b(?:phone|mobile|cell|telephone|tel)(?: number)?(?: is|:)? ?)(\+?\d[\d ()-]{5,16}\d)", re.I)
 _TOPIC = re.compile(r"(?:^|[,;] ?|\band )(?:it's |it is )?about (?:the |my |a )?(?P<topic>[\w' -]{2,30}?)(?=[:,;]|$)", re.I)
 _MESSAGE = re.compile(r"(?:\b(?:the |my )?message(?: is| says| reads| should say)?|\bsaying|\bsay|\bthat says|"
                       r"\bthis|\bthe following|\bthem)[,:]? +(?P<m>.+)$", re.I)
@@ -322,9 +323,10 @@ def read(text: str, sites: dict[str, list[str]]) -> Optional[Ask]:
                 slots["thing"] = d["thing"]
         elif job == "search":
             query = d.get("query", "").strip(" ,")
-            if re.fullmatch(r"(?:site|it|them|there)?", query, re.I):
-                continue
-            slots["query"] = query
+            if "query" in pattern.groupindex:
+                if re.fullmatch(r"(?:site|it|them|there)?", query, re.I):
+                    continue
+                slots["query"] = query
         elif job == "contact":
             slots.update(_contact(d.get("rest", "")))
         elif job == "booking":

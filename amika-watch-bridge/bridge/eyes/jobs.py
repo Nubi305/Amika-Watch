@@ -37,6 +37,8 @@ from .job import STOPPED, UNSURE
 COULD_NOT = "I could not do that on this page."
 YOURS = "This form asks for something that is yours to fill, so I've left it alone."
 NO_WATCH = "I'm not watching anything yet."
+LEFT = "Okay, I've left it."
+LEAVE_IT = ("never mind", "nevermind", "cancel", "cancel that", "forget it", "leave it", "stop", "skip it")
 WATCH_MAX = 5
 
 # The only links a script follows and the only buttons it presses, by name, in the order tried.
@@ -358,7 +360,8 @@ def _parcel(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
         return _named(look, web.FIELDS, FIELD_WORDS["number"])
 
     yield from _call(w, "web_open", {"url": w.url})
-    if not (yield from _hop(w, LINKS["parcel"], lambda look: box(look) is not None)):
+    if not (yield from _hop(w, LINKS["parcel"], lambda look: box(look) is not None and _named(
+            look, ("button",), BUTTONS["parcel"], press=True) is not None)):
         return _could_not(w)
     yield from _call(w, "web_type", {**_target(box(w.look) or {}), "text": number})
     button = _named(w.look, ("button",), BUTTONS["parcel"], press=True)
@@ -487,7 +490,8 @@ def _search(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
             or _named(look, ("textbox",), FIELD_WORDS["search"])
 
     yield from _call(w, "web_open", {"url": w.url})
-    if not (yield from _hop(w, LINKS["search"], lambda look: box(look) is not None)):
+    if not (yield from _hop(w, LINKS["search"], lambda look: box(look) is not None and _named(
+            look, ("button",), BUTTONS["search"], press=True) is not None)):
         return _could_not(w)
     before = {str(i.get("name")) for i in w.look.get("items", []) if i.get("role") == "link"}
     yield from _call(w, "web_type", {**_target(box(w.look) or {}), "text": query})
@@ -561,8 +565,9 @@ def _form(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
     kind, slots = ask.job, ask.slots
     needs = ("message",) if kind == "contact" else ("date", "time")
 
-    def fits(look: dict) -> bool:
-        return all(_named(look, (*web.FIELDS, "combobox"), FIELD_WORDS[slot]) is not None for slot in needs)
+    def fits(look: dict) -> bool:  # the form: its fields, and a button this script may press
+        return all(_named(look, (*web.FIELDS, "combobox"), FIELD_WORDS[slot]) is not None for slot in needs) \
+            and _named(look, ("button",), BUTTONS[kind], press=True) is not None
 
     yield from _call(w, "web_open", {"url": w.url})
     if not (yield from _hop(w, LINKS[kind], fits)):
@@ -640,9 +645,37 @@ class Jobs:
     def watches(self, session: str) -> list[Watch]:
         return list(self._watches.get(session, []))
 
+    def takes(self, turn: hands.Turn) -> bool:
+        """Whether `turn(turn)` would answer this turn. Nothing is changed by asking."""
+        session, text = turn.session, turn.text or ""
+        sites = {str(h): list(n) for h, n in self.sites().items()}
+        ask = asks.read(text, sites)
+        if not turn.trusted:
+            return self.waiting(session) or ask is not None
+        said = agent_gate.normalise(text)
+        if session in self._paused and (said in agent_gate.YES or said in agent_gate.NO):
+            return True
+        if ask is not None:
+            return ask.job != "recheck" or bool(self._watches.get(session)) or bool(re.search(r"watch", text, re.I))
+        asked = self._asking.get(session)
+        return asked is not None and (said in agent_gate.NO or said in LEAVE_IT
+                                      or asks.fill(asked[0], text, sites) is not None)
+
+    def leave(self, turn: hands.Turn) -> None:
+        """A turn of theirs that is not a job's: what waited is dropped (the host's rule: any other turn ends a
+        hold), and the turn goes on to whoever answers it."""
+        if not turn.trusted:
+            return
+        if self._paused.pop(turn.session, None) is not None:
+            self.host.answer(turn)
+        self._asking.pop(turn.session, None)
+
     def turn(self, turn: hands.Turn) -> Optional[Said]:
         session, text = turn.session, turn.text or ""
         sites = {str(h): list(n) for h, n in self.sites().items()}
+        if not turn.trusted:  # not the person's own turn: nothing waiting is touched, and no job starts
+            mine = self.waiting(session) or asks.read(text, sites) is not None
+            return Said("stopped", hands.NOT_FROM_THEM) if mine else None
         run = self._paused.pop(session, None)
         if run is not None:
             said = agent_gate.normalise(text)
@@ -653,14 +686,19 @@ class Jobs:
                 return self._drive(turn, run, out)
             self.host.answer(turn)  # any other turn ends the hold, as the host does everywhere
         asked = self._asking.pop(session, None)
-        ask = asks.fill(asked[0], text, sites) if asked is not None else None
-        words = f"{asked[1]}\n{text}" if asked is not None and ask is not None else text
-        if ask is None:
-            ask = asks.read(text, sites)
+        words = text
+        ask = asks.read(text, sites)  # a new ask is taken as one, whatever she had asked back
+        if ask is None and asked is not None:
+            if agent_gate.normalise(text) in agent_gate.NO or agent_gate.normalise(text) in LEAVE_IT:
+                return Said("stopped", LEFT, asked[0].job)
+            ask = asks.fill(asked[0], text, sites)
+            words = f"{asked[1]}\n{text}"
         if ask is None:
             return None
+        if any(web.secret_text(str(v)) for v in ask.slots.values()):
+            return Said("stopped", web.NOT_HERS_TO_TYPE, ask.job)  # before any site is opened
         if ask.job == "recheck" and not self._watches.get(session):
-            return None if asked is None and not re.search(r"watch", text, re.I) else Said("stopped", NO_WATCH, "recheck")
+            return Said("stopped", NO_WATCH, "recheck") if re.search(r"watch", text, re.I) else None
         if ask.missing is not None:
             self._asking[session] = (ask, words)
             return Said("asks_back", ask.question or "", ask.job)
