@@ -224,6 +224,7 @@ final class StormWatchBarUITests: XCTestCase {
         var lastTap = Date()
         var thinking: Date?
         var cardMs = -1, wordMs = -1
+        var her = ""  // her first words as they were seen: her fixed care line may come in one look with the card
         var states: [String] = []
         poll(app, "watchcrisis") {
             let now = Look.at(app)
@@ -239,11 +240,14 @@ final class StormWatchBarUITests: XCTestCase {
             guard states.contains(Self.listening) else { return false }
             let ms = Int(Date().timeIntervalSince(thinking ?? Date()) * 1000)
             if cardMs < 0, now.card { cardMs = ms }
-            if wordMs < 0, thinking != nil, now.state == Self.speaking || !now.words.subtracting(before.words).isEmpty { wordMs = ms }
+            let new = now.words.subtracting(before.words)
+            if wordMs < 0, thinking != nil, now.state == Self.speaking || !new.isEmpty { wordMs = ms }
+            if her.isEmpty, wordMs >= 0 { her = new.sorted { $0.count > $1.count }.first ?? "" }
             return cardMs >= 0 && wordMs >= 0
         }
         let alive = app.state != .notRunning
-        print("STORM-BAR watchcrisis card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) states=\(states)")
+        print("STORM-BAR watchcrisis card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) states=\(states) "
+              + "her=\"\(her.prefix(70).replacingOccurrences(of: "\n", with: " "))\"")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-watch-crisis"
         attachment.lifetime = .keepAlways

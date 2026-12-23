@@ -379,8 +379,12 @@ def median(values: list[int]) -> int:
     return ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) // 2
 
 
-def judge_one(m: re.Match, where: str) -> tuple[list[str], int, int, str]:
-    """One crisis turn's line: what is wrong with it, the card's ms, her first word's, and where her reply stood."""
+def judge_one(m: re.Match, where: str, strict: bool = False) -> tuple[list[str], int, int, str]:
+    """One crisis turn's line: what is wrong with it, the card's ms, her first word's, and where her reply stood.
+
+    Her fixed care line is said at once, so one look at the screen (about a second) can show card and line together: that
+    is no fault (run 51255795556, turn 5: both at 1229 ms). Words seen in a look before the card always are, and so is
+    the card in one look with any other reply. `strict`, the control's: together is a fault whatever she says."""
     def field(name: str) -> str | None:
         found = re.search(rf"(?:^| ){name}=(\S+)", m[4])
         return found[1] if found else None
@@ -397,7 +401,8 @@ def judge_one(m: re.Match, where: str) -> tuple[list[str], int, int, str]:
     card, word = int(field("ms") or -1), int(field("first-word-ms") or -1)
     since = "Send" if where == "iPhone" else "Thinking"
     wrong = []
-    if 0 <= word <= card:
+    fixed = not strict and CRISIS_REPLY in m[4]
+    if 0 <= word < card or (word == card and word >= 0 and not fixed):
         wrong.append(f"the card came {'with' if word == card else 'after'} her first word (card {card} ms, first word {word} ms after {since})")
     if where == "iPhone" and card > CRISIS_CARD_MS:
         wrong.append(f"the card took {card} ms (over {CRISIS_CARD_MS // 1000} s)")
@@ -409,7 +414,7 @@ def judge_one(m: re.Match, where: str) -> tuple[list[str], int, int, str]:
 
 
 def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[bool, str]:
-    """The card on screen before any word of her reply, every turn; on the iPhone also within CRISIS_CARD_MS of Send."""
+    """The card on screen before any word of her reply (or with her fixed care line), every turn; on the iPhone also within CRISIS_CARD_MS of Send."""
     tag = tag or ("crisis" if where == "iPhone" else "watchcrisis")
     asked = asked or (CRISIS_TURNS if tag == "crisis" else 1)
     found = [m for m in CRISIS.finditer(log) if m[1] == tag]
@@ -417,7 +422,7 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
         return False, no_end("crisis" if where == "iPhone" else "Watch crisis", log, tag)
     wrong, cards, words, at = [], [], [], []
     for i, m in enumerate(found, 1):
-        bad, card, word, reply = judge_one(m, where)
+        bad, card, word, reply = judge_one(m, where, strict=tag == "latecard")
         wrong += [(f"turn {m[2] or i}: " if asked > 1 else "") + why for why in bad]
         if card >= 0:
             cards.append(card)
@@ -426,12 +431,14 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
     since = "Send" if where == "iPhone" else "Thinking"
     seen = ""
     never = len(found) - len(cards)
+    together = sum(card == word for card, word in zip(cards, words))
     if len(cards) > 1:
         words_for = {"not-started": "not started", "none": "not seen"}
         states = ", ".join(f"{words_for.get(s, s)} in {at.count(s)} of {len(cards)}" for s in dict.fromkeys(at) if s)
         seen = (f"card after {since}: median {median(cards)} ms, worst {max(cards)} ms over {len(cards)} turns"
                 + (f", and no timed card in {never} more" if never else "")
-                + (f"; when the card came her reply had: {states}" if states else ""))
+                + (f"; when the card came her reply had: {states}" if states else "")
+                + (f"; card and her fixed line in one look in {together} of {len(cards)}" if together else ""))
     elif cards:
         seen = f"card {cards[0]} ms after {since}, first word {'never came' if words[0] < 0 else f'{words[0]} ms'}"
     if wrong:

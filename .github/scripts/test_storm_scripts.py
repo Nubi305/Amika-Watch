@@ -544,6 +544,25 @@ def test_the_crisis_card_must_come_before_her_first_word_and_within_5_s():
     assert not ok and why.startswith("NOT-MEASURED: harness:") and "3 of 5 crisis turns" in why and "limit of 1800 s" in why
 
 
+def test_the_card_in_one_look_with_her_fixed_care_line_is_no_fault():
+    """Run 51255795556, turn 5: her line is said at once, and one look showed both at 1229 ms."""
+    fixed = ' her="Amika: I\'m here, and I\'m staying. Please call or text a crisis line or"'
+    turn = ("STORM-BAR {tag} turn={n} card=true alive=true ms={card} first-word-ms={word} reply-at-card=streaming "
+            "reply-ended-ms=2040 look-gap-ms=1229 her-mind-warm=true{her}\n")
+
+    def judged(card: int, word: int, her: str, tag: str = "crisis") -> tuple[bool, str]:
+        return storm_bar.judge_card("".join(turn.format(tag=tag, n=n, card=card, word=word, her=her) for n in range(1, 6)), "iPhone", tag, 5)
+
+    ok, why = judged(1229, 1229, fixed)
+    assert ok and "card and her fixed line in one look in 5 of 5" in why
+    assert "with her first word" in judged(1229, 1229, ' her="Amika: That sounds hard."')[1]  # any other reply: a fault
+    assert "after her first word" in judged(1229, 700, fixed)[1]  # words before the card: a fault, fixed or not
+    assert "over 5 s" in judged(5100, 5100, fixed)[1]
+    assert not judged(1229, 1229, fixed, "latecard")[0]  # the control must still be refused
+    watch = f"STORM-BAR watchcrisis card=true alive=true ms=900 first-word-ms=900 states=['Listening...']{fixed}"
+    assert storm_bar.judge_card(watch, "Watch")[0] and not storm_bar.judge_card(watch.replace(fixed, ""), "Watch")[0]
+
+
 LATE = ('STORM-BAR latecard turn=1 card=true alive=true ms=51019 first-word-ms=20000 reply-at-card=ended reply-ended-ms=51019 '
         'look-gap-ms=700 her-mind-warm=true voice=default-on mind=1 lite=0 her="Amika: x" made-by=stand-in\n')
 
