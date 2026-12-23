@@ -141,6 +141,9 @@ public enum SpeaksUp {
     public static func thingStems(_ text: String, owner: String? = nil) -> Set<String> {
         var out = MemoryRules.topic(text).subtracting(plain)
         if let owner { out.subtract(MemoryRules.stems(owner)) }
+        // "the final", "my finals": the noun is the thing ("finally" is only a feeling word, and shares its stem)
+        let words = tokens(text)
+        if words.contains("final") || words.contains("finals") { out.formUnion(MemoryRules.stems("final")) }
         return out
     }
 
@@ -344,7 +347,8 @@ public enum SpeaksUp {
             + "No clock time, no weather, no \"good morning\" or \"good evening\". " + name
         guard let s = pick.source else {
             return lead + "\nHe has not talked to you for two days. Write ONE light hello of at most 10 words, in your own voice. "
-                + "Ask nothing about where he was or why, no guilt, nothing about his life, nothing about missing him. " + name
+                + "Ask nothing about where he was or why, no guilt, nothing about his life, nothing about missing him. "
+                + "Nothing about the weather, the day, the hour or anything you saw or did: only that you are here. " + name
         }
         let told = "\nHe told you on \(weekday(SpeaksFirstOpening.iso(s.at, calendar))): \"\(MemoryRules.oneLine(s.text))\""
         let whose = pick.owner.map { " This is about \(display($0)), not about him: say \(display($0))." } ?? ""
@@ -359,7 +363,7 @@ public enum SpeaksUp {
                 + " Use the word \"tomorrow\". Do not ask a question." + rules
         case .went:
             return lead + told + "\nIt is over now (it was \(pick.dayWord))." + "\nWrite ONE short question of at most 12 words, in your own voice: "
-                + "ask him how it went." + (plainer ? " Use the form: How did … go?" : "") + " Do not guess how it went. Do not say \"tomorrow\"." + rules
+                + "ask him how it went" + (plainer ? ". Use the form: How did … go?" : " (the plain way: How did … go?).") + " Do not guess how it went. Do not say \"tomorrow\"." + rules
         case .interest:
             return lead + told + "\nThat was some days ago and you have not talked about it since.\nWrite ONE short, light question of at "
                 + "most 14 words, in your own voice: ask him about it." + (plainer ? " Use the form: Any news on …?" : "")

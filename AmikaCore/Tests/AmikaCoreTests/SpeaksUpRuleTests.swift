@@ -275,6 +275,20 @@ struct SpeaksUpCheckTests {
         #expect(check("Tomorrow's the presentation. I'm with you.", .eve) == .pass("Tomorrow's the presentation. I'm with you."))
     }
 
+    /// "the final" is the thing (the noun); "finally" is only a feeling word, and never names it.
+    @Test func theFinalIsAThingAndFinallyIsNot() {
+        let final = SpeaksFirstSource(key: "f", text: "our five-a-side final is on Thursday", eventOn: "2026-12-10",
+                                      at: at(2026, 12, 7, 19, 0, cal).timeIntervalSince1970)
+        let pick = SpeaksUpPick(topic: .today, source: final, dayWord: "today")
+        #expect(SpeaksUp.check("Today's the final. I'm rooting for you.", pick: pick, ring: ring, calendar: cal, heldName: nil)
+                == .pass("Today's the final. I'm rooting for you."))
+        var exam = final
+        exam.text = "I finally have my exam on Thursday"
+        #expect(!SpeaksUp.thingStems(exam.text).contains("final") && SpeaksUp.thingStems(final.text).contains("final"))
+        #expect(SpeaksUp.check("It's finally today. I'm thinking of you.", pick: SpeaksUpPick(topic: .today, source: exam, dayWord: "today"),
+                               ring: ring, calendar: cal, heldName: nil) == .drop("the thing's words missing"))
+    }
+
     @Test func eachWayALineFailsIsDropped() {
         #expect(check("Thinking of you today.") == .drop("the thing's words missing"))
         #expect(check("Your presentation is tomorrow, good luck.") == .drop("a wrong day word"))

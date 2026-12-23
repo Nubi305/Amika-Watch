@@ -75,3 +75,9 @@ Worked: the literal "casual_neutral", which is the value of the internal default
 Tried: `timeout 560 swift test --skip-build --filter "SpeaksFirst|HowItWent|CoreTests|Moments"`. It printed '[0/1] Planning build' and then exit 124 with no 'Test run with' line. Worked: a rerun with output to a log file, which gave 'Test run with 86 tests in 25 suites passed after 5.591 seconds.'
 
 <!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L938 agent","eb38e5c1:L939 tool","eb38e5c1:L966 tool"],"by":["claude-code"]} -->
+
+## D-92204 speaks-up (D-27851): closed rules pick from their kept sentences, her mind judges standing and writes, a closed check wi
+Branch claude/v15-speaks-up. AmikaCore/Sources/AmikaCore/SpeaksUp.swift (rules, check, fixed lines, now block SpeaksUpToday) and SpeaksUpWriter.swift. Candidates: today, eve (only with a feeling word), went (after its end, once), interest/person pick-ups (one a day, never twice), hello after 48 h once. Only later lines that can bear on the thing are read by her mind in a one-word standing question (ON/OFF/MOVED/DONE/UNSURE; only ON speaks). Her line is checked (thing's words, day word, question/wish, 140 chars, no word they did not say); else SpeaksUp.fixed quotes their sentence whole (84 chars at most) or names only the day. Things said within 30 min of a flagged turn, flagged facts, a low stretch (72 h) and an ask for space are silent. Switch: SpeaksFirstPlan.eventLinesKey, default on. Mac that answers: decide returns 'the Mac counts' (one counter). Eval: evals/speaks_up (74 made-up states, run.py on gemma-3-4b through amika-phone-turn-mind, judge.py). Rejected: a second memory for interests (closed frames over kept 'said' sentences instead).
+Why: D-2233's failure was code cutting a 'thing' out of a sentence and her model asserting changed things; here no code cuts
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
