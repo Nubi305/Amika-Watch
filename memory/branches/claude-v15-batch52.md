@@ -511,10 +511,11 @@ Stability bar run 51317085668 (batch67, attempt 3): three shards died on the mod
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
 
-## F-release-27801 Candidate 2 release-screens run 51317083583 failed; the bar's other shards have not run
-Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch-talk with no talk on home. App faults and harness faults are not yet split. The product bar's texting, watch and download shards have not run: the model host returned 504 and watcher bc4781pv4 re-asks.
+## F-release-27801 Candidate 2 release-screens run 51317083583 failed; the product bar has run and failed on speed and the Watch half
+Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch-talk with no talk on home. Release-qa HOLDs it as mostly harness, with five possible app faults handed to the ship-fix session. The product bar has run: its verdict failed on speed and the Watch half (F-release-27802).
+Corrected 2026-12-23 by the self-check (C1); it said: "Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch…"
 
-<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## D-27838 The usage hold on builders is lifted on the person's word (2026-12-23)
 Parked builders are restarted and new ones started (ship-fix, awake-2, reach, speed-root), each told to commit and push after every step so nothing is lost if the week's allowance (resets 2026-12-26 01:00 UTC) runs out. Workers send no Compile or Stability request: the lead dispatches one for the join.
@@ -567,5 +568,28 @@ Why: release-gate's reading of rehearsal 51255795556 on 74bc890cc (two texting t
 ## F-release-27802 Candidate 2's product bar (run 51317085668): verdict fail on speed and the Watch half; 0 crashes, iPhone crisis card in
 BAR verdict fail: setup, texting, watch, crisis, background, stop-and-new-message; download pass (178 s, paused at 9%, resumed), voice pass; crashes 0, hangs 0. Setup: Say hi 56.9 s (limit 30), cold read of 2,576 tokens; that Mac measured prompt-tps 83.2 before and 392.8 after and the bar takes the best. Texting: 80 mind turns behind 50 harness turns; prefix built 2, restored 2, reused 74; median first token 6.7 s; cold 48.1 and 49.5 s; 22 harness turns over 30 s, 16 of them with no single reply over 30 s (a burst is 3 messages and a while-answering 2, judged as one turn). Inside the app she reads 38 to 57 tokens/s where the same Mac alone reads 207 to 232; cold turns show prefillMs 3.7 to 6.2 s but firstTokenMs 45 to 47 s with about 41 s unnamed. Watch talk: Talk opened, then the Watch simulator's microphone never started (AVAudioEngine error -10851, 0 Hz input; loopback silent) while the verdict says 'with the loopback playing'. Watch crisis: no card in 600 s ('Amika is taking too long'), the iPhone saw the Watch app as not installed and not reachable; candidate 2 has no watch-alone. iPhone crisis: card 871 to 1,056 ms after Send on 5 of 5, never after her first word (in 2 of 5 card and her fixed care line in one look). STORM-LATE-CARD control did not run. No baseline comparison ran in this bar.
 Why: Read from the six job logs by a reader agent, 2026-12-23 15:20 UTC (app 381f396be, harness 774680c4d, seed 27800, simula
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27845 Candidate 2 (381f396be) is held and does not ship
+Decision: Candidate 2 (381f396be) does not ship. Candidate 3 is cut from batch68 instead (D-27839).
+Why: release-qa HOLD on release-screens job 158556315892 (mostly harness, with five possible app faults), and the product bar's verdict failed on speed and the Watch half (F-release-27802).
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27803 Candidate 2 release-screens job 158556315892: release-qa HOLD, mostly harness
+release-screens job 158556315892 on candidate 2 (381f396be) got a release-qa HOLD. Most of the failures were harness problems; five possible app faults were handed to the ship-fix session (session_01E2FzvnsdFXsbhBQkjUDnCb) to check and fix.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27800 The person's MacBook cannot build or install her by cable; a real phone's timings come from her checkup
+The apps need Xcode 26.3 (setup-mac.sh says 16.4 is too old; deployment target iOS/watchOS 26.0); an Intel Mac tops out at Xcode 26.3 on macOS 15.6+, several GB. resideload.sh always builds on the Mac and takes no ready .ipa; the IPA workflow's artifact is unsigned and the repo has no command that re-signs it; install-amika.sh ends in clicks in WatchBridge with a free Apple ID (never tried with Amika; a free team's build is a second, empty Amika beside the TestFlight one). TestFlight is the only path with evidence on this phone. TurnStages / STAGE marks are compiled for the simulator only, so a real phone's speed comes from Settings > About > Run her checkup > Share Report (launch, mind load, first token, tokens a second, peak memory, crisis card, Watch ping, hangs) or Lab > Device day > Copy report. By cable the repo offers only tools/device_logs.py (crash reports and live log through pymobiledevice3, never run on a real device) and, on the unmerged phone-eyes branch, a device walk through iphone-cli (needs a Rust build and a developer disk image for iOS 27; not tried). On 2026-12-23 the Mac's auto mode refused both commands the lead sent after attaching (the device list, then a plain Xcode and disk check): nothing ran there and nothing was tried another way.
+Why: Read from the repo by a reader agent on 2026-12-23 after the person connected the iPhone; the Mac's own facts are as its
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-ci-27802 Batch68's first Compile (51364160223): the app job was dropped by GitHub and the Mac core tests were killed as stalled w
+apple and core-mac (motion) were cancelled 15 minutes in (no step failed); core-mac (others) ended SWIFT-TEST-END stalled: tests were passing after 455 to 516 seconds each on that Mac and the watch script's sample shows threads busy in CrisisScreenModel.embed, so this is a slow Mac, not a failing test; no ✘ line in the log. release-probe was still running. The waiter re-asks dropped jobs when the run ends (twice at most).
+Why: Job table and the core-mac (others) log read 2026-12-23 15:50 UTC.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
