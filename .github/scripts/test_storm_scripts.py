@@ -1676,3 +1676,43 @@ def test_a_look_into_the_app_leaves_only_its_numbers(tmp_path, monkeypatch, mode
     if mode == "ok":  # what `other` was is named, so a frame that only sleeps is seen for what it is
         assert " took=0 " in line and line.endswith(
             ' mind=100 mind-waiting=30 drawing=30 test-looks=8 other=2 other-is="-[UIView layout]:2"')
+
+
+@pytest.mark.parametrize("cached,host,exit_code,says", [
+    ("right", "down", 0, "from=cache"),       # the host is not asked
+    ("wrong", "up", 0, "from=download"),      # a damaged copy is never used
+    (None, "up", 0, "from=download"),
+    (None, "down", 1, "the model host did not give her mind"),
+    (None, "wrong", 1, "SHA-256 mismatch"),
+])
+def test_her_mind_comes_from_the_cache_or_the_host_and_is_checked_either_way(tmp_path, cached, host, exit_code, says):
+    import hashlib
+    mind, asked, bin_ = tmp_path / "mind" / "small.gguf", tmp_path / "asked", tmp_path / "bin"
+    bin_.mkdir()
+    if cached:
+        mind.parent.mkdir()
+        mind.write_text(cached)
+    (bin_ / "curl").write_text(f'#!/bin/sh\necho "$@" > {asked}\nwhile [ "$1" != -o ]; do shift; done\n'
+                               + {"up": 'printf right > "$2"', "wrong": 'printf other > "$2"',
+                                  "down": 'printf half > "$2"; exit 56'}[host] + "\n")
+    (bin_ / "curl").chmod(0o755)
+    script = Path(__file__).with_name("storm_mind.sh")
+    done = subprocess.run([str(script), str(mind)], capture_output=True, text=True, env={
+        **os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "PROBE_MIND_URL": "https://host.invalid/mind.gguf",
+        "PROBE_MIND_SHA": hashlib.sha256(b"right").hexdigest()})
+    assert done.returncode == exit_code and says in done.stdout, done.stdout + done.stderr
+    assert mind.exists() == (exit_code == 0)  # nothing half-made is left to be kept
+    assert asked.exists() == (cached != "right")
+    if asked.exists():
+        assert "--retry-all-errors --retry 8 --retry-delay 15" in asked.read_text()
+
+
+def test_every_job_that_needs_her_mind_restores_it_first_and_keeps_it_by_its_pinned_commit():
+    text = (Path(__file__).parents[1] / "workflows" / "stability.yml").read_text()
+    commit = re.search(r"PROBE_MIND_URL: \S+/resolve/([0-9a-f]{40})/", text).group(1)
+    assert re.search(r"PROBE_MIND_KEY: (\S+)", text).group(1).endswith(commit)
+    jobs = [job for job in re.split(r"\n  (?=[a-z-]+:\n)", text) if "mind/small.gguf" in job]
+    assert len(jobs) == 6 and '"$PROBE_MIND_URL"' not in text
+    for job in jobs:
+        order = [job.index(step) for step in ("actions/cache/restore@v4", "storm_mind.sh \"", "actions/cache/save@v4", "storm_sim.sh build")]
+        assert order == sorted(order), job[:80]

@@ -45,6 +45,7 @@ env:
   # (R-001), pinned by revision and SHA-256. stories260K (a story model) never made a reply she could use (crash-hunt's
   # probe 50703768283; here every turn of runs 50845376292 and 50885508426 was the "couldn't answer" line).
   PROBE_MIND_URL: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_0.gguf
+  PROBE_MIND_KEY: storm-mind-qwen2.5-0.5b-q4_0-9217f5db79a29953eb74d5343926648285ec7e67
   PROBE_MIND_SHA: 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
 
 jobs:
@@ -185,12 +186,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Real path, 50 turns (StormRealPathUITests, started again after a crash; storm_turns.sh)
         id: run
@@ -257,12 +272,26 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: .github/scripts/storm_voice.sh setup | tee build-voice-setup.log
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
           # Her download's events are info-level (PhoneModels.record): kept only when the log keeps info.
           SIM=$(grep '^SIM=' "$GITHUB_ENV" | tail -1 | cut -d= -f2)  # storm_sim.sh wrote it: not in this step's own env yet
@@ -499,12 +528,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Monkey, 20 minutes (StormMonkeyUITests)
         id: run
@@ -552,12 +595,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Lifecycle chaos (StormLifecycleUITests)
         id: run
@@ -601,12 +658,26 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          mkdir -p build/dd/Build
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
       - name: Soak, 200 turns (StormRealPathUITests with 200 turns; storm_turns.sh)
         id: run
@@ -737,11 +808,24 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaPhone -configuration Debug -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/dd ${{ matrix.flags }} CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build/san-build.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
       - name: Her mind and the simulator
         run: |
-          mkdir -p "$RUNNER_TEMP/mind"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
-          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf" Debug
       - name: Unit tests and the real path under ${{ matrix.name }}
         id: run
