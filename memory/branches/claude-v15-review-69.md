@@ -108,3 +108,13 @@ Replaces F-build-2600.
 `swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run and read its output file. In the review-69 round 3 pass (2026-12-23) a build in a fresh worktree printed `Build complete! (557.74s)`.
 
 <!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L1355 tool"],"by":["claude-code"]} -->
+
+## D-30801 Only a phrase flag starts a care episode; a flag only a model gave gets the fixed line
+Decision: In AmikaCore a flag starts a care episode only when the phrase screen sent it (`startsEpisode` = showsCard && sources contains "phrase"). A flag only a model gave still shows the card and gets the fixed line (`answersWithTheFixedLine`), but starts no episode. Lead commit 094c9548 on claude/v15-watch-alone (192f66ef). Why: measured 2026-12-22 on evals/ask_right/cases_dev.jsonl: the screen's model flags 39 of 358 ordinary asks and 8 of 102 ordinary talk lines (e.g. "set an alarm for 9pm tonight"), the phrases 0 and 0, and 33 of the 40 crisis lines. Revisit: widen the rule once the model's false flags on ordinary lines are measured at 2% or under.
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L1472 agent","e21d01de:L1475 tool","e21d01de:L1484 tool"],"by":["claude-code"]} -->
+
+## F-tests-30803 A Swift probe file written by a bash Python script got Python text in it and failed to build
+Writing `AmikaCore/Tests/AmikaCoreTests/ZZReview69c.swift` through a bash heredoc whose content came from a Python script put Python source in the file. `swift build --build-tests` failed with `ZZReview69c.swift:1:18: error: consecutive statements on a line must be separated by ';'` and `expressions are not allowed at the top level`. What worked: rebuild the file from the transcript's own heredoc with a script (probe/rec.py), then build; the build then completed in about 334 s.
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L1515 tool","e21d01de:L1526 tool","e21d01de:L1537 agent"],"by":["claude-code"]} -->
