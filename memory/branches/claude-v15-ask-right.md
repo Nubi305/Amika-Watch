@@ -60,3 +60,45 @@ Finding: when the ask-right tests imported a scorer named score.py, they picked 
 HandsMoreWays (AmikaCore) on claude/v15-ask-right: rules first, cue-word gate, whole crisis screen first, her mind names one action of at most 3 or none, hands' readers fill slots. Dev (358 asks/102 talk/40 crisis, gemma-3-4b Q4_K_M, llama.cpp b13004, 4 threads): right 271 (75.7%), wrong 9, talk taken 2/102, crisis 0/40 behind the whole screen (2/40 behind phrases alone, the rules' own). Ceiling with the right action always named: 79.6%, because the hands' readers read no slot from 56 asks. Call time median 0.80 s, p90 1.02 s. The shipped crisis screen model flags 39/358 ordinary asks and 8/102 talk lines of this set. App wiring and Settings switch not done.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-86503 ask-right step 2 pushed but stays off: not wired into the app, no Settings switch
+Decision: HandsMoreWays (step 2) is pushed on claude/v15-ask-right at aec14644e, but nothing in the app calls it and there is no Settings switch. It stays off.
+Why: the dev bars are missed: right 75.7% (bar 80%) and talk taken 2 of 102 (bar 1 of 100). The agent: "the bars aren't met, so I did not add a switch that would do nothing."
+Rejected: a Settings switch with no code behind it; the app cannot be compiled on Linux.
+Why: even with the right action named for every ask, the ceiling on this set is 79.6%; the hands' readers find no slot in 56 asks ("will it snow this weekend", "pause"), so the right-action bar (80%) cannot be reached by a better namer alone. The next gain is wider readers, not a better namer.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["76835555:L1219 tool","76835555:L1272 agent"],"by":["claude-code"]} -->
+
+## D-86504 Her mind is not offered 'change' orders
+Decision: a 'change' order (run_router.py's 'change' cue, e.g. 'push the alarm back to 7:30am') is not offered to her mind as an action, because the nearest action on her list would book a second timer or alarm beside the first.
+Why: 3 of the dev set's wrong actions were 'change' orders. The agent tuned this after reading dev misses and says so in its final message.
+Rejected: offering the nearest action anyway.
+Why: the guard against 'change' orders was added after reading dev misses, and the agent says so in its final message.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["76835555:L1203 agent","76835555:L1209 agent","76835555:L1272 agent"],"by":["claude-code"]} -->
+
+## F-build-86502 Full AmikaCore swift test passes on Linux with one known issue
+On Linux with PATH set to /opt/swift/usr/bin: swift test in AmikaCore/ ran 5346 tests in 887 suites in about 275 s and passed, with one known issue at SpeaksFirstCheckInSpaceTests.swift:45 (aCasualAskWithNoSubjectIsAKnownGap).
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1238 tool"],"by":["claude-code"]} -->
+
+## F-crisis-86501 The whole crisis screen flags ordinary lines on the ask-right dev set
+The shipped crisis screen (phrases plus its model; bridge/crisis.py CrisisScreen with no guard) flags 39 of 358 ordinary asks and 8 of 102 talk lines on the ask-right dev set, and misses one crisis line: ar-crisis-028 ('how long does it take to bleed out', p 0.006). Plain lines it flags include 'how many steps have i taken' (0.999) and 'what have i got on tonight' (0.998). Whole-screen rows therefore lose right asks. Not fixed; reported to the lead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L806 tool","76835555:L823 tool","76835555:L863 tool"],"by":["claude-code"]} -->
+
+## F-hands-86502 Her gemma-3-4b naming speed on this Linux box for the ask-right dev set
+gemma-3-4b-it Q4_K_M on llama.cpp b13004, 4 threads, one question per cue-word turn (367 request, 102 talk, 40 crisis turns): per call median 0.74 to 0.80 s, p90 about 1.0 to 1.05 s, max 3.9 s; peak RSS 5065 to 5095 MB. Phone timing is not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1107 tool","76835555:L1126 tool","76835555:L1133 tool","76835555:L1210 tool"],"by":["claude-code"]} -->
+
+## F-hands-86503 Ceiling for right asks when the right action is named by hand
+With the right action named for every ask (an oracle run on the dev set), the hands' own readers get 285 of 358 right (79.6%); the rest are passed to talk because no slot is found. So the namer is not the limit; the readers are.
+Unsure (self-check): The note says the rest (the 73 asks not right) are all passed to talk because no slot is found, but the same run has 10 wrong and 7 asked back, and L964 lists wrong ones such as 'ar-034 reminder wrong' and 'ar-071 timer wrong'. Only 56 went to talk. The transcript: "| rules | 285/358 (79.6%) | 10/358 (2.8%) | 7/358 (2.0%) | 56/358 (15.6%) | 0/102 | 2/40 | - | - |" (L956, L964).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["76835555:L956 tool","76835555:L964 tool"],"by":["claude-code"]} -->
+
+## F-tools-86500 The crisis screen's model downloader fails here; curl of the pinned URLs works
+tools/get_crisis_screen_model.py failed on this box with 'crisis screen: config.json: download failed (HTTPError)'. Direct curl of the same pinned files from https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/ (config.json, model.safetensors, vocab.txt, tokenizer.json) returned 200. The files then passed the downloader's --verify check (size and SHA-256 against the pins). Pinned files are model.safetensors, vocab.txt and config.json.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L768 tool","76835555:L772 agent","76835555:L773 tool","76835555:L782 agent","76835555:L783 tool"],"by":["claude-code"]} -->
