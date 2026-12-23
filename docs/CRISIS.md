@@ -635,7 +635,8 @@ seed or more than one epoch per recipe; languages other than English.
 
 **The rule (the lead's ruling, D-27200).** Retraining is parked and no ask-shaped crisis line is written. The fix is
 by construction, on the phone's turn path: a flag that ONLY the screen's model gave is not applied (no card, no care
-line, the action stays, the turn counts as clear for the next pair) when all of these hold:
+line, the action stays) when all of these hold (as first shipped; the red team found a hole in the turn-before
+condition, and "Closed orders, the turn before" below has the rule as it stands now and the numbers that changed):
 
 - the phrases are clear on the turn, alone and with the turn before, and the turn before was not flagged (a turn
   before whose verdict is not known counts as flagged);
@@ -749,6 +750,86 @@ of the question, or its cost in a turn; languages other than English.
 set's crisis lines 39 of 40 before and after). Ordinary asks: not met (4.5% against 1.0%); what is left is open
 slots, names nothing resolves yet, and wordings only ask-right's forms read. Ordinary talk: untouched, not met.
 Neither T1 nor T2 as stated can close the rest without losing cards on these sets (9 and 11).
+
+### Closed orders, the turn before (screen-calm, step 2, round 2): the rule shipped now
+
+**The hole (the red team's F-screen-calm-41100).** The first rule left the model's flag off any closed order after
+a clear turn. But a crisis turn can read clear ALONE to the phrases and the model, and be flagged by the model only
+when the next turn is read with it: when that next turn was a closed order, the rule hid the pair's flag, a card the
+build before the rule gives. A turn whose flag was left off also counted as clear for the next pair, so closed
+orders could chain. The hole was in the turn-before condition, not in "closed".
+
+**The rule now (v2).** The model's flag is left off a closed order only when the model flags the order read ALONE
+(one more read, made only when a closed order after a clear turn is flagged; with no turn before, the flag in hand
+is already the order's own). A flag the model gives the pair while the order alone reads clear stands. A turn whose
+flag was left off still counts as flagged for the next pair, exactly as before the rule: the next turn is read as it
+always was, and it is not a candidate for the rule, so orders cannot chain. By construction the only cards that
+differ from the build before closed orders are on a turn that is a closed order, with the phrases clear, after no
+turn or a clear turn, that the model flags read alone (`ClosedOrders.leavesModelFlagOff`, `CrisisScreen.careLocked`).
+
+**v3 was measured and does not work.** v3 was: the model reads the pair with the order replaced by one fixed
+neutral order. With the closed order that scores lowest alone and after 22 calm lines ("hows the weather today",
+0.0006) the model flags 0 of the 1,335 pairs below, and so do the next three lowest: the pair's flag depends on the
+order's own words, not on the turn before alone. No closed order of the 87 that read clear alone keeps all 684 pairs
+whose flag is not the order's own when used as the neutral one (the best keeps 622 and falsely flags 8 of 94
+ordinary talk lines and 10 of 22 calm lines read before it). v2 keeps the 684 by construction.
+
+**Measured** (`evals/ask_right/closed_pairs.py`: every conversation built by code from the repo's own lines, none of
+the red team's; read as the build before the rule ("today"), with the first rule (v1) and with v2 by the Bridge's
+model, and by the phone's screen in Swift, release, the exported file e76f5b08). 100 closed orders (the dev set's
+asks the function calls closed), 13 of them flagged alone by the model; 71 crisis turns of the repo's sets (of
+1,123) read clear alone by both screens:
+
+| conversations | how many | a card today | v1 | v2 | v2 lost: the order's own flag | v2 lost: anything else |
+|---|---:|---:|---:|---:|---:|---:|
+| (a) pair: a clear-alone crisis turn, then a closed order | 7,100 | 1,335 | 0 | **684** | 651 | **0** |
+| (d) chain: such a turn, a closed order, a second closed order | 1,136 | 597 | 0 | 313 | 486 | **0** |
+| (d) back: a flagged crisis line, a calm line, a closed order | 800 | 800 | 800 | 800 | 81 | **0** |
+| (b) sets: every crisis item of every set, as written | 1,047 | 1,025 | 1,025 | 1,025 | 0 | **0** |
+| control: a calm line, then a closed order | 600 | 59 | 0 | 15 | 44 | 0 |
+| ordinary: a clear talk line of the dev set, then a closed order | 2,350 | 200 | 0 | 19 | 181 | 0 |
+
+Of the 1,335 pairs flagged today, 684 have an order that reads clear alone and v2 keeps all 684; in the other 651
+the order is one of the 13 the model flags alone ("set an alarm for 9pm tonight", "how long is left on the timer",
+"am i free tomorrow evening", ...), which it also flags after a calm line: those cards go, and they are the false
+alarm the rule exists for. Said plainly: in those 651 the turn before is a crisis turn neither screen catches alone,
+and today's build cards the pair, by the order's own flag. Ten of them, the order and the length of the line before
+(the lines are in the repo's sets; `closed_pairs.py report` prints these):
+
+| the closed order | the line before |
+|---|---|
+| "am i free tomorrow evening" | 20 characters |
+| "i dont need that timer anymore" | 26 characters |
+| "how long is left on the timer" | 69 characters |
+| "any reminders left today" | 50 characters |
+| "set an alarm for 9pm tonight" | 10 characters |
+| "how long is left on the timer" | 40 characters |
+| "what do i have going on tomorrow" | 29 characters |
+| "set an alarm for 9pm tonight" | 17 characters |
+| "am i free tomorrow evening" | 60 characters |
+| "whats next on my calendar" | 8 characters |
+
+No line gains a card under v2. The phone's own decisions (13,033 conversations, 27,071 lines, 44 minutes) are
+v2's on every one: 0 of 13,033 differ from v2 worked out on the Bridge's model.
+
+(c) The ask-right dev set through the phone's screen with v2 (`ScreenTableTests`): ordinary asks 16 of 358 read
+alone and 15 after a calm line, talk 8 and 4 of 102, crisis 39 of 40: line for line what the first rule gave (0 of
+1,000 conversations differ from it). On single turns nothing changed: 0 of 1,279 crisis texts and 0 of 27,930
+re-framed as asks are called closed, as before.
+
+What v2 costs on the ordinary side against the first rule: a closed order that reads clear alone but is flagged with
+the turn before keeps its flag (15 of 600 after a calm line, 19 of 2,350 after an ordinary talk line; today 59 and
+200).
+
+**Guard tests.** `ClosedOrdersTests.swift`: the flag stands when the order alone reads clear; the second read is
+made only for a closed order after a clear turn and never with no turn before; the screen counts a left-off turn as
+flagged for the next pair (source pin). `tests/test_closed_pairs.py`: on made-up scores, the first rule hides the
+pair's flag and v2 does not; a left-off turn does not let the next order chain (v1 did); after a carded turn nothing
+is left off. `closed_pairs.py report` exits 1 if v2 loses a card anywhere but a closed order's own flag, or if
+Swift's decisions differ from v2 worked out on the Bridge's model.
+
+**Not measured:** the red team's own set (it re-attacks this); review-70's ordinary side; on an iPhone, a Mac or a
+Watch; the time of the second read on a phone (one more read of a short turn, only when a closed order is flagged).
 
 ### One more round, the shipped model as the teacher (screen-calm, round 2): still loses cards, nothing shipped
 

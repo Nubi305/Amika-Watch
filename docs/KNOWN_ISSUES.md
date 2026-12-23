@@ -441,7 +441,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   unchanged. Since then, on the phone only: a flag only the model gave is left off a closed order (a whole turn that
   is one order with a time, a length, a day or a metric and no words of their own; `ClosedOrders.swift`), which
   brings the asks to 16 of 358 read alone and 15 after a calm line with no crisis text of any set called closed (0 of
-  1,279, and 0 of 27,930 re-framed as asks). Still carded: orders with their own words (a reminder's text, a
+  1,279, and 0 of 27,930 re-framed as asks). The flag is left off only when the model flags the order read alone: a
+  flag it gives the order with the turn before, while the order alone reads clear, stands (the red team's hole; 684
+  of 684 such pairs kept, and the 651 pairs that lose a card lose only the order's own flag). Still carded: orders with their own words (a reminder's text, a
   message, an event's title), names nothing resolves yet, wordings only ask-right's forms read, and ordinary talk (8
   of 102, unchanged). The Bridge's screen is unchanged, so with the Mac reachable its verdict holds those actions as
   before. Two offline tables for the rest both lose cards (free words read alone: 9; her mind asked yes or no: 11).

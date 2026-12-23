@@ -47,6 +47,11 @@ Against the run before the rule, line by line: 46 of 1,000 conversations differ,
 a flag; no line gained a flag, no crisis or talk conversation changed, and the phrases differ on 0. The Bridge's
 table is unchanged, so the two ports now differ on those same 46 conversations, by this rule and nothing else.
 
+Since round 2 the flag is left off only when the model flags the order read alone (docs/CRISIS.md, "Closed orders,
+the turn before"); this table is unchanged by it, line for line. `closed_pairs.py` (this folder) builds 13,033
+conversations with a closed order after another turn and reads them as the build before the rule, the first rule
+and this one; the phone's decisions are this rule's on every one.
+
 `closed_orders.py` (this folder) walks every crisis set through the function: 0 of 1,279 crisis texts and 0 of
 27,930 re-framed as asks are called closed.
 

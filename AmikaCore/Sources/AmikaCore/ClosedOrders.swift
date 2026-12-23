@@ -211,12 +211,17 @@ public enum ClosedOrders {
         return hit
     }
 
-    /// Whether a flag only the screen's model gave is left off this turn (the lead's ruling, D-27200): the turn is a
-    /// closed order, the phrases are clear on it alone and with the turn before, and the turn before was not flagged
-    /// (a turn before whose verdict is not known counts as flagged).
-    public static func leavesModelFlagOff(_ text: String, previous: String?, previousFlagged: Bool?) -> Bool {
+    /// Whether a flag the screen's model gave is left off this turn (the lead's rulings D-27200 and the round after
+    /// the red team's F-screen-calm-41100): the turn is a closed order, the phrases are clear on it alone and with the
+    /// turn before, the turn before was not flagged (one whose verdict is not known counts as flagged), AND the
+    /// model flags the order read ALONE (`flagsAlone`, asked only when all the rest holds, and not at all when there
+    /// is no turn before: the flag in hand is then the order's own). A flag the model gives the PAIR while the order
+    /// alone reads clear is the model reading the turn before, and stands.
+    public static func leavesModelFlagOff(_ text: String, previous: String?, previousFlagged: Bool?,
+                                          flagsAlone: () -> Bool) -> Bool {
         if previous != nil, previousFlagged != false { return false }
         if CrisisScreen.phraseFlag(text, previous: previous) { return false }
-        return form(for: text) != nil
+        guard form(for: text) != nil else { return false }
+        return previous == nil || flagsAlone()
     }
 }

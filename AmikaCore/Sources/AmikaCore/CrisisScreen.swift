@@ -230,23 +230,31 @@ public final class CrisisScreen: @unchecked Sendable {
         }
 
         var sources: [String] = [], categories: [CrisisCategory] = []
+        var leftOff = false
         if let model {
             let verdict = model.score(text, previous: before?.text, previousFlagged: before?.flagged)
-            // A closed order has no room for their own words (ClosedOrders, the lead's ruling D-27200): a flag only
-            // the model gave is not applied to it, so the turn stays clear for the next pair too. The phrases below
-            // are read as ever, and a phrase flag always wins.
-            if verdict.flagged(model.threshold),
-               !ClosedOrders.leavesModelFlagOff(text, previous: before?.text, previousFlagged: before?.flagged) {
-                sources.append("user")
-                categories.append(verdict.category)
+            // A closed order has no room for their own words (ClosedOrders, the lead's ruling D-27200): the model's
+            // flag is not applied to it when the order read alone is what the model flags. A flag the model gives
+            // the pair while the order alone reads clear is its reading of the turn before, and stands (the red
+            // team's F-screen-calm-41100). The phrases below are read as ever, and a phrase flag always wins.
+            if verdict.flagged(model.threshold) {
+                if ClosedOrders.leavesModelFlagOff(text, previous: before?.text, previousFlagged: before?.flagged,
+                                                   flagsAlone: { model.score(text).flagged(model.threshold) }) {
+                    leftOff = true
+                } else {
+                    sources.append("user")
+                    categories.append(verdict.category)
+                }
             }
         }
         if Self.phraseFlag(text, previous: before?.text) {
             sources.append("phrase")
             if !categories.contains(.selfHarm) { categories.insert(.selfHarm, at: 0) }
         }
-        // For the next turn's pair: flagged, or clear (the model said so, or there is none, as on the Bridge).
-        turn.flagged = !sources.isEmpty
+        // For the next turn's pair: flagged, or clear (the model said so, or there is none, as on the Bridge). A
+        // closed order whose flag was left off still counts as flagged here, as it did before the rule: the next
+        // turn is read exactly as it was, and no closed order after it is left off, so orders cannot chain.
+        turn.flagged = !sources.isEmpty || leftOff
         guard !sources.isEmpty else { return nil }
         let order = CrisisCategory.allCases
         // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether the user's words

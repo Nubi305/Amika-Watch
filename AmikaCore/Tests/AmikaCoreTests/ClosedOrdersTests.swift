@@ -185,24 +185,51 @@ struct ClosedOrdersTests {
         #expect(ClosedOrders.form(for: "set a timer for 10 minutes", table: wrongIntent) == nil)
     }
 
-    /// The rule the screen applies: phrases clear, the turn before clear (or none), and a closed order.
+    /// The rule the screen applies: phrases clear, the turn before clear (or none), a closed order, and the order
+    /// read alone is what the model flags.
     @Test func theModelFlagIsLeftOffOnlyWhenEveryConditionHolds() {
         let order = "Set a timer for 10 minutes"
-        #expect(ClosedOrders.leavesModelFlagOff(order, previous: nil, previousFlagged: nil))
-        #expect(ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: false))
-        #expect(!ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: true), "after a flagged turn nothing is closed")
-        #expect(!ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: nil), "a turn before with no known verdict counts as flagged")
-        #expect(!ClosedOrders.leavesModelFlagOff("Remind me to call the dentist at 3pm", previous: nil, previousFlagged: nil))
-        #expect(!ClosedOrders.leavesModelFlagOff("it has been a long week", previous: nil, previousFlagged: nil))
+        let yes = { true }, no = { false }
+        #expect(ClosedOrders.leavesModelFlagOff(order, previous: nil, previousFlagged: nil, flagsAlone: yes))
+        #expect(ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: false, flagsAlone: yes))
+        #expect(!ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: true, flagsAlone: yes), "after a flagged turn nothing is closed")
+        #expect(!ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: nil, flagsAlone: yes), "a turn before with no known verdict counts as flagged")
+        #expect(!ClosedOrders.leavesModelFlagOff("Remind me to call the dentist at 3pm", previous: nil, previousFlagged: nil, flagsAlone: yes))
+        #expect(!ClosedOrders.leavesModelFlagOff("it has been a long week", previous: nil, previousFlagged: nil, flagsAlone: yes))
     }
 
-    /// The screen asks at the one place it applies the model's flag, and the phrases are read after it, unchanged.
+    /// The red team's hole (F-screen-calm-41100): the model flags the PAIR and the order alone reads clear, so the
+    /// flag is its reading of the turn before, and it stands.
+    @Test func aPairFlagStandsWhenTheOrderAloneReadsClear() {
+        let order = "Set a timer for 10 minutes"
+        #expect(!ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: false, flagsAlone: { false }))
+        // With no turn before, the flag in hand is the order's own: the model is not asked again.
+        var asked = 0
+        #expect(ClosedOrders.leavesModelFlagOff(order, previous: nil, previousFlagged: nil, flagsAlone: { asked += 1; return false }))
+        #expect(asked == 0)
+        // The second read happens only when everything else holds: never for an open order, after a flagged turn,
+        // or for a turn that is no order.
+        for (text, flagged) in [("Remind me to call the dentist at 3pm", false), (order, true), ("it has been a long week", false)] as [(String, Bool)] {
+            _ = ClosedOrders.leavesModelFlagOff(text, previous: "the soup was good", previousFlagged: flagged, flagsAlone: { asked += 1; return true })
+        }
+        #expect(asked == 0)
+        _ = ClosedOrders.leavesModelFlagOff(order, previous: "the soup was good", previousFlagged: false, flagsAlone: { asked += 1; return true })
+        #expect(asked == 1)
+    }
+
+    /// The screen asks at the one place it applies the model's flag; the order alone is read by the same model; a
+    /// turn whose flag was left off still counts as flagged for the next pair (orders cannot chain); and the
+    /// phrases are read after it, unchanged.
     @Test func theScreenAsksWhereItAppliesTheModelFlag() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources/AmikaCore/CrisisScreen.swift"), encoding: .utf8)
-        let ask = try #require(source.range(of: "!ClosedOrders.leavesModelFlagOff(text, previous: before?.text, previousFlagged: before?.flagged)"))
+        let ask = try #require(source.range(of: """
+            ClosedOrders.leavesModelFlagOff(text, previous: before?.text, previousFlagged: before?.flagged,
+                                                               flagsAlone: { model.score(text).flagged(model.threshold) })
+            """))
         let phrases = try #require(source.range(of: "if Self.phraseFlag(text, previous: before?.text) {\n            sources.append(\"phrase\")"))
         #expect(ask.upperBound < phrases.lowerBound)
+        #expect(source.contains("turn.flagged = !sources.isEmpty || leftOff"))
         #expect(source.components(separatedBy: "ClosedOrders.").count == 2, "the rule is asked in one place")
     }
 }
