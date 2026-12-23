@@ -242,3 +242,18 @@ Tried: to compare old and new behaviour, git worktree add --detach <scratch>/old
 Worked: each probe printed one PROBE line with what ran and the reply, on both the old worktree and the new code, with no change to the branch left behind (git status clean after).
 
 <!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3180 agent","7874e387:L3195 tool","7874e387:L3201 agent"],"by":["claude-code"]} -->
+
+## F-build-22007 Swift on this Linux PC is at /opt/swift/usr/bin
+Swift is not on the default PATH here. Run `export PATH=/opt/swift/usr/bin:$PATH` before `swift build` or `swift test` in AmikaCore/, and before run_swift.sh (it sets SWIFT=/opt/swift/usr/bin). Without it, the shell reports `swift: command not found` (see F-tools-55).
+
+<!-- librarian {"since":"2026-12-23","evidence":["7874e387:L3503 agent","7874e387:L3545 agent","7874e387:L3553 agent"],"by":["claude-code"]} -->
+
+## F-hands-22005 Phone-alone asks: 29 of 40 on the old code, 40 of 40 after one fix (not a clean held-out number)
+The 40 sealed phone-alone asks (evals/phone_alone/asks_40.jsonl, SEAL sha256 0bfb41a8b88d44c9b54d84e6e00f07f90de2abbc5b0d6ceba2ebe0343249a6f0) were scored on old code (fe5f4175b): 29 of 40. The new grammar scored 39 of 40 on its first scored run; the miss 'push my alarm back to 7:30' was fixed in HandsChange.swift (optional back/forward/up/out before to/for/until/till) and the set was rescored: 40 of 40. The set was scored and tuned on once, so 40 of 40 is not a clean held-out number. IntentDevGauge: hands requests 123 (right family 38, wrong 3, nobody 82, unchanged); mac requests 142 (right family 57, wrong family 16 -> 11, nobody 69 -> 74); talk taken 5 of 141, all by MacNeed.of.
+
+<!-- librarian {"since":"2026-12-23","evidence":["7874e387:L3546 tool","7874e387:L3552 agent","7874e387:L3559 tool","7874e387:L3560 tool"],"by":["claude-code"]} -->
+
+## F-tests-22004 Guard check by breaking each guard once: every guard tested fails a test when removed
+To check the phone-alone guards bite, each one was broken in turn with a scripted edit to the Swift source (act without the read-back, care episode not held, date guessed, passed time still changes, no wait for the verdict, calendar.add off ignored, App Intent leaves it waiting, contact name kept in history, contacts not gated, any answer is a yes). Each break made at least one test fail (exit 1). The title-reads-like-orders guard had no failing test until one was added; it then failed when that guard was removed from HandsCalendarChange.swift and passed when restored.
+
+<!-- librarian {"since":"2026-12-23","evidence":["7874e387:L3586 tool","7874e387:L3591 agent","7874e387:L3602 agent","7874e387:L3604 tool"],"by":["claude-code"]} -->
