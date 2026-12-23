@@ -38,3 +38,40 @@ Running the speaks-first path on her real mind (Sam run, amika-phone-turn-mind):
 Tried: node .context-librarian/cli.mjs show D-27809 D-27843 R-27805 D-27830 (unverified) (and similar IDs). Each printed `no entry D-27809` (and the same for the others). The same IDs are in memory/branches/claude-v15-batch52.md and other memory/branches/*.md files. Worked: `grep -rn` over memory/ and awk on the branch file by its ## <ID> (unverified) heading.
 
 <!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L42 agent","eb38e5c1:L44 tool","eb38e5c1:L48 agent","eb38e5c1:L49 tool","eb38e5c1:L56 agent","eb38e5c1:L57 tool"],"by":["claude-code"]} -->
+
+## D-92201 Speaks-up: her lines about things they told her are on by default, behind one Settings switch
+Decision: her lines about a thing the person told her (her morning, the evening before, how it went, an interest or person picked up again, the two-day hello) are ON by default, with one switch in Settings > Moments (eventLinesKey; SpeaksFirstPlan.eventLinesDefault). The fixed check-in after a flagged turn comes either way.
+Why: ruling D-27851, which the code cites as reopening D-2233 and F-rules-01's 'off by default, no switch'. No reason from the user appears in this session.
+Rejected: the off default with no switch (the F-rules-01 ruling).
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L747 agent","eb38e5c1:L761 agent","eb38e5c1:L986 agent"],"by":["claude-code"]} -->
+
+## D-92202 Speaks-up names only a sentence the person said; a learned paraphrase is never named or quoted
+Decision: a line of hers names a thing only through words found in the person's own turns or kept as said by them. A sentence her memory learned as a paraphrase is not usable: it is never quoted or named, and a booked line that quotes one is dropped.
+Why: the agent's rewritten tests failed when a booked line quoted a paraphrase ('Good luck with your interview today!'), and the judge's harm bar wrong_thing must be 0. The agent then restricted the named sentences to their own words (L851).
+Rejected: naming a learned paraphrase.
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L797 tool","eb38e5c1:L822 agent","eb38e5c1:L851 agent","eb38e5c1:L857 agent"],"by":["claude-code"]} -->
+
+## D-92203 A greeting or a day ask makes her name the first of today's things
+Decision: on a greeting ('morning', 'good morning', 'hey') or an ask about the day, her turn gets a pressed lead: she names the thing itself, in the person's own words, says it is today or tomorrow, and wishes them well, with no detail they did not give.
+Why: the 'morning' turns before this change said things like 'Miso soup sounds good' and did not bring up the dated thing (L675, L682). After the change the greetings named today's thing 9 of 9 (L698).
+Rejected: a bare day line without the thing's own words (L682 output 'Tuesday.').
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L675 tool","eb38e5c1:L682 tool","eb38e5c1:L689 tool","eb38e5c1:L698 agent"],"by":["claude-code"]} -->
+
+## F-build-92201 BrainRules.defaultEmotion is not in scope in AmikaPhoneTurnKit
+Tried: BrainRules.defaultEmotion in AmikaCore/Sources/AmikaPhoneTurnKit/SpeaksUpDay.swift. `swift build --product amika-phone-turn-mind` in AmikaCore/PhoneEval failed with: error: cannot find 'BrainRules' in scope
+Worked: the literal "casual_neutral", which is the value of the internal defaultEmotion in AmikaCore/Sources/AmikaCore/BrainRules.swift. The build then completed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L553 agent","eb38e5c1:L554 tool","eb38e5c1:L557 agent"],"by":["claude-code"]} -->
+
+## F-build-92202 Core suite timing on this 4-core Linux box while the speaks-up eval runs
+`swift test --skip-build` on the whole AmikaCore suite ran 745.9 s: 'Test run with 5765 tests in 916 suites failed after 745.912 seconds with 44 issues (including 1 known issue).' `swift build --build-tests` took 597.64 s while the eval ran on the same cores; a rebuild after a small test edit took 141.31 s.
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L719 tool","eb38e5c1:L787 tool","eb38e5c1:L933 tool"],"by":["claude-code"]} -->
+
+## F-tools-92201 A filtered swift test run with timeout 560 ended with exit 124 and no summary
+Tried: `timeout 560 swift test --skip-build --filter "SpeaksFirst|HowItWent|CoreTests|Moments"`. It printed '[0/1] Planning build' and then exit 124 with no 'Test run with' line. Worked: a rerun with output to a log file, which gave 'Test run with 86 tests in 25 suites passed after 5.591 seconds.'
+
+<!-- librarian {"since":"2026-12-23","evidence":["eb38e5c1:L938 agent","eb38e5c1:L939 tool","eb38e5c1:L966 tool"],"by":["claude-code"]} -->
