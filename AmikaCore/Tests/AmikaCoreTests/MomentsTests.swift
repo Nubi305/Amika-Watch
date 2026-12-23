@@ -687,7 +687,8 @@ struct MomentsTests {
         let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/ViewModels/WatchViewModel.swift"),
                                 encoding: .utf8)
         let body = try #require(source.range(of: "private func wipeThisWatch()"))
-        #expect(source[body.lowerBound...].prefix(2500).contains("MomentsWatch.shared.wipe()"))
+        let end = try #require(source.range(of: "\n    }\n", range: body.upperBound..<source.endIndex))
+        #expect(source[body.lowerBound..<end.lowerBound].contains("MomentsWatch.shared.wipe()"))
     }
 
     // MARK: - re-review 5 (docs/reviews/v15-heart-r5.md)

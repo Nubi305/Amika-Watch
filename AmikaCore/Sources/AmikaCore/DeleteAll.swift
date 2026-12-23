@@ -17,7 +17,7 @@ public enum DeleteAll {
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
     public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
-                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key]
+                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key, LastStart.key]
 
     /// Round 42: a Delete All this iPhone began and has not finished. Set before its first await and cleared last
     /// (the wipe's own sweep of UserDefaults keeps it: keptKeys). While it is set no turn is taken and her memory is
@@ -29,6 +29,16 @@ public enum DeleteAll {
         public static func end(_ defaults: UserDefaults) { defaults.removeObject(forKey: key) }
         public static func pending(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: key) }
     }
+    /// When the last Delete All here began: a time and nothing else. On disk, so what was said on the Watch before it is
+    /// still dropped when it comes after this app was started again (review-69).
+    public enum LastStart {
+        public static let key = "amika.deleteAllStartedAt"
+        public static func save(_ date: Date?, _ defaults: UserDefaults) { defaults.set(date?.timeIntervalSince1970, forKey: key) }
+        public static func read(_ defaults: UserDefaults) -> Date? {
+            (defaults.object(forKey: key) as? Double).map(Date.init(timeIntervalSince1970:))
+        }
+    }
+
     /// Round 46-1: what a turn asked while Delete All runs gets, instead of silence. His typed words are read by the
     /// phrase backstop (it stores nothing) and a flag puts the crisis card beside the fixed line; nothing of the turn
     /// is shown in Chat, sent to her mind or kept. A spoken turn gets the same line, so the Watch is not left waiting.
@@ -236,6 +246,11 @@ public enum DeleteAll {
         /// Support/ArtPack; Shared/ArtPackDisplay.swift). Deleted by ArtPackSync.deleteAll() on the iPhone and
         /// ArtPackReceiver.deleteAll() on the Watch, which both Delete Alls call.
         case artPack
+        /// Watch Application Support/CrisisScreen, out of backups: the crisis screen's file the iPhone sends (public
+        /// model weights, nothing personal; AmikaWatch/Services/WatchCrisisScreen.swift). Deleted by
+        /// WatchCrisisScreen.shared.deleteAll() in the Watch's Delete All; the iPhone then sends it again, so the wrist
+        /// is never left without it for long. The iPhone's own copy is part of its app.
+        case watchCrisisScreen
         /// Presence: her acknowledgment clips from the PC, on the iPhone and the Watch (Application Support/Presence;
         /// Shared/PresencePlayer.swift PresenceFiles). Deleted by PresenceFiles.wipe() in both Delete Alls.
         case presenceClips
@@ -330,6 +345,7 @@ public enum DeleteAll {
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
         "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,
         "Shared/ArtPackDisplay.swift containerURL": .artPack,
+        "AmikaWatch/Services/WatchCrisisScreen.swift FileManager.default.urls(for:": .watchCrisisScreen,
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
         "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,

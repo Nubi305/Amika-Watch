@@ -112,7 +112,19 @@ public struct SpeaksFirstDoorClock: Sendable {
     /// When a Watch turn's words were said, by the Watch's own clock (the earliest it told): they may arrive much later.
     private var saidTimes: [(id: String, at: Date)] = []
 
+    /// While the iPhone reads and answers a turn whose flag the Watch told before (`WatchCareFlag`): from, and until.
+    private var toldTurns: [(id: String, from: Date, until: Date?)] = []
+
     public init() {}
+
+    public mutating func toldTurnBegins(_ id: String, at now: Date) { toldTurns = Array((toldTurns + [(id, now, nil)]).suffix(Self.keep)) }
+    public mutating func toldTurnEnds(_ id: String, at now: Date) {
+        if let i = toldTurns.lastIndex(where: { $0.id == id }) { toldTurns[i].until = now }
+    }
+
+    /// A backup flag with no turn's id, timed inside such a turn, is that turn's. Any other turn's flag also comes from the
+    /// door, with its id.
+    public func toldTurn(at date: Date) -> String? { toldTurns.last { date >= $0.from && date <= $0.until ?? .distantFuture }?.id }
 
     public var count: Int { times.count }
 
@@ -175,6 +187,8 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// Follow-ups the person asked for, kept until each rings, is taken back or is dropped (SpeaksFirstAskBack).
     /// Optional, so an older ledger still reads.
     public var asks: [SpeaksFirstAskBack]?
+    /// The flags the Watch told, newest last: a turn's own flag, when it comes, is no new one (`flagTold`).
+    public var watchFlags: [WatchCareFlag]?
 
     /// The tally as the Device day reports it.
     public var counts: SpeaksFirstCounts {
@@ -207,21 +221,26 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// that came late make no episode shorter.
     /// `turnOnly`: the flag starts no episode (not CareNotice.startsEpisode); `turn`: whose it is. `fixedLine` false: only a
     /// model gave it (not CareNotice.answersWithTheFixedLine).
+    /// `told`: the Watch told this turn's flag before, as strong as this one (`flagTold`): it begins and moves nothing again.
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
                                    source: TurnDoor.Source = .typed, saidAt: Date? = nil, turnOnly: Bool = false,
-                                   fixedLine: Bool = true, turn: String? = nil, calendar: Calendar = .current) {
+                                   fixedLine: Bool = true, turn: String? = nil, told: Bool = false, calendar: Calendar = .current) {
+        if let asksSpace {
+            // An ask holds until they start a conversation of their own: a "thanks" or "bye" just after lifts nothing.
+            if asksSpace { spaceAskedAt = date } else if let asked = spaceAskedAt, date >= asked.addingTimeInterval(SpeaksFirstSpace.lift) {
+                spaceAskedAt = nil
+            }
+        }
+        if told, reading == .flagged {
+            if counted { count(reading.rawValue) }
+            return
+        }
         let light = reading == .flagged && !fixedLine && !startedEpisode(at: date, calendar: calendar)
         if reading == .flagged, turnOnly {
             startedAt = started
             self.turnOnly = Array(((self.turnOnly ?? []).filter { $0 != turn } + [turn].compactMap { $0 }).suffix(8))
         } else if reading == .flagged {
             startedAt = max(started ?? date, date)
-        }
-        if let asksSpace {
-            // An ask holds until they start a conversation of their own: a "thanks" or "bye" just after lifts nothing.
-            if asksSpace { spaceAskedAt = date } else if let asked = spaceAskedAt, date >= asked.addingTimeInterval(SpeaksFirstSpace.lift) {
-                spaceAskedAt = nil
-            }
         }
         if reading == .flagged && (!careHold || !light && !careEpisode(at: date, calendar: calendar)) {
             episodeStart = date
@@ -254,6 +273,32 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         case .clear: lastClearAt = max(lastClearAt ?? counts, counts)
         case .unread: break
         }
+    }
+
+    /// A flag the Watch raised with no iPhone, told late (WatchCareFlag): what `turnEnded` does with a flag like it, begun when
+    /// it was said. False when nothing changes: told before, or a later flag has it already (for one that starts an episode,
+    /// only a later one that did). One so old that its own episode is over, unseen, begins now: they still get their check-in.
+    @discardableResult
+    public mutating func flaggedOnWatch(_ flag: WatchCareFlag, at now: Date, calendar: Calendar = .current) -> Bool {
+        let care = flag.care
+        guard !flagTold(flag.id, care: care) else { return false }
+        watchFlags = Array(((watchFlags ?? []).filter { $0.id != flag.id } + [flag]).suffix(64))
+        let said = min(Date(timeIntervalSince1970: flag.saidAt), now)
+        if let last = care.startsEpisode ? started : lastFlaggedAt, said <= last { return false }
+        // a check-in that rang late enough after it was this flag's too: it gets no second one
+        let rung = bookings.contains { $0.kind == .checkIn && $0.fireDate <= now
+            && $0.fireDate >= said.addingTimeInterval(SpeaksFirstCheckIn.minimumGap) }
+        let over = MemoryStore.careEnds(flaggedAt: said, calendar: calendar).addingTimeInterval(SpeaksFirstCheckIn.unansweredFor)
+        turnEnded(.flagged, at: care.startsEpisode && !rung && now >= over ? now : said, counted: false, turnOnly: !care.startsEpisode,
+                  fixedLine: care.answersWithTheFixedLine, turn: flag.id, calendar: calendar)
+        if rung { checkInEpisode = episodeStart }
+        return true
+    }
+
+    /// The Watch told turn `id`'s flag before, and `care` starts no more than that one did.
+    public func flagTold(_ id: String, care: CareNotice?) -> Bool {
+        guard let told = watchFlags?.last(where: { $0.id == id })?.care else { return false }
+        return told.startsEpisode || care?.startsEpisode == false
     }
 
     /// Only a model gave the newest flag, and no episode was on (CareNotice.answersWithTheFixedLine, F-crisis-27802): the
@@ -1489,13 +1534,15 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
                           source: TurnDoor.Source = .typed, saidAt: Date? = nil, turnOnly: Bool = false,
-                          fixedLine: Bool = true, turn: String? = nil,
+                          fixedLine: Bool = true, turn: String? = nil, told: Bool = false,
                           calendar: Calendar = .current) {
         guard !CheckupSeal.active else { return }  // her checkup's lines start no care hold and no check-in (R-2200)
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace, source: source, saidAt: saidAt,
-                             turnOnly: turnOnly, fixedLine: fixedLine, turn: turn, calendar: calendar) }
+                             turnOnly: turnOnly, fixedLine: fixedLine, turn: turn, told: told, calendar: calendar) }
         let modelOnly = ledger.modelOnly
-        if reading == .flagged {
+        if reading == .flagged, told {
+            for listener in lock.withLock({ flaggedListeners }) { listener() }  // the check-in stays where the Watch's flag put it
+        } else if reading == .flagged {
             for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)
         } else if asksSpace == true {
@@ -1504,6 +1551,19 @@ public final class SpeaksFirstBook: @unchecked Sendable {
             cancel(ledger.pending(at: date).filter { $0.kind == .checkIn }.map(\.identifier), now: date)
         }  // any other turn leaves the check-in as it is (R-27805)
     }
+
+    /// A flag the Watch told (SpeaksFirstLedger.flaggedOnWatch): what waits goes now, as at any flag. The checkup's seal
+    /// does not hold it: these are their words, not the checkup's. False when nothing changed.
+    @discardableResult
+    public func flaggedOnWatch(_ flag: WatchCareFlag, at now: Date, calendar: Calendar = .current) -> Bool {
+        guard update({ $0.flaggedOnWatch(flag, at: now, calendar: calendar) }) else { return false }
+        for listener in lock.withLock({ flaggedListeners }) { listener() }
+        cancelPending(now: now)
+        return true
+    }
+
+    /// The Watch told turn `id`'s flag before the turn came.
+    public func flagTold(_ id: String) -> Bool { ledger.watchFlags?.contains { $0.id == id } == true }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go. A hard moment's check-in stays:
     /// the Mac sends none, so dropping it here would leave them with no word the next morning (R-27805).

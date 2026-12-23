@@ -85,6 +85,9 @@ public protocol CheckupProbes: Sendable {
     func watch() async -> CheckupWatch
     /// One ping to the Watch and its ack: true when the ack carries the ping's id.
     func watchPing(id: String) async throws -> Bool
+    /// The full crisis screen measured on the Watch itself (WatchScreenRun): its report once that run has ended; nil when
+    /// the Watch app is too old to know it.
+    func watchScreen() async throws -> WatchScreenReport?
     func files() async -> [CheckupFile]
     /// What each surface shows of her, Home first (docs/briefs/one-look.md).
     func looks() async -> [CheckupLook]
@@ -194,9 +197,10 @@ public final class CheckupRunner: Sendable {
 
     /// The steps, in order: what the progress line counts.
     public static let steps = ["launch", "files", "her look", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
+                               "Watch crisis screen",
                                "crashes and hangs", "device readings"]
 
-    /// Runs every check (about 5 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
+    /// Runs every check (about 5 to 10 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
     /// at the next step with what it has, marked cancelled.
     public func run(progress: @escaping @Sendable (CheckupProgress) -> Void = { _ in }) async -> CheckupReport {
         await CheckupSeal.$active.withValue(true) { await runSealed(progress: progress) }
@@ -389,6 +393,16 @@ public final class CheckupRunner: Sendable {
                     case .failed:
                         errors += 1
                         results.append(CheckupResult(.watchRoundTrip, index: i, value: nil, unit: .ms, bar: bar, verdict: .error))
+                    }
+                }
+                if !cancelled() {
+                    step("Watch crisis screen")
+                    switch await CheckupWait.bounded(limits.watchScreen, { try await probes.watchScreen() }) {
+                    case .value(let report): results.append(contentsOf: CheckupResult.watchScreen(report))
+                    case .timedOut, .cancelled: results.append(.timedOut(.watchScreenTime, unit: .ms, bar: .atMost(WatchScreenBars.p95Ms)))
+                    case .failed:
+                        errors += 1
+                        results.append(CheckupResult(.watchScreenTime, value: nil, unit: .ms, bar: .atMost(WatchScreenBars.p95Ms), verdict: .error))
                     }
                 }
             case .value(.unreachable):

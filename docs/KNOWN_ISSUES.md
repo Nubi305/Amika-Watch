@@ -1074,6 +1074,15 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
   dispatched from this branch (R-011).
 
+## The Watch with no iPhone (docs/briefs/watch-alone.md; docs/CRISIS.md, "With no iPhone in reach")
+
+- **A spoken Talk with no iPhone is never screened for a crisis.** Its sound becomes words only on the iPhone, so there
+  is no card and no check-in for what was said aloud. Typed or dictated words and Quick Ideas are read on the Watch.
+- **Until the crisis screen's file is on the Watch, it reads the phrases alone** and misses most of what the model finds.
+  The iPhone sends the file once; Watch Settings says which of the two reads.
+- **When a flag told by the Watch arrives is the system's choice** (`transferUserInfo`): not measured on real devices.
+  Until it arrives, a line of hers already booked on the iPhone can still ring.
+
 ## Not measured
 
 - **The learn call's own context holds 512 tokens (the lead, D-27831, 2026-12-23; crash-storm's reading of
