@@ -114,7 +114,7 @@ New app files a Mac build must compile: `PhoneWhereabouts.swift`, `PhoneMoveWake
 `AwakeViews.swift`; changed: `PhoneLeaveTime.swift`, `Notifications.swift`, `MemoryNightTask.swift`,
 `AmikaPhoneApp.swift`, `PhoneHands.swift`, `PhoneModel.swift`, `PlaceRemindViews.swift`, `Info.plist`.
 
-## Step 6 (ruling D-27852): a reminder that comes due says its own words
+## Step 6 (ruling D-27853): a reminder that comes due says its own words
 
 From the person's iPhone (build 51): a reminder set for 11:20 came due with Amika open, and only a banner reading
 "Amika has a reminder for you." showed. That sentence is the placeholder iOS puts in place of a body it hides: the

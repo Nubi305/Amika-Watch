@@ -74,7 +74,7 @@ struct HerReminderLineTests {
     @Test func theSwitchFollowsIOSUntilSetAndTheGlobalSwitchWins() {
         #expect(!HerReminder.hidesWords(setting: nil, iosShowsPreviews: true, keepOffAll: false))
         #expect(!HerReminder.hidesWords(setting: nil, iosShowsPreviews: nil, keepOffAll: false))
-        // D-27852: unset, the words are shown whatever iOS's Show Previews says (iOS hides the body itself then)
+        // D-27853: unset, the words are shown whatever iOS's Show Previews says (iOS hides the body itself then)
         #expect(!HerReminder.hidesWords(setting: nil, iosShowsPreviews: false, keepOffAll: false))
         #expect(HerReminder.hidesWords(setting: nil, iosShowsPreviews: false, keepOffAll: true))
         #expect(!HerReminder.hidesWords(setting: HerReminder.showWords, iosShowsPreviews: false, keepOffAll: false))

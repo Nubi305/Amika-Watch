@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// awake-2 step 6 (ruling D-27852): a reminder that comes due with the app open is said in Chat, with its own words,
+// awake-2 step 6 (ruling D-27853): a reminder that comes due with the app open is said in Chat, with its own words,
 // and its banner shows them by default. Fixed clock (R-024); made-up reminders.
 
 private let ny = TimeZone(identifier: "America/New_York")!
@@ -12,7 +12,7 @@ private func reminder(_ text: String, id: String = "r1", kind: HandsBooking.Kind
     HandsBooking(id: id, kind: kind, fireAt: due.timeIntervalSince1970, text: text)
 }
 
-@Suite("A reminder that comes due is said in Chat with its own words (D-27852)")
+@Suite("A reminder that comes due is said in Chat with its own words (D-27853)")
 struct ReminderSaidTests {
     @Test func herLineIsTheTimeAndTheirWords() {
         // the person's own case: "Remind me in two minutes that this is a test."
@@ -66,7 +66,7 @@ struct ReminderSaidTests {
 }
 
 // The app's files are not built on Linux: the glue is read from its source.
-@Suite("A reminder said in Chat, in the app (D-27852)")
+@Suite("A reminder said in Chat, in the app (D-27853)")
 struct ReminderSaidSourceTests {
     private func file(_ path: String) throws -> String {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

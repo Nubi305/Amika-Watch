@@ -1,6 +1,6 @@
 import Foundation
 
-// awake-2 step 6 (ruling D-27852, from the person's own iPhone: a reminder came due with Amika open and in front, and
+// awake-2 step 6 (ruling D-27853, from the person's own iPhone: a reminder came due with Amika open and in front, and
 // only a banner without its words showed): when a reminder they asked for comes due with the app open, she says it
 // in Chat as a line of hers ("It's 11:20. This is a test."), spoken when her voice is on, and it stays in Chat. With
 // the app closed, a tap on its banner opens her on that line.

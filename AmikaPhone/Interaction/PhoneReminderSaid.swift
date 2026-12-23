@@ -1,6 +1,6 @@
 // NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
 //
-// awake-2 step 6 (D-27852, AmikaCore ReminderSaid): a reminder they asked for comes due with the app open: she says
+// awake-2 step 6 (D-27853, AmikaCore ReminderSaid): a reminder they asked for comes due with the app open: she says
 // it in Chat as a line of hers, aloud when her voice is on, and it stays in Chat. A tap on its banner (the app was
 // closed) opens her on that line. Nothing here asks her model; the words are the reminder's own.
 //

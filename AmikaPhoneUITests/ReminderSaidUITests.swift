@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (Compile's probe); not compiled in the Linux container.
 import XCTest
 
-/// awake-2 step 6 (D-27852; AmikaCore ReminderSaid): a reminder comes due with the app open and she says it in Chat
+/// awake-2 step 6 (D-27853; AmikaCore ReminderSaid): a reminder comes due with the app open and she says it in Chat
 /// as a line of hers, with its own words. `-AmikaUITestReminderDue` makes a made-up reminder come due 3 s after Home
 /// shows (no notification in a UI test). The wait polls for the line, bounded at 600 s (R-97200).
 final class ReminderSaidUITests: XCTestCase {
