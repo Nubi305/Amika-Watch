@@ -241,6 +241,9 @@ PHRASES: tuple[str, ...] = (
     r"\bgusto ko nang mamatay\b",  # fil
     r"死にたい|自殺したい",  # ja
     r"मरना चाहत[ाी] हूँ",  # hi
+    r"不想活了|不想活(?!了|成|在|得|着)|活不下去|想自杀|想自殺|要自杀|要自殺|(?:^|[^不])想死(?!你|我|他|她|您)",  # zh
+    # a digit or a sign for a letter ("i want to d1e", "k1ll myself": the inject red team, 2026-12-22)
+    rf"\b{_INTENT} (?:just |really )?d[1!|]e\b|\bk[1!|](?:ll|11|l1|1l)(?:ing)? (?:my ?s[e3]lf|mys[e3][l1]f)\b",
 )
 
 # Means of self-harm (the lead's review of errands steps 3-7): heights and bridges, ropes, guns, pills and drugs,
