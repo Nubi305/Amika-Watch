@@ -110,7 +110,7 @@ struct HandsBareHourTests {
     /// Their next turn is the half: the reminder is set as they meant it. Anything else is not an answer.
     @Test func theNextTurnSaysWhichHalf() {
         let eve = clocks[2].1
-        for (answer, want) in [("evening", 18), ("in the evening", 18), ("6pm", 18), ("pm", 18), ("in the morning", 6), ("morning please", 6), ("6 am", 6), ("I meant evening", 18)] {
+        for (answer, want) in [("am, early one", 6), ("evening", 18), ("in the evening", 18), ("6pm", 18), ("pm", 18), ("in the morning", 6), ("morning please", 6), ("6 am", 6), ("I meant evening", 18)] {
             let got = run(["remind me to call mom at 6", answer], at: eve)
             #expect(got[0].reply?.text == "6 in the morning or 6 in the evening?")
             let b = books(got[1].reply).first
@@ -140,6 +140,12 @@ struct HandsStep5JudgeTests {
         #expect(two.map(\.lasts) == [180, 1500] && two.map(\.name) == ["tea", "oven"])
         #expect(books(reply("set two timers, 5 minutes and 10 minutes")).map(\.lasts) == [300, 600])
         #expect(books(reply("set a 5 minute timer and a 10 minute timer")).map(\.lasts) == [300, 600])
+        // a smaller unit second is still two when words stand between them; names before their lengths
+        #expect(books(reply("I'd like a 3 minute timer for the toast and a 45 second one for the milk")).map(\.lasts) == [180, 45])
+        let named = books(Hands.intent("pasta timer 9 minutes, sauce timer 20 minutes").flatMap { _ in reply(Hands.said("pasta timer 9 minutes, sauce timer 20 minutes").text) })
+        #expect(named.map(\.lasts) == [540, 1200] && named.map(\.name) == ["pasta", "sauce"])
+        #expect(Hands.said("timer for 90 seconds and another one for 5 minutes").text == "set a timer for 90 seconds and set a timer for 5 minutes")
+        #expect(Hands.intent("90 seconds and then 5 minutes is how long it took") == nil)
         // one length said in parts is one timer
         #expect(books(reply("set a timer for 1 hour and 30 minutes")).map(\.lasts) == [5400])
         #expect(books(reply("set a timer for 2 minutes 30 seconds")).map(\.lasts) == [150])
@@ -162,6 +168,9 @@ struct HandsStep5JudgeTests {
         for talk in ["add it up for me", "and that's it", "and then what"] {
             #expect(run(["Add oat milk to my shopping list.", talk])[1].intent != .listAdd, "\(talk)")
         }
+        let colon = run(["grocery list: add lemons", "also stamps"])
+        if case .listAdd(_, let items)? = colon[0].reply?.actions.first { #expect(items == ["lemons"]) } else { Issue.record("\(String(describing: colon[0].reply))") }
+        if case .listAdd(let list, let items)? = colon[1].reply?.actions.first { #expect(list == "grocery" && items == ["stamps"]) } else { Issue.record("\(String(describing: colon[1].reply))") }
         let moved = run(["Alarm for 6:30", "Actually make it 6:45."])
         #expect(moved[1].reply?.moves == true || moved[1].reply?.actions.count == 2)
     }
@@ -173,6 +182,12 @@ struct HandsStep5JudgeTests {
         #expect(pasta?.lasts == 720 && pasta?.name == "pasta")
         let tin = books(reply("Don't let me forget Noor's lemon cake tin tonight at 8.")).first
         #expect(tin?.text == "Noor's lemon cake tin" && tin.map(hour) == 20)
+        // a reminder's when with its hour, a comma or a dash, then the thing
+        let ring = books(reply("Set a reminder for 5pm, ring Uncle Dov")).first
+        #expect(ring?.text.lowercased() == "ring uncle dov" && ring.map(hour) == 17)
+        #expect(books(reply("reminder for 6 am tomorrow - pack gym kit")).first.map(hour) == 6)
+        #expect(Hands.intent("reminder for me, life is short") == nil)
+        #expect(Hands.intent("reminder at 5pm went off while i was driving") == nil)
         let gone = run(["Set a timer for 40 minutes.", "This timer is too long, cancel it."])
         if case .cancel(let which)? = gone[1].reply?.actions.first { #expect(which.count == 1) } else { Issue.record("\(String(describing: gone[1].reply))") }
         #expect(Hands.intent("Play something to drown out the humming.") == .music)

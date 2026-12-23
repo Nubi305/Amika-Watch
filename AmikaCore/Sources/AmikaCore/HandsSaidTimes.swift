@@ -149,7 +149,7 @@ extension HandsSaidTimes {
     static let halfSaid = HandsPattern(#"\b(?:am|pm|a\.m\.?|p\.m\.?|morning|afternoon|evening|tonight|night|noon|midday|midnight|lunch|lunchtime|dinner|dinnertime|breakfast|bedtime|sunrise|sunset|dawn|dusk)\b|\d\s*(?:am|pm)\b"#)
     /// "at 6", "for 6:30", "by 7": a clock with no half. Never a length ("for 6 minutes") or a count ("for 6 people").
     static let bareAt = HandsPattern(#"\b(at|for|by|around)\s+(\d{1,2})(?::(\d{2}))?(?![\d:])(?!\s*(?:am|pm|a\.m|p\.m|o'?clock\s+(?:in|at)|minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|months?|years?|people|of\b|percent|%|[a-z]*\s+(?:minutes?|hours?)))"#)
-    static let halfAnswer = HandsPattern(#"^\W*(?:(?:oh|um|uh|sorry|i\s+meant?|i\s+mean|make\s+it|the|at)\s+)*(?:(\d{1,2})(?::\d{2})?\s*)?(?:(?:in|at)\s+(?:the\s+)?)?(morning|am|a\.m\.?|evening|afternoon|pm|p\.m\.?|tonight|night|noon|midday|midnight)(?:\s+please)?\W*$"#)
+    static let halfAnswer = HandsPattern(#"^\W*(?:(?:oh|um|uh|sorry|i\s+meant?|i\s+mean|make\s+it|the|at)\s+)*(?:(\d{1,2})(?::\d{2})?\s*)?(?:(?:in|at)\s+(?:the\s+)?)?(morning|am|a\.m\.?|evening|afternoon|pm|p\.m\.?|tonight|night|noon|midday|midnight)(?:\s+please)?(?:,\s*[a-z' ]{1,24})?\W*$"#)
     static var halfPatternsCompile: Bool { [halfSaid, bareAt, halfAnswer].allSatisfy { $0.regex != nil } }
     /// The night's hours: a reminder is not set in them on a guess.
     static let nightEnds = 7
@@ -201,7 +201,7 @@ enum HandsSaidFix {
     // of 28 minutes. Two lengths that are no parts of one length are two timers: both are set, or she asks.
     static let aLength = HandsPattern(#"(\d+(?:\.\d+)?)\s*-?\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b(?:\s+and\s+a\s+half)?"#)
     static let afterLength = HandsPattern(#"^\s*(?:(?:timers?|one|countdown)\b\s*)?(?:(?:for|on)\s+(?:the\s+|my\s+)?([a-z]+)\s*)?$"#)
-    static let joinTail = HandsPattern(#"(?:[,;]|\s+and|\s+then|\s+plus)?(?:\s+also)?(?:\s+(?:set|start))?(?:\s+(?:an?|another|one))?\W*$"#)
+    static let joinTail = HandsPattern(#"(?:[,;]|\s+and|\s+then|\s+plus)?(?:\s+also)?(?:\s+(?:set|start))?(?:\s+(?:an?|another|one))*\W*$"#)
     public static let oneAtATime = "That sounded like two timers. Say them one at a time, like a 3 minute tea timer."
     static func rank(_ unit: String) -> Int { unit.hasPrefix("h") ? 3 : unit.hasPrefix("m") ? 2 : 1 }
 
@@ -214,7 +214,13 @@ enum HandsSaidFix {
         let all = regex.matches(in: low, range: NSRange(location: 0, length: ns.length))
         guard all.count >= 2 else { return nil }
         let ranks = all.map { rank(ns.substring(with: $0.range(at: 2))) }
-        guard zip(ranks, ranks.dropFirst()).contains(where: { $1 >= $0 }) else { return nil }
+        // parts of one length stand together ("1 hour and 30 minutes"), each unit smaller than the one before
+        let apart = zip(all, all.dropFirst()).map { a, b -> Bool in
+            let from = a.range.location + a.range.length
+            let gap = ns.substring(with: NSRange(location: from, length: b.range.location - from)).trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
+            return !(gap.isEmpty || gap == "and")
+        }
+        guard zip(ranks, ranks.dropFirst()).contains(where: { $1 >= $0 }) || apart.contains(true) else { return nil }
         return all.map { ($0.range, ns.substring(with: $0.range)) }
     }
     /// Two timers said in one turn, as two orders the rules read, or nil when the turn is not plainly two.
@@ -223,16 +229,44 @@ enum HandsSaidFix {
         guard let ls = lengths(said), ls.count == 2 else { return nil }
         let ns = low as NSString
         let head = ns.substring(to: ls[0].range.location)
-        guard HandsReminder.findAll(word, head).allSatisfy({ orderWords.contains($0) || ["two", "timers", "both", "couple"].contains($0) }) else { return nil }
         let endA = ls[0].range.location + ls[0].range.length
-        let between = joinTail.sub("", ns.substring(with: NSRange(location: endA, length: ls[1].range.location - endA)))
-        let tail = ns.substring(from: ls[1].range.location + ls[1].range.length).trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
-        func order(_ length: String, _ after: String) -> String? {
-            guard let m = afterLength.search(after) else { return nil }
-            if let name = m.group(1), !name.isEmpty { return orderWords.contains(name) ? nil : "set a \(name) timer for \(length)" }
-            return "set a timer for \(length)"
+        var between = ns.substring(with: NSRange(location: endA, length: ls[1].range.location - endA))
+        // a name said before its length ("pasta timer 9 minutes, sauce timer 20 minutes"): the one word that is not
+        // the order's own, with "timer" after it. Any other word there and the turn is not plainly two timers.
+        func nameBefore(_ words: String) -> (name: String?, ok: Bool) {
+            let left = HandsReminder.findAll(word, words).filter { !orderWords.contains($0) && !["two", "timers", "both", "couple", "then", "plus", "also", "other"].contains($0) }
+            if left.isEmpty { return (nil, true) }
+            guard left.count == 1, words.range(of: "\\b\(left[0])\\s+(?:timer|countdown)\\b", options: .regularExpression) != nil else { return (nil, false) }
+            return (left[0], true)
         }
-        guard let a = order(ls[0].text, between), let b = order(ls[1].text, tail) else { return nil }
+        let first = nameBefore(head)
+        guard first.ok else { return nil }
+        var second: String?
+        if let r = between.range(of: #"(?:,|\band\b|\bthen\b|\bplus\b)[^,]*$"#, options: .regularExpression) {
+            let lead = nameBefore(String(between[r]))
+            if lead.ok, let name = lead.name {
+                second = name
+                between = String(between[..<r.lowerBound])
+            }
+        }
+        // the second is its own timer only when they say so: "two timers", "another", "one", "timer", or its name
+        let marked = second != nil || [head, between, ns.substring(from: ls[1].range.location + ls[1].range.length)].contains {
+            $0.range(of: #"\b(?:two|both|couple|timers|another|one|timer|countdown)\b"#, options: .regularExpression) != nil && $0 != head
+                || $0 == head && $0.range(of: #"\b(?:two|both|couple|timers)\b"#, options: .regularExpression) != nil
+        }
+        guard marked else { return nil }
+        between = " " + between.trimmingCharacters(in: .whitespaces)
+        if between.hasSuffix(" for") { between = String(between.dropLast(4)) }
+        between = joinTail.sub("", between)
+        let tail = ns.substring(from: ls[1].range.location + ls[1].range.length).trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+        func order(_ length: String, _ after: String, _ before: String?) -> String? {
+            guard let m = afterLength.search(after) else { return nil }
+            let said = m.group(1).flatMap { $0.isEmpty ? nil : $0 }
+            if said != nil, before != nil { return nil }
+            guard let name = said ?? before else { return "set a timer for \(length)" }
+            return orderWords.contains(name) ? nil : "set a \(name) timer for \(length)"
+        }
+        guard let a = order(ls[0].text, between, first.name), let b = order(ls[1].text, tail, second) else { return nil }
         return (a, b)
     }
 

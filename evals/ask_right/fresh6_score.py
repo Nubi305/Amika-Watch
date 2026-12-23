@@ -58,6 +58,8 @@ def verdict(r, t):
         secs = [int(float(d['secs'])) for d in det if d.get('secs')]
         if len(secs) != want['count'] or sorted(secs) != sorted(want['secs']):
             why.append(f"secs {secs} != {want['secs']}")
+    if 'item' in want and not t[-1]['actions']:
+        return 'miss', 'the follow-on turn was left as talk'
     if 'item' in want:
         items = ' | '.join(str(d.get('items', '')) for d in t[-1]['details']).lower()
         if items.strip() != want['item'].lower().strip():

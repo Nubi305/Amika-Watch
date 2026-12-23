@@ -152,7 +152,7 @@ public struct HandsSlot: Sendable, Equatable {
            HandsCalendarAdd.reply(r.text, clock: HandsClock(now: now, timeZone: .current))?.text == HandsCalendarAdd.needsDayAndTime {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, addOrder: r.text)
         }
-        if let r = read, r.intent == .listAdd, case .add(_, let name?)? = HandsLists.order(r.text) {
+        if let r = read, r.intent == .listAdd, case .add(_, let name?)? = HandsLists.order(r.text) ?? HandsLists.order(Hands.said(r.text).text) {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, list: name)
         }
         if let r = read, r.intent == .compose, let o = HandsCompose.order(Hands.said(r.text).text), o.kind == .message, o.body == nil {

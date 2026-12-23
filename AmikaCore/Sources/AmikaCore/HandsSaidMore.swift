@@ -118,6 +118,8 @@ enum HandsSaidMore {
         Form(pattern: lead + remindWish + #":?\s+("# + remindWhen + #"\s+(?:to|about|that)\s+.+?)"# + end, order: "remind me $1", free: [1]),
         Form(pattern: lead + remindWish + #"\s+("# + remindWhen + #"):\s*(.+?)"# + end, order: "remind me $1 to $2", free: [2]),
         Form(pattern: lead + ask + remindHead + #"\s+((?:at|for|by|around|in|on|this|tomorrow|tonight|today|"# + dayNC + #")\b[^,:]{0,40}?):\s*(.+?)"# + end, order: "remind me $1 to $2", free: [2]),
+        // the when with its hour, then a comma or a dash, then the thing: "set a reminder for 5, ring the vet"
+        Form(pattern: lead + ask + remindHead + #"\s+((?:at|for|by|around|on|this|tomorrow|tonight|today|"# + dayNC + #")\b(?=[^,:]*\d)[^,:]{0,40}?)(?:,\s+|\s+[-–]\s+)(?!and\b|but\b|so\b|or\b)(.+?)"# + end, order: "remind me $1 to $2", free: [2]),
         Form(pattern: lead + #"((?:at|in|on|this|tomorrow|tonight|today|"# + dayNC + #")\b[^,]{0,40}?),?\s+"# + ask + #"remind\s+me\s+((?:to|about|that)\s+.+?)"# + end, order: "remind me $1 $2", free: [2]),
         Form(pattern: lead + #"(?:which|what)\s+reminders\s+(?:are|r|do\s+i\s+have|have\s+i\s+got)(?:\s+(?:coming\s+up|set|left|on|today|tomorrow))?"# + end, order: "what reminders do i have"),
         Form(pattern: lead + #"what\s+have\s+i\s+asked\s+you\s+to\s+remind\s+me\s+(?:about|of)"# + end, order: "what reminders do i have"),
@@ -205,7 +207,7 @@ enum HandsSaidMore {
     static let lists: [Form] = [
         Form(pattern: lead + ask + listPut + #"\s+(.+?)\s+(?:on|onto|to|in|into|down\s+on|on\s+to)\s+"# + listOwner + listName + end, order: "add $1 to my $2", free: [1]),
         Form(pattern: lead + ask + listPut + #"\s+(.+?)\s+(?:on|to)\s+(shopping|groceries|packing)"# + end, order: "add $1 to my $2 list", free: [1]),
-        Form(pattern: lead + listName + #"(?:\s+add:?\s+|:\s*|\s+needs\s+)(.+?)"# + end, order: "add $2 to my $1", free: [2]),
+        Form(pattern: lead + listName + #"(?:\s+add:?\s+|:\s*(?:add\s+)?|\s+needs\s+)(.+?)"# + end, order: "add $2 to my $1", free: [2]),
         Form(pattern: lead + #"(?:i|we)\s+need\s+(.+?)\s+(?:on|for)\s+"# + listOwner + listName + end, order: "add $1 to my $2", free: [1]),
         Form(pattern: lead + #"(?:(?:i|we)(?:'re|\s+are|'m|\s+am)\s+(?:out\s+of|low\s+on|running\s+low\s+on)|(?:i|we)\s+need(?:\s+(?:more|some))?)\s+(.+?),?\s+(?:so\s+)?(?:add|put|stick)\s+(?:it|that|them|some)\s+(?:on|to)\s+"# + listOwner + listName + end,
              order: "add $1 to my $2", free: [1]),

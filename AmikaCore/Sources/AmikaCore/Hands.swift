@@ -156,6 +156,11 @@ public enum Hands {
         let plain = HandsSaidTimes.plain(canon)
         if let found = ruled(plain) { return (HandsSaidTimes.days(plain, intent: found), []) }
         if let read = firstRuled(HandsSaidMore.reads(plain)) { return (read.order, read.free) }
+        // Step 5: two timers said as no rule reads them ("timer for 90 seconds and another one for 5 minutes").
+        if plain.range(of: #"\b(?:timers?|countdown)\b"#, options: [.regularExpression, .caseInsensitive]) != nil, let two = HandsSaidFix.twoTimers(plain) {
+            let both = "\(two.first) and \(two.second)"
+            if twoParts(both) != nil { return (both, []) }
+        }
         return (canon, [])
     }
 
