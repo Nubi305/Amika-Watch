@@ -93,9 +93,15 @@ final class PhoneMoveWakes: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in await PhoneMoveWakes.shared.visited(spot, arrived: arrived, left: left) }
     }
 
-    /// A visit: they are there now (no leaving time yet) is a place to plan from.
+    /// A visit. Finished (iOS gives both times once they have left): it counts toward home and work (step 3). Still
+    /// there (no leaving time yet): a place to plan from.
     private func visited(_ spot: (Double, Double, Double), arrived: Date?, left: Date?) async {
-        guard on, left == nil else { return }
+        guard on, !PhoneIntentDoor.deleting else { return }
+        if let arrived, let left {
+            PhoneWhereabouts.visited(latitude: spot.0, longitude: spot.1, arrived: arrived, left: left)
+            return
+        }
+        guard left == nil else { return }
         await woke(MoveFix(latitude: spot.0, longitude: spot.1, at: Date(), accuracy: spot.2))
     }
 

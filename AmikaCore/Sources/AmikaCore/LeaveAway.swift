@@ -33,7 +33,9 @@ public struct KnownPlace: Codable, Sendable, Equatable {
 /// work as it learned them. Delete All removes the file.
 public struct Whereabouts: Codable, Sendable, Equatable {
     public var place: KnownPlace?
-    public init(place: KnownPlace? = nil) { self.place = place }
+    /// Home and work as learned from visits (PlaceBaselines); nil: nothing learned, or a file from before step 3.
+    public var baselines: PlaceBaselines?
+    public init(place: KnownPlace? = nil, baselines: PlaceBaselines? = nil) { (self.place, self.baselines) = (place, baselines) }
 }
 
 public enum LeaveAway {

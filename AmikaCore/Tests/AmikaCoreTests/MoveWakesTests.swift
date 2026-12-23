@@ -34,8 +34,8 @@ struct MoveWakesTests {
         }
         #expect(MoveWakes.accepts(fix(), now: now))
         #expect(!MoveWakes.accepts(fix(.nan), now: now) && !MoveWakes.accepts(fix(91), now: now))
-        #expect(!MoveWakes.accepts(fix(acc: -1), now: now) && !MoveWakes.accepts(fix(acc: 3_001), now: now))
-        #expect(MoveWakes.accepts(fix(acc: 3_000), now: now))
+        #expect(!MoveWakes.accepts(fix(acc: -1), now: now) && !MoveWakes.accepts(fix(acc: 20_001), now: now))
+        #expect(MoveWakes.accepts(fix(acc: 20_000), now: now))
         #expect(!MoveWakes.accepts(fix(ago: LeaveAway.usable + 1), now: now))  // the cached place a restart gives first
         #expect(!MoveWakes.accepts(fix(ago: -120), now: now))
     }
@@ -124,7 +124,7 @@ struct MoveWakeSourceTests {
         let view = try read("AmikaPhone/Views/AwakeViews.swift")
         #expect(view.contains("Toggle(MoveWakes.title") && view.contains("await PhoneMoveWakes.shared.set(value)"))
         #expect(view.contains("MoveWakes.purpose"))
-        #expect(try read("AmikaPhone/Views/PlaceRemindViews.swift").contains("AwakeSections()"))
+        #expect(try read("AmikaPhone/Views/PlaceRemindViews.swift").contains("AwakeSections {"))
         #expect(try read("AmikaPhone/AmikaPhoneApp.swift").contains("PhoneMoveWakes.shared.start()"))
         #expect(try read("AmikaPhone/Models/PhoneModel.swift").contains("PhoneMoveWakes.shared.wipe()"))
     }

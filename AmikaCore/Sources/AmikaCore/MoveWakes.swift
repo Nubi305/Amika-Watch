@@ -64,7 +64,9 @@ public enum MoveWakes {
 
     /// A fix she plans from must be a place, near enough, and not older than `LeaveAway.usable`; a place more than a
     /// minute in the future is a wrong clock.
-    public static let nearEnough: Double = 3_000
+    /// Wide on purpose: Precise Location is off for Amika unless they turned it on, and iOS then gives places rounded
+    /// to a few kilometres, which the planner in front has always used.
+    public static let nearEnough: Double = 20_000
     public static func accepts(_ fix: MoveFix, now: Date) -> Bool {
         fix.latitude.isFinite && fix.longitude.isFinite && abs(fix.latitude) <= 90 && abs(fix.longitude) <= 180
             && fix.accuracy >= 0 && fix.accuracy <= nearEnough

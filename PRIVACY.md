@@ -76,6 +76,17 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   them or Delete All); while it is off nothing is watched, no location is asked of iOS, and the app does not open
   iOS's place monitor at launch. Delete All stops every watch the iPhone keeps for Amika and deletes the file.
   <!-- AmikaCore/Sources/AmikaCore/PlaceReminders.swift; AmikaCore/Sources/AmikaCore/HandsPlaceRemind.swift -->
+- **With the app closed ("Keep up when I move", off by default):** leave-time nudges are planned again at the
+  hourly background wake from the last place the iPhone saw you at, and the nudge says so when that place is old.
+  If you turn "Keep up when I move" on (Settings > Place reminders), she asks iOS for "Always" location then, and
+  iOS wakes her for a moment when you have gone somewhere new (its significant-change and visits services; never
+  continuous location, and the app has no location background mode). She keeps, in `whereabouts.json` in the
+  private folder out of backups: the one last place she saw you at, and, for at most 6 places you sleep or spend
+  weekdays at, which of the last 21 days counted, so she can learn home and work. A short stop is never kept; there
+  is no trail of where you go. The last place is sent to Apple Maps only as the start of a travel-time request, as
+  before. Settings shows what she learned, with "This is not home", "This is not work" and "Forget"; Delete All
+  removes the file, stops the wakes and turns the switch off. Not measured on a real iPhone.
+  <!-- AmikaCore/Sources/AmikaCore/LeaveAway.swift; MoveWakes.swift; PlaceBaselines.swift; AmikaPhone/Services/PhoneMoveWakes.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in
