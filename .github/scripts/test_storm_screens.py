@@ -362,6 +362,17 @@ def test_her_crisis_reply_is_scrolled_to_and_is_not_the_cards_picture_again(tmp_
     assert screens.main(["summary", "--log", str(log)]) == 0
 
 
+def test_the_watch_walker_scrolls_to_talk_as_the_bars_does():
+    """Run 51317083583: no-talk-on-home in both passes, 300 s each; Home's Talk is under the fold and nothing scrolled.
+    The bar's walk on the same app turned the Crown and had Talk open at its first tap (run 51317085668)."""
+    walker = (ROOT / "AmikaWatchUITests/StormWatchScreensUITests.swift").read_text()
+    walk = walker[walker.index("func testHomeAndTalk"):]
+    assert walk.index('keep(app, "watch-home"') < walk.index("CrownScroll.reach(fromHome)") < walk.index("fromHome.tap()") < walk.index('keep(app, "watch-talk"')
+    home = (ROOT / "AmikaWatch/Views/WatchViews.swift").read_text()
+    label = '"Talk, double-tap to talk to Amika"'
+    assert label in walk and home.index("HoldToTalkArea(model: model)") < home.index(f".accessibilityLabel({label})")
+
+
 def test_a_settings_row_not_reached_shows_what_is_there():
     """Run 51317083583: row-not-reached in two passes, with no word and no picture of what was on the screen."""
     swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()

@@ -102,11 +102,24 @@ final class StormWatchScreensUITests: XCTestCase {
             return missed("watch-talk", "home-did-not-open")
         }
         keep(app, "watch-home", clear: stage)
-        if !talk.exists {
-            guard poll(until: { fromHome.exists && fromHome.isHittable }) else { return missed("watch-talk", "no-talk-on-home") }
-            fromHome.tap()
-        }
-        guard poll(until: { talk.exists }) else { return missed("watch-talk", "talk-did-not-open") }
+        // "Tap to Talk" is under her stage, below the fold: it is scrolled to with the Crown and tapped again every 15 s
+        // until Talk is there, as StormWatchBarUITests does. Run 51317083583 waited 300 s for it to come into reach by
+        // itself, twice, while the bar's own walk on the same app scrolled to it and opened Talk.
+        var tried: Date?
+        var taps = 0
+        let open = poll(until: {
+            if talk.exists { return true }
+            if carousel.alerts.firstMatch.exists { return false }  // the Crown moves nothing under an alert
+            if let tried, Date().timeIntervalSince(tried) < 15 { return false }
+            guard fromHome.exists else { return false }
+            let reached = CrownScroll.reach(fromHome)
+            if reached { fromHome.tap() }
+            taps += reached ? 1 : 0
+            tried = Date()
+            print("SCREENS-WATCH pass=\(pass) home talk \(reached ? "tap \(taps)" : "not in reach")")
+            return false
+        })
+        guard open else { return missed("watch-talk", taps > 0 ? "talk-did-not-open" : "no-talk-on-home") }
         keep(app, "watch-talk", clear: talk)
     }
 }
