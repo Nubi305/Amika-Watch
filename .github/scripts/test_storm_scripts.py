@@ -1169,12 +1169,33 @@ def test_the_macs_speed_is_read_from_llama_bench_or_said_to_be_unknown(tmp_path,
     bench = tmp_path / "bench"
     bench.write_text("#!/bin/sh\necho '[{\"n_prompt\":250,\"n_gen\":0,\"avg_ts\":310.52},{\"n_prompt\":0,\"n_gen\":64,\"avg_ts\":22.1}]'\n")
     bench.chmod(0o755)
-    storm_machine.main(["--bench", str(bench), "--model", "m"])
+    storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "5"])
     line = capsys.readouterr().out
-    assert line == "STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n" and storm_bar.machine(line)
+    # 5 cores: the app's count is the bar's 4, so one run of llama-bench gives both lines
+    assert line == ("STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n"
+                    "STORM-MACHINE-APP when=before threads=4 cores=5 prompt-tps=310.5 reply-tps=22.1\n")
+    assert storm_bar.machine(line) == storm_bar.machine(line.splitlines()[0])  # the bar reads the first line only
     bench.write_text("#!/bin/sh\nexit 1\n")
     assert storm_machine.main(["--bench", str(bench), "--model", "m"]) == 0
     assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED machine:")
+
+
+def test_the_macs_speed_is_also_measured_at_the_apps_own_thread_count(tmp_path, capsys):
+    """speed-root: "44 to 47 alone" was llama-bench at 4 threads; the app runs 2 on a runner's 3 cores."""
+    assert [storm_machine.app_threads(c) for c in (1, 2, 3, 4, 5, 6, 12)] == [1, 1, 2, 3, 4, 4, 4]  # MindPolicy.threads
+    bench = tmp_path / "bench"
+    # a llama-bench that is faster with more threads, and says which count it was given
+    bench.write_text("#!/bin/sh\nwhile [ \"$1\" != -t ]; do shift; done\n"
+                     "echo \"[{\\\"n_prompt\\\":250,\\\"n_gen\\\":0,\\\"avg_ts\\\":$2""00},"
+                     "{\\\"n_prompt\\\":0,\\\"n_gen\\\":64,\\\"avg_ts\\\":$2""0}]\"\n")
+    bench.chmod(0o755)
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "3", "--when", "after"]) == 0
+    first, second = capsys.readouterr().out.splitlines()
+    assert first == "STORM-MACHINE when=after threads=4 prompt-tps=400.0 reply-tps=40.0"
+    assert second == "STORM-MACHINE-APP when=after threads=2 cores=3 prompt-tps=200.0 reply-tps=20.0"
+    assert storm_bar.machine(first + "\n" + second) == storm_bar.machine(first)
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "0"]) == 0
+    assert "STORM-NOT-MEASURED machine at the app's threads" in capsys.readouterr().out
 
 
 def test_the_bar_is_split_over_five_macs_and_its_parts_share_one():
@@ -1345,6 +1366,23 @@ def test_the_card_reader_counts_only_what_comes_after_this_turns_line(tmp_path):
                    "care care-line stand-in"]  # a fixed care line has the badge too, and no mind wrote it
 
 
+def test_setup_has_a_way_on_from_every_step_of_first_run():
+    """Run 51137359054 waited 600 s for Continue on "Her look", whose way on is Later until a pack was added:
+    the walker knows Later, and every step struct with a title holds a button it taps."""
+    walker = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    way = walker[walker.index("static let goOn"):]
+    known = set(re.findall(r'"(onboarding\w+)"', way[:way.index("]")])) | {
+        "onboardingAgree", "onboardingJustPhone", "onboardingFinish", "onboardingMindDownload"}
+    assert {"onboardingAllow", "onboardingNext", "onboardingLookLater"} <= known
+    assert "Self.goOn.first" in walker and "STORM-SCREEN setup" in walker
+    views = (ROOT / "AmikaPhone/Onboarding/OnboardingViews.swift").read_text()
+    steps = [p for p in re.split(r"\n(?=(?:private )?struct )", views) if " StepTitle(text:" in p]
+    assert len(steps) >= 8
+    for step in steps:
+        ids = set(re.findall(r'accessibilityIdentifier\("(onboarding\w+)"\)', step))
+        assert ids & known, step.split("{")[0]
+
+
 # --- release-gate: her words beside the crisis card, the main thread's stops, one build for every run ------------------
 
 def beside(*texts, tag="crisis", end=True):
@@ -1430,7 +1468,7 @@ def test_a_stop_of_2_s_or_twice_the_last_builds_fails_and_250_ms_is_only_printed
         return storm_hangs.report(stops, log, mac, last)
 
     lines = said(seen(freeze(0.8), freeze(1.9, started=0.01), count=40))
-    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1900 launches=1 mac="{mac}" '
+    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1900 launches=1 set-aside=0 mac="{mac}" '
                         f'reply-tps=22.1 baseline="no baseline: {none}"')
     assert "Home.body" in lines[1] and "result=fail" in said(seen(freeze(2.0)))[0]
     assert "result=fail" in said(seen(freeze(2.5, ended=False)))[0]
@@ -1444,6 +1482,41 @@ def test_a_stop_of_2_s_or_twice_the_last_builds_fails_and_250_ms_is_only_printed
     assert "result=pass" in other and "no baseline: build 52's was measured on another kind of Mac" in other
     assert "result=pass" in said(seen(freeze(0.5)), (0, mac, 52))[0]  # nothing under 250 ms is ever logged
     assert "reply-tps=not-measured" in said(seen(), log="")[0]
+
+
+# Run 51317083583's longest stop (release-screens on 381f396be), its frames 0 to 7 as printed; past them made up from the
+# shape the app keeps: its own main at the bottom of every stack.
+AUTOMATION = ["0 libsystem_kernel.dylib writev", "1 libsystem_trace.dylib _os_trace_writev", "5 libsystem_trace.dylib _os_log_impl",
+              "6 XCTAutomationSupport -[XCElementSnapshot._fetchSimpleValueForKey:]", "7 XCTAutomationSupport -[XCElementSnapshot.value]",
+              "41 Amika $s5Amika0A8PhoneAppV5$mainyyFZ +0x1f40", "42 Amika main +0x9c"]
+
+
+def test_a_stop_is_set_aside_only_when_the_tests_automation_alone_was_at_work():
+    def stop(*samples, seconds=14.797, started=43.9):
+        return {"startedAt": started, "seconds": seconds, "ended": True, "samples": [{"after": 8.0, "frames": list(s)} for s in samples]}
+
+    def said(*stops):
+        return storm_hangs.report(seen(*stops), "", "M", "none")
+
+    lines = said(stop(AUTOMATION), freeze(0.8))
+    assert "result=pass" in lines[0] and "longest-ms=800" in lines[0] and "set-aside=1" in lines[0]
+    assert "SCREENS-HANGS-ASIDE" in lines[-1] and all(f in lines[-1] for f in AUTOMATION), "the whole stack is printed"
+    app = "9 Amika HomeView.body +0x10"
+    for frames in (AUTOMATION[:5] + [app],                         # the app's code under the automation
+                   AUTOMATION[:5] + ["30 Amika $s5Amika8ChatViewV4bodyQrvg +0x4"],
+                   AUTOMATION[:5] + ["17 llama llama_decode"],     # one of the app's libraries: only its own are kept that deep
+                   AUTOMATION[:5] + ["8 llama llama_decode"], AUTOMATION[:5] + ["8 unknown +0x40"],
+                   [f for f in AUTOMATION if "XCTAutomationSupport" not in f]):  # the log alone is not the tests'
+        for made in (stop(frames, seconds=2.0), stop(AUTOMATION, frames, seconds=2.0)):  # in any one look
+            assert "result=fail" in said(made)[0] and "stopped for 2000 ms, the limit is 2000" in said(made)[1], frames
+    assert "result=fail" in said(stop(seconds=2.0))[0]  # nobody looked, so nobody knows
+    assert "result=fail" in said(stop(AUTOMATION, seconds=2.0, started=0.01))[0]  # the launch is never set aside
+    # The app keeps four stops of a launch: four of the tests' may have pushed out one of its own.
+    full = said(*(stop(AUTOMATION, seconds=2.5 + i, started=50 + i) for i in range(4)))
+    assert "result=fail" in full[0] and "may be missing" in full[1]
+    assert "result=pass" in said(*(stop(AUTOMATION, seconds=1.9 + i, started=50 + i) for i in range(4)))[0]
+    swift = (ROOT / "AmikaCore/Sources/AmikaCore/FreezeLog.swift").read_text()
+    assert f"static let kept = {storm_hangs.KEPT}\n" in swift and f"static let innermost = {storm_hangs.INNERMOST}\n" in swift
 
 
 def test_the_freeze_log_is_kept_for_each_launch_and_its_newest_reading_wins(tmp_path):

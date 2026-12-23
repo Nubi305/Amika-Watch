@@ -211,6 +211,13 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     /// The model load (or the unload and load to switch GPU and CPU) this reply waited for before the engine ran it;
     /// nil when it was already loaded. Set by MindGovernor; nil from the engine.
     public var loadMs: Double?
+    /// speed-root: the CPU threads the reply computed on (llama.cpp's llama_n_threads); nil from an engine that does
+    /// not say.
+    public var threads: Int?
+    /// speed-root: the longest wait between two of her tokens, as the engine wrote them; nil with fewer than 2.
+    public var maxGapMs: Double?
+    /// speed-root: all the time the reply's tokens spent in `onToken` (the caller's own work on her engine's thread).
+    public var onTokenMs: Double?
 
     public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
                 generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
@@ -292,6 +299,10 @@ public protocol MindEngine: AnyObject, Sendable {
     /// Ends a `load` in progress as soon as it can (llama.cpp's load progress callback); it then throws. Returns at
     /// once, from any thread. Clears when the next load starts.
     func cancelLoad()
+    /// Her next replies compute on `threads` CPU threads, without a reload (llama.cpp's llama_set_n_threads). Called by
+    /// the governor only while no reply is inside the engine. False from an engine that cannot (it keeps the count it
+    /// was loaded with).
+    func setThreads(_ threads: Int) -> Bool
     /// Forgets a `cancel` no reply has taken (one that came after the reply ended). Called by the governor when the
     /// reply has left the engine, so a late Stop never cuts the next reply.
     func clearCancel()
@@ -301,6 +312,7 @@ public protocol MindEngine: AnyObject, Sendable {
 }
 
 public extension MindEngine {
+    func setThreads(_ threads: Int) -> Bool { false }
     var residentBytes: Int64? { nil }
     var lastTurn: MindTurnRecord? { nil }
     func cancelLoad() {}

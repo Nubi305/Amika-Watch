@@ -602,6 +602,7 @@ jobs:
       - name: The screens (SCREENS-SUMMARY)
         if: always()
         run: |
+          .github/scripts/storm_shots.sh end
           python3 .github/scripts/storm_hangs.py report --seen build/hangs.json --log build/screens.log | tee -a build/screens.log
           python3 .github/scripts/storm_screens.py summary --log build/screens.log
 
