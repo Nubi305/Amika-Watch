@@ -406,3 +406,15 @@ What was off in the first pass and is fixed in the third: the hand held out side
 Why: The person on the third pass (amika_wave_3.mp4), 2026-12-22: "Much better"; the first pass was "a little off"
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-27801 Made-up art pack for the alive tests was refused by the app: frames held 48 ticks, the limit is 6
+Compile 51180570696 (2026-12-22): all four AliveNowPicturesTests failed at 'the made-up whole body was not taken in' and both AliveNowUITests waited 629 s. Shared/HerLookTestPack.paintedFiles wrote clip frames with hold 48; BodyClip.problem allows 1 to 6, so AliveManifest.decode threw missing(clips.wave) and the pack was never installed. Fixed on claude/v15-batch67 (16 frames of 6 ticks); .github/scripts/test_her_look_test_pack.py now holds every made-up frame to the bound BodyClip states and fails on 48. On the valid pack, Compile 51200615882: 5 of 6 pass (greeting waves on her whole body, a feeling shows and not in care, a gesture on Home left alone, blink in Low Power); the sixth built its frame from AliveDirector.still and left still on, and figureLean is 0 for a calm still (fixed b30fd89b6, not rerun yet). How to check such a pack without a Mac: build AmikaCore, feed the pack's files to ArtPackStore.stage/commit and AliveManifest.decode/validate.
+Why: Six tests failed on a Mac for one number in test support, and nothing on Linux read that file
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-tests-27802 ChatScrolledUpUITests has never passed on a Mac: its swipe never scrolled Chat
+Compiles 51057614925, 51180570696 and 51200612116 fail at 'the way back once scrolled up'. The test's own line in the last two: after app.scrollViews.firstMatch.swipeDown(velocity: .slow) their line stood at y -296 from -290 (her words coming), so nothing scrolled and the conversation did not drop as it does when a drag puts the keyboard away. No test in the suite shows that swipe scrolling Chat with the keyboard up (FirstDay swipes on her last line; the crisis test drags by coordinates and did not need to drag in these runs). 48703ca7b on claude/v15-batch67 drags 320 pt from 40 pt below the navigation bar, held at the end, prints band, keyboard and scroll-view count and attaches two pictures; Compile 51209126791 runs it. Until that run: unknown whether Chat or the gesture is at fault.
+Why: The way back and 'stays put while scrolled up' have no simulator proof yet; do not call them checked
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
