@@ -133,6 +133,7 @@ extension AliveManifest {
         var still = self
         (still.groups, still.body, still.clips, still.sequences, still.emotions) = (nil, nil, nil, nil, nil)
         still.layers = [:]
+        still.feelings = nil
         return still
     }
 

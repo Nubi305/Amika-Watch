@@ -212,6 +212,21 @@ struct ArtPackImportTests {
         #expect(sentence.contains("over 512 files") && sentence.contains("newer Amika"))
     }
 
+    /// A pack that draws her feelings comes in with them, and one of their pictures left out of the zip is noticed.
+    @Test func aPacksFeelingsComeInWithTheirPictures() throws {
+        func drawn(_ m: inout AliveManifest) {
+            m.layers["mouth"]?.states["laugh"] = AliveManifest.Patch(file: "mouth_laugh.png", x: 1, y: 1, width: 4, height: 4)
+            m.feelings = ["laugh": ["mouth": "laugh"]]
+        }
+        let store = store()
+        _ = try ArtPackImport.run(zip: try Self.pack(edit: drawn).data(), into: store)
+        let m = try #require(store.manifest(target: "phone-full"))
+        #expect(m.state("mouth", for: .laughing)?.patch.file == "mouth_laugh.png")
+        #expect(store.manifest(target: "phone")?.feelings == nil)   // a pack without any, as before
+        let kept = try #require(store.installed())
+        #expect(refused(try Self.pack(leaving: ["mouth_laugh.png"], edit: drawn).data(), store, kept) == .target("phone-full", .missingFile))
+    }
+
     /// A newer pack may bring clips this build has no name for: they are left out, files and all, and the rest is used.
     @Test func clipsWithAnUnknownNameAreLeftOutAndThePackIsKept() throws {
         func clip(_ body: String) throws -> AliveManifest.BodyClip { try JSONDecoder().decode(AliveManifest.BodyClip.self, from: Data(body.utf8)) }

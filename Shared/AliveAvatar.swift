@@ -333,8 +333,8 @@ final class AliveDirectorBox {
     private var feltSeen = AliveCue.feltSerial
     private var askedSeen = AliveCue.askedSerial
     private var showSeen = AliveCue.showSerial
-    /// What she feels about the sentence she is saying (FeltFace), until it lets go.
-    private(set) var felt: FeltFace?
+    /// What she feels about the sentence she is saying, and what she felt before it (FeltFaces).
+    private var feelings = FeltFaces()
     /// What bends her drawing (BodyBend.Driver), while she is on a surface that can.
     private var bend: BodyBend.Driver?
     private let bendSeed = UInt64.random(in: 0...UInt64.max)
@@ -444,12 +444,11 @@ final class AliveDirectorBox {
         if feltSeen != AliveCue.feltSerial {
             feltSeen = AliveCue.feltSerial
             if date.timeIntervalSince(AliveCue.feltDate) < 1 {
-                if let new = AliveCue.felt { felt = new } else { felt?.letGo(at: t) }
+                let new = AliveCue.felt
+                feelings.feel(new?.feeling, for: new.map { $0.saidBy - $0.start } ?? 0, at: t)
             }
         }
-        if let now = felt, now.done(at: t) || !now.kept(care: conditions.care) { felt = nil }
-        guard let felt, !conditions.luminanceReduced else { return frame }
-        return felt.apply(to: frame, at: t, calm: conditions.calm, turnLimit: director.headTurnLimit)
+        return feelings.apply(to: frame, at: t, conditions: conditions, turnLimit: director.headTurnLimit)
     }
 
     /// A touch on her (AliveCue.touch): her answer laid over the frame while it lasts (TouchReply).

@@ -118,6 +118,42 @@ final class AliveNowPicturesTests: XCTestCase {
         }
     }
 
+    /// A pack that draws her seven feelings: each shows its own on her, one the pack leaves out the nearest it has, and
+    /// in care none.
+    func testEachDrawnFeelingShowsItsOwn() throws {
+        func install(_ files: [(String, Data)]) {
+            HerLookTestPack.install(files, target: AliveManifest.phoneFullTarget)
+            AliveArtLibrary.shared.reload()
+        }
+        func shown(_ feeling: Feeling, care: Bool = false) throws -> AliveFrame {
+            let start = Date(), box = AliveDirectorBox()
+            AliveCue.feel(nil, at: start)
+            // Thinking is her state's, no sentence's.
+            if feeling == .thinking { return try run(box, from: start, seconds: 1, state: .thinking, care: care) }
+            _ = try run(box, from: start, seconds: 0.2, care: care)
+            AliveCue.feel(feeling, for: 2, at: start.addingTimeInterval(0.25))
+            return try run(box, from: start.addingTimeInterval(0.3), seconds: 1, care: care)
+        }
+        install(HerLookTestPack.paintedFiles(feelings: true))
+        for feeling in AliveManifest.packFeelings {
+            let frame = try shown(feeling)
+            for (name, colour) in HerLookTestPack.feltColours {
+                let found = try share(colour, frame, "\(feeling.packName)-\(name)")
+                if name == feeling.packName {
+                    XCTAssertGreaterThan(found, 0.005, "she feels \(name) and it is not on her")
+                } else {
+                    XCTAssertLessThan(found, 0.003, "\(name) on her as she feels \(feeling.packName)")
+                }
+            }
+            if let own = HerLookTestPack.feltColours.first(where: { $0.name == feeling.packName }) {
+                XCTAssertLessThan(try share(own.colour, try shown(feeling, care: true), "\(own.name)-in-care"), 0.003)
+            }
+        }
+        install(HerLookTestPack.paintedFiles())   // a pack without them
+        XCTAssertGreaterThan(try share(Self.smiling, try shown(.laughing), "laugh-older-pack"), 0.005)
+        XCTAssertGreaterThan(try share(Self.open, try shown(.sad), "sad-older-pack"), 0.005, "a blank face")
+    }
+
     func testTheWholeFigureLeansAboutHerFeet() throws {
         var leaning = AliveDirector.still(.idle)
         // Not a calm still: figureLean is 0 for one (AliveNowTests, "a calm still never leans"), and this test left the

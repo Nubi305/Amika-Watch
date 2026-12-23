@@ -167,14 +167,16 @@ enum HerLookTestPack {
     /// Her whole body in one picture (`groups`), as a person's pack is: no part of the body can move, so what shows her
     /// alive is her head, her skirt, and her gestures: whole pictures of her with both arms up, in violet, which no
     /// other picture of this pack has. The gesture's neck is where her own head stands.
-    static func paintedFiles() -> [(String, Data)] {
+    /// `feelings`: with a mouth of its own for each of her seven feelings, one flat colour each (`feltColours`).
+    static func paintedFiles(feelings: Bool = false) -> [(String, Data)] {
         let target = AliveManifest.phoneFullTarget, width = 300, height = 750
         let whole = #""x": 0, "y": 0, "width": \#(width), "height": \#(height)"#
         let head: Box = (72, 24, 156, 160), torso: Box = (100, 184, 100, 180), skirt: Box = (84, 340, 132, 150)
         let legs: [Box] = [(110, 480, 34, 250), (156, 480, 34, 250)]
         let resting: [Box] = [(72, 190, 26, 190), (202, 190, 26, 190)], raised: [Box] = [(20, 60, 48, 200), (232, 60, 48, 200)]
         let eyes: Box = (head.x + 12, head.y + 60, self.eyes.w, self.eyes.h), mouth: Box = (head.x + 30, head.y + 108, self.mouth.w, self.mouth.h)
-        let face = face(head: head, eyes: eyes, mouth: mouth), states = states(eyes: eyes, mouth: mouth)
+        let face = face(head: head, eyes: eyes, mouth: mouth), plainStates = states(eyes: eyes, mouth: mouth)
+        let states = feelings ? felt(plainStates, mouth: mouth) : plainStates
         let onHead: [(Box, (Int, Int, Int))] = face.map { (moved($0.0, by: (-head.x, -head.y, 0, 0)), $0.1) }
         let standing: [(Box, (Int, Int, Int))] = ([torso] + legs + resting).map { ($0, shoulders) }
         let joints = [("neck", 150, 184), ("waist", 150, 330), ("shoulder_left", 210, 196), ("elbow_left", 214, 290), ("wrist_left", 214, 370),
@@ -199,6 +201,7 @@ enum HerLookTestPack {
          "head": {"pivot": {"x": 150, "y": 184}, "max_turn_deg": 1.8},
          "body": {"joints": {\#(joints)}, "parts": [{"name": "head", "file": "head.png", "bone": "head", \#(rect(head))}]},
          "clips": [\#(clips)],
+         \#(feelings ? feltSets : "")
          "layers": \#(states.layers)}
         """#
         func gesture(_ lift: Int) -> Data {
@@ -210,6 +213,23 @@ enum HerLookTestPack {
                 ("skirt.png", png(skirt.w, skirt.h, [((0, 0, skirt.w, skirt.h), shoulders)])),
                 ("head.png", png(head.w, head.h, onHead)),
                 ("gesture_1.png", gesture(0)), ("gesture_2.png", gesture(20))] + states.files
+    }
+
+    /// art/proofpack.py FEELING_COLOURS.
+    static let feltColours: [(name: String, colour: (Int, Int, Int))] = [
+        ("sad", (0, 0, 128)), ("laugh", (255, 128, 128)), ("tender", (255, 200, 0)), ("surprised", (255, 255, 255)),
+        ("shy", (200, 120, 255)), ("thinking", (120, 120, 120)), ("cross", (120, 0, 0)),
+    ]
+    private static let feltSets = #""feelings": {"# + feltColours.map { #""\#($0.name)": {"mouth": "\#($0.name)"}"# }.joined(separator: ", ") + "},"
+
+    /// The states with a mouth for each feeling put in after the closed one.
+    private static func felt(_ plain: (files: [(String, Data)], layers: String), mouth: Box) -> (files: [(String, Data)], layers: String) {
+        let closed = #""closed": {"file": null}, "#
+        let added = feltColours.map { #""\#($0.name)": {"file": "mouth_\#($0.name).png", \#(rect(mouth))}, "# }.joined()
+        let files = feltColours.map { felt in
+            ("mouth_\(felt.name).png", png(mouth.w, mouth.h, [((0, 0, mouth.w, mouth.h), green), ((10, 2, 76, 38), felt.colour)]))
+        }
+        return (plain.files + files, plain.layers.replacingOccurrences(of: closed, with: closed + added))
     }
 
     /// Flat boxes (x and y from the top left) on a clear picture, as a PNG. CoreGraphics and ImageIO: every platform has them.

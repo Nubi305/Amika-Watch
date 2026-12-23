@@ -8,7 +8,11 @@ import Foundation
 
 /// A feeling her drawn face can show with the eyes and mouths her art has.
 public enum Feeling: String, Sendable, CaseIterable, Codable {
-    case smile, happy, laughing, tender, shy, sad, surprised, cross
+    /// `thinking` comes with her state while she thinks, never with a sentence's tag.
+    case smile, happy, laughing, tender, shy, sad, surprised, cross, thinking
+
+    /// Its name in a pack's `feelings` (art/MANIFEST.md "Feelings").
+    public var packName: String { self == .laughing ? "laugh" : rawValue }
 
     /// The feeling of a sentence: her mind's tag for it (one of the 69 keys), unless its words are sorry for them,
     /// where a smile would hurt whatever the tag says. nil: neutral.
@@ -79,16 +83,19 @@ public enum Feeling: String, Sendable, CaseIterable, Codable {
         case .laughing: .playful
         case .shy: .shy
         case .tender: .thanked
-        case .smile, .happy, .sad, .surprised, .cross: nil
+        case .smile, .happy, .sad, .surprised, .cross, .thinking: nil
         }
     }
 
     var smiles: Bool {
         switch self {
         case .smile, .happy, .laughing, .tender, .shy: true
-        case .sad, .surprised, .cross: false
+        case .sad, .surprised, .cross, .thinking: false
         }
     }
+
+    /// Its drawn mouth is open: only before and after her words, and for a moment (FeltFace.openMouth).
+    var opensMouth: Bool { self == .laughing || self == .surprised }
 }
 
 /// How one reply feels as it goes: the tone each sentence goes out with, and how the reply ends. Once she has said she
@@ -154,24 +161,38 @@ public struct FeltFace: Sendable, Equatable {
     public static let lingers: TimeInterval = 3.2
     public static let rise: TimeInterval = 0.3
     public static let fall: TimeInterval = 0.6
+    /// How long a mouth drawn open (a laugh, surprise) stays open after her last word.
+    static let openMouth: TimeInterval = 1.4
     /// Her lids pass half shut on the way to smiling shut and back, as a blink does.
     static let lid: TimeInterval = 0.07
 
     public let feeling: Feeling
-    public let start: TimeInterval
+    public private(set) var start: TimeInterval
     /// When the sentence ends.
-    public let saidBy: TimeInterval
+    public private(set) var saidBy: TimeInterval
+    /// When it first came, and how much of it showed as `start` came: the same feeling felt again goes on from there.
+    fileprivate var born: TimeInterval
+    private var from = 0.0
     public private(set) var end: TimeInterval
 
     public init(_ feeling: Feeling, at start: TimeInterval, for seconds: TimeInterval) {
         self.feeling = feeling
         self.start = start
+        born = start
         saidBy = start + max(0, seconds)
         end = saidBy + Self.lingers
     }
 
     /// The next sentence is neutral, or she was stopped: it goes now.
     public mutating func letGo(at t: TimeInterval) { end = min(end, max(t, start) + Self.fall) }
+
+    /// The next sentence feels the same: it stays, or comes back from where it was.
+    public mutating func goOn(from t: TimeInterval, for seconds: TimeInterval) {
+        let now = strength(at: t)
+        if now < 1 { (from, start) = (now, t) }
+        saidBy = max(saidBy, t + max(0, seconds))
+        end = saidBy + Self.lingers
+    }
 
     /// A care episode shows no feeling: one that began before the flag ends at once.
     public func kept(care: Bool) -> Bool { !care }
@@ -181,8 +202,8 @@ public struct FeltFace: Sendable, Equatable {
     /// How much of it shows at `t`, 0...1.
     public func strength(at t: TimeInterval) -> Double {
         guard t >= start, t < end else { return 0 }
-        let x = min(1, min((t - start) / Self.rise, (end - t) / Self.fall))
-        return x * x * (3 - 2 * x)
+        func eased(_ x: Double) -> Double { let k = min(1, max(0, x)); return k * k * (3 - 2 * k) }
+        return min(from + (1 - from) * eased((t - start) / Self.rise), eased((end - t) / Self.fall))
     }
 
     /// What her eyes do for it at `t`; nil: they are the director's (open, a glance, a blink).
@@ -198,7 +219,7 @@ public struct FeltFace: Sendable, Equatable {
         // Open: her brows, mouth and lowered head are sad. Half shut she looked smug on a person's own art.
         case .sad: return nil
         case .surprised: return u < 1.1 ? .surprised : nil
-        case .cross: return nil
+        case .cross, .thinking: return nil
         }
     }
 
@@ -216,46 +237,30 @@ public struct FeltFace: Sendable, Equatable {
         return into < Self.lid || into > length - Self.lid ? .half : .happyClosed
     }
 
-    /// The frame with the feeling on it. `calm` (Reduce Motion, Low Power): her face only, nothing moves for it.
-    /// `turnLimit`: how far the art lets her head turn, degrees. Her voice keeps her mouth while she speaks.
+    /// The frame with the feeling on it: what of it shows (`felt`), which the pack's own drawing of it is drawn from
+    /// (AliveManifest.drawnPatches), and her head. `calm` (Reduce Motion, Low Power): her face only, nothing moves for
+    /// it. `turnLimit`: how far the art lets her head turn, degrees. Her voice keeps her mouth while she speaks: `free`
+    /// (0...1) is how much of a mouth drawn open may show; nil: none while she talks, else all.
     public func apply(to frame: AliveFrame, at t: TimeInterval, calm: Bool = false,
-                      turnLimit: Double = HeadMotion.rollLimit) -> AliveFrame {
+                      turnLimit: Double = HeadMotion.rollLimit, free: Double? = nil) -> AliveFrame {
         let e = strength(at: t)
         guard e > 0, frame.state != .sleeping else { return frame }
         var out = frame
+        out.feltBefore = frame.felt
+        out.felt = FeltShow(feeling: feeling, strength: e, free: free ?? (frame.state == .talking ? 0 : 1),
+                            lids: frame.felt?.lids ?? frame.eyes)
         let blinking = frame.eyes == .closed || frame.eyes == .half
         if e >= 0.3, let eyes = eyes(at: t) {
             if eyes == .happyClosed || !blinking { out.eyes = eyes }
         }
-        if e >= 0.3, frame.state != .talking {
-            switch feeling {
-            case .smile, .happy, .laughing, .tender, .shy: (out.mouth, out.mouthOpen) = (.smile, 0.15 * e)
-            case .sad: (out.mouth, out.mouthOpen) = (.frown, 0)
-            case .surprised: (out.mouth, out.mouthOpen) = t - start < 1.1 ? (.o, 0.35) : (.smile, 0)
-            case .cross: (out.mouth, out.mouthOpen) = (.closed, 0)
-            }
-            out.mouthFrom = nil
-            out.mouthMix = 1
-            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
-        }
         if feeling == .sad, frame.state == .talking {
-            // Her open mouths are drawn as smiles: sad words are said small from the first, and her mouth rests turned
-            // down.
+            // Her open mouths are drawn as smiles: sad words are said small from the first.
             out.mouth = Self.saidSadly(frame.mouth)
             out.mouthFrom = frame.mouthFrom.map(Self.saidSadly)
-            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
-        }
-        if e >= 0.3 {
-            switch feeling {
-            case .shy, .tender, .laughing: out.blush = true
-            case .sad: (out.blush, out.brows) = (false, .worried)
-            case .cross: (out.blush, out.brows) = (false, .focused)
-            case .smile, .happy, .surprised: break
-            }
         }
         guard !calm, !frame.still else { return out }
         // Her head goes with it: tilted as she is tender, down as she is sad, aside as she is shy, up in surprise.
-        let u = t - start
+        let u = t - born
         var roll = 0.0, x = 0.0, y = 0.0
         switch feeling {
         case .smile: roll = 0.6
@@ -270,6 +275,7 @@ public struct FeltFace: Sendable, Equatable {
             out.gazeY = frame.gazeY + (0.3 - frame.gazeY) * e
         case .surprised: y = -1.3 * exp(-u / 0.7)
         case .cross: (roll, y) = (-0.5, 0.3)
+        case .thinking: break   // her state's own: she looks up (AliveDirector)
         }
         out.headRoll = Self.clamp(frame.headRoll + roll * e, min(turnLimit, HeadMotion.rollLimit))
         out.headX = Self.clamp(frame.headX + x * e, HeadMotion.xLimit)
@@ -279,14 +285,101 @@ public struct FeltFace: Sendable, Equatable {
         return out
     }
 
-    /// The mouth for a sound said sadly: the round shapes in place of the wide ones.
+    /// The mouth for a sound said sadly: the round shapes in place of the wide ones. At rest it is the feeling's own.
     static func saidSadly(_ mouth: AliveMouth) -> AliveMouth {
         switch mouth {
         case .a, .o: .o
         case .i, .e, .u: .u
-        case .closed, .smile, .frown: .frown
+        case .closed, .smile, .frown: mouth
         }
     }
 
     private static func clamp(_ x: Double, _ limit: Double) -> Double { min(limit, max(-limit, x)) }
+}
+
+/// How much of a feeling a frame shows (AliveFrame.felt): the pack draws it (AliveManifest.drawnPatches).
+public struct FeltShow: Sendable, Equatable {
+    public var feeling: Feeling
+    /// 0...1, eased in and out.
+    public var strength: Double
+    /// How much of a mouth drawn open may show, 0...1: none while her voice has her mouth.
+    public var free: Double
+    /// Her eyes without the feeling, blinks and all.
+    public var lids: AliveEyes
+
+    public init(feeling: Feeling, strength: Double, free: Double = 1, lids: AliveEyes = .open) {
+        (self.feeling, self.strength, self.free, self.lids) = (feeling, strength, free, lids)
+    }
+}
+
+/// What she feels from sentence to sentence: one feeling comes as the one before it goes, the same one simply stays, so
+/// nothing on her face jumps between two sentences. While she thinks, thinking is what shows. None of it in care.
+public struct FeltFaces: Sendable, Equatable {
+    public private(set) var now: FeltFace?
+    public private(set) var before: FeltFace?
+    private var thinking = false
+    private var free = 1.0
+    private var last: TimeInterval?
+    /// How long a mouth drawn open takes to give way to her voice, and to come back.
+    static let mouthTime: TimeInterval = 0.18
+
+    public init() {}
+
+    /// A sentence said with `feeling`, heard for `seconds` from `t`; nil: a neutral one, or she was stopped.
+    public mutating func feel(_ feeling: Feeling?, for seconds: TimeInterval = 0, at t: TimeInterval) {
+        guard let feeling else {
+            now?.letGo(at: t)
+            return
+        }
+        if now?.feeling == feeling, now?.done(at: t) == false {
+            now?.goOn(from: t, for: seconds)
+            return
+        }
+        // The one that was just going is felt again: it turns back from where it is.
+        if var back = before, back.feeling == feeling, !back.done(at: t) {
+            back.goOn(from: t, for: seconds)
+            (now, before) = (back, now)
+            before?.letGo(at: t)
+            return
+        }
+        // Of two still going, the one that shows more is the one seen to go.
+        if let leaving = now, leaving.strength(at: t) >= before?.strength(at: t) ?? 0 { before = leaving }
+        before?.letGo(at: t)
+        now = FeltFace(feeling, at: t, for: seconds)
+    }
+
+    /// The frame with what she feels on it. Nothing in care (one that was showing ends at once), nor on the dimmed
+    /// Always On still.
+    public mutating func apply(to frame: AliveFrame, at t: TimeInterval, conditions: AliveConditions,
+                               turnLimit: Double = HeadMotion.rollLimit) -> AliveFrame {
+        if conditions.care {
+            if now != nil || before != nil || thinking { self = FeltFaces() }
+            return frame
+        }
+        let thinks = frame.state == .thinking
+        if thinks, !thinking || now == nil {
+            feel(.thinking, for: .infinity, at: t)
+        } else if !thinks, now?.feeling == .thinking {
+            now?.letGo(at: t)
+        }
+        thinking = thinks
+        if now?.done(at: t) == true { now = nil }
+        if before?.done(at: t) == true { before = nil }
+        guard now != nil || before != nil else {
+            (free, last) = (frame.state == .talking ? 0 : 1, t)
+            return frame
+        }
+        let over = now.map { t > $0.saidBy + FeltFace.openMouth } ?? true
+        let step = min(1, max(0, t - (last ?? t)) / Self.mouthTime)
+        free = frame.state == .talking || over ? max(0, free - step) : min(1, free + step)
+        last = t
+        guard !conditions.luminanceReduced else { return frame }
+        var out = frame
+        // The one that came last is drawn over the other, whichever of them is going: a swap would jump.
+        let faces = [before, now].compactMap { $0 }
+        for face in faces.count == 2 && faces[0].born > faces[1].born ? faces.reversed() : faces {
+            out = face.apply(to: out, at: t, calm: conditions.calm, turnLimit: turnLimit, free: free)
+        }
+        return out
+    }
 }
