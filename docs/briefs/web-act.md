@@ -313,7 +313,7 @@ Off by default: the Bridge installs the jobs only with `AMIKA_WEB_JOBS=on`; then
 
 Full gate (`.github/scripts/check_all.sh`) on `30c391b`: **exit 0** (Bridge 4819 passed, 26 skipped; amika-brain
 6202 passed, 2 skipped, 1 xfailed; scripts 1131 passed, 1 skipped; evals 411; AmikaCore 5724 tests with 1 known
-issue, and 19). The run before it, on `66c2a7f`'s tree, exited 1 on one test of mine
+issue, and 19). The run before it, on `2af738d` (with the brief's edits not yet committed), exited 1 on one test of mine
 (`test_character_workflow.py` still expected the workflow's old shape); that test now follows the workflow.
 The reference run's Chromium job lost its runner after 4 tasks (4 of 4 done by then); that job is re-run once,
 as the same run.
