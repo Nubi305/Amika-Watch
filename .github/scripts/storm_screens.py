@@ -192,7 +192,10 @@ def print_folder(folder: Path, device: str, which: str, log: str = "") -> int:
 
 PRINTED = re.compile(r"SCREENS-LOOK surface=(\S+) device=(\S+) pass=(\S+) seen=")
 TAKEN = re.compile(r"SCREENS-TAKEN surface=([A-Za-z0-9_-]+)")
-TELLING = re.compile(r"SCREENS-|STORM-BAR|STORM-BESIDE|error:|Test Case|exceeded execution time|\*\* TEST")
+TELLING = re.compile(r"SCREENS-|STORM-(BAR|BESIDE|SCREEN|ALERT)\b|error:|Test Case|exceeded execution time|\*\* TEST"
+                     # why a test that started has no end: the runner or the app went, and xcodebuild says so in its own words
+                     r"|Restarting after|encountered an error|[Uu]nexpected(ly)? exit|[Cc]rashed\b|Lost connection|test runner")
+CASE = re.compile(r"Test Case '-\[\w+\.(\w+) (\w+)\]' (started|passed|failed|skipped)")
 MOST_LINES = 600  # of xcodebuild's; the pictures do not count
 
 
@@ -208,6 +211,9 @@ def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: I
         said += 1
         if said <= MOST_LINES:
             print(line.rstrip("\n"), flush=True)
+        case = CASE.search(line)
+        if case:
+            print(f"SCREENS-TEST pass={which} device={device} test={case[2]} {'started' if case[3] == 'started' else 'ended'}", flush=True)
         for name in TAKEN.findall(line):
             shot = folder / f"screen-{name}.png"
             if not shot.exists():
@@ -270,17 +276,43 @@ def checkup(log: str) -> tuple[list[str], int]:
     return lines, bad
 
 
+TEST = re.compile(r"SCREENS-TEST pass=(\S+) device=\S+ test=(\w+) (started|ended)")
+# The test that takes each surface.
+TAKES = {"home": "testHome", "settings-art": "testArtInSettings", "checkup": "testCheckup", "float-layer": "testFloat",
+         "live-activity": "testLiveActivity", "widget": "testWidget", "setup": "testSetupReachesHerFirstReply",
+         "crisis-card": "testCrisisLineShowsTheCard", "watch-home": "testHomeAndTalk", "watch-talk": "testHomeAndTalk"}
+
+
+def never_ended(log: str) -> list[tuple[str, str]]:
+    """(pass, test) of every test that started and never ended, in any of its tries. xcodebuild starts the next one
+    without a word when the runner goes: run 51317083583's checkup and art row had no result and no reason."""
+    said = TEST.findall(log)
+    ended = {(w, t) for w, t, how in said if how == "ended"}
+    return sorted({(w, t) for w, t, _ in said} - ended)
+
+
 def summary(log: str) -> tuple[list[str], bool]:
     """The closing lines, and whether every surface was captured with no drawn character on any."""
     seen = {(w, s): k for s, w, k in LOOK.findall(log)}
     reasons = {(w, s): r for s, w, r in MISSED.findall(log)}
-    lines, missing = [], []
+    hung, tried = never_ended(log), {(w, t) for w, t, _ in TEST.findall(log)}
+
+    def why(which: str, want: str) -> str:
+        test = (which, TAKES.get(want, ""))
+        if (which, want) in reasons:
+            return reasons[which, want]
+        return ("its-test-started-and-never-ended" if test in hung else "no-picture-and-no-reason" if test in tried or not test[1]
+                else "its-test-never-started")
+
+    lines = [f"SCREENS-NEVER-ENDED pass={w} test={t}: it started and never ended (why, if xcodebuild said it, stands after its start above)"
+             for w, t in hung]
+    missing = []
     for which, surfaces in WANTED.items():
         for want in surfaces:
             if not any(w == which and (s == want or s.startswith(want + "-")) for w, s in seen):
                 missing.append(f"{which}/{want}")
                 lines.append(f"SCREENS-MISSING pass={which} surface={want} "
-                             f"reason={reasons.get((which, want), 'no-picture-and-no-reason')}")
+                             f"reason={why(which, want)}")
     drawn = sorted(f"{w}/{s}" for (w, s), k in seen.items() if k == "drawn")
     lines += [f"SCREENS-DRAWN {d}: the drawn character is on it (R-27806)" for d in drawn]
     no_pack = sorted(f"pack/{s}" for s in HERS if seen.get(("pack", s)) not in (None, "pack", "drawn"))
@@ -296,9 +328,9 @@ def summary(log: str) -> tuple[list[str], bool]:
     hangs = HANGS.findall(log)
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
-    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and hangs == ["pass"]
+    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and hangs == ["pass"]
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"never-ended={len(hung)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 

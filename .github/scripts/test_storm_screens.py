@@ -200,13 +200,13 @@ def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(t
     log.write_text(whole_log(drawn=[("none", "widget")]))
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
-    assert "SCREENS-DRAWN none/widget" in out and "missing=0 drawn=1" in out
+    assert "SCREENS-DRAWN none/widget" in out and "missing=0 never-ended=0 drawn=1" in out
     log.write_text(whole_log(skip=[("pack", "widget"), ("none", "setup")])
                    + "\nSCREENS-NOT-MEASURED surface=widget device=iphone pass=pack reason=no-edit-button\n")
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
     assert "SCREENS-MISSING pass=pack surface=widget reason=no-edit-button" in out
-    assert "SCREENS-MISSING pass=none surface=setup reason=no-picture-and-no-reason" in out and "missing=2 drawn=0" in out
+    assert "SCREENS-MISSING pass=none surface=setup reason=its-test-never-started" in out and "missing=2 never-ended=0 drawn=0" in out
     assert screens.main(["summary", "--log", str(tmp_path / "none")]) == 1
 
 
@@ -262,6 +262,37 @@ def test_a_first_run_with_no_art_has_to_reach_home(tmp_path, capsys):
         assert screens.main(["summary", "--log", str(log)]) == 1
         out = capsys.readouterr().out
         assert "SCREENS-SETUP-FAIL first run did not reach Home: " + said in out and "setup=fail" in out
+
+
+def case(name, how):
+    return f"Test Case '-[AmikaPhoneUITests.StormScreensUITests {name}]' {how}" + ("" if how == "started" else " (3.0 seconds)") + ".\n"
+
+
+def test_a_test_that_starts_and_never_ends_says_so_and_xcodebuilds_reason_is_kept(tmp_path, capsys):
+    """Run 51317083583, pack pass: testArtInSettings and testCheckup started, the next test started, and no line said why."""
+    why = "Restarting after unexpected exit, crash, or test timeout in StormScreensUITests.testCheckup(); summary will include totals from previous launches.\n"
+    screens.follow([case("testArtInSettings", "started"), case("testArtInSettings", "started"), case("testArtInSettings", "failed"),
+                    case("testCheckup", "started"), why, "AmikaPhoneUITests-Runner (123) encountered an error (Early unexpected exit)\n",
+                    case("testHome", "started"), case("testHome", "passed")], tmp_path, "iphone", "pack")
+    out = capsys.readouterr().out
+    assert why.strip() in out and "Early unexpected exit" in out
+    assert screens.never_ended(out) == [("pack", "testCheckup")]  # the art row's second try ended
+    log = tmp_path / "s.log"
+    log.write_text(whole_log(skip=[("pack", "checkup"), ("pack", "settings-art"), ("pack", "widget")]) + "\n" + out)
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    said = capsys.readouterr().out
+    assert "SCREENS-MISSING pass=pack surface=checkup reason=its-test-started-and-never-ended" in said
+    assert "SCREENS-MISSING pass=pack surface=settings-art reason=no-picture-and-no-reason" in said
+    assert "SCREENS-MISSING pass=pack surface=widget reason=its-test-never-started" in said
+    log.write_text(whole_log() + "\n" + out)  # its picture was taken, its end is still missing
+    assert screens.main(["summary", "--log", str(log)]) == 1 and "SCREENS-NEVER-ENDED pass=pack test=testCheckup" in capsys.readouterr().out
+
+
+def test_every_test_that_takes_a_surface_is_there():
+    swift = "".join((ROOT / p).read_text() for p in (
+        "AmikaPhoneUITests/StormScreensUITests.swift", "AmikaPhoneUITests/StormBarUITests.swift",
+        "AmikaWatchUITests/StormWatchScreensUITests.swift"))
+    assert set(screens.TAKES) >= set(screens.IPHONE) and all(f"func {t}()" in swift for t in screens.TAKES.values())
 
 
 def test_the_excused_lines_are_the_checkups_own_names():
