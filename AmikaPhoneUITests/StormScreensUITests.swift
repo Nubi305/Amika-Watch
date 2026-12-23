@@ -133,8 +133,9 @@ final class StormScreensUITests: XCTestCase {
         let run = element(app, "checkupRun")
         guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
         // The report is under the fold, so a picture of the page is the same before and after the run (2 to 3 minutes):
-        // one pass runs it and prints its lines.
-        if Self.pass(env) != "pack" {
+        // the plain pass and the pack's run it and print its lines, so one that is lost leaves the other's (run
+        // 51317083583: the only one that ran it never ended, and nobody saw a line of it).
+        if Self.pass(env) == "pack-dark-large" {
             settle(1)
             return Self.keep(app.screenshot(), "checkup", in: self)
         }

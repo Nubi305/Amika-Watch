@@ -189,7 +189,8 @@ def whole_log(skip=(), drawn=()):
             name = "setup-01" if s == "setup" else s
             if (which, s) not in skip:
                 lines.append(f"SCREENS-LOOK surface={name} device=x pass={which} seen={'drawn' if (which, s) in drawn else 'pack'} pack=1%")
-    return "\n".join(lines) + '\nSCREENS-CHECKUP pass=pack line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"' + JUDGED
+    report = "".join(f'\nSCREENS-CHECKUP pass={w} line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"' for w in ("none", "pack"))
+    return "\n".join(lines) + report + JUDGED
 
 
 def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(tmp_path, capsys):
@@ -312,6 +313,23 @@ def test_the_watchs_picture_says_what_was_over_it_and_is_taken_anyway(tmp_path, 
                    + '\nSCREENS-NOT-MEASURED surface=watch-home device=watch pass=pack reason=covered-by-an-alert alert="Health Access / Review"')
     assert screens.main(["summary", "--log", str(log)]) == 1
     assert "SCREENS-MISSING pass=pack surface=watch-home reason=covered-by-an-alert" in capsys.readouterr().out
+
+
+def test_her_checkup_runs_in_two_passes_and_one_that_did_not_finish_says_so(tmp_path, capsys):
+    """Run 51317083583: the one pass that ran it lost it, and the summary said only that no report was printed."""
+    swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()
+    test = swift[swift.index("func testCheckup"):swift.index("// MARK: outside the app")]
+    skipped = re.findall(r'Self\.pass\(env\) (==|!=) "([\w-]+)"', test)
+    assert skipped == [("==", "pack-dark-large")] and set(screens.CHECKED_IN) == set(screens.WANTED) - {"pack-dark-large"}
+    log = tmp_path / "s.log"
+    start = "\nSCREENS-TEST pass=pack device=iphone test=testCheckup started"
+    one = whole_log().replace('pass=pack line="summary:', 'pass=pack line="')
+    for text, said in ((one + start, "SCREENS-CHECKUP-FAIL pass=pack checkup test did not finish"),
+                       (one + start + start.replace("started", "ended"), "SCREENS-CHECKUP-FAIL pass=pack no report was printed")):
+        log.write_text(text)
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        out = capsys.readouterr().out
+        assert said in out and "checkup-fail=1" in out and "FAIL pass=none" not in out
 
 
 def test_a_settings_row_not_reached_shows_what_is_there():

@@ -260,6 +260,9 @@ CHECKUP = re.compile(r'SCREENS-CHECKUP pass=(\S+) line="(.*)"')
 CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?: (?:-|[\d.]+)(?= ).*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
 
 
+CHECKED_IN = ("none", "pack")  # the passes that run her checkup (StormScreensUITests.testCheckup)
+
+
 def checkup(log: str) -> tuple[list[str], int]:
     """A line for each of her checkup's lines that did not pass, by name, and how many of them no excuse covers."""
     lines, bad = [], 0
@@ -270,9 +273,13 @@ def checkup(log: str) -> tuple[list[str], int]:
         why = CHECKUP_EXCUSED.get(m["name"])
         bad += why is None
         lines.append(f"SCREENS-CHECKUP-{'EXCUSED' if why else 'FAIL'} pass={which} {said}" + (f" ({why})" if why else ""))
-    if not any("summary:" in said for _, said in CHECKUP.findall(log)):
-        lines.append("SCREENS-CHECKUP-FAIL no report was printed in any pass")
-        bad += 1
+    whole = {which for which, said in CHECKUP.findall(log) if "summary:" in said}
+    hung = [w for w, t in never_ended(log) if t == "testCheckup"]
+    for which in CHECKED_IN:
+        if which not in whole:
+            lines.append(f"SCREENS-CHECKUP-FAIL pass={which} "
+                         + ("checkup test did not finish" if which in hung else "no report was printed"))
+            bad += 1
     return lines, bad
 
 
