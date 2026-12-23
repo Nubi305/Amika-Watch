@@ -121,11 +121,14 @@ struct FableRound6StoppedTurnTests {
                                    model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
         let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
         let verdict = flagged ? CareNotice(categories: [.selfHarm], sources: ["model"]) : nil
-        let handed = Handed()
+        let handed = Handed(), spoke = Flag()
         let stream = turn.snapshots("Quillfeather and my zanderhorn are gone and I am done.", verdict: verdict,
                                     context: BrainTalkContext(time: "18:00"), turnId: "w1") { handed.set($0.turn.kept) }
-        let reader = Task { for try await _ in stream {} }
-        while !model.started.isSet { try await Task.sleep(for: .milliseconds(5)) }
+        let reader = Task { for try await _ in stream { spoke.set() } }
+        // care-after: a flagged turn has her fixed line and never asks her mind; any other waits for her mind here.
+        let end = Date().addingTimeInterval(600)
+        while !(flagged ? spoke : model.started).isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(model.started.isSet != flagged)
         reader.cancel()                  // Stop
         store.close()                    // Delete All, as PhoneHerMind.wipe: the store closed (the caches emptied) ...
         MemoryRules.forgetCachedText()

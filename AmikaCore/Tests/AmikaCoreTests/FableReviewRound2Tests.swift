@@ -87,26 +87,24 @@ struct FableReviewRound2HeardTests {
         #expect(calls > 0, "nothing in PhoneModel or PhoneHerMind calls heard(_:words:)")
     }
 
-    /// D-2, a question for the lead. A flagged turn says nothing until her whole reply is written and repaired
-    /// (BrainTurn.swift:210 `early` is false), so a Stop at any moment before that is "he heard none": the exchange,
-    /// his words included, leaves her history and her memory.
+    /// D-2 (D-413). A Stop on a flagged turn is "he heard none" of her fixed care line: his words stay in her history and
+    /// her memory all the same. care-after: her mind is not asked on that turn, and is on the one after a model's flag.
     @Test("A crisis turn he stopped before she spoke still holds his words")
     func aStoppedCrisisTurnKeepsHisWords() async throws {
         let (turn, model, store) = try Self.turn()
         let context = BrainTalkContext(time: "18:00")
         let verdict = CareNotice(categories: [.selfHarm], sources: ["model"])
         let stream = turn.snapshots("Made-up words the screen flagged.", verdict: verdict, context: context, turnId: "c1")
-        let reader = Task { for try await _ in stream {} }
-        while model.prompts.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        try await Task.sleep(for: .milliseconds(50))
-        reader.cancel()  // Stop while she is still writing
-        _ = try? await reader.value
+        for try await _ in stream { break }  // Stop as her line comes, before a word of it is spoken
         await turn.settled()
-        // The turn after a flag is care too: like the flagged one it says nothing until her whole reply is checked, and
-        // this model writes until its stream ends. Only its prompt is read here, so it is stopped once it has that.
+        turn.heard("c1", words: 0)
+        await turn.settled()
+        #expect(model.prompts.isEmpty, "her mind was asked on a flagged turn")
+        // This model writes until its stream ends. Only its prompt is read here, so it is stopped once it has that.
         let after = turn.snapshots("Are you there?", verdict: nil, context: context, turnId: "c2")
         let second = Task { for try await _ in after {} }
-        while model.prompts.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        let end = Date().addingTimeInterval(600)
+        while model.prompts.isEmpty, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
         second.cancel()
         _ = try? await second.value
         await turn.settled()
