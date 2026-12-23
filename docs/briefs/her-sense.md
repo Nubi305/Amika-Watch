@@ -50,6 +50,9 @@ Round 5 (the outside judge's week on batch68 7b971b613, REPORT-RC3.md, and the l
 
 Each new guard was switched off in turn: a test fails for all 39 (26 in Swift, 13 in Python; 11 had none at first).
 Two fresh lots of 40 made-up asks each, scored on first sight: 3 wrong of 40, then 0 of 40 (the three are fixed and tested).
+Full gate exit 0 on 39b6e2588, on the second run. The first exited 1 on one her-messages test
+(`aQuestionNoOneAnswersNeverKeepsTheNextTextUnread`): its own 300 s limit ran out while all 5800 Swift tests shared 4 cores
+(it passes alone, 3 of 3, under 0.3 s). Theirs to fix: a 600 s limit (R-97200), and a stand-in question that waits longer than that.
 
 Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
 sent to the web.
