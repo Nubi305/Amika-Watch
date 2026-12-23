@@ -127,3 +127,20 @@ Hands.intent('a 45 min timer wouldnt have helped me') returns .timer, so the tal
 Lead's review-70 scored step 3 (HandsSaidMore) on a blind set it wrote before opening the files: 345 asks, 206 talk lines, 40 crisis joins, built from the repo's own lines; Swift route on Linux, phrases first. The forms gained 4.1 points on unseen phrasings, not the 16.8 on dev. The shipped rules are wrong on 4.6% of unseen asks. Listing phrasings from a set's misses does not carry over. Lead's instructions: write tests from fresh made-up lines per family, never from the dev set's misses; hold out a quarter of fresh lines, score only at the end, and report that held-out number beside dev; a form whose slot carries the person's free words is acted on only after the phrase screen is clear. Reviewer rescores once more on its set after a full gate ("gate exit N" in the commit subject).
 
 <!-- librarian {"since":"2026-12-23","evidence":["76835555:L1486 tool"],"by":["claude-code"]} -->
+
+## D-86507 Ask-right step 4: whole-turn forms rebuilt by structure, not per line
+Decision: HandsSaidMore reads whole turns by structure: for each hand, small sets of verbs, object words and slot shapes that combine (step 4), instead of one fixed form per line. Rules only, no model call; still behind the shipped rules and the crisis vet, and a flagged turn books nothing.
+Why: the step 3 forms were written from the dev set's own misses and did not hold on unseen phrasings (lead's review-70 verdict NOT YET, F-hands-86506). After the structure rewrite, fresh dev went to 134 of 144 asks right, 1 wrong, 9 missed, 0 of 36 talk lines taken. Only the general shapes missing from the dev misses were added, not the lines themselves.
+Rejected: adding more per-line forms.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1655 agent","76835555:L1733 agent","76835555:L1788 agent","76835555:L1811 agent","76835555:L1889 tool"],"by":["claude-code"]} -->
+
+## F-hands-86507 Ask-right step 4 rules bench on cases_dev
+Rules alone on evals/ask_right cases_dev: 314 of 358 right (87.7%), 4 wrong, 7 asked back, 33 passed to talk, talk taken 0 of 102, crisis lines read as an order 2 of 40. With the whole crisis screen (`--screen evals/ask_right/out/screen.json`): 289 of 358 (80.7%), 3 wrong, 6 asked, 60 passed to talk, talk taken 0 of 102, crisis read as an order 0 of 40. Step 2 was 271 of 358 (75.7%) with talk taken 2 of 102. The cases_dev set is not blind: the step 4 forms were written partly from its misses. The file evals/ask_right/out/rules4.json may not have been refreshed by the rerun (mtime 06:01 Dec 23); check before quoting.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1867 tool","76835555:L1873 agent","76835555:L1878 tool","76835555:L1889 tool","76835555:L1895 agent","76835555:L1900 tool"],"by":["claude-code"]} -->
+
+## F-tests-86501 Blind writer set for ask-right: 240 made-up lines, split 180 dev / 60 held-out
+A subagent wrote 240 made-up asks (12 families, 15 requests and 5 talk lines each) with no repo access. The split is by line index: i%4==3 is held out (60 lines, fresh_heldout.jsonl), the rest is fresh_dev.jsonl (180). Scored with evals/ask_right/fresh_score.py. Before the step 4 shapes, fresh dev missed many asks; after, 134 of 144 asks right and 0 of 36 talk taken. The held-out run was started at L1848; its result is not in the transcript and is not measured yet. Not a blind result once shapes are added from dev misses.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1635 subagent","76835555:L1649 agent","76835555:L1806 tool","76835555:L1848 agent","76835555:L1889 tool"],"by":["claude-code"]} -->
