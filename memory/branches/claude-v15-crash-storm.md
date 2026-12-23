@@ -522,3 +522,12 @@ As of 2026-12-23 22:00 UTC there is no Stability run for `b3dcd6cd5`. All four j
 Next: when `claude/v15-batch69` moves and the lead gives the sha, merge it, gate, wait until its Compile's `apple` job really runs on a Mac (or finished on one), then make the ONE request for that sha. A job dropped for want of a Mac is re-asked once with `rerun-failed-jobs`.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83831 Candidate 4's bar is Stability run 51451951316, for ac46086f0
+The one bar request for release candidate 4 (`ac46086f0f78853fc5878a92a071e8ca165b5b1f`, `claude/v15-batch69`, with ship-fix's Talk fix) is Stability run `51451951316`: seed 27800, one seed, request commit `4198f6758`, harness `daa1d982c`.
+
+Stability runs on one branch share a concurrency group (`stability-<ref>` in `.github/workflows/stability.yml`, `cancel-in-progress: false`), so this run is pending until run `51451728588` on the same branch ends. While one run is pending, do not start another Stability run on this branch: GitHub keeps one pending run per group and cancels the older one.
+
+The lead's standing order for this run (2026-12-23 22:22 UTC): when jobs are cancelled unstarted for want of a Mac, re-ask them with `rerun-failed-jobs` as often as it takes, and say in a commit subject how many shards have really run. A job that ran and failed is a result: read it before any rerun.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
