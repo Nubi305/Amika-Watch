@@ -45,3 +45,5 @@ run: product-bar app: ee14ffa3526349160546aa77f055d8dbf784b542 seed: 27800 seeds
 run: product-bar app: 74bc890ccd62256aff23d679714dc1a88059feff seed: 27800 seeds: 1
 - 2026-12-23 the release candidate, batch67 343fcda65 (care-after's final rule 094c9548c with the red team's MERGE; the learn call's own context on by default; her model loaded as the app comes to the front; the stage line's prefix= and side=), on the harness as fixed at fbaeeb86c and 625bbddf7 (every Mac in its morning, each turn's seconds split, the Watch's alert named, the card in one look with her fixed line), one seed
 run: product-bar app: 343fcda65cf8b5229427887c552a6093aa740d46 seed: 27800 seeds: 1
+- 2026-12-23 release candidate 2, batch67 381f396be (candidate 1 plus the engine's fix: a reply cut while a token is read keeps what was held, so a turn reads only what is new; run 51292323551 on candidate 1 showed prefix=restored on 42 of 42 texting turns, and is cancelled for this one), the same harness, one seed
+run: product-bar app: 381f396be32e66580106c41f93786b09a28068a3 seed: 27800 seeds: 1
