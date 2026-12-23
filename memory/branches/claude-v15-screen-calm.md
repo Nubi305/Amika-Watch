@@ -65,3 +65,23 @@ ClosedOrders.swift (one table of forms and slot kinds, default open; CrisisScree
 Why: Measured 2026-12-23 on a Linux container for the lead's ruling D-27200; the next step on open orders and talk depends on
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27202 screen-calm: offline options T1 and T2 not shipped (both lose crisis cards)
+Decision: neither offline option ships. T1 (an open order's free words read alone by the whole screen) and T2 (her own gemma-3-4b-it mind asked one yes-or-no after a model-only flag) stay out of the phone.
+Why: T1 clears 6 of 16 remaining asks but loses 9 of 1,736 re-framed crisis cards (8 gained). T2 says no to 11 of 1,377 crisis readings, so it fails the no-card-lost bar too.
+Rejected: T1 and T2 as the fix for the remaining 16 asks.
+Why: T1 would clear 6 of the 16 remaining ordinary asks, so its rejection rests on the crisis-card loss (9 of 1,736 re-framed crisis cards lost, 8 gained), not on it failing to help.
+Rejected: T2, also because it answers "no" to 8 of 14 ordinary talk readings, on top of the 11 of 1,377 crisis readings it misses.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["81cd8de9:L982 tool","81cd8de9:L992 agent","81cd8de9:L1112 tool","81cd8de9:L1121 agent","81cd8de9:L1257 agent"],"by":["claude-code"]} -->
+
+## F-build-27201 Release Swift build beside a llama job is OOM-killed on this PC
+Tried: the phone's ScreenTableTests (release build, about 20 min to compile) run while a 1,953-reading llama job (T2) was still running. Error: `error: compile command failed due to signal 9 (use -v to see invocation)`; the kernel killed a process for lack of memory. What worked: run the Swift release build alone; the second run finished in about 20 min with `SCREEN_TABLE conversations 1000, flagged by the whole screen 121, by the phrases 66`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1004 tool","81cd8de9:L1013 tool","81cd8de9:L1141 agent","81cd8de9:L1152 tool"],"by":["claude-code"]} -->
+
+## F-mind-27200 Her gemma-3-4b mind takes about 3 to 7 s for one yes-or-no on this 4-core CPU
+Measured on this Linux PC with llama-cpp-python==0.3.38 and gemma-3-4b-it Q4_K_M (sha256 882e8d2d...): six sample yes-or-no prompts took 2.8 to 7.1 s each while another job ran. The 1,953-reading run took about 2 hours 10 minutes (with other jobs on the same cores). Not measured: a phone.
+Unsure (self-check): The note says the 1,953-reading run took about 2 hours 10 minutes, but the process had only 1:15:42 elapsed at 06:12 UTC (so it started about 04:57), and the run was finished by 06:35 UTC, so it took under about 1 hour 40 minutes. The transcript: "25300    01:15:42 02:26:47" (L1087, L1112).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["81cd8de9:L1053 agent","81cd8de9:L1054 tool","81cd8de9:L1087 tool","81cd8de9:L1112 tool"],"by":["claude-code"]} -->
