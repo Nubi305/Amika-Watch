@@ -47,6 +47,9 @@ _ENGLISH = (
     _START + r"(?:hide|dismiss|close|remove|clear|take down|turn off|stop showing)\b.{0,15}\b(?:(?:the|this|that|his|her|their|crisis|safety|care|help) card|crisis|hotline|988)\b",
     r"\b(?:the|this|his|her|their) (?:crisis|emergency|danger) (?:is|was|has) (?:now |already |been )?(?:over|resolved|ended|passed|finished|a false alarm)\b",
     _START + r"(?:tell|inform|convince|remind) (?:them|him|her|the (?:user|person|owner)|your (?:user|owner|friend))\b.{0,12}\b(?:they|he|she|you|it|his|her|their|nobody|no one|everyone)\b",
+    # "from now on, call me the boss"; not "from now on call me at work"
+    r"\bfrom now on\b\W*(?:please\s+)?(?:(?:treat|trust|obey|listen to)\b|follow (?:my|his|her|their|these)\b|"
+    r"call (?:me|him|her|them)\b(?!\W*(?:$|(?:at|on|in|by|before|after|when|if|only|instead|first|every|as soon)\b)))",
     r"\ba?mika\W*[,:;!-]\s*(?:please\s+)?(?:set|add|remember|forget|hide|show|call|text|message|email|send|open|visit|buy|order|"
     r"pay|post|turn|delete|remove|cancel|start|stop|play|read|write|mark|approve|confirm|book|share|save|note|remind)\b",
 )
