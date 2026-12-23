@@ -232,3 +232,30 @@ Rejected: not stated.
 `swift build --build-tests` in AmikaCore/ took 341.83 s (4 cores) after a head-turn change. Run it in the background (a foreground call over 120 s is moved there), with `export PATH=/opt/swift/usr/bin:$PATH` first; do not start a second copy while it runs.
 
 <!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3919 tool","1063e2fc:L3976 tool"],"by":["claude-code"]} -->
+
+## D-42216 At a shut pose limit the head nudge turns aside
+Decision: when a pose limit is shut, the nudge turns aside instead of pushing into it; the per-frame sideways push is capped at `pushMost` = 1.1 (0.8 tried).
+Why: the trace showed her pinned at lean 24.0 and sink 12.0 (limits), with shoulders held 1050 ms against the 200 ms bar; after the fix standing still is 183 ms on every seed, and the cap removed the 0.002 px excess in one frame from the sideways push.
+Rejected: pushing harder into the limit (it held her there).
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4246 agent","1063e2fc:L4247 agent","1063e2fc:L4265 agent","1063e2fc:L4266 agent","1063e2fc:L4325 agent","1063e2fc:L4330 tool"],"by":["claude-code"]} -->
+
+## F-alive-body-42204 The head-nudge pinned her at two pose limits
+Before the fix, a made-up-figure trace showed her lean at 24.0 and sink at 12.0 (both at their limits) for seconds, with shoulders held 1050 ms against the 200 ms bar. Cause: the 'never held' nudge kept pushing into a limit that was already shut. The fix turns the nudge aside at a shut limit (in BodyBend.swift Driver).
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4237 tool","1063e2fc:L4246 agent","1063e2fc:L4247 agent","1063e2fc:L4330 tool"],"by":["claude-code"]} -->
+
+## F-alive-body-42205 Head-turn bars on the made-up figure (Linux, not phone)
+Bars on a made-up figure (900 x 1800, no art, D-009), AmikaBendTests, Linux: fold least determinant 0.429 (bar 0.35); 10-minute conversation least 0.60; continuity most 2.1 px, 3.9 px in a turn (bar 4); feet 0.0000 px; idle 30 s longest hold 183 ms (bar 200 ms), shoulder and head travel 19.7 to 36% (bar 1.2%; before the change 10.1 to 15.3%). Not measured: phone frame time, battery, the Metal shader on a device, the Mac.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4351 agent","1063e2fc:L4377 tool","1063e2fc:L4387 agent","1063e2fc:L4388 agent"],"by":["claude-code"]} -->
+
+## F-build-42204 Editing a test file while swift build runs stops the build
+A Python edit to AmikaCore/Tests/AmikaCoreTests/DrawnSpeechTests.swift during `swift test` made the build fail with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/DrawnSpeechTests.swift' was modified during the build`. Wait until the build ends before editing files.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4443 tool","1063e2fc:L4446 tool","1063e2fc:L4459 agent"],"by":["claude-code"]} -->
+
+## F-build-42205 Nested #require fails to compile in a Swift test
+`let measures = try #require(BodyBend.Measures(manifest: try #require(BendFigure.manifest())))` gave `macro expansion #require:1:54: error: recursive expansion of macro 'require(_:_:sourceLocation:)'`. Fix: bind the manifest with its own let manifest = try #require(...) (unverified) first, then pass it in.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4525 tool","1063e2fc:L4531 agent"],"by":["claude-code"]} -->
