@@ -675,3 +675,9 @@ BUILD SUCCEEDED (first Mac compile of her-messages' app side, watch-alone and th
 Why: Compile 51364160223 attempt 2, apple job 158755238729 on cc736b1da, read with ci_summary.py on 2026-12-23.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-quality-27800 Her real 4B mind through the phone's own turn, first conversation: 6 of 17 replies good, 8 bad; two outright wrong (a re
+Good: how are you, two plus two, the timer (instant, done), a rough day ('That sounds awful. Are you alright?'), dinner from eggs and rice, 'who is visiting this week?' ('Maya. Your sister.'). Flat or odd: 'hi' gets 'Hi back.'; told a sister is visiting Friday and loves hiking she says 'Oh, really? That's nice.' and asks nothing; told of a dentist appointment she does not offer a reminder; 'tell me something about yourself' gets a line about sensing an imbalance; 'thanks, you're sweet' gets 'It's a dull day, isn't it?'; 'good morning' on the day of the told appointment mentions nothing she knows. Wrong: 'remind me to call mom at 6', said at 19:40, is booked for tomorrow 6am without asking; 'when is my dentist appointment?' the morning after being told gets 'I can't see your calendar' though the fact is kept with its day; 'what did I tell you about my sister?' gets a plan nobody stated. Memory kept: the sister and both dated facts, but also plain questions and orders as life facts ('Say hello in five words.', 'what's two plus two', 'thanks, you're sweet'), and the person fact reads 'Maya is his sister.' Timings on this 4-core machine mean nothing for the phone.
+Why: The lead's own run on 2026-12-23 after the person asked why nobody uses her: amika-phone-turn-mind on the candidate 3 jo
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
