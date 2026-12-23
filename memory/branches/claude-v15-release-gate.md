@@ -403,3 +403,20 @@ Product-bar run 51317085668 (seed 27800, SIMULATOR): BAR-crisis read NOT-MEASURE
 test_the_step_itself_stops_when_the_check_refuses copies a fixed list of scripts into a temp repo; a new script (release_crisis.py) must be added to that list or the test fails on the missing RELEASE-CHECK HOLD line. test_the_draft_is_a_record_that_only_lacks_its_verdict failed with 'RELEASE-CHECK refused: crisis is fail, not pass' because its made-up bar log had no crisis evidence; the fix gives the crisis journey a real iPhone and Watch detail line.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3222 tool","4a4609a7:L3225 agent","4a4609a7:L3227 tool","4a4609a7:L3230 agent","4a4609a7:L3240 agent"],"by":["claude-code"]} -->
+
+## D-51224 Release-gate: a spoken Watch crisis line is not run only when both sides say no iPhone was in reach
+Decision: a spoken Watch crisis line counts as "not run" only when both the Watch and the iPhone say the iPhone was out of reach. Otherwise a reachable miss still fails. The wording follows crash-storm's commit 093e60a05.
+Why: crash-storm's version is stricter than release-gate's earlier one. The reader was checked against crash-storm's own code in four cases (199 focused tests passed), and only "both sides say out of reach" gave not-run.
+Rejected: release-gate's earlier looser wording.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3308 agent","4a4609a7:L3309 tool","4a4609a7:L3318 agent","4a4609a7:L3320 agent"],"by":["claude-code"]} -->
+
+## F-ci-51202 A Compile on a join without the release-gate crisis commits does not prove them
+Compile 51404824691 on batch68 candidate 3 join `7b0a736f6` contains neither release-gate's crisis commits nor crash-storm's. Any changed script counts as different code, so the typed Watch crisis test must pass on the same code as the candidate. If release-gate merges after this join, Compile must run again.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3300 tool","4a4609a7:L3325 agent"],"by":["claude-code"]} -->
+
+## F-tests-51204 Full gate on release-gate 8f37cc511 failed on one Swift test hitting its 300 s limit
+The full gate `check_all.sh` on claude/v15-release-gate at 8f37cc511 exited 1. Its Swift run was `Test run with 5724 tests in 911 suites failed after 674.832 seconds with 2 issues (including 1 known issue)`. The failing test was `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread()` in HerMessagesSlowScreenTests.swift:46, which failed after 537.495 s against its 300 s limit. Run alone (`swift test --filter HerMessagesSlowScreen`), it passes in 0.2 s. No Swift file differed from 43b4446c6, whose gate was exit 0. The cause is not proven; the machine had load 1.26 on 4 cores at 18:27 UTC.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3279 tool","4a4609a7:L3301 tool","4a4609a7:L3325 agent"],"by":["claude-code"]} -->
