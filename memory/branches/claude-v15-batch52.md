@@ -735,3 +735,9 @@ Default flipped: the banner carries the reminder's words; the app's switch to hi
 Why: The lead, 2026-12-23: on the person's iPhone a reminder came due as the banner 'Amika has a reminder for you.' with the
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27809 The first two spoken hearing tests on the phone are void: the Mac was muted at volume 0; and what the recorded session s
+VOID: 'she heard nothing, twice' (d1223k talk 1 and 2) proves nothing about her hearing: no sound left the Mac. The test is repeated unmuted at volume 85 (device_more.py, run d1223n; the Mac is put back to muted, volume 0). Told as 'being re-tested' to release-gate and release-qa: correct them with the result. SEEN in the recording: at 11:20 a banner 'Amika has a reminder for you.' over her open app, nothing in her chat; the app's pill after each send reads 538 to 571 ms; Home's Morning card '8am' at 11:10; with the keyboard up only her skirt's hem shows. Chat tab: a 'She learned' card with Keep/Forget for each kept line: the lead's test questions kept as learned, and from one moon question 'He likes the moon' and 'His interest in the moon is lasting' (both 'Worked out'). Digest tab: made-up demo messages; Camera tab: 'Camera denied', 'Desk Mode, Coming in v2'. iOS shows only the selected tab in the reader's list on Settings' inner pages: back out with the page's back button ('About & Debug', then 'Settings'). The recording also caught the person's Home Screen and a notification from another app during the leave-and-return step: nothing from it is kept or passed on; the next scripts do not leave the app.
+Why: The lead, 2026-12-23 18:30 to 18:50 UTC: 'osascript get volume settings' on the Mac read 'output volume:0 … output muted
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
