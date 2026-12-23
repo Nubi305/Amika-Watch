@@ -134,3 +134,12 @@ banner can only read so when iOS's own Show Previews hides it, and the app canno
 - UI test for a Mac probe: `ReminderSaidUITests.testAReminderThatComesDueIsSaidInChatWithItsWords`. AmikaCore:
   `ReminderSaidTests`, `ReminderSaidSourceTests`, `RemindMeTests`.
 
+
+## Gate on step 6 (D-27853)
+
+Full gate (`.github/scripts/check_all.sh`) on 2540dee: exit 0 (Swift: 5807 tests in 922 suites, 1 known issue, `aCasualAskWithNoSubjectIsAKnownGap`).
+The run before it exited 1 on one evals test, `test_the_swift_brain_answers_the_harness_on_every_flow`: the rename to D-27853 changed
+comments only, so `swift build` relinked nothing and `amika-phone-turn` kept a timestamp older than `RemindMe.swift`. The build reported
+up to date; I refreshed the binary's timestamp (`touch`) and reran. The gate script was not changed: any comment-only edit to an AmikaCore
+source will trip this in a container with a warm build folder (for the lead: a `touch` after the gate's build step would close it).
+Nothing was built on a Mac and nothing was measured on a device.
