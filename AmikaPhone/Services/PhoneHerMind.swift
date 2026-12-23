@@ -339,6 +339,7 @@ final class PhoneHerMind {
     func look(_ pixels: LookPixels) async throws -> String? {
         prepareIfReady()
         guard let mind else { throw LookTrouble.noMind }
+        guard MindDownload.shared.eyesFit else { throw LookTrouble.otherMind }  // mind-up's bigger mind has no eyes
         guard let eyes = MindDownload.shared.eyesFile else { throw LookTrouble.noEyes(bytes: MindDownload.shared.eyes?.bytes ?? 0) }
         if let trouble = LookMemory.trouble(availableBytes: PhonePocket.availableMemory(), residentBytes: mind.governor.residentBytes) {
             throw trouble

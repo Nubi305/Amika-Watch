@@ -14,6 +14,10 @@ public enum LookTrouble: Error, Sendable, Equatable {
     case eyesDownloading(done: Int, total: Int)
     /// Her mind is here, her eyes are not (consent given before they were part of the download, or they failed).
     case noEyes(bytes: Int)
+    /// Her eyes' download is paused by the person (Settings' Pause): bytes done of total.
+    case eyesPaused(done: Int, total: Int)
+    /// Her eyes are Gemma 3's projector: they fit her current mind only, not the bigger one chosen now (mind-up).
+    case otherMind
     /// What the app may still allocate is under what a look was measured to need.
     case tooLittleMemory(available: UInt64, needed: UInt64)
     /// The pocket plan keeps her model unloaded now (low memory, critical heat, a flat battery).
@@ -38,6 +42,13 @@ public enum LookTrouble: Error, Sendable, Equatable {
         case .noEyes(let bytes):
             let size = bytes > 0 ? " (\(MindDownloadText.megabytes(bytes)))" : ""
             return "My eyes aren't on this iPhone yet\(size). Settings > Her mind on this iPhone downloads them."
+        case .eyesPaused(let done, let total):
+            let percent = total > 0 ? min(99, max(0, done * 100 / total)) : 0
+            return "My eyes' download is paused (\(percent)%). Resume it in Settings > Her mind on this iPhone and I can "
+                + "look at pictures."
+        case .otherMind:
+            return "My eyes fit my current mind, not the bigger one, so I can't look at pictures on this iPhone with it. "
+                + "Settings > Her mind on this iPhone can switch back."
         case .tooLittleMemory(let available, let needed):
             return "To look at a picture I need about \(SetupBytes.text(Int64(needed))) of memory, and this iPhone "
                 + "gives Amika \(SetupBytes.text(Int64(available))) now. Closing other apps may free enough."
@@ -55,7 +66,7 @@ public enum LookTrouble: Error, Sendable, Equatable {
     /// Whether Settings > Her mind on this iPhone is where the person fixes it (the app offers that link).
     public var opensDownload: Bool {
         switch self {
-        case .noMind, .eyesDownloading, .noEyes: return true
+        case .noMind, .eyesDownloading, .noEyes, .eyesPaused, .otherMind: return true
         default: return false
         }
     }
@@ -100,14 +111,20 @@ public enum LookEyes: Sendable, Equatable {
     case cannot(LookTrouble)
 
     /// What the iPhone knows. `eyesBytes` nil: the manifest has no eyes (an older app's manifest): treated as missing.
+    /// `eyesFit`: her eyes fit the mind chosen now (her current mind; mind-up's bigger mind has none). `eyesPaused`:
+    /// the person paused their download.
     public static func decide(lookOn: Bool, mindReady: Bool, eyesReady: Bool, eyesDone: Int?, eyesBytes: Int?,
-                              memory: LookTrouble?, macPaired: Bool) -> LookEyes {
+                              memory: LookTrouble?, macPaired: Bool, eyesFit: Bool = true, eyesPaused: Bool = false) -> LookEyes {
         guard lookOn else { return .cannot(.lookOff) }
         let trouble: LookTrouble?
         if !mindReady {
             trouble = .noMind
+        } else if !eyesFit {
+            trouble = .otherMind
         } else if !eyesReady {
-            if let eyesDone, let eyesBytes, eyesBytes > 0 {
+            if eyesPaused, let eyesDone, let eyesBytes, eyesBytes > 0 {
+                trouble = .eyesPaused(done: eyesDone, total: eyesBytes)
+            } else if let eyesDone, let eyesBytes, eyesBytes > 0 {
                 trouble = .eyesDownloading(done: eyesDone, total: eyesBytes)
             } else {
                 trouble = .noEyes(bytes: eyesBytes ?? 0)
@@ -157,12 +174,67 @@ extension MindDownloadText {
         megabytes(mind + max(0, eyes ?? 0))
     }
 
-    /// Her eyes' own line once her mind is here: nil when they are here too or not in the manifest.
-    public static func eyesLine(ready: Bool, done: Int?, bytes: Int?, failed: Bool) -> String? {
-        guard let bytes, bytes > 0, !ready else { return nil }
-        if failed { return "Her eyes (\(megabytes(bytes))) didn't download. Try again to let her see pictures." }
-        guard let done else { return "Her eyes (\(megabytes(bytes))) download next, for pictures." }
-        let percent = min(99, max(0, done * 100 / bytes))
-        return "Her eyes: \(percent)% of \(megabytes(bytes))."
+}
+
+// MARK: - Her eyes' own download (the lead's pass on phone-look: apart from her mind, paused and resumed as hers is)
+
+/// The one thing to do for her eyes' download in Settings.
+public enum EyesDownloadAction: String, Sendable, Equatable {
+    case download, pause, resume, retry
+}
+
+/// Where her eyes' download stands once her mind is here: its line and its one action. Her eyes come down after her
+/// mind, in a run of their own, so a pause, a network cut or a failure of theirs never touches her mind, and the person
+/// pauses and resumes them as they do her mind's (a person's pause is kept until they resume; a cut resumes by itself
+/// when the network allows).
+public struct EyesDownload: Sendable, Equatable {
+    public var bytes: Int?
+    public var ready = false
+    public var consent = false
+    public var running = false
+    public var pausedByPerson = false
+    public var done: Int?
+    public var failed = false
+    /// Her eyes fit the mind chosen now (her current mind; the bigger one has no eyes).
+    public var fitsMind = true
+
+    public init(bytes: Int?, ready: Bool = false, consent: Bool = false, running: Bool = false, pausedByPerson: Bool = false,
+                done: Int? = nil, failed: Bool = false, fitsMind: Bool = true) {
+        self.bytes = bytes; self.ready = ready; self.consent = consent; self.running = running
+        self.pausedByPerson = pausedByPerson; self.done = done; self.failed = failed; self.fitsMind = fitsMind
+    }
+
+    /// Nothing to show: none in the manifest, or here.
+    var hidden: Bool { (bytes ?? 0) <= 0 || ready }
+
+    private var percent: Int {
+        guard let bytes, bytes > 0, let done else { return 0 }
+        return min(99, max(0, done * 100 / bytes))
+    }
+
+    public var line: String? {
+        guard !hidden, let bytes else { return nil }
+        let size = MindDownloadText.megabytes(bytes)
+        if !fitsMind { return "Her eyes fit her current mind, so with the bigger one she can't look at pictures here." }
+        if failed { return "Her eyes (\(size)) didn't download. Try again to let her see pictures." }
+        if !consent { return "Her eyes (\(size)) let her look at pictures you show her. They download on their own." }
+        if pausedByPerson { return "Her eyes: paused at \(percent)% of \(size). Resume to let her see pictures." }
+        guard (done ?? 0) > 0 else { return running ? "Her eyes: starting (\(size))." : "Her eyes (\(size)) download next, for pictures." }
+        return running ? "Her eyes: \(percent)% of \(size)." : "Her eyes: \(percent)% of \(size), waiting for the network to go on."
+    }
+
+    public var action: EyesDownloadAction? {
+        guard !hidden, fitsMind else { return nil }
+        if !consent { return .download }
+        if failed { return .retry }
+        if pausedByPerson { return .resume }
+        if running { return .pause }
+        return (done ?? 0) > 0 ? .resume : nil
+    }
+
+    /// Whether the app starts (or goes on with) their run now: a yes, not paused by the person, not failed, fitting
+    /// her mind, and her mind here (`mindReady`) on a network the download gate allows (`networkGo`).
+    public func starts(mindReady: Bool, networkGo: Bool) -> Bool {
+        !hidden && fitsMind && consent && !pausedByPerson && !failed && !running && mindReady && networkGo
     }
 }

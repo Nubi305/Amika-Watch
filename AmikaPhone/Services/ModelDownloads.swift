@@ -353,6 +353,8 @@ final class MindDownload {
         /// Her eyes' own yes (phone-look): given with her mind's at the ask, or on their own when her mind was asked
         /// for before her eyes were part of the download (no 851 MB comes down unasked).
         static let eyesConsent = "amika.eyes.consent"
+        /// The person paused her eyes' download (kept across launches until they resume).
+        static let eyesPaused = "amika.eyes.paused"
     }
     /// Nonisolated: a constant, read by the debug UITestStart as the app starts.
     nonisolated static let consentKey = "amika.mind.consent"
@@ -500,13 +502,21 @@ final class MindDownload {
     private(set) var eyesRunning = false
     private(set) var eyesFailed = false
     private(set) var eyesConsent = UserDefaults.standard.bool(forKey: Keys.eyesConsent)
+    private(set) var eyesPaused = UserDefaults.standard.bool(forKey: Keys.eyesPaused)
     @ObservationIgnored private var eyesFetcher: ModelFetcher?
-    /// Her eyes' file, once there and checked: her engine's projector.
-    var eyesFile: URL? { eyesReady ? eyes?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
-    /// The line for her eyes under her mind's status (nil once they are here, or with none in the manifest).
-    var eyesLine: String? {
-        ready ? MindDownloadText.eyesLine(ready: eyesReady, done: eyesDone, bytes: eyes?.bytes, failed: eyesFailed) : nil
+    /// Her eyes are Gemma 3's projector: they fit her current mind, not mind-up's bigger one.
+    var eyesFit: Bool { choice == .current }
+    /// Her eyes' file, once there and checked and fitting the mind chosen now: her engine's projector.
+    var eyesFile: URL? {
+        eyesReady && eyesFit ? eyes?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil
     }
+    /// Her eyes' download as AmikaCore reads it (line and action, tested on Linux).
+    var eyesState: EyesDownload {
+        EyesDownload(bytes: eyes?.bytes, ready: eyesReady, consent: eyesConsent, running: eyesRunning, pausedByPerson: eyesPaused,
+                     done: eyesDone, failed: eyesFailed, fitsMind: eyesFit)
+    }
+    /// The line for her eyes under her mind's status (nil before her mind is here, once they are, or with none).
+    var eyesLine: String? { ready ? eyesState.line : nil }
     /// Her mind is here and her eyes wait for their own yes.
     var eyesAsk: Bool { ready && eyes != nil && !eyesReady && !eyesConsent && Self.seed == nil }
 
@@ -519,7 +529,7 @@ final class MindDownload {
 
     /// After her mind: her eyes, with the same network rules, once they have a yes.
     func startEyes() {
-        guard Self.seed == nil, ready, !eyesReady, !eyesRunning, eyesConsent, case .go(let cellular) = gate,
+        guard Self.seed == nil, case .go(let cellular) = gate, eyesState.starts(mindReady: ready, networkGo: true),
               let manifest = PhoneModels.manifest, let eyes, let file = eyes.files.first else { return }
         eyesRunning = true
         eyesFailed = false
@@ -540,6 +550,21 @@ final class MindDownload {
             case .failed: eyesFailed = true; eyesDone = nil
             }
         }
+    }
+
+    /// Settings' Pause for her eyes: their run stops and keeps what came (resumed from there), and stays paused, also
+    /// across launches, until Resume. Her mind is never touched: it is here before her eyes start.
+    func pauseEyes() {
+        eyesPaused = true
+        UserDefaults.standard.set(true, forKey: Keys.eyesPaused)
+        if eyesRunning, !running { BackgroundModelTransport.shared.pause() }
+    }
+
+    /// Settings' Resume for her eyes: on from what came, with the same network rules as her mind.
+    func resumeEyes() {
+        eyesPaused = false
+        UserDefaults.standard.removeObject(forKey: Keys.eyesPaused)
+        startEyes()
     }
 
     func retryEyes() {
@@ -885,7 +910,9 @@ final class MindDownload {
         UserDefaults.standard.removeObject(forKey: Keys.consent)
         eyesConsent = false
         eyesFailed = false
+        eyesPaused = false
         UserDefaults.standard.removeObject(forKey: Keys.eyesConsent)
+        UserDefaults.standard.removeObject(forKey: Keys.eyesPaused)
         // Pinned (review-63): a fresh start is on her current mind, the default, and Settings' memory note goes too.
         HerMindChoice.forget(.standard)
         memoryNote = nil
@@ -909,7 +936,7 @@ final class MindDownload {
         path = kind
         if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }
         fetchVoiceIfDue()
-        if case .go = gate, ready, !eyesRunning, !eyesReady, !eyesFailed, consent != nil { startEyes() }
+        if consent != nil { startEyes() }  // her eyes go on when the network allows (unless the person paused them)
     }
 
     private func refreshReady() async {

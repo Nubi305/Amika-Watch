@@ -139,10 +139,77 @@ struct LookEyesTests {
         #expect(MindDownloadText.eyesParagraph(bytes: 851_251_104).contains("851 MB more"))
         #expect(MindDownloadText.downloadSize(mind: 2_489_757_856, eyes: 851_251_104) == "3.3 GB")
         #expect(MindDownloadText.downloadSize(mind: 2_489_757_856, eyes: nil) == "2.5 GB")
-        #expect(MindDownloadText.eyesLine(ready: true, done: nil, bytes: 851_251_104, failed: false) == nil)
-        #expect(MindDownloadText.eyesLine(ready: false, done: nil, bytes: nil, failed: false) == nil)
-        #expect(MindDownloadText.eyesLine(ready: false, done: 425_625_552, bytes: 851_251_104, failed: false) == "Her eyes: 50% of 851 MB.")
-        #expect(MindDownloadText.eyesLine(ready: false, done: nil, bytes: 851_251_104, failed: true)?.contains("didn't download") == true)
+    }
+}
+
+/// The lead's pass on phone-look: her eyes download apart from her mind and pause and resume as her mind does.
+@Suite("EyesDownload: her eyes' own download, paused and resumed as her mind's is")
+struct EyesDownloadTests {
+    static let bytes = 851_251_104
+    static func state(_ change: (inout EyesDownload) -> Void = { _ in }) -> EyesDownload {
+        var state = EyesDownload(bytes: bytes, consent: true)
+        change(&state)
+        return state
+    }
+
+    @Test func eachStateSaysWhereItIsAndOffersOneThing() {
+        #expect(Self.state { $0.ready = true }.line == nil && Self.state { $0.ready = true }.action == nil)
+        #expect(EyesDownload(bytes: nil).line == nil)
+        #expect(Self.state { $0.consent = false }.action == .download)
+        #expect(Self.state { $0.consent = false }.line?.contains("They download on their own") == true)
+        #expect(Self.state().line == "Her eyes (851 MB) download next, for pictures." && Self.state().action == nil)
+        let running = Self.state { $0.running = true; $0.done = Self.bytes / 2 }
+        #expect(running.line == "Her eyes: 50% of 851 MB." && running.action == .pause)
+        let paused = Self.state { $0.pausedByPerson = true; $0.done = Self.bytes / 4 }
+        #expect(paused.line == "Her eyes: paused at 25% of 851 MB. Resume to let her see pictures." && paused.action == .resume)
+        let cut = Self.state { $0.done = Self.bytes / 4 }  // the network went: it goes on by itself, or now with Resume
+        #expect(cut.line?.contains("waiting for the network") == true && cut.action == .resume)
+        let failed = Self.state { $0.failed = true; $0.done = 10 }
+        #expect(failed.line?.contains("didn't download") == true && failed.action == .retry)
+        #expect(Self.state { $0.running = true; $0.done = Self.bytes }.line == "Her eyes: 99% of 851 MB.")  // never 100% unchecked
+    }
+
+    @Test func aPersonsPauseHoldsUntilResumeAndACutGoesOnByItself() {
+        #expect(Self.state().starts(mindReady: true, networkGo: true))
+        #expect(!Self.state { $0.pausedByPerson = true; $0.done = 5 }.starts(mindReady: true, networkGo: true))
+        #expect(Self.state { $0.done = 5 }.starts(mindReady: true, networkGo: true))  // interrupted: on again
+        #expect(!Self.state().starts(mindReady: false, networkGo: true))  // her mind first, always
+        #expect(!Self.state().starts(mindReady: true, networkGo: false))
+        #expect(!Self.state { $0.consent = false }.starts(mindReady: true, networkGo: true))  // never unasked
+        #expect(!Self.state { $0.failed = true }.starts(mindReady: true, networkGo: true))  // Try again restarts
+        #expect(!Self.state { $0.running = true }.starts(mindReady: true, networkGo: true))
+    }
+
+    @Test func theBiggerMindHasNoEyes() {
+        let other = Self.state { $0.fitsMind = false; $0.done = 5 }
+        #expect(other.line?.contains("fit her current mind") == true && other.action == nil)
+        #expect(!other.starts(mindReady: true, networkGo: true))
+        #expect(LookEyes.decide(lookOn: true, mindReady: true, eyesReady: true, eyesDone: nil, eyesBytes: Self.bytes,
+                                memory: nil, macPaired: false, eyesFit: false) == .cannot(.otherMind))
+        #expect(LookTrouble.otherMind.opensDownload && !LookTrouble.otherMind.line.contains("/"))
+        #expect(LookEyes.decide(lookOn: true, mindReady: true, eyesReady: false, eyesDone: 100, eyesBytes: 400,
+                                memory: nil, macPaired: false, eyesPaused: true) == .cannot(.eyesPaused(done: 100, total: 400)))
+        #expect(LookTrouble.eyesPaused(done: 100, total: 400).line.contains("paused (25%)"))
+    }
+
+    @Test func theAppPausesHerEyesAloneAndKeepsThePause() throws {
+        var dir = URL(fileURLWithPath: #filePath)
+        while dir.path != "/" && !FileManager.default.fileExists(atPath: dir.appendingPathComponent("AmikaPhone").path) {
+            dir.deleteLastPathComponent()
+        }
+        let source = try String(contentsOf: dir.appendingPathComponent("AmikaPhone/Services/ModelDownloads.swift"), encoding: .utf8)
+        #expect(source.contains("if eyesRunning, !running { BackgroundModelTransport.shared.pause() }"))  // her mind untouched
+        #expect(source.contains("UserDefaults.standard.set(true, forKey: Keys.eyesPaused)"))  // kept across launches
+        #expect(source.contains("eyesState.starts(mindReady: ready, networkGo: true)"))
+        #expect(source.contains("var eyesFit: Bool { choice == .current }"))
+        #expect(source.contains("UserDefaults.standard.removeObject(forKey: Keys.eyesPaused)"))  // Resume and Delete All
+        // their own run, after her mind's: started when hers ends ready, and on again when the network allows
+        #expect(source.contains("startEyes()  // phone-look: her eyes next, apart from her mind"))
+        #expect(source.contains("let eyesOutcome = await fetcher.run()"))
+        let views = try String(contentsOf: dir.appendingPathComponent("AmikaPhone/Views/ModelDownloadViews.swift"), encoding: .utf8)
+        for id in ["mindDownloadEyesStart", "mindDownloadEyesPause", "mindDownloadEyesResume", "mindDownloadEyesRetry"] {
+            #expect(views.contains("\"\(id)\""), "\(id)")
+        }
     }
 }
 

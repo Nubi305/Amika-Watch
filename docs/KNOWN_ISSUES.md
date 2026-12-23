@@ -83,6 +83,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her eyes fit her current mind only** (phone-look, 2026-12-23): her eyes are Gemma 3 4B's projector; with mind-up's
+  bigger mind chosen she cannot look on the iPhone (the camera button says so, and a paired Mac looks instead). Her eyes
+  are freed after each look (about 1 GB on Linux), so each look makes them again: 0.4 to 3 s measured off the phone,
+  not measured on an iPhone. The .ipa with phone-look is not measured (her eyes are downloaded; check_ipa refuses a GGUF
+  anywhere in it).
 - **amika-brain's Genie voice server test can fail on a port another connection took** (F-amika-brain-11600,
   2026-12-20; not fixed here, it is the Mac Bridge's). `tests/test_genie_voice.py::test_the_server_starts_with_her_genie_voice_and_check_says_which_and_why`
   failed once in a full gate with "address already in use": `conftest.free_port()` binds port 0 and lets it go, and

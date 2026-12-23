@@ -226,6 +226,11 @@ def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: l
             if f.get("local") and f"{app}/PhoneModels/voice/{f['local']}" in infos:
                 problems.append(f"downloaded model file in the .ipa: {app}/PhoneModels/voice/{f['local']} "
                                 f"({model.get('id')} is delivery: downloaded)")
+    # Her mind and her eyes (phone-look) are GGUF files, always downloaded: one anywhere in the .ipa is refused, in
+    # whatever folder a cache or a copy step left it (her eyes alone are 851 MB, four times the bar).
+    for name in sorted(infos):
+        if name.startswith(app) and name.lower().endswith(".gguf"):
+            problems.append(f"a GGUF model in the .ipa: {name} (her mind and her eyes are downloaded, never bundled)")
     for model in manifest.get("models", []):
         if model.get("delivery") != "bundled" or model.get("pending"):
             continue

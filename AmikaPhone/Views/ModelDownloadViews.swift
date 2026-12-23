@@ -265,17 +265,23 @@ extension VoiceDownloadState {
 extension MindDownloadSection {
     /// Her eyes once her mind is here: their own yes when the ask came before them, their progress, or Try again.
     @ViewBuilder var eyesStatus: some View {
+        let state = download.eyesState
         if let line = download.eyesLine {
             Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("mindDownloadEyesStatus")
-            if download.eyesAsk, let bytes = download.eyes?.bytes {
-                Button("Download her eyes (\(MindDownloadText.megabytes(bytes)))") { download.acceptEyes() }
+            switch state.action {
+            case .download:
+                Button("Download her eyes (\(MindDownloadText.megabytes(state.bytes ?? 0)))") { download.acceptEyes() }
                     .accessibilityIdentifier("mindDownloadEyesStart")
-            } else if download.eyesFailed {
-                Button("Try again") { download.retryEyes() }.accessibilityIdentifier("mindDownloadEyesRetry")
+            case .pause: Button("Pause") { download.pauseEyes() }.accessibilityIdentifier("mindDownloadEyesPause")
+            case .resume: Button("Resume") { download.resumeEyes() }.accessibilityIdentifier("mindDownloadEyesResume")
+            case .retry: Button("Try again") { download.retryEyes() }.accessibilityIdentifier("mindDownloadEyesRetry")
+            case nil: EmptyView()
             }
-            if let done = download.eyesDone, let total = download.eyes?.bytes, total > 0 {
-                ProgressView(value: Double(done), total: Double(total))
+            if let done = download.eyesDone, let total = state.bytes, total > 0, state.fitsMind {
+                ProgressView(value: Double(min(done, total)), total: Double(total))
+                    .accessibilityLabel("Her eyes' download")
+                    .accessibilityValue("\(min(99, done * 100 / total)) percent")
             }
         }
     }

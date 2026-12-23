@@ -473,3 +473,17 @@ def test_a_downloaded_model_file_in_the_ipa_fails_with_models(tmp_path):
     found = check_ipa.check_ipa(ipa(tmp_path, files, "stale.ipa"), manifest)[0]
     assert found == [f"downloaded model file in the .ipa: {APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/v.bin "
                      "(kokoro_ane is delivery: downloaded)"]
+
+
+def test_her_eyes_or_mind_as_gguf_anywhere_in_the_ipa_fail(tmp_path):
+    # phone-look: her eyes (Gemma 3's projector, 851 MB) and her mind are downloaded; a GGUF in any folder is refused.
+    manifest = {"models": [{"id": "eyes", "delivery": "downloaded", "files": [{"local": "mind/mmproj.gguf", "size": 3,
+                                                                              "sha256": "0" * 64}]}]}
+    files = good()
+    assert check_ipa.check_ipa(ipa(tmp_path, files), manifest)[0] == []
+    files[f"{APP}/PhoneModels/mind/mmproj.gguf"] = b"xyz"
+    files[f"{APP}/Frameworks/x/Model.GGUF"] = b"xyz"
+    found = check_ipa.check_ipa(ipa(tmp_path, files, "eyes.ipa"), manifest)[0]
+    assert f"a GGUF model in the .ipa: {APP}/PhoneModels/mind/mmproj.gguf (her mind and her eyes are downloaded, never bundled)" in found
+    assert any("Frameworks/x/Model.GGUF" in line for line in found)
+

@@ -111,11 +111,12 @@ enum PhoneLookEyes {
         let memory = download.eyesReady ? LookMemory.trouble(availableBytes: PhonePocket.availableMemory(),
                                                                residentBytes: PhoneHerMind.shared.residentBytes) : nil
         return LookEyes.decide(lookOn: lookOn, mindReady: download.ready, eyesReady: download.eyesReady,
-                               eyesDone: download.eyesDone, eyesBytes: download.eyes?.bytes, memory: memory, macPaired: macPaired)
+                               eyesDone: download.eyesDone, eyesBytes: download.eyes?.bytes, memory: memory, macPaired: macPaired,
+                               eyesFit: download.eyesFit, eyesPaused: download.eyesPaused)
     }
 
     #if DEBUG
-    /// -AmikaUITest -AmikaSeedLookEyes phone|noMind|noEyes|downloading|lowMemory|mac|off: a fixed answer, so
+    /// -AmikaUITest -AmikaSeedLookEyes phone|noMind|noEyes|downloading|lowMemory|mac|off|paused|otherMind: a fixed answer, so
     /// LookUITests can check what the camera button says in each state (debug builds only).
     static let seeded: LookEyes? = {
         let args = ProcessInfo.processInfo.arguments
@@ -129,6 +130,8 @@ enum PhoneLookEyes {
         case "lowMemory": return .cannot(.tooLittleMemory(available: 2_100_000_000, needed: LookMemory.needed))
         case "mac": return .mac(because: .noEyes(bytes: eyes))
         case "off": return .cannot(.lookOff)
+        case "paused": return .cannot(.eyesPaused(done: eyes / 3, total: eyes))
+        case "otherMind": return .cannot(.otherMind)
         default: return nil
         }
     }()
