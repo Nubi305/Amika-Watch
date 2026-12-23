@@ -288,8 +288,7 @@ public enum SpeaksUp {
     }
 
     /// A change spoken of with no name: wide on purpose (a line it lets through is only read by her mind).
-    static let change = try! NSRegularExpression(pattern: #"\b(?:cancel\w*|call(?:ed|ing)? (?:it |that |this )?off|(?:it|that|this)(?:'s| is| was| got| has been|'s been)? (?:all )?(?:off|over|done|moved|pushed|postponed|delayed)|postpon\w*|resched\w*|delay\w*|moved|pushed (?:back|to)|not (?:going|doing|happening|coming)|isn'?t (?:happening|going|coming)|won'?t (?:be|happen|go|make|do)|can'?t (?:go|make|do)|pull(?:ed|ing) out|back(?:ed|ing) out|bail\w*|g[ai]ve (?:it |that |this )?up|giving (?:it |that |this )?up|quit\w*|dropp\w*|never ?mind|changed? my mind|no longer|not anymore|any ?more|instead|fell through|scrapp\w*|(?:it|that|this) went|went (?:well|badly|fine|great|ok\w*|terribl\w*|really)|got through it|nailed it|bombed|glad (?:it|that)(?:'s| is) over|forget (?:it|that|about))\b"#,
-                                                  options: [.caseInsensitive])
+    static let change = re(#"\b(?:cancel\w*|call(?:ed|ing)? (?:it |that |this )?off|(?:it|that|this)(?:'s| is| was| got| has been|'s been)? (?:all )?(?:off|over|done|moved|pushed|postponed|delayed)|postpon\w*|resched\w*|delay\w*|moved|pushed (?:back|to)|not (?:going|doing|happening|coming)|isn'?t (?:happening|going|coming)|won'?t (?:be|happen|go|make|do)|can'?t (?:go|make|do)|pull(?:ed|ing) out|back(?:ed|ing) out|bail\w*|g[ai]ve (?:it |that |this )?up|giving (?:it |that |this )?up|quit\w*|dropp\w*|never ?mind|changed? my mind|no longer|not anymore|any ?more|instead|fell through|scrapp\w*|(?:it|that|this) went|went (?:well|badly|fine|great|ok\w*|terribl\w*|really)|got through it|nailed it|bombed|glad (?:it|that)(?:'s| is) over|forget (?:it|that|about))\b"#)
 
     public enum Standing: String, Sendable, Equatable { case on = "ON", off = "OFF", moved = "MOVED", done = "DONE", unsure = "UNSURE" }
 
@@ -565,9 +564,8 @@ public enum SpeaksUpToday {
     }
 
     /// A greeting, or an ask about the day (closed): the turns on which she brings today's thing up herself.
-    static let opens = try! NSRegularExpression(
-        pattern: #"^\W*(?:good )?(?:morning|mornin|afternoon|evening)\b[^?]{0,24}$|^\W*(?:hi|hey|hello|heya|yo|hiya)\b[^?]{0,16}$|\bwhat(?:'s| is| do i have| have i got)(?: going)? (?:on|up|happening|planned)?\s*(?:for |with )?(?:me )?(?:today|tomorrow|this (?:morning|afternoon|evening)|tonight)\b|\bwhat(?:'s| is) (?:my|the) (?:day|plan)\b|\banything (?:on|planned|happening) (?:for )?(?:today|tomorrow)\b|\bwhat(?:'s| is) (?:today|tomorrow)(?: looking)? like\b"#,
-        options: [.caseInsensitive])
+    static let opens = SpeaksUp.re(
+        #"^\W*(?:good )?(?:morning|mornin|afternoon|evening)\b[^?]{0,24}$|^\W*(?:hi|hey|hello|heya|yo|hiya)\b[^?]{0,16}$|\bwhat(?:'s| is| do i have| have i got)(?: going)? (?:on|up|happening|planned)?\s*(?:for |with )?(?:me )?(?:today|tomorrow|this (?:morning|afternoon|evening)|tonight)\b|\bwhat(?:'s| is) (?:my|the) (?:day|plan)\b|\banything (?:on|planned|happening) (?:for )?(?:today|tomorrow)\b|\bwhat(?:'s| is) (?:today|tomorrow)(?: looking)? like\b"#)
 
     public static func opens(_ text: String) -> Bool { SpeaksUp.found(opens, text) }
 

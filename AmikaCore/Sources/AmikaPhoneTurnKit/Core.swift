@@ -245,8 +245,8 @@ public final class CoreTurn: EvalTurn {
     /// Round 4 (phone-eval's `speaks_first` with kind `plan`): what the app's write-ahead would book at `now`, in one
     /// call: the plan (her next morning, each dated thing's own mornings within 7 days, the evening follow-up) on an
     /// empty ledger with the default settings, then each slot written in order, one ask per thing across them.
-    /// `asked`: keys already asked. `eventLines`: as the app has it unless asked (off since round 7: the plan books
-    /// nothing but a check-in); phone-eval may pass `event_lines: true` to measure the closed path.
+    /// `asked`: keys already asked. `eventLines`: as the app has it unless asked (on by default, ruling D-27851);
+    /// `event_lines: false` is the switch off (the plan books nothing but a check-in).
     public func speaksFirstPlan(now: Date, storeNow: Double, seed: Int, asked: Set<String> = [],
                                 eventLines: Bool = SpeaksFirstPlan.eventLinesDefault) throws -> [String: JSON] {
         clock = Self.clock(now)

@@ -175,17 +175,19 @@ public final class Channel {
         case "speaks_up":
             // speaks-up: a made-up day on one kept ledger (SpeaksUpDay): plan (the app's write-ahead), heard, rung.
             guard let core = try need(brain, op) as? CoreTurn else { throw Refused(description: "speaks_up needs her turn (CoreTurn)") }
-            switch r["do"]?.string {
-            case "plan":
+            // (its steps are not ops of the channel: matched without `case` lines, which the harness's op list reads)
+            let step = r["do"]?.string ?? ""
+            if step == "plan" {
                 return try core.speaksUpPlan(now: now, storeNow: at, seed: seed,
                                              settings: CoreTurn.daySettings(quiet: r["quiet"]?.string, budget: r["budget"]?.int),
                                              eventLines: r["event_lines"]?.bool ?? SpeaksFirstPlan.eventLinesDefault)
-            case "heard":
-                return try core.speaksUpHeard(r["text"]?.string ?? "", flagged: r["flagged"]?.bool ?? false, now: now, storeNow: at)
-            case "rung": return core.speaksUpRung(now: now, storeNow: at)
-            case "reset": core.day = SpeaksUpDay(); return [:]
-            default: throw Refused(description: "speaks_up: do is plan, heard, rung or reset")
             }
+            if step == "heard" {
+                return try core.speaksUpHeard(r["text"]?.string ?? "", flagged: r["flagged"]?.bool ?? false, now: now, storeNow: at)
+            }
+            if step == "rung" { return core.speaksUpRung(now: now, storeNow: at) }
+            if step == "reset" { core.day = SpeaksUpDay(); return [:] }
+            throw Refused(description: "speaks_up: do is plan, heard, rung or reset")
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

@@ -528,5 +528,11 @@ struct SpeaksUpTodayTests {
         #expect(model.prompts.last?.last?.content.contains("\"I have a job interview on Tuesday.\"") == true)
         _ = await turn.session.turn("a note of hers", context: "", proactive: true)
         #expect(model.prompts.last?.last?.content.contains("job interview on Tuesday") == false)
+        // a turn of the care episode after a flagged one: nothing of the day is raised there
+        _ = await turn.session.turn("morning", context: "", inCare: true)
+        #expect(model.prompts.last?.last?.content.contains("\"I have a job interview on Tuesday.\"") == false)
+        // and with nothing told of today or tomorrow the context is what it was before this rule: no block at all
+        clock.now = at(2026, 12, 12, 8, 30).timeIntervalSince1970
+        #expect(MemoryStoreBrainMemory(store: store).bearsToday("morning") == "")
     }
 }
