@@ -333,3 +333,14 @@ Why: the lead's instruction after care-after's final rule was pushed at 7bf5b307
 `swift test` in AmikaCore on claude/v15-watch-alone at 3091fcf98 (Linux) finished with 'Test run with 5421 tests in 890 suites passed after 390.104 seconds with 1 known issue', exit 0. This covers AmikaCore tests only: the full gate was not run and the apps were not compiled.
 
 <!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3004 tool"],"by":["claude-code"]} -->
+
+## D-63629 watch-alone: a flag the Watch told follows the iPhone's CareNotice rule
+Decision: a flag the Watch told follows CareNotice.startsEpisode and answersWithTheFixedLine, the iPhone's own rule. Only a phrase flag from the Watch starts the episode and books the check-in; a model-only flag keeps her own reply. A phrase flag found later on a turn the Watch told as model-only starts the episode.
+Why: the care-after merge (f6e6b78e2) into watch-alone needed the same rule the iPhone uses; the agent merged it as local commit 7c378a9c4.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3108 tool","64a08754:L3161 agent"],"by":["claude-code"]} -->
+
+## F-tests-63607 test_crisis_care_fixture_matches_the_bridge fails on a stale talk_response_care.json
+After merging claude/v15-care-after (f6e6b78e2) into claude/v15-watch-alone, the Bridge pytest failed with `FAILED tests/test_contract.py::test_crisis_care_fixture_matches_the_bridge` and the assertion "talk_response_care.json differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". The fixture was stale on care-after. Its fix is 094c9548c (4 insertions, 4 deletions in AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/talk_response_care.json (unverified)). After merging it locally, `tests/test_contract.py` and `tests/test_learn_verdict.py` passed 67 tests.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3185 tool","64a08754:L3189 tool","64a08754:L3193 agent","64a08754:L3200 tool"],"by":["claude-code"]} -->
