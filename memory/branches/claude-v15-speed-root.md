@@ -70,3 +70,8 @@ On a prefix=built reply prefillMs times only the tokens after her prefix; the pr
 Tried: `Thread.sleep(forTimeInterval: CheckupHerStage.awaySeconds)` in AmikaCore/PhoneEval/Sources/mind-speed/main.swift. Error from `swift build -c release --product mind-speed`: `error: class method 'sleep' is unavailable from asynchronous contexts`. Worked: `try await Task.sleep(nanoseconds: UInt64(CheckupHerStage.awaySeconds * 1_000_000_000))`, then the build completed and `--her-turn 1` ran.
 
 <!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L962 tool","ca81eade:L967 agent"],"by":["claude-code"]} -->
+
+## F-speed-40106 speed-root: the full gate exits 0 at c9dc973 on a clean build; the incremental build died on signal 11
+check_all.sh at c9dc973 (claude/v15-speed-root), 2026-12-23, Linux, Swift 6.2.4. First run on the incremental AmikaCore/.build: FAILED, the core's swift test died on signal 11 (null pointer on a new thread) with no failing test, after MindTurnRecord, CheckupResult and the CheckupProbes protocol changed (as F-build-103). After rm -rf AmikaCore/.build: exit 0, ALL PASSED, 30 steps; AmikaCore 5,740 tests in 913 suites with 1 known issue; Bridge 4,479 passed, 24 skipped; amika-brain 6,198 passed. MindLlama on the real engine 46 tests in 5 suites, run apart from the gate. No macOS job run: PhoneCheckup.swift and PhoneMind.swift were parsed, not compiled.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
