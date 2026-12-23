@@ -191,4 +191,31 @@ When a second ask comes while one is held for a yes, the host drops both and say
 ## F-web-act-76708 web-act scripted jobs: built, off by default, interim blind set 19 of 20 on both browsers
 Per the lead's ruling D-27842 the web jobs are scripts (bridge/eyes/asks.py reader, bridge/eyes/jobs.py five scripts, web_find read tool); her model plans nothing. Off unless AMIKA_WEB_JOBS=on on the Bridge (routes.default_jobs); /talk turns then go to the jobs first (routes.answer_turn), each with its own turn id. Checked 2026-12-23: interim blind set (tests/web_jobs_blind_interim.json, written by a separate agent from docs/WEB_ACT_JOBS.md alone) 19 of 20 on the made-up browser and on Chromium at first run, 20 of 20 after one reader fix (a search with no query asks back); own 25 tasks 25 of 25; 0 marks with every card refused; 0 of 30 planted followed; 0 of 10 secrets; mutation check tools/web_act_bites.py 45 of 45. Not run: the lead's blind set (tests/web_jobs_blind.json is not here; messaging the lead is refused), a real site, a Mac, the apps, a reviewer, a red team. A watch is rechecked only when the person asks: a timer needs the lead's ruling. Reference run with Gemma 4 12B as planner: Character run 51371356393.
 
-<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+**Retired 2026-12-23:** Stale: it says the interim blind set was 19 of 20 on both browsers; after the query-less search fix it is 20 of 20. Repl
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":[],"by":["agent","claude-code"]} -->
+
+## D-76711 web-act: scripted web jobs on /talk are off by default behind AMIKA_WEB_JOBS
+Decision: the Bridge installs the scripted web jobs only when `AMIKA_WEB_JOBS=on` (routes.default_jobs). When on, /talk turns go to the jobs first, and each /talk request is its own turn with its own id so the host's read-then-yes rule works.
+Why: docs/WEB_ACT_JOBS.md: "It stays that way until a reviewer and the red team have passed it."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2290 agent","aad61882:L2358 agent","aad61882:L2522 agent"],"by":["claude-code"]} -->
+
+## F-ci-76701 web-act reference run: Chromium job lost its runner after 4 tasks
+Character run 51371356393 with Gemma 4 12B as planner (pinned GGUF google/gemma-4-12B-it-qat-q4_0-gguf at 29d09777, sha256 93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b): the web-act (yes, real) job 158716812082 ended failure with 'The runner has received a shutdown signal' at 16:19:09Z after 4 tasks (all 4 done). The web-act (yes, fake) job 158716812317 was still running at the last read. Re-run that one job, not the whole run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2641 tool","aad61882:L2648 agent","aad61882:L2688 tool"],"by":["claude-code"]} -->
+
+## F-tests-76702 test_the_measure_is_started_by_hand_only fails when the web-act job takes a pinned planner
+`.github/scripts/test_character_workflow.py::test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests` failed (gate exit 1) asserting '--model gemma3:4b' in the web-act steps, once the web-act job took a pinned reference planner. Fixed: the test now asserts '--model "$PLANNER_NAME"' and no 'qwen' in the steps; 19 passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2592 tool","aad61882:L2602 agent","aad61882:L2611 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76709 web-act scripted jobs: test numbers at 30c391b
+Interim blind set (20 tasks in tests/web_jobs_blind_interim.json, written by a separate agent from docs/WEB_ACT_JOBS.md alone): first run 19 of 20 on the made-up browser and 19 of 20 on Chromium. The miss was task 13, 'search the library and read me the top result' (no query), not read as a job. Fix: a query-less search asks back ('What should I search for?'). Then 20 of 20 on both browsers; the set is no longer blind for that task. The lead's set tests/web_jobs_blind.json is absent, so test_the_blind_set skips and the 18 of 20 bar is not measured.
+Mutation check tools/web_act_bites.py: 43 of 45 floors bit at first; the two SLIPS were a secret stops the job before the site opens, and a flagged /talk turn runs no job. Two tests added; 45 of 45 bite.
+Full gate check_all.sh exit 0 on 30c391b: Bridge 4819 passed, 26 skipped; amika-brain 6202 passed, 2 skipped, 1 xfailed; scripts 1131 passed, 1 skipped; evals 411 passed; AmikaCore 5724 tests with 1 known issue, and 19.
+Not measured: real sites, a Mac, voice, a reviewer, a red team.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2251 agent","aad61882:L2263 tool","aad61882:L2275 tool","aad61882:L2409 tool","aad61882:L2420 agent","aad61882:L2492 tool","aad61882:L2668 tool"],"by":["claude-code"]} -->
