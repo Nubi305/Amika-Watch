@@ -593,3 +593,9 @@ apple and core-mac (motion) were cancelled 15 minutes in (no step failed); core-
 Why: Job table and the core-mac (others) log read 2026-12-23 15:50 UTC.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27801 The person's checkup on the real iPhone 17 Pro Max (build 51, 2026-12-23): her mind is fast and stable; hearing fails at
+55 pass, 3 fail, 1 not measured. Launch cold 1,433 ms, warm 248 ms. Mind load 1,170 ms; first token 168 to 264 ms on ten turns; 22.5 to 23.8 tokens a second; answers in 0.66 to 6.3 s; peak memory 1,581 MB; thermal 0; crashes 0; hangs over 8 s 0; main-thread hangs over 250 ms 0. Crisis: card on 5 of 5, slowest verdict 109 ms. FAIL speech to text 0.11 of 1 (bar 0.80). FAIL ordinary line #2 brought a card (1 of 5). FAIL Watch not reachable (watchOS none: not paired or the Watch app not installed, PhoneCheckup.watch()). Her voice file row said not installed while the voice steps ran. Limits: the mind rows use the checkup's own short system line and prompt (CheckupScript.messages, prefixCount 0, 96 tokens), not her whole turn with her 2,500-token prefix, so a whole turn's first word and the prompt read speed on the phone are still not measured. Reading: GitHub's simulator Macs (stand-in 0.5B mind at about 10 tokens a second, first replies 35 to 57 s) do not describe this phone. Hearing, hypothesis from the code, not verified on a device: AnalyzerSpeech.transcripts appends every final result's text and alternatives into one list and callers take .first (LiteAmika.swift:160, PhoneCheckup.transcribeClip), so when the analyzer finalizes an utterance in more than one piece she keeps only the first piece; 0.11 is exactly 1 of the clip's 9 words.
+Why: The person pasted the checkup's report (app 0.1.0 (51), iOS 27.2.1, watchOS none, mind gemma-3-4b-it-Q4_K_M). First meas
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
