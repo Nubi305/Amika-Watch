@@ -1246,7 +1246,11 @@ real iPhone: not measured there.
   the action and the hands read the slots (`HandsMoreWays`), measured on Linux only. On its dev set it is right on
   75.7% of asks (bar 80%) and takes 2 of 102 talk lines as orders (bar 1), so the app does not call it. The crisis
   screen's model also flags 39 of that set's 358 ordinary asks (evals/ask_right/README.md, "Step 2").
-- **She reads more ways of asking, measured only on the set they were written from** (ask-right step 3): about 50
-  whole-turn forms (`HandsSaidMore`), 89.4% right on their own dev set. No blind set has scored them yet. Still not
-  read: contacts, an event asked for by its name, "take them off the list", a bare "pause". "a 45 min timer wouldnt
-  have helped me" is read as a timer order (it was before step 3 too).
+- **She reads more ways of asking; a blind set has not yet passed them** (ask-right steps 3 and 4): whole-turn forms
+  (`HandsSaidMore`) built from small sets per hand, asked only where the shipped rules read nothing. review-70's
+  blind set scored step 3 at 69.0% right, 4.1% wrong (bars 80%, 3%); step 4 is not yet scored on it. On fresh lines
+  held out from the worker: 31 of 36 right, 1 wrong, 0 of 24 talk lines taken. Still not right: a reminder's words
+  said in a second turn ("remind me at 5pm", then "to pick up the parcel") book "your reminder"; "something
+  relaxing" plays "calm"; contacts; an event asked for by its name; "take them off the list"; a bare "pause"; "a 45
+  min timer wouldnt have helped me" is read as a timer order (shipped rules). Swift only: the Bridge's hands do not
+  have these forms. The app's side (a wordless message, then "tell him…" as its words) is not compiled or run here.

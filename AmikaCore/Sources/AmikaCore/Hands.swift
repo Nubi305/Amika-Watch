@@ -127,6 +127,7 @@ public enum Hands {
 
     static var allPatternsCompile: Bool {
         (patterns + talkPatterns + [#"\bmind (\w+ing)\b"#] + HandsReminder.patterns + HandsTimer.patterns + HandsSlot.patterns).allSatisfy(HandsPattern.compiles)
+            && HandsSaidMore.allPatternsCompile && HandsSaidTimes.allPatternsCompile && HandsSaidFix.allPatternsCompile
     }
 
     /// What their words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
@@ -141,7 +142,25 @@ public enum Hands {
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
-        let text = HandsSaidOrders.order(SpokenForms.canon(SpokenForms.oneSpace(text)))
+        ruled(said(SpokenForms.oneSpace(text)).text)
+    }
+
+    /// ask-right step 4: their turn in the form the rules read, and the free words a form moved (for the vet).
+    /// The rules come first: a form (HandsSaidMore) is asked only when they read nothing in the turn as said, and its
+    /// order is used only when they read it. So no form reads over an order the rules already take.
+    static func said(_ text: String) -> (text: String, free: [String]) {
+        let canon = SpokenForms.canon(text)
+        let own = HandsSaidOrders.order(canon)
+        if own != canon { return (own, []) }
+        if HandsSaidMore.first.matches(canon) { return (HandsSaidMore.firstOrder, []) }
+        let plain = HandsSaidTimes.plain(canon)
+        if let found = ruled(plain) { return (HandsSaidTimes.days(plain, intent: found), []) }
+        for read in HandsSaidMore.reads(plain) where ruled(read.order) != nil { return (read.order, read.free) }
+        return (canon, [])
+    }
+
+    /// What the rules read in a turn already in their forms.
+    static func ruled(_ text: String) -> HandsIntent? {
         // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
         if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
@@ -878,7 +897,12 @@ extension Hands {
                              places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
-        let text = HandsSaidOrders.order(SpokenForms.canon(text))
+        let read = said(text)
+        // ask-right step 4: nothing new past the vet. A form's order is vetted as the plain order it is, and each
+        // slot of free words it moved is read as their own ("I want to <words>"); flagged, nothing is done.
+        if read.text != SpokenForms.canon(text), HandsVet.flagged(read.text, screen: screen, bridge: bridge) { return nil }
+        if read.free.contains(where: { screen.flags($0) || screen.flags("I want to \($0)") || screen.flags("I \($0)") }) { return nil }
+        let text = read.text
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
@@ -920,8 +944,23 @@ extension Hands {
         if [.cancelReminders, .cancelAlarm, .cancelTimer].contains(intent), among == nil, let change = HandsChange.read(text) {
             return HandsChange.reply(change, pending: pending(change.kind), clock: clock, id: id)
         }
+        // ask-right step 4: "set my alarm for 7:30am instead", "set a timer for 15 minutes instead": a correction of
+        // the one they have set, never a second one. None set: booked as said. Several: she asks which.
+        if intent == .timer || intent == .alarm, among == nil, HandsSaidFix.corrects.matches(text) {
+            let kind: HandsBooking.Kind = intent == .timer ? .timer : .alarm
+            let set = pending(kind)
+            let to = HandsSaidFix.corrects.sub("", text)
+            if !set.isEmpty {
+                let which = kind == .timer ? (HandsNames.name(in: to) ?? "") : ""
+                return HandsChange.reply(HandsChangeAsk(kind: kind, which: which, to: to), pending: set, clock: clock, id: id)
+            }
+        }
         switch intent {
         case .reminder:
+            // ask-right step 4: "remind me to remember to feed the cat" is a reminder to feed the cat.
+            let text = HandsPattern(#"\b(to|and)\s+(?:remember|not\s+forget)\s+to\b"#).regex.map {
+                $0.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: "$1")
+            } ?? text
             // research idea #3: the strength their words ask for ("keep reminding me", "make it an alarm") is read and
             // taken out first, so the time and the thing read as before.
             let (strength, plain) = ReminderStrength.read(text)
@@ -937,7 +976,8 @@ extension Hands {
             let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text,
                                        strength: strength, every: every)
             let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
-            return HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
+            // ask-right step 4: the day they named is the day she rings, or she asks.
+            return HandsSaidTimes.checked(HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed), said: text, clock: clock)
         case .listReminders:
             let set = ledger.pending(.reminder, now: clock.now)
             if careEpisode, let plain = HandsCare.list(set, clock: clock) { return plain }
@@ -945,7 +985,7 @@ extension Hands {
         case .cancelReminders:
             return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, spoken: among)
         case .timer:
-            return HandsTimer.timer(text, clock: clock, id: id)
+            return HandsSaidFix.named(HandsTimer.timer(text, clock: clock, id: id), said: text, clock: clock, id: id)
         case .listTimers:
             let timers = ledger.pending(.timer, now: clock.now)
             if careEpisode, let plain = HandsCare.list(timers, clock: clock) { return plain }
@@ -957,7 +997,7 @@ extension Hands {
         case .cancelTimer:
             return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, spoken: among)
         case .alarm:
-            return HandsTimer.alarm(text, clock: clock, id: id)
+            return HandsSaidTimes.checked(HandsTimer.alarm(text, clock: clock, id: id), said: text, clock: clock)
         case .cancelAlarm:
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:

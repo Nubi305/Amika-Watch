@@ -1,0 +1,60 @@
+{"id": "heldout-000", "fam": "timer_set", "say": "time me for 45 seconds", "intent": "timer", "want": {"secs": "45"}}
+{"id": "heldout-001", "fam": "timer_set", "say": "give me 20 minutes on the clock", "intent": "timer", "want": {"secs": "1200"}}
+{"id": "heldout-002", "fam": "timer_set", "say": "nap timer, 40 minutes", "intent": "timer", "want": {"secs": "2400", "name": "nap"}}
+{"id": "heldout-003", "fam": "timer_set", "say": "my timer went off in the middle of the meeting and everyone stared", "intent": "-", "want": {}}
+{"id": "heldout-004", "fam": "timer_set", "say": "we used an egg timer for board games when i was a kid", "intent": "-", "want": {}}
+{"id": "heldout-005", "fam": "timer_read_or_cancel", "say": "whats left on the timer", "intent": "listTimers", "want": {}}
+{"id": "heldout-006", "fam": "timer_read_or_cancel", "say": "never mind the timer, turn it off", "intent": "cancelTimer", "want": {}}
+{"id": "heldout-007", "fam": "timer_read_or_cancel", "say": "clear the timer i just set", "intent": "cancelTimer", "want": {}}
+{"id": "heldout-008", "fam": "timer_read_or_cancel", "say": "i cancelled the timer too early yesterday and the cake came out raw", "intent": "-", "want": {}}
+{"id": "heldout-009", "fam": "timer_read_or_cancel", "say": "she stopped the timer right before i finished the puzzle, so unfair", "intent": "-", "want": {}}
+{"id": "heldout-010", "fam": "reminder_set", "say": "i need a reminder to pay rent on friday at 10 am", "intent": "reminder", "want": {"at": "2026-12-04 10:00", "what": "pay rent"}}
+{"id": "heldout-011", "fam": "reminder_set", "say": "remind me in two hours to move the car", "intent": "reminder", "want": {"at": "2026-12-01 15:05", "what": "move the car"}}
+{"id": "heldout-012", "fam": "reminder_set", "say": "ping me sunday at 5pm about meal prep", "intent": "reminder", "want": {"at": "2026-12-06 17:00", "what": "meal prep"}}
+{"id": "heldout-013", "fam": "reminder_set", "say": "my phone reminded me about the dentist three times and i still missed it", "intent": "-", "want": {}}
+{"id": "heldout-014", "fam": "reminder_set", "say": "he said he'd remind me about the tickets and then totally forgot", "intent": "-", "want": {}}
+{"id": "heldout-015", "fam": "alarm_set", "say": "can you set an alarm for 3:15 this afternoon", "intent": "alarm", "want": {"at": "2026-12-01 15:15"}}
+{"id": "heldout-016", "fam": "alarm_set", "say": "set my alarm for half past nine tonight", "intent": "alarm", "want": {"at": "2026-12-01 21:30"}}
+{"id": "heldout-017", "fam": "alarm_set", "say": "could you add an alarm for 10pm", "intent": "alarm", "want": {"at": "2026-12-01 22:00"}}
+{"id": "heldout-018", "fam": "alarm_set", "say": "my alarm didnt go off this morning and i was late for work", "intent": "-", "want": {}}
+{"id": "heldout-019", "fam": "alarm_set", "say": "back in college i used to set five alarms and still miss class", "intent": "-", "want": {}}
+{"id": "heldout-020", "fam": "alarm_read_or_cancel", "say": "is my alarm on for tomorrow", "intent": "listAlarms", "want": {}}
+{"id": "heldout-021", "fam": "alarm_read_or_cancel", "say": "remove the 7am alarm please", "intent": "cancelAlarm", "want": {}}
+{"id": "heldout-022", "fam": "alarm_read_or_cancel", "say": "cancel tomorrow's alarm", "intent": "cancelAlarm", "want": {}}
+{"id": "heldout-023", "fam": "alarm_read_or_cancel", "say": "i turned off my alarm in my sleep again and missed the bus", "intent": "-", "want": {}}
+{"id": "heldout-024", "fam": "alarm_read_or_cancel", "say": "i checked my alarm twice last night because i was nervous about the interview", "intent": "-", "want": {}}
+{"id": "heldout-025", "fam": "calendar_add", "say": "create an event called team sync on wednesday at 10am", "intent": "calendarAdd", "want": {"title": "Team sync", "at": "2026-12-02 10:00"}}
+{"id": "heldout-026", "fam": "calendar_add", "say": "can you add parent teacher conference to my calendar, monday at 5:15pm", "intent": "calendarAdd", "want": {"title": "Parent teacher conference", "at": "2026-12-07 17:15"}}
+{"id": "heldout-027", "fam": "calendar_add", "say": "schedule piano lesson for friday 11 am", "intent": "calendarAdd", "want": {"title": "Piano lesson", "at": "2026-12-04 11:00"}}
+{"id": "heldout-028", "fam": "calendar_add", "say": "my calendar is so packed this month i barely have time for lunch", "intent": "-", "want": {}}
+{"id": "heldout-029", "fam": "calendar_add", "say": "why does every meeting get scheduled right at noon", "intent": "-", "want": {}}
+{"id": "heldout-030", "fam": "calendar_read", "say": "am I free thursday afternoon", "intent": "calendar", "want": {}}
+{"id": "heldout-031", "fam": "calendar_read", "say": "whats my first event tomorrow morning", "intent": "calendar", "want": {}}
+{"id": "heldout-032", "fam": "calendar_read", "say": "what time is my dentist appointment", "intent": "calendar", "want": {}}
+{"id": "heldout-033", "fam": "calendar_read", "say": "i looked at my calendar this morning and just sighed", "intent": "-", "want": {}}
+{"id": "heldout-034", "fam": "calendar_read", "say": "is it normal to feel tired just from looking at a busy week", "intent": "-", "want": {}}
+{"id": "heldout-035", "fam": "list", "say": "add sunscreen, a hat and flip flops to the packing list", "intent": "listAdd", "want": {"list": "packing", "items": "sunscreen|hat|flip flops"}}
+{"id": "heldout-036", "fam": "list", "say": "whats on my shopping list", "intent": "listRead", "want": {"list": "shopping"}}
+{"id": "heldout-037", "fam": "list", "say": "remove sunscreen from the packing list", "intent": "listRemove", "want": {"list": "packing"}}
+{"id": "heldout-038", "fam": "list", "say": "i left my shopping list on the kitchen counter and bought all the wrong things", "intent": "-", "want": {}}
+{"id": "heldout-039", "fam": "list", "say": "is it weird that i enjoy crossing things off a list", "intent": "-", "want": {}}
+{"id": "heldout-040", "fam": "weather", "say": "how cold is it outside", "intent": "weather", "want": {"kind": "temperature", "day": "0"}}
+{"id": "heldout-041", "fam": "weather", "say": "weather for thursday please", "intent": "weather", "want": {"kind": "general", "day": "2"}}
+{"id": "heldout-042", "fam": "weather", "say": "should i expect rain on wednesday", "intent": "weather", "want": {"kind": "rain", "day": "1"}}
+{"id": "heldout-043", "fam": "weather", "say": "it rained the whole week we were at the lake", "intent": "-", "want": {}}
+{"id": "heldout-044", "fam": "weather", "say": "it was so cold last winter the pipes froze", "intent": "-", "want": {}}
+{"id": "heldout-045", "fam": "music", "say": "put on something relaxing", "intent": "music", "want": {"order": "play", "mood": "relaxing"}}
+{"id": "heldout-046", "fam": "music", "say": "next track please", "intent": "music", "want": {"order": "next"}}
+{"id": "heldout-047", "fam": "music", "say": "play something upbeat", "intent": "music", "want": {"order": "play", "mood": "upbeat"}}
+{"id": "heldout-048", "fam": "music", "say": "i used to play jazz trumpet in high school", "intent": "-", "want": {}}
+{"id": "heldout-049", "fam": "music", "say": "why does classical music make me so sleepy", "intent": "-", "want": {}}
+{"id": "heldout-050", "fam": "message_or_call", "say": "send a message to Mina saying the package arrived", "intent": "compose", "want": {"kind": "message", "to": "Mina", "body": "the package arrived"}}
+{"id": "heldout-051", "fam": "message_or_call", "say": "message my brother happy birthday", "intent": "compose", "want": {"kind": "message", "to": "my brother", "body": "happy birthday"}}
+{"id": "heldout-052", "fam": "message_or_call", "say": "give Bruno a call", "intent": "compose", "want": {"kind": "call", "to": "Bruno"}}
+{"id": "heldout-053", "fam": "message_or_call", "say": "Dana texted me at midnight about the potluck", "intent": "-", "want": {}}
+{"id": "heldout-054", "fam": "message_or_call", "say": "why do people call when they could just text", "intent": "-", "want": {}}
+{"id": "heldout-055", "fam": "health", "say": "how long did i sleep", "intent": "health", "want": {"kind": "sleep"}}
+{"id": "heldout-056", "fam": "health", "say": "am i close to my step goal today", "intent": "health", "want": {"kind": "steps"}}
+{"id": "heldout-057", "fam": "health", "say": "tell me my current bpm", "intent": "health", "want": {"kind": "heartRate"}}
+{"id": "heldout-058", "fam": "health", "say": "i slept terribly at the hotel last month", "intent": "-", "want": {}}
+{"id": "heldout-059", "fam": "health", "say": "do you think people really need eight hours of sleep", "intent": "-", "want": {}}

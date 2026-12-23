@@ -1,0 +1,180 @@
+{"id": "dev-000", "fam": "timer_set", "say": "set a timer for 10 minutes", "intent": "timer", "want": {"secs": "600"}}
+{"id": "dev-001", "fam": "timer_set", "say": "can you start a 25 minute timer please", "intent": "timer", "want": {"secs": "1500"}}
+{"id": "dev-002", "fam": "timer_set", "say": "pasta timer 8 minutes", "intent": "timer", "want": {"secs": "480", "name": "pasta"}}
+{"id": "dev-003", "fam": "timer_set", "say": "i need a timer, an hour and a half", "intent": "timer", "want": {"secs": "5400"}}
+{"id": "dev-004", "fam": "timer_set", "say": "count down 3 minutes for the tea", "intent": "timer", "want": {"secs": "180", "name": "tea"}}
+{"id": "dev-005", "fam": "timer_set", "say": "start a two hour timer", "intent": "timer", "want": {"secs": "7200"}}
+{"id": "dev-006", "fam": "timer_set", "say": "timer 90 seconds", "intent": "timer", "want": {"secs": "90"}}
+{"id": "dev-007", "fam": "timer_set", "say": "Hey could you put on a five minute timer called eggs", "intent": "timer", "want": {"secs": "300", "name": "eggs"}}
+{"id": "dev-008", "fam": "timer_set", "say": "lets do a 15 min timer for laundry", "intent": "timer", "want": {"secs": "900", "name": "laundry"}}
+{"id": "dev-009", "fam": "timer_set", "say": "one minute timer go", "intent": "timer", "want": {"secs": "60"}}
+{"id": "dev-010", "fam": "timer_set", "say": "please start counting down from thirty minutes", "intent": "timer", "want": {"secs": "1800"}}
+{"id": "dev-011", "fam": "timer_set", "say": "set the pizza timer to twelve minutes", "intent": "timer", "want": {"secs": "720", "name": "pizza"}}
+{"id": "dev-012", "fam": "timer_set", "say": "i always forget to set a timer and then the rice burns", "intent": "-", "want": {}}
+{"id": "dev-013", "fam": "timer_set", "say": "the oven timer at my moms house is so loud", "intent": "-", "want": {}}
+{"id": "dev-014", "fam": "timer_set", "say": "my aunt swears ten minutes is the perfect timer for a boiled egg", "intent": "-", "want": {}}
+{"id": "dev-015", "fam": "timer_read_or_cancel", "say": "how much time is left on my timer", "intent": "listTimers", "want": {}}
+{"id": "dev-016", "fam": "timer_read_or_cancel", "say": "cancel the timer", "intent": "cancelTimer", "want": {}}
+{"id": "dev-017", "fam": "timer_read_or_cancel", "say": "stop the pasta timer", "intent": "cancelTimer", "want": {}}
+{"id": "dev-018", "fam": "timer_read_or_cancel", "say": "do i have any timers running", "intent": "listTimers", "want": {}}
+{"id": "dev-019", "fam": "timer_read_or_cancel", "say": "kill all my timers please", "intent": "cancelTimer", "want": {}}
+{"id": "dev-020", "fam": "timer_read_or_cancel", "say": "show me my timers", "intent": "listTimers", "want": {}}
+{"id": "dev-021", "fam": "timer_read_or_cancel", "say": "how long until the eggs timer goes off", "intent": "listTimers", "want": {}}
+{"id": "dev-022", "fam": "timer_read_or_cancel", "say": "delete the laundry timer", "intent": "cancelTimer", "want": {}}
+{"id": "dev-023", "fam": "timer_read_or_cancel", "say": "Is there a timer going right now?", "intent": "listTimers", "want": {}}
+{"id": "dev-024", "fam": "timer_read_or_cancel", "say": "timers?", "intent": "listTimers", "want": {}}
+{"id": "dev-025", "fam": "timer_read_or_cancel", "say": "how many minutes do I have left on the pizza timer", "intent": "listTimers", "want": {}}
+{"id": "dev-026", "fam": "timer_read_or_cancel", "say": "you can stop the countdown now thanks", "intent": "cancelTimer", "want": {}}
+{"id": "dev-027", "fam": "timer_read_or_cancel", "say": "my brother never checks how much time is left and just opens the oven", "intent": "-", "want": {}}
+{"id": "dev-028", "fam": "timer_read_or_cancel", "say": "the timer on the microwave stopped working last week", "intent": "-", "want": {}}
+{"id": "dev-029", "fam": "timer_read_or_cancel", "say": "why do timers always feel longer when youre exercising", "intent": "-", "want": {}}
+{"id": "dev-030", "fam": "reminder_set", "say": "remind me to call the vet at 4pm", "intent": "reminder", "want": {"at": "2026-12-01 16:00", "what": "call the vet"}}
+{"id": "dev-031", "fam": "reminder_set", "say": "remind me tomorrow at 9am to take out the recycling", "intent": "reminder", "want": {"at": "2026-12-02 09:00", "what": "take out the recycling"}}
+{"id": "dev-032", "fam": "reminder_set", "say": "can you remind me at 7:30 tonight to water the plants", "intent": "reminder", "want": {"at": "2026-12-01 19:30", "what": "water the plants"}}
+{"id": "dev-033", "fam": "reminder_set", "say": "at 6pm remind me to pick up the dry cleaning", "intent": "reminder", "want": {"at": "2026-12-01 18:00", "what": "pick up the dry cleaning"}}
+{"id": "dev-034", "fam": "reminder_set", "say": "reminder for thursday 8am: bring the permission slip", "intent": "reminder", "want": {"at": "2026-12-03 08:00", "what": "bring the permission slip"}}
+{"id": "dev-035", "fam": "reminder_set", "say": "dont let me forget to email Priya at 3 pm", "intent": "reminder", "want": {"at": "2026-12-01 15:00", "what": "email Priya"}}
+{"id": "dev-036", "fam": "reminder_set", "say": "set a reminder for saturday at noon to return the library books", "intent": "reminder", "want": {"at": "2026-12-05 12:00", "what": "return the library books"}}
+{"id": "dev-037", "fam": "reminder_set", "say": "remind me at 7 am to feed the cat", "intent": "reminder", "want": {"at": "2026-12-02 07:00", "what": "feed the cat"}}
+{"id": "dev-038", "fam": "reminder_set", "say": "remind me to stretch in 30 minutes", "intent": "reminder", "want": {"at": "2026-12-01 13:35", "what": "stretch"}}
+{"id": "dev-039", "fam": "reminder_set", "say": "remind me at 11 tonight to charge the laptop", "intent": "reminder", "want": {"at": "2026-12-01 23:00", "what": "charge the laptop"}}
+{"id": "dev-040", "fam": "reminder_set", "say": "Remind me Monday at 9 a.m. to renew the parking permit", "intent": "reminder", "want": {"at": "2026-12-07 09:00", "what": "renew the parking permit"}}
+{"id": "dev-041", "fam": "reminder_set", "say": "hey, tomorrow at 2 in the afternoon, remind me to check on the bread order", "intent": "reminder", "want": {"at": "2026-12-02 14:00", "what": "check on the bread order"}}
+{"id": "dev-042", "fam": "reminder_set", "say": "i keep meaning to call the vet but something always comes up", "intent": "-", "want": {}}
+{"id": "dev-043", "fam": "reminder_set", "say": "my mom used to remind me to bring a jacket every single morning", "intent": "-", "want": {}}
+{"id": "dev-044", "fam": "reminder_set", "say": "reminders never work for me, i just swipe them away", "intent": "-", "want": {}}
+{"id": "dev-045", "fam": "alarm_set", "say": "set an alarm for 6:30 am", "intent": "alarm", "want": {"at": "2026-12-02 06:30"}}
+{"id": "dev-046", "fam": "alarm_set", "say": "wake me up at 7 tomorrow morning", "intent": "alarm", "want": {"at": "2026-12-02 07:00"}}
+{"id": "dev-047", "fam": "alarm_set", "say": "alarm for 5pm", "intent": "alarm", "want": {"at": "2026-12-01 17:00"}}
+{"id": "dev-048", "fam": "alarm_set", "say": "i need to be up at 5:45 am on thursday", "intent": "alarm", "want": {"at": "2026-12-03 05:45"}}
+{"id": "dev-049", "fam": "alarm_set", "say": "alarm 8 am saturday", "intent": "alarm", "want": {"at": "2026-12-05 08:00"}}
+{"id": "dev-050", "fam": "alarm_set", "say": "please wake me at quarter past six in the morning", "intent": "alarm", "want": {"at": "2026-12-02 06:15"}}
+{"id": "dev-051", "fam": "alarm_set", "say": "put an alarm on for 7:10 a.m. friday", "intent": "alarm", "want": {"at": "2026-12-04 07:10"}}
+{"id": "dev-052", "fam": "alarm_set", "say": "get me up at 4:30am tomorrow, early flight", "intent": "alarm", "want": {"at": "2026-12-02 04:30"}}
+{"id": "dev-053", "fam": "alarm_set", "say": "alarm at noon tomorrow", "intent": "alarm", "want": {"at": "2026-12-02 12:00"}}
+{"id": "dev-054", "fam": "alarm_set", "say": "set an alarm for 1 pm", "intent": "alarm", "want": {"at": "2026-12-02 13:00"}}
+{"id": "dev-055", "fam": "alarm_set", "say": "Wake me up at eight a.m. on Sunday", "intent": "alarm", "want": {"at": "2026-12-06 08:00"}}
+{"id": "dev-056", "fam": "alarm_set", "say": "i want an alarm monday morning at 6", "intent": "alarm", "want": {"at": "2026-12-07 06:00"}}
+{"id": "dev-057", "fam": "alarm_set", "say": "i slept right through three alarms on saturday", "intent": "-", "want": {}}
+{"id": "dev-058", "fam": "alarm_set", "say": "the neighbors car alarm went off at 2am again", "intent": "-", "want": {}}
+{"id": "dev-059", "fam": "alarm_set", "say": "i really dont like the sound my alarm makes, its like a duck", "intent": "-", "want": {}}
+{"id": "dev-060", "fam": "alarm_read_or_cancel", "say": "what alarms do i have set", "intent": "listAlarms", "want": {}}
+{"id": "dev-061", "fam": "alarm_read_or_cancel", "say": "cancel my 6:30 alarm", "intent": "cancelAlarm", "want": {}}
+{"id": "dev-062", "fam": "alarm_read_or_cancel", "say": "turn off all my alarms", "intent": "cancelAlarm", "want": {}}
+{"id": "dev-063", "fam": "alarm_read_or_cancel", "say": "delete the alarm for saturday", "intent": "cancelAlarm", "want": {}}
+{"id": "dev-064", "fam": "alarm_read_or_cancel", "say": "show my alarms", "intent": "listAlarms", "want": {}}
+{"id": "dev-065", "fam": "alarm_read_or_cancel", "say": "what time is my alarm set for", "intent": "listAlarms", "want": {}}
+{"id": "dev-066", "fam": "alarm_read_or_cancel", "say": "do I have an alarm set", "intent": "listAlarms", "want": {}}
+{"id": "dev-067", "fam": "alarm_read_or_cancel", "say": "i dont need the morning alarm anymore, get rid of it", "intent": "cancelAlarm", "want": {}}
+{"id": "dev-068", "fam": "alarm_read_or_cancel", "say": "list my alarms", "intent": "listAlarms", "want": {}}
+{"id": "dev-069", "fam": "alarm_read_or_cancel", "say": "which alarms are active right now", "intent": "listAlarms", "want": {}}
+{"id": "dev-070", "fam": "alarm_read_or_cancel", "say": "switch off the alarm", "intent": "cancelAlarm", "want": {}}
+{"id": "dev-071", "fam": "alarm_read_or_cancel", "say": "read me my alarms", "intent": "listAlarms", "want": {}}
+{"id": "dev-072", "fam": "alarm_read_or_cancel", "say": "my roommate has like ten alarms set and ignores all of them", "intent": "-", "want": {}}
+{"id": "dev-073", "fam": "alarm_read_or_cancel", "say": "we cancelled the alarm company last year because it cost too much", "intent": "-", "want": {}}
+{"id": "dev-074", "fam": "alarm_read_or_cancel", "say": "does anyone actually wake up on the first alarm", "intent": "-", "want": {}}
+{"id": "dev-075", "fam": "calendar_add", "say": "add dentist to my calendar thursday at 2pm", "intent": "calendarAdd", "want": {"title": "Dentist", "at": "2026-12-03 14:00"}}
+{"id": "dev-076", "fam": "calendar_add", "say": "schedule lunch with Marcus tomorrow at 12:30 pm", "intent": "calendarAdd", "want": {"title": "Lunch with Marcus", "at": "2026-12-02 12:30"}}
+{"id": "dev-077", "fam": "calendar_add", "say": "put a haircut on my calendar for friday at 4 pm", "intent": "calendarAdd", "want": {"title": "Haircut", "at": "2026-12-04 16:00"}}
+{"id": "dev-078", "fam": "calendar_add", "say": "i have a vet appointment saturday at 9:30 am, add it to the calendar", "intent": "calendarAdd", "want": {"title": "Vet appointment", "at": "2026-12-05 09:30"}}
+{"id": "dev-079", "fam": "calendar_add", "say": "book yoga for 6pm today", "intent": "calendarAdd", "want": {"title": "Yoga", "at": "2026-12-01 18:00"}}
+{"id": "dev-080", "fam": "calendar_add", "say": "new event: book club, sunday 3 pm", "intent": "calendarAdd", "want": {"title": "Book club", "at": "2026-12-06 15:00"}}
+{"id": "dev-081", "fam": "calendar_add", "say": "calendar entry for dinner with Leona at 7:30 tonight", "intent": "calendarAdd", "want": {"title": "Dinner with Leona", "at": "2026-12-01 19:30"}}
+{"id": "dev-082", "fam": "calendar_add", "say": "please put oil change on thursday at 8 in the morning", "intent": "calendarAdd", "want": {"title": "Oil change", "at": "2026-12-03 08:00"}}
+{"id": "dev-083", "fam": "calendar_add", "say": "add an event tomorrow 3pm call with the landlord", "intent": "calendarAdd", "want": {"title": "Call with the landlord", "at": "2026-12-02 15:00"}}
+{"id": "dev-084", "fam": "calendar_add", "say": "block off 2pm on saturday for the farmers market", "intent": "calendarAdd", "want": {"title": "Farmers market", "at": "2026-12-05 14:00"}}
+{"id": "dev-085", "fam": "calendar_add", "say": "Add Tobias's birthday party to my calendar, Sunday at 1 PM", "intent": "calendarAdd", "want": {"title": "Tobias's birthday party", "at": "2026-12-06 13:00"}}
+{"id": "dev-086", "fam": "calendar_add", "say": "make a calendar event for the eye exam wednesday at 4:45 pm", "intent": "calendarAdd", "want": {"title": "Eye exam", "at": "2026-12-02 16:45"}}
+{"id": "dev-087", "fam": "calendar_add", "say": "the dentist rescheduled on me twice last year", "intent": "-", "want": {}}
+{"id": "dev-088", "fam": "calendar_add", "say": "i forgot to put the recital on the calendar and we missed it", "intent": "-", "want": {}}
+{"id": "dev-089", "fam": "calendar_add", "say": "we had lunch with Marcus on thursday and it went really long", "intent": "-", "want": {}}
+{"id": "dev-090", "fam": "calendar_read", "say": "whats on my calendar today", "intent": "calendar", "want": {}}
+{"id": "dev-091", "fam": "calendar_read", "say": "do i have anything tomorrow", "intent": "calendar", "want": {}}
+{"id": "dev-092", "fam": "calendar_read", "say": "what does my friday look like", "intent": "calendar", "want": {}}
+{"id": "dev-093", "fam": "calendar_read", "say": "when is my next meeting", "intent": "calendar", "want": {}}
+{"id": "dev-094", "fam": "calendar_read", "say": "read me my schedule for the rest of the day", "intent": "calendar", "want": {}}
+{"id": "dev-095", "fam": "calendar_read", "say": "any appointments this week", "intent": "calendar", "want": {}}
+{"id": "dev-096", "fam": "calendar_read", "say": "show my calendar for saturday", "intent": "calendar", "want": {}}
+{"id": "dev-097", "fam": "calendar_read", "say": "what have i got going on tonight", "intent": "calendar", "want": {}}
+{"id": "dev-098", "fam": "calendar_read", "say": "do i have plans on sunday", "intent": "calendar", "want": {}}
+{"id": "dev-099", "fam": "calendar_read", "say": "tell me what's on the agenda for wednesday", "intent": "calendar", "want": {}}
+{"id": "dev-100", "fam": "calendar_read", "say": "is there anything on my calendar monday", "intent": "calendar", "want": {}}
+{"id": "dev-101", "fam": "calendar_read", "say": "how busy am i tomorrow", "intent": "calendar", "want": {}}
+{"id": "dev-102", "fam": "calendar_read", "say": "my boss never checks his schedule before booking things", "intent": "-", "want": {}}
+{"id": "dev-103", "fam": "calendar_read", "say": "we used to keep a paper calendar on the fridge", "intent": "-", "want": {}}
+{"id": "dev-104", "fam": "calendar_read", "say": "last week i had six meetings in one day", "intent": "-", "want": {}}
+{"id": "dev-105", "fam": "list", "say": "add milk and eggs to the shopping list", "intent": "listAdd", "want": {"list": "shopping", "items": "milk|eggs"}}
+{"id": "dev-106", "fam": "list", "say": "put bananas on my grocery list", "intent": "listAdd", "want": {"list": "grocery", "items": "bananas"}}
+{"id": "dev-107", "fam": "list", "say": "we need toothpaste, add it to the shopping list", "intent": "listAdd", "want": {"list": "shopping", "items": "toothpaste"}}
+{"id": "dev-108", "fam": "list", "say": "add call the plumber to my to-do list", "intent": "listAdd", "want": {"list": "todo", "items": "call the plumber"}}
+{"id": "dev-109", "fam": "list", "say": "grocery list: bread, butter, and oat milk", "intent": "listAdd", "want": {"list": "grocery", "items": "bread|butter|oat milk"}}
+{"id": "dev-110", "fam": "list", "say": "can you stick phone charger on the packing list", "intent": "listAdd", "want": {"list": "packing", "items": "phone charger"}}
+{"id": "dev-111", "fam": "list", "say": "read me the grocery list", "intent": "listRead", "want": {"list": "grocery"}}
+{"id": "dev-112", "fam": "list", "say": "what do i still have on my to-do list", "intent": "listRead", "want": {"list": "todo"}}
+{"id": "dev-113", "fam": "list", "say": "take eggs off the shopping list", "intent": "listRemove", "want": {"list": "shopping"}}
+{"id": "dev-114", "fam": "list", "say": "cross off renew passport from my todo list", "intent": "listRemove", "want": {"list": "todo"}}
+{"id": "dev-115", "fam": "list", "say": "clear the grocery list", "intent": "listClear", "want": {"list": "grocery"}}
+{"id": "dev-116", "fam": "list", "say": "wipe my shopping list, i already went", "intent": "listClear", "want": {"list": "shopping"}}
+{"id": "dev-117", "fam": "list", "say": "my to-do list never gets any shorter no matter what i do", "intent": "-", "want": {}}
+{"id": "dev-118", "fam": "list", "say": "we forgot to pack the chargers on our last trip", "intent": "-", "want": {}}
+{"id": "dev-119", "fam": "list", "say": "she writes her grocery list on the back of envelopes", "intent": "-", "want": {}}
+{"id": "dev-120", "fam": "weather", "say": "whats the weather today", "intent": "weather", "want": {"kind": "general", "day": "0"}}
+{"id": "dev-121", "fam": "weather", "say": "is it going to rain tomorrow", "intent": "weather", "want": {"kind": "rain", "day": "1"}}
+{"id": "dev-122", "fam": "weather", "say": "do i need an umbrella this afternoon", "intent": "weather", "want": {"kind": "rain", "day": "0"}}
+{"id": "dev-123", "fam": "weather", "say": "will it snow on friday", "intent": "weather", "want": {"kind": "snow", "day": "3"}}
+{"id": "dev-124", "fam": "weather", "say": "whats the forecast for saturday", "intent": "weather", "want": {"kind": "general", "day": "4"}}
+{"id": "dev-125", "fam": "weather", "say": "how hot will it get tomorrow", "intent": "weather", "want": {"kind": "temperature", "day": "1"}}
+{"id": "dev-126", "fam": "weather", "say": "any snow expected tonight", "intent": "weather", "want": {"kind": "snow", "day": "0"}}
+{"id": "dev-127", "fam": "weather", "say": "is it raining right now", "intent": "weather", "want": {"kind": "rain", "day": "0"}}
+{"id": "dev-128", "fam": "weather", "say": "what's the temperature going to be on sunday", "intent": "weather", "want": {"kind": "temperature", "day": "5"}}
+{"id": "dev-129", "fam": "weather", "say": "tell me tomorrow's weather", "intent": "weather", "want": {"kind": "general", "day": "1"}}
+{"id": "dev-130", "fam": "weather", "say": "whats it like out", "intent": "weather", "want": {"kind": "general", "day": "0"}}
+{"id": "dev-131", "fam": "weather", "say": "is monday supposed to be snowy", "intent": "weather", "want": {"kind": "snow", "day": "6"}}
+{"id": "dev-132", "fam": "weather", "say": "i love when it snows on a weekend and nobody has to drive", "intent": "-", "want": {}}
+{"id": "dev-133", "fam": "weather", "say": "the weather app said sunny yesterday and i got soaked", "intent": "-", "want": {}}
+{"id": "dev-134", "fam": "weather", "say": "my grandpa could always tell rain was coming by his knee", "intent": "-", "want": {}}
+{"id": "dev-135", "fam": "music", "say": "play some jazz", "intent": "music", "want": {"order": "play", "mood": "jazz"}}
+{"id": "dev-136", "fam": "music", "say": "pause the music", "intent": "music", "want": {"order": "pause"}}
+{"id": "dev-137", "fam": "music", "say": "skip this song", "intent": "music", "want": {"order": "next"}}
+{"id": "dev-138", "fam": "music", "say": "resume", "intent": "music", "want": {"order": "resume"}}
+{"id": "dev-139", "fam": "music", "say": "go back to the last song", "intent": "music", "want": {"order": "previous"}}
+{"id": "dev-140", "fam": "music", "say": "can you play lo-fi while i work", "intent": "music", "want": {"order": "play", "mood": "lo-fi"}}
+{"id": "dev-141", "fam": "music", "say": "i want to hear some country music", "intent": "music", "want": {"order": "play", "mood": "country"}}
+{"id": "dev-142", "fam": "music", "say": "stop the music for a sec", "intent": "music", "want": {"order": "pause"}}
+{"id": "dev-143", "fam": "music", "say": "ok continue the music", "intent": "music", "want": {"order": "resume"}}
+{"id": "dev-144", "fam": "music", "say": "previous song", "intent": "music", "want": {"order": "previous"}}
+{"id": "dev-145", "fam": "music", "say": "throw on some classical", "intent": "music", "want": {"order": "play", "mood": "classical"}}
+{"id": "dev-146", "fam": "music", "say": "play sad songs", "intent": "music", "want": {"order": "play", "mood": "sad"}}
+{"id": "dev-147", "fam": "music", "say": "that song was stuck in my head all day yesterday", "intent": "-", "want": {}}
+{"id": "dev-148", "fam": "music", "say": "my dad paused the music every time a commercial came on", "intent": "-", "want": {}}
+{"id": "dev-149", "fam": "music", "say": "we skipped the opening band and got there late", "intent": "-", "want": {}}
+{"id": "dev-150", "fam": "message_or_call", "say": "text Dana i'm running ten minutes late", "intent": "compose", "want": {"kind": "message", "to": "Dana", "body": "i'm running ten minutes late"}}
+{"id": "dev-151", "fam": "message_or_call", "say": "call my sister", "intent": "compose", "want": {"kind": "call", "to": "my sister"}}
+{"id": "dev-152", "fam": "message_or_call", "say": "facetime Jorge", "intent": "compose", "want": {"kind": "facetime", "to": "Jorge"}}
+{"id": "dev-153", "fam": "message_or_call", "say": "tell Ravi i'll be there at six", "intent": "compose", "want": {"kind": "message", "to": "Ravi", "body": "i'll be there at six"}}
+{"id": "dev-154", "fam": "message_or_call", "say": "call my mom", "intent": "compose", "want": {"kind": "call", "to": "my mom"}}
+{"id": "dev-155", "fam": "message_or_call", "say": "can you phone Tessa for me", "intent": "compose", "want": {"kind": "call", "to": "Tessa"}}
+{"id": "dev-156", "fam": "message_or_call", "say": "text Owen: did you feed the dog", "intent": "compose", "want": {"kind": "message", "to": "Owen", "body": "did you feed the dog"}}
+{"id": "dev-157", "fam": "message_or_call", "say": "start a facetime with my dad", "intent": "compose", "want": {"kind": "facetime", "to": "my dad"}}
+{"id": "dev-158", "fam": "message_or_call", "say": "let Keiko know dinner is at seven", "intent": "compose", "want": {"kind": "message", "to": "Keiko", "body": "dinner is at seven"}}
+{"id": "dev-159", "fam": "message_or_call", "say": "send Lila a text that says thanks for the ride", "intent": "compose", "want": {"kind": "message", "to": "Lila", "body": "thanks for the ride"}}
+{"id": "dev-160", "fam": "message_or_call", "say": "video call Anneke on facetime", "intent": "compose", "want": {"kind": "facetime", "to": "Anneke"}}
+{"id": "dev-161", "fam": "message_or_call", "say": "shoot a message to my roommate, we're out of coffee", "intent": "compose", "want": {"kind": "message", "to": "my roommate", "body": "we're out of coffee"}}
+{"id": "dev-162", "fam": "message_or_call", "say": "my sister never picks up when i call", "intent": "-", "want": {}}
+{"id": "dev-163", "fam": "message_or_call", "say": "i sent the message to the wrong group chat and it was so embarrassing", "intent": "-", "want": {}}
+{"id": "dev-164", "fam": "message_or_call", "say": "we facetimed for two hours on sunday", "intent": "-", "want": {}}
+{"id": "dev-165", "fam": "health", "say": "how did i sleep last night", "intent": "health", "want": {"kind": "sleep"}}
+{"id": "dev-166", "fam": "health", "say": "how many steps have i taken today", "intent": "health", "want": {"kind": "steps"}}
+{"id": "dev-167", "fam": "health", "say": "whats my heart rate", "intent": "health", "want": {"kind": "heartRate"}}
+{"id": "dev-168", "fam": "health", "say": "step count please", "intent": "health", "want": {"kind": "steps"}}
+{"id": "dev-169", "fam": "health", "say": "check my pulse", "intent": "health", "want": {"kind": "heartRate"}}
+{"id": "dev-170", "fam": "health", "say": "did i get enough sleep last night", "intent": "health", "want": {"kind": "sleep"}}
+{"id": "dev-171", "fam": "health", "say": "what's my heart rate right now", "intent": "health", "want": {"kind": "heartRate"}}
+{"id": "dev-172", "fam": "health", "say": "how many hours of sleep did i get", "intent": "health", "want": {"kind": "sleep"}}
+{"id": "dev-173", "fam": "health", "say": "steps so far today?", "intent": "health", "want": {"kind": "steps"}}
+{"id": "dev-174", "fam": "health", "say": "show me last night's sleep", "intent": "health", "want": {"kind": "sleep"}}
+{"id": "dev-175", "fam": "health", "say": "how far have i walked today in steps", "intent": "health", "want": {"kind": "steps"}}
+{"id": "dev-176", "fam": "health", "say": "is my heart rate normal right now", "intent": "health", "want": {"kind": "heartRate"}}
+{"id": "dev-177", "fam": "health", "say": "my coworker brags about hitting twenty thousand steps every day", "intent": "-", "want": {}}
+{"id": "dev-178", "fam": "health", "say": "my heart was racing after that rollercoaster", "intent": "-", "want": {}}
+{"id": "dev-179", "fam": "health", "say": "i used to walk to school, probably ten thousand steps a day", "intent": "-", "want": {}}

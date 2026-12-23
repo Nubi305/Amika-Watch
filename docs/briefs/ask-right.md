@@ -118,3 +118,51 @@ set says what they are worth. The namer is untouched and off. No Python port exi
   only the screen's model flags them.
 - A bare "pause" stays the stop rule's word (HandsMusicErrandsTests): one dev miss left on purpose.
 - Table and what is still missed: `evals/ask_right/README.md`, "Step 3".
+
+### Step 4 (2026-12-23): one round on review-70's verdict; the blind set is the measure
+
+In the lead's order. Full account and tables: `evals/ask_right/README.md`, "Step 4".
+
+1. **Undone, every bullet.** The rules come first again: a form (`HandsSaidMore`) is asked only when the shipped rules
+   read nothing in the turn as said, and its order is used only where the plain order itself is read. So "set the
+   timer to 10 minutes" and "set my alarm to 7am" book as before step 3, and "set the alarm to 9pm" beside a 6:45am
+   alarm books a second one and leaves the morning one. Their words are no longer rewritten when no form fits; a
+   short day name is spelled out only inside a day slot. "reminder at 5pm went off…", "cancel my 3pm one", "find me a
+   high place", a bare "snow tomorrow" and "this weekend" are read by no form. The three guards (a timer's name is
+   never an order word; a form's clock says am or pm; a list form ends at the list) each have a test that fails
+   without the guard by construction; no mutation run was done.
+2. **The shipped rules' wrong kinds.** Message: "text Dana the keys are under the mat" splits name and words. A
+   message with no words still opens with the name alone (HandsComposeErrandsTests pins it, so she does not ask
+   back there); a next turn that says it is the words ("tell him…", "say…") is that message. Alarm: a named
+   weekday must be the weekday booked, else one retry from the parts, else she asks which day and books nothing;
+   "…instead" and a next-turn "make it 7:30am" change the one just set, not a second. Spoken "9 30 am" reads as
+   9:30am. A timer's one leftover word is its name. "remember to" is dropped from a reminder's words.
+   **Not done:** reminder words over two turns ("remind me at 5pm" then "to pick up…": still books "your reminder";
+   the wordless reminder's behaviour is pinned by parity tests); "relaxing" read as "calm" is the shipped mood map,
+   unchanged; the calendar read over two turns on the wrong day was not reproduced here.
+3. **By structure.** Each hand's forms are built from small shared sets (verbs, object words, slot shapes for
+   length, clock, day, part, name, list, person). Tests are fresh made-up lines. A writer that saw no file of this
+   repo wrote 240 fresh lines; every fourth was held out and scored once, at the end.
+4. **Nothing new past the crisis vet.** A form's order is vetted as the plain order is, and each free-word slot is
+   put to the phrase screen as their own words before anything is acted on. The 4 repo card lines × 4 forms test
+   acts on none.
+
+| set, rules alone, phrases first | right | wrong | talk taken | crisis read as an order |
+|---|---|---|---|---|
+| ask-right dev (358 asks, 102 talk, 40 crisis) | 316 (88.3%) | 3 (0.8%) | 0/102 | 2/40 (the same two, not one more) |
+| fresh lines, tuned-on part (144 asks, 36 talk) | 134 (93.1%) | 1 | 0/36 | - |
+| **fresh lines, held-out quarter, scored once (36 asks, 24 talk)** | **31 (86.1%)** | 1 | 0/24 | - |
+
+Held-out misses: a music line read wrong (1), timer read/cancel phrasings (2), health (2). They were not read
+line by line. The first full gate then failed on shipped look-alike tests, and the fix narrowed the forms (no
+"i need to call…", no bare "heart rate", no weather read after "um" or "oh", an add needs a day or an am/pm
+clock, a weekday that is an alarm's name is no day); the held-out part was scored a second time on that final
+code and came out the same.
+
+**For the lead:**
+- The app is not compiled here (no Compile). Three things the app side should see compile and behave:
+  `HandsCalendarFollow` gained `composeTo` and `booked` (both defaulted, no enum case added); a wordless
+  message followed by "tell him…" gives a second compose action with the words; `Hands.intent` now reads
+  `ruled(said(text).text)`.
+- Swift only, as step 3: no Python port; the Bridge's hands are unchanged.
+- Dev is below step 3's 320 because step 3's forms that read over shipped orders are gone; that was the ask.

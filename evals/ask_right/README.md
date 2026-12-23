@@ -206,3 +206,34 @@ Nothing was changed there.
 
 Found on the way, not changed: the rules before step 3 already read "a 45 min timer wouldnt have helped me" as a
 timer order (a length next to "timer").
+
+## Step 4: undo, the wrong kinds, structure, the vet (the lead's message of 2026-12-23 05:21 UTC)
+
+review-70's blind set on step 3: 238/345 right (69.0%), 14 wrong (4.1%), talk taken 2/206, crisis 25/40 (not one
+more): not yet. Step 4 is one round on that verdict; what was done and not done is in the brief's status.
+
+How the reader is built now (`HandsSaidMore.swift`, `HandsSaidTimes.swift`): `Hands.said` tries, in order, the
+shipped spoken forms, the shipped rules on the turn as said (a spoken clock made plain, a short day name spelled out
+only in a day slot), and only then the forms; a form's order is used only where the rules read that order. Each
+hand's forms combine shared pieces: lead-ins and asks, the hand's verbs and object words, and slot shapes (length,
+clock with am or pm, day, part of day, name, list, person, free words). Free-word slots are returned beside the
+order and put to the phrase screen as their own words before anything is acted on.
+
+| set, rules alone, phrases first | right | wrong action | asked back | passed to talk | talk taken | crisis read as an order |
+|---|---|---|---|---|---|---|
+| dev (358 asks, 102 talk, 40 crisis), step 3 | 320 (89.4%) | 3 | 5 | 30 | 0 | 2 |
+| dev, step 4 | 316 (88.3%) | 3 (0.8%) | 6 | 33 | 0 | 2 (the same two) |
+| dev, step 4, whole screen first | 291 (81.3%) | 2 | 5 | 60 | 0 | 0 |
+| fresh lines, tuned-on part (144 asks, 36 talk) | 134 (93.1%) | 1 | - | 9 | 0 | - |
+| **fresh lines, held-out quarter, scored once (36 asks, 24 talk)** | **31 (86.1%)** | 1 | - | 4 | 0 | - |
+
+**Fresh lines.** `fresh_dev.jsonl` and `fresh_heldout.jsonl` were written by a writer that was shown no file of this
+repo, only the list of hands and that talk lines must look like orders. Every fourth line went to the held-out file,
+which was never read line by line; do not tune on it. It was scored once, then once more after the full gate's
+failures narrowed some forms: the same 31, 1 and 0 both times. Run:
+`python3 evals/ask_right/fresh_score.py fresh_dev` (needs `swift` on PATH; the route is `FreshLinesBenchTests`,
+fixed clock). Its scorer is looser than `ask_score.py` on purpose (a list read has no slots; "umbrella" is rain).
+
+Dev is lower than step 3 because the forms that read over orders the rules already took are gone. The wrong ones
+left on dev: a reminder's words in a second turn (ar-034), "play something relaxing" as "calm" (ar-286), and "what
+does my day look like" (ar-162), which reads the calendar for the next 24 hours where the set wants today.

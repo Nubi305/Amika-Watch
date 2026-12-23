@@ -50,7 +50,7 @@ public enum HandsCompose {
         // 0: a message: "text Sam that I'm running late", "message mom saying happy birthday", "send a text to Sam".
         lead + #"(?:text|txt|message|imessage|send (?:a )?(?:text|txt|message|imessage) to|write (?:a )?(?:text|message) to|shoot (?:a )?text to)\s+"# + who + #"(?:\s+(?:saying|that says|to say|that|and say|and tell (?:him|her|them))\s+(.{1,300}))?$"#,
         // 1: a call: "call Sam", "phone my sister", "dial 555 0100", "FaceTime Sam" (a call prompt either way).
-        lead + #"(?:call|phone|dial|facetime|ring|video (?:call|chat))\s+"# + who + #"(?:\s+(?:now|for me|please|on speaker))?$"#,
+        lead + #"(?:call|phone|dial|facetime|ring|video (?:call|chat))\s+"# + who + #"(?:\s+(?:now|for me|please|on speaker|on facetime|on video|on the phone))?$"#,
         // 2 (real tasks round 6): "send Ken a text saying the meeting moved".
         lead + #"(?:send|shoot)\s+"# + who + #"\s+an?\s+(?:text|txt|message|imessage)(?:\s+(?:saying|that says|to say|that)\s+(.{1,300}))?$"#,
     ]
@@ -75,7 +75,7 @@ public enum HandsCompose {
     static let compiled = patterns.map(HandsPattern.init)
     static var allPatternsCompile: Bool {
         patterns.allSatisfy(HandsPattern.compiles) && bare.regex != nil && tell.regex != nil && letKnow.regex != nil
-            && spokenNumber.regex != nil
+            && spokenNumber.regex != nil && noWords.regex != nil && wordsLead.regex != nil
     }
 
     /// "call the number four one five two two two three three three three": a number said digit by digit, three
@@ -137,6 +137,9 @@ public enum HandsCompose {
                 body = (r.location == NSNotFound ? b : (s as NSString).substring(with: r)).trimmingCharacters(in: .whitespaces)
                 if body?.isEmpty == true { body = nil }
             }
+            // ask-right step 4: "text Dana the keys are under the mat" with no "that" or "saying": the name is
+            // Dana and the rest is the message, never a name of seven words with nothing to say.
+            if kind == .message, body == nil, let parts = nameThenWords(name) { return ComposeOrder(kind: .message, to: parts.to, body: String(parts.body.prefix(maxBody))) }
             // the lead's review, NIT 8: "facetime Sam" opens FaceTime, not a phone call
             let asked = kind == .call && low.range(of: #"\b(?:facetime|video (?:call|chat))\b"#, options: .regularExpression) != nil ? .facetime : kind
             return ComposeOrder(kind: asked, to: name, body: body.map { String($0.prefix(maxBody)) })
@@ -144,7 +147,33 @@ public enum HandsCompose {
         return nil
     }
 
+    /// A "who" that is more than a name: the name (one word; two when both carry a capital; "my" and one word) and
+    /// the words after it. nil for a name alone or a number.
+    static func nameThenWords(_ who: String) -> (to: String, body: String)? {
+        guard number(who) == nil else { return nil }
+        let words = who.split(separator: " ").map(String.init)
+        func capital(_ w: String) -> Bool { w.first?.isUppercase == true }
+        let mine = words.first?.lowercased() == "my"
+        var count = 1
+        if mine { count = 2 } else if words.count >= 3, capital(words[0]), capital(words[1]) { count = 2 }
+        guard words.count > count else { return nil }
+        // two words: a name of two unless the first alone carries a capital ("Dana hello")
+        if !mine, words.count == 2, !(capital(words[0]) && !capital(words[1])) { return nil }
+        return (words[..<count].joined(separator: " "), words[count...].joined(separator: " "))
+    }
+
     public static func asks(_ text: String) -> Bool { order(text) != nil }
+
+    /// ask-right step 4: a message with no words yet opens with the name alone, as before. A next turn that says
+    /// it is the words ("tell him…", "say…", "it should say…") is that message; any other next turn is not.
+    static let noWords = HandsPattern(#"^\W*(?:never\s*mind|nvm|nothing|cancel(?:\s+(?:it|that))?|forget\s+(?:it|that)|no|stop|don'?t)\W*$"#)
+    static let wordsLead = HandsPattern(#"^\W*(?:(?:just\s+)?(?:say|tell\s+(?:him|her|them))(?:\s+that)?|it\s+should\s+say|saying)\s+"#)
+    static func withWords(_ said: String, to: String) -> String? {
+        let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !flat.isEmpty, flat.count <= maxBody, !noWords.matches(flat), wordsLead.matches(flat) else { return nil }
+        let body = wordsLead.sub("", flat).trimmingCharacters(in: .whitespaces)
+        return body.isEmpty ? nil : "send a message to \(to) saying \(body)"
+    }
 
     static func reply(_ text: String) -> HandsReply? {
         guard let order = order(text) else { return nil }

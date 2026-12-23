@@ -54,6 +54,6 @@ enum HandsSaidOrders {
         if let m = compiled[4].search(s), let rest = m.group(1), let when = wakeTime(rest) { return "wake me up \(when)" }
         if let m = compiled[5].search(s), let thing = m.group(1) { return "cancel \(thing)" }
         if let m = compiled[6].search(s), let time = m.group(1) { return "turn off the \(time) alarm" }
-        return HandsSaidMore.order(text)  // ask-right step 3: more whole turns, the same way
+        return text
     }
 }

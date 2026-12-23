@@ -66,6 +66,10 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     public var factTopic: String?
     public var factSaid: String?
     public var music = false
+    /// ask-right step 4: who a message with no words yet is for ("text Omar"); the next turn is its words.
+    public var composeTo: String?
+    /// ask-right step 4: the kind she just booked, for "make it 15 minutes", "change it to 7:30am": a change of it.
+    public var booked: HandsBooking.Kind?
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -109,6 +113,13 @@ public struct HandsSlot: Sendable, Equatable {
             read = (.calendarAdd, whole, nil)
         }
         if read == nil, asked == nil, let follow, let order = Self.errandFollowUp(said, follow: follow) { read = order }
+        // ask-right step 4: the words of the message she asked about, and a correction of what she just booked.
+        if read == nil, asked == nil, let to = follow?.composeTo, let order = HandsCompose.withWords(said, to: to), Hands.intent(order) == .compose {
+            read = (.compose, order, nil)
+        }
+        if read == nil, asked == nil, let kind = follow?.booked, let order = Self.changeFollowUp(said, kind: kind), let intent = Hands.intent(order) {
+            read = (intent, order, nil)
+        }
         if let r = read {
             switch r.intent {
             case .places:
@@ -127,6 +138,12 @@ public struct HandsSlot: Sendable, Equatable {
         }
         if let r = read, r.intent == .listAdd, case .add(_, let name?)? = HandsLists.order(r.text) {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, list: name)
+        }
+        if let r = read, r.intent == .compose, let o = HandsCompose.order(Hands.said(r.text).text), o.kind == .message, o.body == nil {
+            calendarFollow = HandsCalendarFollow(day: nil, at: now, composeTo: o.to)
+        }
+        if let r = read, r.intent == .timer || r.intent == .alarm {
+            calendarFollow = HandsCalendarFollow(day: nil, at: now, booked: r.intent == .timer ? .timer : .alarm)
         }
         if let r = read, r.intent == .calendar {
             calendarFollow = HandsCalendarFollow(day: HandsCalendarAsk.day.search(SpokenForms.canon(r.text))?.group(0)?.lowercased(), at: now)
@@ -302,6 +319,15 @@ public struct HandsSlot: Sendable, Equatable {
         guard !rest.isEmpty, onlySpan.matches(rest), HandsCalendarAsk.day.matches(rest) || HandsCalendarAsk.part.matches(rest) else { return nil }
         if HandsCalendarAsk.day.matches(rest) { return "what's on my calendar \(rest)" }
         return "what's on my calendar \(day.map { $0 + " " } ?? "")\(rest)"
+    }
+
+    static let changeIt = HandsPattern(#"^\W*(?:(?:no|sorry|actually|wait|oh|um|oops|ok|okay|hmm)\b\W*)*(?:(?:(?:can|could)\s+you\s+)?(?:make|change|move|set|push|switch)\s+(?:it|that)\s+(?:to\s+|for\s+)?|i\s+meant\s+)(.{1,40}?)(?:\s+instead)?(?:\s+please)?\W*$"#)
+    /// "no make it 15 minutes", "change it to 7:30am", right after she booked a timer or an alarm: a change of it.
+    static func changeFollowUp(_ said: String, kind: HandsBooking.Kind) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard let to = changeIt.search(flat)?.group(1) else { return nil }
+        let order = "change the \(kind.rawValue) to \(to)"
+        return HandsChange.read(order) != nil ? order : nil
     }
 
     static let followTail = HandsPattern(#"\W*(?:\b(?:i mean|i meant|then|instead|please)\b\W*)+$"#)

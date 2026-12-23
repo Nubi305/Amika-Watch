@@ -1,0 +1,135 @@
+import Foundation
+
+// ask-right step 4: two ways a time is said that the rules read wrong (a wrong ring is worse than a miss).
+// - A clock said as two numbers with am or pm, "9 30 am": the rules took the hour and left "30 am" in the title.
+// - A day name cut short, "fri": the rules dropped it and rang tomorrow.
+// Both are read here, before the rules, and only where they are a time: never inside a message or a list item.
+
+enum HandsSaidTimes {
+    static let spokenClock = HandsPattern(#"\b(\d{1,2})\s([0-5]\d)\s?(am|pm|a\.m\.|p\.m\.)(?![\w.])"#)
+    /// "9 30 am" is "9:30am". The same time, in the form the rules read.
+    static func plain(_ text: String) -> String {
+        guard let m = spokenClock.search(text), let h = m.group(1).flatMap(Int.init), h >= 1, h <= 12 else { return text }
+        guard let regex = spokenClock.regex else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: "$1:$2$3")
+    }
+
+    static let short = "(mon|tues?|weds?|thurs?|fri|sat|sun)"
+    static let clockish = #"\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?"#
+    static let part = "(?:morning|afternoon|evening|night)"
+    /// A short day beside a clock time or a part of the day, or after "on / this / for" at the turn's end.
+    static let beside = HandsPattern(#"\b"# + short + #"\b(?=,?\s+(?:at\s+)?(?:"# + clockish + #"\b|"# + part + #"\b))"#)
+    static let after = HandsPattern(#"(?<=\d|am|pm|m\.)(,?\s+(?:on\s+|this\s+)?)"# + short + #"\b(?!\s*[a-z])"#)
+    static let atEnd = HandsPattern(#"(\b(?:on|this|for)\s+)"# + short + #"(?=\W*$)"#)
+    static var allPatternsCompile: Bool { [spokenClock, beside, after, atEnd, named, twoDaysOn].allSatisfy { $0.regex != nil } }
+    static let full = ["mon": "monday", "tue": "tuesday", "wed": "wednesday", "thu": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"]
+
+    static func swap(_ p: HandsPattern, group: Int, in text: String) -> String {
+        guard let regex = p.regex else { return text }
+        var out = text
+        let ns = text as NSString
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let r = m.range(at: group)
+            guard r.location != NSNotFound, let day = full[String(ns.substring(with: r).lowercased().prefix(3))] else { continue }
+            out = (out as NSString).replacingCharacters(in: r, with: day)
+        }
+        return out
+    }
+
+    /// The short day names that are part of a time, in full. Only for a turn the rules read as an alarm, a reminder,
+    /// a calendar read or add, or the weather: a message's words and a list's items are never touched. In a
+    /// reminder or an add (which carry free words) only at the turn's end, where the when is.
+    static func days(_ text: String, intent: HandsIntent) -> String {
+        switch intent {
+        case .alarm, .cancelAlarm, .calendar, .weather:
+            return swap(atEnd, group: 2, in: swap(after, group: 2, in: swap(beside, group: 1, in: text)))
+        case .reminder, .calendarAdd:
+            let tail = HandsPattern(#"\b"# + short + #"\b(?=,?\s+(?:at\s+)?"# + clockish + #"\W*$)"#)
+            return swap(atEnd, group: 2, in: swap(tail, group: 1, in: text))
+        default:
+            return text
+        }
+    }
+
+    // MARK: the day they named is the day she rings
+
+    static let named = HandsPattern(#"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|weds?|thurs?|fri|sat|sun)\b"#)
+    static let asName = HandsPattern(#"\b(?:named|called|labell?ed|label|titled)\s+\w+"#)
+    static let twoDaysOn = HandsPattern(#"\bday\s+after\s+tomorrow\b"#)
+    public static let whichDay = "I couldn't tell which day you meant, so I set nothing. Say the day and the time, like Friday at 6am."
+
+    /// The weekdays their words name (1 Sunday … 7 Saturday), outside `skip` (a reminder's own words).
+    static func weekdays(in text: String, skip: String = "") -> Set<Int> {
+        var s = text.lowercased()
+        if !skip.isEmpty { s = s.replacingOccurrences(of: skip.lowercased(), with: " ") }
+        // A weekday that is the alarm's name ("alarm at 9pm named friday") is no day (HandsRound24Tests).
+        s = asName.sub(" ", s)
+        guard let regex = named.regex else { return [] }
+        let ns = s as NSString
+        let order = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+        return Set(regex.matches(in: s, range: NSRange(location: 0, length: ns.length)).compactMap {
+            order.firstIndex(of: String(ns.substring(with: $0.range).prefix(3))).map { $0 + 1 }
+        })
+    }
+
+    /// A booking's reply, checked against the day they said: one weekday named and another booked, or a day the
+    /// rules cannot keep ("the day after tomorrow") booked as some other, is not booked: she asks which day.
+    static func checked(_ reply: HandsReply, said: String, clock: HandsClock) -> HandsReply {
+        guard case .book(let b)? = reply.actions.first, reply.actions.count == 1, b.kind != .timer else { return reply }
+        let skip = b.kind == .reminder && b.text != HandsReminder.defaultText ? b.text : ""
+        var words = said.lowercased()
+        if !skip.isEmpty { words = words.replacingOccurrences(of: skip.lowercased(), with: " ") }
+        if twoDaysOn.matches(words) {
+            let cal = clock.calendar
+            let days = cal.dateComponents([.day], from: cal.startOfDay(for: clock.now), to: cal.startOfDay(for: Date(timeIntervalSince1970: b.fireAt))).day ?? 0
+            if days != 2 { return HandsReply(text: whichDay) }
+        }
+        let want = weekdays(in: said, skip: skip)
+        guard want.count == 1, let day = want.first else { return reply }
+        func weekday(_ r: HandsReply) -> Int? {
+            guard case .book(let n)? = r.actions.first else { return nil }
+            return clock.calendar.component(.weekday, from: Date(timeIntervalSince1970: n.fireAt))
+        }
+        if weekday(reply) == day { return reply }
+        // The rules lost the day ("an alarm monday morning at 6", "alarm for friday, 6am"): read again from its parts,
+        // the clock they said (am or pm said, or the morning or the evening) and the day; else she asks.
+        if b.kind == .alarm, let m = HandsPattern(#"\b(\d{1,2}(?::\d{2})?)\s*(am|pm|a\.m\.|p\.m\.)?(?![\w:])"#).search(words), let time = m.group(1) {
+            let half = m.group(2).map { $0.hasPrefix("p") ? "pm" : "am" }
+                ?? (words.contains("morning") ? "am" : words.contains("evening") || words.contains("afternoon") || words.contains("night") ? "pm" : nil)
+            let names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+            if let half {
+                let again = HandsTimer.alarm("set an alarm for \(time)\(half) on \(names[day - 1])", clock: clock, id: b.id)
+                if weekday(again) == day { return again }
+            }
+        }
+        return HandsReply(text: whichDay)
+    }
+}
+
+// ask-right step 4: a timer's name the rules dropped, and a correction booked as a second one.
+enum HandsSaidFix {
+    /// Words that are the order itself, never a timer's name.
+    static let orderWords: Set<String> = ["set", "start", "put", "give", "me", "run", "make", "begin", "do", "create", "get", "have", "need", "want",
+        "i", "a", "an", "the", "my", "another", "new", "timer", "countdown", "clock", "for", "of", "on", "to", "at", "please", "can", "you", "could",
+        "would", "will", "hey", "ok", "okay", "amika", "thanks", "thank", "lasting", "that's", "thats", "is", "with", "going", "one", "it", "now",
+        "up", "and", "quickly", "quick", "again", "too", "also", "more", "just", "here", "starting", "from", "right", "there", "so", "actually",
+        "oh", "um", "uh", "alright", "id", "i'd", "like", "lemme", "let", "gimme", "we", "pls", "plz", "instead", "long", "minute", "minutes", "in"]
+    static let lengthSaid = HandsPattern(HandsSaidOrders.length)
+    static let word = HandsPattern(#"[a-z][a-z']*"#)
+    static let corrects = HandsPattern(#"\binstead\W*$"#)
+    static var allPatternsCompile: Bool { [lengthSaid, word, corrects].allSatisfy { $0.regex != nil } }
+
+    /// A timer booked with no name when exactly one word of theirs is neither the order nor the length
+    /// ("start a timer 40 minutes laundry"): that word is its name. More than one such word: left as booked.
+    static func named(_ reply: HandsReply, said: String, clock: HandsClock, id: String) -> HandsReply {
+        guard case .book(let b)? = reply.actions.first, reply.actions.count == 1, b.kind == .timer, b.name == nil else { return reply }
+        let low = said.lowercased()
+        guard let length = lengthSaid.search(low)?.group(1) else { return reply }
+        let rest = low.replacingOccurrences(of: length, with: " ")
+        let left = HandsReminder.findAll(word, rest).filter { !orderWords.contains($0) }
+        guard left.count == 1, let name = left.first, name.count >= 3 else { return reply }
+        let again = HandsTimer.timer("set a \(name) timer for \(length)", clock: clock, id: id)
+        if case .book(let n)? = again.actions.first, n.name == name, n.lasts == b.lasts { return again }
+        return reply
+    }
+}
