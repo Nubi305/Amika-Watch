@@ -58,9 +58,9 @@ final class PhoneSetup {
         dismissedFromHome = false
         abilitiesWalked = false
         mindReadyNotice = false
+        sheet = nil
         mindNotice.forget()
         UserDefaults.standard.removeObject(forKey: Keys.mindAwaited)
-        sheet = nil
     }
 
     private var uiTest: Bool { arguments.contains("-AmikaUITest") }

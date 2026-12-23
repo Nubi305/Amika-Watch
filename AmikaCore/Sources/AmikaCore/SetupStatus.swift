@@ -394,6 +394,16 @@ public struct SetupStatus: Sendable, Equatable {
         return open.first { $0.state == .needsAction && $0.action != nil } ?? open.first { $0.action != nil } ?? open.first
     }
 
+    /// docs/briefs/ship-fix.md 9: Home once her mind is ready. nil: the whole card (her mind is not ready yet, so its
+    /// rows are needed), or nothing left (`requiredDone`: the card has left Home). Else the one line left, the
+    /// Watch's, in its first sentence: it opens the whole card, where the row can be acted on.
+    public var homeLine: String? {
+        guard row(.mind)?.state == .done, !requiredDone, let watch = row(.watch) else { return nil }
+        let first = watch.line.components(separatedBy: ". ").first ?? watch.line
+        let short = first.hasSuffix("...") ? first : first.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return "\(watch.title): \(short)"
+    }
+
     /// A row that is not done, not moving on its own, not optional and offers nothing to do. Never expected.
     public var deadEnds: [SetupRowID] {
         rows.filter { $0.state == .needsAction && $0.action == nil }.map(\.id)

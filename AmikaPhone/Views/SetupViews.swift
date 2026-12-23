@@ -61,7 +61,13 @@ struct SetupCard: View {
 
     var body: some View {
         let status = setup.status
+        // ship-fix 9: once her mind is ready, what is left (the Watch) is one line on Home that opens the whole card,
+        // where its row can be acted on; the card itself no longer fills half of Home for days.
+        let folded = onHome ? status.homeLine : nil
         AmikaCard {
+            if let folded {
+                foldedLine(folded)
+            } else {
             AmikaSectionHeader(title: "Setup", symbol: "checklist")
             // At accessibility sizes Home shows a short card: the row the user is on and Show all (about 2100 pt for
             // the whole card at the largest size, run 1035cf2). Settings > Setup always shows every row.
@@ -80,6 +86,7 @@ struct SetupCard: View {
                     .accessibilityHint("Settings, Setup still has it")
                     .accessibilityIdentifier("setupCardHide")
             }
+            }  // not folded
         }
         .sheet(item: shownSheet) { sheet in
             NavigationStack {
@@ -100,6 +107,30 @@ struct SetupCard: View {
                 }
             }
         }
+    }
+}
+
+extension SetupCard {
+    /// ship-fix 9: Home's one line once her mind is ready: what is left, a tap away from the whole card, and Hide.
+    fileprivate func foldedLine(_ line: String) -> some View {
+        HStack(alignment: .center, spacing: AmikaSpacing.s) {
+            Button { PhoneSetup.shared.sheet = .all } label: {
+                Label(line, systemImage: "applewatch")
+                    .amikaFont(AmikaType.phoneBody)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .accessibilityHint("Opens Setup")
+            .accessibilityIdentifier("setupCardShowAll")
+            Button("Hide") { PhoneSetup.shared.dismissedFromHome = true }
+                .amikaFont(AmikaType.phoneBody)
+                .frame(minHeight: 44)
+                .accessibilityHint("Settings, Setup still has it")
+                .accessibilityIdentifier("setupCardHide")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("setupHomeLine")
     }
 }
 
