@@ -277,6 +277,67 @@ def test_an_attachments_exported_name_is_its_surface():
     assert screens.surface(Path("screen-setup-03.png")) == "setup-03"
 
 
+def fake_sips(source, target, *options):
+    """What sips makes of a made-up 2 x 1 picture: a BMP to read, a JPEG's bytes to print."""
+    if "bmp" in options:
+        body = bytes((0, 200, 0, 0, 200, 0)).ljust(8, b"\0")
+        target.write_bytes(b"BM" + struct.pack("<IHHI", 54 + len(body), 0, 0, 54) + struct.pack("<IiiHHIIiiII", 40, 2, 1, 1, 24, 0, len(body), 0, 0, 0, 0) + body)
+    else:
+        target.write_bytes(b"jpeg of " + source.read_bytes())
+    return True
+
+
+def test_each_picture_is_in_the_log_before_the_next_line_of_the_test(tmp_path, capsys, monkeypatch):
+    """Run 51317083583: a pass cut at its limit lost every picture it had taken, and seven were counted all the same."""
+    monkeypatch.setattr(screens, "sips", fake_sips)
+    (tmp_path / "screen-home.png").write_bytes(b"home")
+    said = []
+
+    def xcodebuild():
+        yield "SCREENS-TAKEN surface=home\n"
+        said.append(capsys.readouterr().out)  # all there is if the pass is cut here
+        yield "    a line of xcodebuild's own\n"
+        yield "SCREENS-TAKEN surface=widget\n"
+
+    assert screens.follow(xcodebuild(), tmp_path, "iphone", "none") == 0
+    assert "SCREENSHOT-BEGIN none/iphone-home.png" in said[0] and "SCREENS-LOOK surface=home" in said[0].split("SCREENSHOT-END")[1]
+    after = capsys.readouterr().out
+    assert "xcodebuild's own" not in after and "SCREENS-LATE surface=widget" in after and "SCREENS-LOOK" not in after
+    # At the end of the pass only what was not printed yet is.
+    (tmp_path / "screen-widget.png").write_bytes(b"widget")
+    screens.print_folder(tmp_path, "iphone", "none", "\n".join(said) + "SCREENS-LOOK surface=widget device=iphone pass=pack seen=pack")
+    late = capsys.readouterr().out
+    assert "none/iphone-widget.png" in late and "iphone-home" not in late and "pictures=2" in late
+
+
+def test_one_bad_picture_does_not_end_the_tests_output(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(screens, "sips", lambda source, target, *options: bool(target.write_bytes(b"no picture")))
+    (tmp_path / "screen-home.png").write_bytes(b"home")
+    screens.follow(["SCREENS-TAKEN surface=home\n", "Test Case 'x' passed\n"], tmp_path, "iphone", "none")
+    out = capsys.readouterr().out
+    assert "surface=home device=iphone pass=none reason=unreadable-picture" in out and "Test Case 'x' passed" in out
+
+
+def test_the_tests_hand_their_pictures_over_and_a_cut_pass_is_ended():
+    for f in ("AmikaPhoneUITests/StormScreensUITests.swift", "AmikaWatchUITests/StormWatchScreensUITests.swift"):
+        assert '["STORM_SHOTS"]' in (ROOT / f).read_text(), f
+    shell = (ROOT / ".github/scripts/storm_shots.sh").read_text()
+    assert 'TEST_RUNNER_STORM_SHOTS="$live"' in shell and 'follow --folder "$live"' in shell
+    assert shell.index("storm_clear.sh") < shell.index("echo $$ > build/shots.pid") < shell.index("PASS=")
+    assert shell.count("rm -f build/shots.pid") == 3  # at the start, and at every ordinary end: a pid is never kept for another process
+    steps = yaml.safe_load((ROOT / ".github/workflows/stability.yml").read_text())["jobs"]["release-screens"]["steps"]
+    assert steps[-1]["run"].index("storm_shots.sh end") < steps[-1]["run"].index("storm_hangs.py report")
+
+
+def test_a_pass_left_running_is_ended_before_the_next(tmp_path):
+    """The script itself: a cut pass goes on as a process of its own; `end` stops it."""
+    (tmp_path / "build").mkdir()
+    left = subprocess.Popen(["sleep", "60"])
+    (tmp_path / "build/shots.pid").write_text(str(left.pid))
+    out = subprocess.run([str(ROOT / ".github/scripts/storm_shots.sh"), "end"], cwd=tmp_path, capture_output=True, text=True, timeout=60).stdout
+    assert left.wait(timeout=10) == -9 and "SCREENS-LEFTOVER" in out and "SCREENS-LEFTOVER" in (tmp_path / "build/screens.log").read_text()
+
+
 def test_every_wanted_surface_is_taken_by_a_test_or_the_job():
     swift = "".join((ROOT / p).read_text() for p in (
         "AmikaPhoneUITests/StormScreensUITests.swift", "AmikaPhoneUITests/StormBarUITests.swift",

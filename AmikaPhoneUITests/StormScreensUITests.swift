@@ -40,7 +40,15 @@ final class StormScreensUITests: XCTestCase {
         attachment.name = "screen-\(surface)"
         attachment.lifetime = .keepAlways
         test.add(attachment)
+        hand(shot.pngRepresentation, surface)
         print("SCREENS-TAKEN surface=\(surface)")
+    }
+
+    /// The picture as a file for the job to print at once (storm_screens.py follow), so a time limit later in the pass
+    /// cannot lose it. One that cannot be written is printed from its attachment when the pass ends.
+    private static func hand(_ png: Data, _ surface: String) {
+        guard let folder = ProcessInfo.processInfo.environment["STORM_SHOTS"], !folder.isEmpty else { return }
+        try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("screen-\(surface).png"), options: .atomic)
     }
 
     private func missed(_ surface: String, _ reason: String) {
@@ -135,6 +143,7 @@ final class StormScreensUITests: XCTestCase {
             attachment.name = "screen-float-layer"
             attachment.lifetime = .keepAlways
             add(attachment)
+            cut.pngData().map { Self.hand($0, "float-layer") }
             print("SCREENS-TAKEN surface=float-layer")
         } else {
             missed("float-layer", "picture-not-cut")

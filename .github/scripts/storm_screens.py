@@ -2,7 +2,11 @@
 """release-gate (docs/briefs/release-gate.md, step 2): prints the release-screens job's screenshots into the log and
 says, per surface, which look of hers is on it.
 
-    storm_screens.py print --folder DIR --device iphone|watch --pass none|pack|pack-dark-large
+    storm_screens.py follow --folder DIR --device iphone|watch --pass none|pack|pack-dark-large [--whole FILE]
+                                             reads xcodebuild's output, passes its telling lines on, and prints each
+                                             picture right after the test says it took it (the test writes it to DIR)
+    storm_screens.py print --folder DIR --device ... --pass ... [--log LOG]
+                                             the pictures of a folder, but not those LOG has already
     storm_screens.py summary --log LOG       (every pass's output, joined) exit 1 on a drawn character, a surface not
                                              captured, a checkup line that failed and is not in CHECKUP_EXCUSED,
                                              a first run that did not
@@ -10,11 +14,9 @@ says, per surface, which look of hers is on it.
                                              (storm_care_lines.py), or a main-thread stop (storm_hangs.py)
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
-their names). For each: one line
+their names). For each: the picture between SCREENSHOT-BEGIN/END, 420 px (decode with screens_from_log.py), then one line
 
     SCREENS-LOOK surface=home device=iphone pass=none seen=pack|drawn|none pack=0.00% hair=1.20% skin=2.10%
-
-and the picture between SCREENSHOT-BEGIN/END, 420 px (decode with screens_from_log.py).
 
 `seen` is read from the pixels, not from what the app says of itself: "pack" is the made-up pack's green
 (art/proofpack.py HEAD), "drawn" is patches of the drawn character's own hair with her blue (eyes, ribbons) and her
@@ -26,12 +28,15 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import re
 import struct
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
+from typing import IO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -155,24 +160,63 @@ def surface(path: Path) -> str:
     return re.sub(r"(_\d+_[0-9A-Fa-f-]{36})?\.png$", "", path.name).removeprefix("screen-")
 
 
-def print_folder(folder: Path, device: str, which: str) -> int:
-    shots = sorted(folder.rglob("screen-*.png")) if folder.is_dir() else []
+def print_shot(shot: Path, device: str, which: str) -> bool:
+    """One picture: what is on it, then the picture itself."""
+    name = surface(shot)
     with tempfile.TemporaryDirectory() as tmp:
         bmp, jpg = Path(tmp) / "s.bmp", Path(tmp) / "s.jpg"
-        for shot in shots:
-            name = surface(shot)
-            if not sips(shot, bmp, "-Z", "420", "-s", "format", "bmp"):
-                print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture")
+        if not sips(shot, bmp, "-Z", "420", "-s", "format", "bmp"):
+            print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture", flush=True)
+            return False
+        seen, share = look(read_bmp(bmp.read_bytes())[2])
+        if not sips(shot, jpg, "-Z", "420", "-s", "format", "jpeg", "-s", "formatOptions", "60"):
+            print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=picture-not-printed", flush=True)
+            return False
+        text = base64.b64encode(jpg.read_bytes()).decode()
+        print(f"SCREENSHOT-BEGIN {which}/{device}-{name}.png")
+        print("\n".join(text[i:i + 1000] for i in range(0, len(text), 1000)))
+        print("SCREENSHOT-END")
+        # After the picture: a surface counts as captured only when its picture is in the log.
+        print(f"SCREENS-LOOK surface={name} device={device} pass={which} seen={seen} "
+              + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin")), flush=True)
+    return True
+
+
+def print_folder(folder: Path, device: str, which: str, log: str = "") -> int:
+    had = {s for s, d, w in PRINTED.findall(log) if (d, w) == (device, which)}
+    shots = sorted(folder.rglob("screen-*.png")) if folder.is_dir() else []
+    printed = [print_shot(shot, device, which) for shot in shots if surface(shot) not in had]
+    print(f"SCREENS-PRINTED device={device} pass={which} pictures={len(had) + sum(printed)}")
+    return 0
+
+
+PRINTED = re.compile(r"SCREENS-LOOK surface=(\S+) device=(\S+) pass=(\S+) seen=")
+TAKEN = re.compile(r"SCREENS-TAKEN surface=([A-Za-z0-9_-]+)")
+TELLING = re.compile(r"SCREENS-|STORM-BAR|STORM-BESIDE|error:|Test Case|exceeded execution time|\*\* TEST")
+MOST_LINES = 600  # of xcodebuild's; the pictures do not count
+
+
+def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: IO[str] | None = None) -> int:
+    """Run 51317083583's first pass was cut at its limit and every picture it had taken was lost: they were printed when
+    a pass had ended. Now a picture is in the log before the next line of the test is read."""
+    said = 0
+    for line in lines:
+        if whole:
+            whole.write(line)
+        if not TELLING.search(line):
+            continue
+        said += 1
+        if said <= MOST_LINES:
+            print(line.rstrip("\n"), flush=True)
+        for name in TAKEN.findall(line):
+            shot = folder / f"screen-{name}.png"
+            if not shot.exists():
+                print(f"SCREENS-LATE surface={name} device={device} pass={which}: its picture comes from the result bundle", flush=True)
                 continue
-            seen, share = look(read_bmp(bmp.read_bytes())[2])
-            print(f"SCREENS-LOOK surface={name} device={device} pass={which} seen={seen} "
-                  + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin")))
-            if sips(shot, jpg, "-Z", "420", "-s", "format", "jpeg", "-s", "formatOptions", "60"):
-                text = base64.b64encode(jpg.read_bytes()).decode()
-                print(f"SCREENSHOT-BEGIN {which}/{device}-{name}.png")
-                print("\n".join(text[i:i + 1000] for i in range(0, len(text), 1000)))
-                print("SCREENSHOT-END", flush=True)
-    print(f"SCREENS-PRINTED device={device} pass={which} pictures={len(shots)}")
+            try:
+                print_shot(shot, device, which)
+            except (OSError, ValueError, struct.error) as error:  # the tests go on whatever one picture is
+                print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture ({type(error).__name__})", flush=True)
     return 0
 
 
@@ -261,15 +305,22 @@ def summary(log: str) -> tuple[list[str], bool]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("print")
-    p.add_argument("--folder", type=Path, required=True)
-    p.add_argument("--device", choices=("iphone", "watch"), required=True)
-    p.add_argument("--pass", dest="which", choices=tuple(WANTED), required=True)
+    for name in ("print", "follow"):
+        p = sub.add_parser(name)
+        p.add_argument("--folder", type=Path, required=True)
+        p.add_argument("--device", choices=("iphone", "watch"), required=True)
+        p.add_argument("--pass", dest="which", choices=tuple(WANTED), required=True)
+        p.add_argument("--log", type=Path)
+        p.add_argument("--whole", type=Path)
     s = sub.add_parser("summary")
     s.add_argument("--log", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.command == "print":
-        return print_folder(a.folder, a.device, a.which)
+        return print_folder(a.folder, a.device, a.which, a.log.read_text(errors="replace") if a.log and a.log.exists() else "")
+    if a.command == "follow":
+        sys.stdin.reconfigure(errors="replace")
+        with a.whole.open("a") if a.whole else contextlib.nullcontext() as whole:
+            return follow(sys.stdin, a.folder, a.device, a.which, whole)
     lines, ok = summary(a.log.read_text(errors="replace") if a.log.exists() else "")
     print("\n".join(lines))
     return 0 if ok else 1

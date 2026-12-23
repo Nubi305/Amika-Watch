@@ -43,10 +43,15 @@ final class StormWatchScreensUITests: XCTestCase {
     private func keep(_ app: XCUIApplication, _ surface: String, clear anchor: () -> Bool) {
         RunLoop.current.run(until: Date().addingTimeInterval(3))  // pacing: a transition ends before the picture
         guard poll(until: { !carousel.alerts.firstMatch.exists && anchor() }) else { return missed(surface, "covered-by-an-alert") }
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
         attachment.name = "screen-\(surface)"
         attachment.lifetime = .keepAlways
         add(attachment)
+        // For the job to print at once (storm_screens.py follow); failing that it is printed from the attachment.
+        if let folder = ProcessInfo.processInfo.environment["STORM_SHOTS"], !folder.isEmpty {
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("screen-\(surface).png"), options: .atomic)
+        }
         print("SCREENS-TAKEN surface=\(surface)")
     }
 
