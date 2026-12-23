@@ -16,7 +16,11 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
   one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
-- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics.
+- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics. This starts
+  only when a phrase is flagged, in that message or with the one before, and so do the fixed lines above. A message only the
+  screen's model flagged (it flags about one ordinary ask in ten) has the card beside her own reply, as before: the reply is
+  checked, "I'm here, and I'm staying." and the help line are added when missing, and the next message is an ordinary one.
+- Her care words come at once: her model is no longer asked on those turns (they took 9 to 19 seconds).
   The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
   title, name or place, and only when the message is nothing but that; sums and other questions wait.
 - On a flagged message her help line is followed by the emergency number the help card shows.
@@ -38,7 +42,7 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
 - On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
   it), and if the message that brings it does not get through, the iPhone sends it again at once.
-- On a flagged message and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
+- On a message a phrase flagged and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
   Watch, saved or handed to the Mac unless all of them are on that closed list; she says her fixed care line instead. The
   same for her own mind, the Mac's, Lite, Apple's model and a Look. Words already on screen when a flag lands are
   replaced, and her voice stops. Replies on those turns come whole, not word by word.

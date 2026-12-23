@@ -190,6 +190,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
+- **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
+  Such a turn has the card and her own reply, not the fixed care line (docs/CRISIS.md, "What a flag only a model gave does").
+  If the flag was a true one, that reply is checked by a list of bad words only, and a teasing line on no list ("Oh come on,
+  drama queen.") passes; on the Mac it is not checked at all, because the flag is known only after she has answered. The rest of that
+  evening is as on any day, and the check-in goes at their next message.
+  If it was a false one (review-70: 33 of 345 ordinary asks, 9.6%), the ask still gets the card, and what it booked is undone
+  with the late line. Lite's
+  own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
 - **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the
   thing she asked them about when that came after. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py

@@ -92,6 +92,12 @@ public struct StreamRelay: Sendable {
 
     private var his: String { userText ?? transcript }
 
+    /// Do her words give way to the fixed line for this flag? A phrase's always (CareNotice.answersWithTheFixedLine); one only
+    /// a model gave on a turn of the care episode alone (`careCheck` is on). Else the card and her own reply.
+    private func fixes(_ care: CareNotice?) -> Bool {
+        care?.answersWithTheFixedLine == true || care?.showsCard == true && careCheck != nil
+    }
+
     private var lookedBefore = false
 
     /// A turn flagged before her stream began (their typed words, the iPhone's own verdict) holds her words from the first
@@ -99,7 +105,7 @@ public struct StreamRelay: Sendable {
     private mutating func holdWhenFlagged() {
         guard !lookedBefore else { return }
         lookedBefore = true
-        guard !tendedByHer, careCheck?.flagged != true, screened?.showsCard == true
+        guard !tendedByHer, careCheck?.flagged != true, fixes(screened)
                 || userText.flatMap({ CrisisBackstop.care(forUserText: $0, cardEnabled: true) })?.showsCard == true else { return }
         careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "", emergency: emergency)
     }
@@ -270,7 +276,7 @@ public struct StreamRelay: Sendable {
             cardDue = true
             guard care.notice.showsCard else { return [] }
             if !holdTaken { holdDue = true }
-            return flagged(now: now)
+            return fixes(care.notice) ? flagged(now: now) : []
         case .text(let delta):
             guard !delta.isEmpty else { return [] }
             guard careCheck == nil else {
@@ -304,7 +310,7 @@ public struct StreamRelay: Sendable {
             care = done.care ?? care  // one that came while she spoke stands (M5)
             cardDue = true
             if let said = done.transcript, !said.isEmpty { transcript = said }
-            if care?.notice.showsCard == true || screened?.showsCard == true {  // the last thing told: a flag still counts
+            if fixes(care?.notice) || fixes(screened) {  // the last thing told: a flag still counts
                 let taken = flagged(now: now)
                 guard isRunning else { return taken }
             }
@@ -332,7 +338,7 @@ public struct StreamRelay: Sendable {
         case .error(let failure):
             care = failure.care ?? care
             cardDue = true
-            if care?.notice.showsCard == true || screened?.showsCard == true {
+            if fixes(care?.notice) || fixes(screened) {
                 let taken = flagged(now: now)
                 guard isRunning else { return taken }
             }

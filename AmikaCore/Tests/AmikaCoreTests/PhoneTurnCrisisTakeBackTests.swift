@@ -98,6 +98,6 @@ struct PhoneTurnCrisisTakeBackTests {
         let learn = try String(contentsOf: root.appendingPathComponent("Sources/AmikaCore/BrainLearn.swift"), encoding: .utf8)
         // Round 6: by the turn, from the take-back record (its keep, its learn call), not by time.
         #expect(learn.contains("store.takeBack(turnId: before.turnId)"))
-        #expect(learn.contains("store.flagTurn(turnId: $0.turnId)"))  // the turn itself, and the hour before it (care-after)
+        #expect(learn.contains("store.flagTurn(turnId: $0.turnId, turnOnly: verdict?.startsEpisode == false)"))  // the turn itself, and the hour before it (care-after)
     }
 }
