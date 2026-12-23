@@ -136,3 +136,24 @@ Why: AwaitBound.recording's comment: "the recorder's own 5 s and 10 s count soun
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1530 agent","c4cabdc5:L1544 agent","c4cabdc5:L1545 tool","c4cabdc5:L1565 agent","c4cabdc5:L1572 tool"],"by":["claude-code"]} -->
+
+## D-85410 Talk listening: a click does not start the turn; nobody speaking gets 8 s
+Decision: UtteranceRecorder (AmikaCore/Sources/AmikaCore/WakeWord.swift) does not judge the first 0.3 s; sound under 0.2 s is a click, not a first word; with nobody speaking listening ends at 8 s (was 5 s); the clip starts 0.5 s before the first word and is 10 s at most. Home's Talk, Chat's Talk and the request after a wake share this recorder. Commit b8064bf on claude/v15-ship-fix.
+Why: the lead's measurement on the real iPhone was that listening ended about a second after the tap. Any 60 ms of sound started the turn, so a click ended it after 1.5 s of quiet and the clip held no words.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1624 tool","c4cabdc5:L1669 agent","c4cabdc5:L1682 agent","c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85402 Pre-fix UtteranceRecorder: any 60 ms of sound counted as the first word
+Before b8064bf, UtteranceRecorder in AmikaCore/Sources/AmikaCore/WakeWord.swift took any 60 ms of sound as the start of speech. A click at the tap or at microphone start therefore began the turn, and 1.5 s of quiet ended it with no words to transcribe. Which sound starts it on the phone is not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85403 The checkup's clip path has no listening rule; the Watch's Talk has a separate one
+The phone checkup's clip goes straight to the analyzer with no listening rule, so the checkup cannot show the listening fault. The Watch's Talk uses VoiceCapture (AmikaCore/Sources/AmikaCore/VoiceCapture.swift) with an end-of-speech rule of the same shape; b8064bf did not change it, and nothing is measured on a Watch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1663 agent","c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85404 Inference only: the 25 s hang on Home's Talk
+The 25 s on Home's Talk equals the analyzer's 15 s limit plus the fallback recognizer's 10 s. This is an inference that fits only if the title had changed or the compact microphone button was showing. The reason is dropped at PhoneModel.swift:2766 (`try?`), so Home shows nothing. Not measured. Home's Talk is PhoneWiring.talkTapped; it records a whole clip and transcribes it, with no streaming. See F-voice-85401.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1595 agent","c4cabdc5:L1627 agent"],"by":["claude-code"]} -->
