@@ -765,3 +765,9 @@ Shown: draft 'laughb' seed 11 (jobs_laugh2.json: 'a smooth even row of small upp
 Why: The lead, 2026-12-23 19:26 UTC: three private drafts with the local model on her own face (art-private/v11: klein_face.p
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27855 The laugh is approved; candidate 4 is being joined on claude/v15-batch69
+Laugh (private draft laughb seed 11) is approved and waits for a place in her pack: the app has eyes 'happy' but no laughing mouth state, so motion-clips is asked to define a feeling as a set of layer states (sad exists: brows sad + mouth frown). Next drawing, one at a time: tender. Candidate 4 = batch68 7b0a736f6 + watch-alone 70c427d30 (failed Talk is over; six-hour floor) + speed-root 4430b912d (prefix timing, clean-build gate 0) + care-after 71c6c1bb6 (crisis flag as a value) + inject-guard f76b4512d + her-messages 71435795d; joined locally at b1e2865c2 on claude/v15-batch69 (two conflicts: both sides' screens-script tests kept; her-messages' copy of OutsideOrdersRules.swift was inject-guard's older one word for word, the newer kept); 73 Swift files parse, lints clean; full gate running (task bv4zl6bxd, log gate_c4.log). Not pushed: it waits for the red team's and reviewers' MERGE on the three safety pieces and for ship-fix's item 7 and live-hearing fix.
+Why: The user, 2026-12-23 19:27 UTC, on the laugh drawing: 'Yes it's good but we have a lot off work still'. The lead reads t
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
