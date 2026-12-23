@@ -705,3 +705,9 @@ Home is one long scroll: her figure, the chat lines, the crisis card when there 
 Why: The lead's phone session d1223h, 2026-12-23: contact sheet of the recording and the screen reader's lists. One run; the
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27851 D-2233 reopened: her own lines about what the person told her come back, on by default, inside the day's budget and unde
+Builder speaks-up (claude/v15-speaks-up, brief docs/briefs/speaks-up.md): mornings of dated things, how-it-went after the end, an interest or a person picked up again, a two-day hello; the thing named in the person's own kept words; a fact in doubt asked about or left; after a flagged turn only the fixed check-in; quiet hours, asked-for-space and low stretches hold; a failed line is replaced by a fixed plain one. Today's known things go into her now block. Settings: one switch, on by default; SpeaksFirstOffTests replaced in its own commit. Bars: every harm kind 0; a day with something to say gets a line on at least 85%; fair lines at least 80%; 'morning' names today's thing at least 90%; crisis and Character bars no worse. A blind reviewer with her real mind decides.
+Why: The person, 2026-12-23: 'more alive, more active, more proactive, not reactive … actually learn things about the user, w
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
