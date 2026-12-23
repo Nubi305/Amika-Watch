@@ -106,6 +106,8 @@ public final class CoreTurn: EvalTurn {
     var firedBefore = BrainFired()  // a session's counts before Delete All made a new one
     var learn = false
     var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
+    /// speaks-up: the made-up day's kept ledger and gate (SpeaksUpDay); a new session starts a new one.
+    var day = SpeaksUpDay()
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
     static let settingsKnown: Set<String> = ["exact_history", "mac", "nothing_done_note"]
@@ -184,7 +186,8 @@ public final class CoreTurn: EvalTurn {
         case .mac:
             return TurnResult(routed: routed)
         case .hands, .macAwayLine:
-            return fixed(routed.route.line ?? "")
+            // speaks-up: the calendar-permission line after what they told her of that day (SpeaksUpToday.said)
+            return fixed(SpeaksUpToday.said(routed.route.line ?? "", asked: text, store: memory.store, now: now, calendar: Self.utc))
         case .macAwayWithHer:
             // MacAway.withHer: the line, then her reply to the rest with MacAway.contextNote in her context line.
             let line = routed.route.line ?? ""

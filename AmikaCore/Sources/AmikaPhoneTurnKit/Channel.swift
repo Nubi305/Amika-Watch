@@ -172,6 +172,20 @@ public final class Channel {
             guard let fireAt = r["fire_at"]?.string.flatMap(Self.minute) else { throw Refused(description: "speaks_first: fire_at") }
             return try core.speaksFirst(kind: kind, fireAt: fireAt, now: now, storeNow: at, seed: seed,
                                         closedMorning: r["closed_morning"]?.bool ?? false, asked: asked)
+        case "speaks_up":
+            // speaks-up: a made-up day on one kept ledger (SpeaksUpDay): plan (the app's write-ahead), heard, rung.
+            guard let core = try need(brain, op) as? CoreTurn else { throw Refused(description: "speaks_up needs her turn (CoreTurn)") }
+            switch r["do"]?.string {
+            case "plan":
+                return try core.speaksUpPlan(now: now, storeNow: at, seed: seed,
+                                             settings: CoreTurn.daySettings(quiet: r["quiet"]?.string, budget: r["budget"]?.int),
+                                             eventLines: r["event_lines"]?.bool ?? SpeaksFirstPlan.eventLinesDefault)
+            case "heard":
+                return try core.speaksUpHeard(r["text"]?.string ?? "", flagged: r["flagged"]?.bool ?? false, now: now, storeNow: at)
+            case "rung": return core.speaksUpRung(now: now, storeNow: at)
+            case "reset": core.day = SpeaksUpDay(); return [:]
+            default: throw Refused(description: "speaks_up: do is plan, heard, rung or reset")
+            }
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

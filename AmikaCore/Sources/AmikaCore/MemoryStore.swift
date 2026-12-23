@@ -1197,7 +1197,7 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// The facts that came from a turn the crisis screen flagged (their own turn, or a turn that told them again).
     /// Swift only: brain.py learns nothing from a flagged turn and has no late flag.
-    private func flaggedFactKeys() throws -> Set<String> {
+    func flaggedFactKeys() throws -> Set<String> {
         Set(try read("SELECT key FROM facts WHERE turn_id IN (SELECT turn_id FROM flagged_turns) UNION "
                      + "SELECT key FROM fact_source WHERE turn_id IN (SELECT turn_id FROM flagged_turns)").compactMap { $0[0].text })
     }

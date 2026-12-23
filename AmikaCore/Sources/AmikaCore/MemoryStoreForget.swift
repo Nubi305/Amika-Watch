@@ -623,6 +623,17 @@ extension MemoryStore {
                    [.real(now - 86400)])).isEmpty
     }
 
+    /// speaks-up: the facts that came from a flagged turn (never spoken of), and when the flagged turns were said.
+    public func flaggedFacts() throws -> Set<String> {
+        lock.lock(); defer { lock.unlock() }
+        return try flaggedFactKeys()
+    }
+
+    public func flaggedTimes() throws -> [Double] {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT t.at FROM flagged_turns f JOIN turns t ON t.turn_id = f.turn_id").compactMap { $0[0].real }
+    }
+
     /// The flagged turns' ids.
     public func flaggedTurns() throws -> Set<String> {
         lock.lock(); defer { lock.unlock() }

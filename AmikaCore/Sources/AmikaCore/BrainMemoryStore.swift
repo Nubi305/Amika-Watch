@@ -68,6 +68,13 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// memory.py `care_until`: is a care episode on now?
     public func inCare() -> Bool { store.careUntil() != nil }
 
+    /// speaks-up (D-27851): the dated things of today and tomorrow and an open thread, for her context.
+    public func bearsToday() -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = store.zone
+        return SpeaksUpToday.block(store, now: Date(timeIntervalSince1970: store.clock()), calendar: calendar)
+    }
+
     /// memory.py `care_asks`: is this the turn on which she asks how they are?
     public func careAsks() -> Bool { store.careAsks() }
 

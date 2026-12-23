@@ -65,13 +65,17 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     /// A check-in booked only after the morning it was due (the app was closed, notifications came on later): it rings for
     /// someone who stays quiet, and goes once she has asked them herself. nil for every other line.
     public var late: Bool?
+    /// speaks-up (D-27851): what the line is about (SpeaksUpTopic's raw value) and the key of the thing of theirs it
+    /// names, asked or not: never two lines about one thing in a day. Optional, so an older ledger still reads.
+    public var topic: String?
+    public var aboutKey: String?
 
     public init(identifier: String, kind: SpeaksFirstKind, fireDate: Date, hers: Bool, threadKey: String? = nil,
                 text: String = "", raw: String = "", filed: Bool = false, about: String? = nil, aboutOn: String? = nil,
-                greeting: String? = nil, factsAt: Date? = nil) {
+                greeting: String? = nil, factsAt: Date? = nil, topic: String? = nil, aboutKey: String? = nil) {
         (self.identifier, self.kind, self.fireDate, self.hers, self.threadKey) = (identifier, kind, fireDate, hers, threadKey)
         (self.text, self.raw, self.filed, self.about, self.aboutOn) = (text, raw, filed, about, aboutOn)
-        (self.greeting, self.factsAt) = (greeting, factsAt)
+        (self.greeting, self.factsAt, self.topic, self.aboutKey) = (greeting, factsAt, topic, aboutKey)
     }
 }
 
@@ -189,6 +193,9 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     public var asks: [SpeaksFirstAskBack]?
     /// The flags the Watch told, newest last: a turn's own flag, when it comes, is no new one (`flagTold`).
     public var watchFlags: [WatchCareFlag]?
+    /// speaks-up: the last word of theirs (its time) her two-day hello was booked for: one hello a silence. Optional, so
+    /// an older ledger still reads.
+    public var helloFor: Double?
 
     /// The tally as the Device day reports it.
     public var counts: SpeaksFirstCounts {
@@ -419,7 +426,11 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     @discardableResult
     public mutating func heard(_ words: String, at date: Date, calendar: Calendar) -> [String] {
         let going = pending(at: date).filter { b in
+            // speaks-up: a hello is for someone who has not talked; any word of theirs takes it back. A line about a
+            // thing goes when their new words touch that thing at all: the next write-ahead reads it again, whole.
+            if b.topic == SpeaksUpTopic.hello.rawValue { return !words.trimmingCharacters(in: .whitespaces).isEmpty }
             guard let about = b.about else { return false }
+            if b.topic != nil, SpeaksFirstOpening.shares(words, about) { return true }
             return SpeaksFirstOpening.undone(about: about, aboutOn: b.aboutOn, by: words, at: date, calendar: calendar)
         }.map(\.identifier)
         bookings.removeAll { going.contains($0.identifier) }
@@ -451,6 +462,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     public mutating func book(_ booking: SpeaksFirstBooking, now: Date, calendar: Calendar = .current) {
         bookings.removeAll { $0.identifier == booking.identifier || $0.fireDate < now.addingTimeInterval(-8 * 86400) }
         bookings.append(booking)
+        if booking.topic == SpeaksUpTopic.hello.rawValue { helloFor = max(helloFor ?? 0, lastTurnAt?.timeIntervalSince1970 ?? 0, now.timeIntervalSince1970 - 1) }
         guard booking.kind == .checkIn else { return }
         if let flagged = lastFlaggedAt, now >= MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar) {
             bookings[bookings.count - 1].late = true
@@ -683,15 +695,26 @@ public enum SpeaksFirstPlan {
     /// own out. (Worst case without it: 8 mornings and an evening within the 7 days, under the daily cap.)
     public static let maxPending = 8
     public static let identifierPrefix = "amika-first-"
-    /// Her lines about a thing the person told her (her mornings and the evening follow-up) are OFF, with no switch
-    /// on any screen: the lead's ruling after round 7 (F-rules-01). Reading their events from free talk and speaking
-    /// first about them is closed; she stays silent about their events unless asked. What stays: the plumbing (the
-    /// lock-screen switch, the route, the ledger) and the one fixed check-in after a flagged turn (R-2200, D-443).
-    /// Flipping this needs a new ruling: SpeaksFirstOffTests fails if it changes.
-    public static let eventLinesDefault = false
+    /// Her lines about a thing the person told her (her mornings, the evening before, how it went, an interest or a
+    /// person picked up again, the two-day hello) are ON by default: D-27851 reopens D-2233. One switch in Settings >
+    /// Moments turns them off (`eventLinesKey`); the fixed check-in after a flagged turn comes either way (R-27805).
+    /// They stay inside the day's budget (D-27809), outside quiet hours, and silent after an ask for space or in a low
+    /// stretch. SpeaksUpRuleTests holds the rule.
+    public static let eventLinesDefault = true
+    /// The switch's key in UserDefaults (absent: the default).
+    public static let eventLinesKey = "amika.speaksFirst.eventLines"
+    public static let eventLinesTitle = "She brings up things you told her"
+    public static func eventLines(_ stored: Bool?) -> Bool { stored ?? eventLinesDefault }
     /// Settings > Moments, after MomentText.limitFooter.
     public static let footer = "After a hard moment she sends one short check-in from this iPhone the next morning, never "
-        + "in quiet hours, even if you talked to her that evening. It is outside the count above. She doesn't bring up things you told her on her own."
+        + "in quiet hours, even if you talked to her that evening. It is outside the count above."
+    /// Under the switch, in either state.
+    public static func eventLinesFooter(on: Bool) -> String {
+        on ? "On the morning of something you told her about she says so, and afterwards she asks how it went. Some days later she may "
+            + "ask about something you want or like, or about someone of yours. After two days without a word she says hello once. "
+            + "Always inside the count above, never in quiet hours, and not after you asked for space."
+            : "She doesn't bring up things you told her on her own. She still knows them when you talk to her."
+    }
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -1232,6 +1255,20 @@ public struct SpeaksFirstWritten: Sendable, Equatable {
     public var prompt: [BrainMessage] = []
     /// What the code chose (round 3): the thing, how it stands to the ring day, the form's line.
     public var pick: SpeaksFirstPick?
+    /// speaks-up: what the line is about (SpeaksUpTopic), the key of the thing it names, who wrote it ("mind": her
+    /// mind inside the frame; "fixed": the fixed plain line), and her lines that failed the check, each with why.
+    public var topic: String?
+    public var aboutKey: String?
+    public var by: String = ""
+    public var failed: [SpeaksUpFailed] = []
+    /// What her mind said of whether the thing still stands, per candidate read ("" when it was not asked).
+    public var standing: [String] = []
+}
+
+/// A line her mind wrote that the check dropped, and the rule that dropped it (for the eval's report; the app logs neither).
+public struct SpeaksUpFailed: Sendable, Equatable {
+    public var line: String
+    public var why: String
 }
 
 public enum SpeaksFirstWriter {
@@ -1285,19 +1322,18 @@ public enum SpeaksFirstWriter {
         ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at, key: $0.key, said: $0.kind == "said") }
     }
 
-    /// Round 4: the days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of theirs the code can
-    /// open (a frame of theirs, not told, not called off): the plan books its on-the-day morning and the next morning.
+    /// The days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of theirs she may speak of (their own
+    /// sentence, not told, not called off): the plan books its on-the-day morning and the next morning.
     public static func eventDays(_ store: MemoryStore, now: Date, calendar: Calendar) -> [String] {
         let today = SpeaksFirstOpening.iso(now.timeIntervalSince1970, calendar)
         guard let first = MemoryDay.fromISO(today) else { return [] }
         let last = first.adding(days: SpeaksFirstPlan.eventDays).iso
         let found = sources(store, ringDay: today).dated
         let heard = heard(store), notes = notes(store)
-        let people = ((try? store.people()) ?? []).map(\.name)
+        let flagged = (try? store.flaggedFacts()) ?? []
         let days = found.filter { s in
-            guard !s.learned, let on = s.eventOn, on >= today, on <= last else { return false }
-            return SpeaksFirstOpening.reading(s.text, people: people, dated: true) != nil
-                && !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
+            guard !s.learned, !flagged.contains(s.key), let on = s.eventOn, on >= today, on <= last else { return false }
+            return !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 && !SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar)
         }.compactMap(\.eventOn)
         return Array(Set(days)).sorted()
@@ -1313,11 +1349,15 @@ public enum SpeaksFirstWriter {
                                        care: CareSubjects.read(store))
     }
 
-    /// The thread a follow-up at `ring` would ask about (for the plan), or nil.
-    public static func eveningThread(_ store: MemoryStore, now: Date, calendar: Calendar, asked: Set<String>) -> SpeaksFirstThread? {
+    /// The thing an evening line at the next evening ring would be about (for the plan: an evening is booked only
+    /// when there is one), or nil. The closed rules only; her mind is asked when the line is written.
+    public static func eveningThread(_ store: MemoryStore, now: Date, calendar: Calendar, asked: Set<String>,
+                                     ledger: SpeaksFirstLedger? = nil) -> SpeaksFirstThread? {
         guard let ring = SpeaksFirstPlan.next(SpeaksFirstPlan.followUpAt, after: now, calendar: calendar),
-              let got = pick(store, kind: .followUp, ring: ring, calendar: calendar, asked: asked, seed: 0) else { return nil }
-        return SpeaksFirstThread(key: got.source.key, text: got.source.text)
+              let got = SpeaksUpWriter.candidates(store, kind: .followUp, ring: ring, calendar: calendar, asked: asked, ledger: ledger).first,
+              let source = got.source else { return nil }
+        // the plan's key: one evening a thing and a topic (an evening-before line and the later ask are two)
+        return SpeaksFirstThread(key: got.asks ? source.key : source.key + "#" + got.topic.rawValue, text: source.text)
     }
 
     /// They asked for space, in a turn or a fact her memory holds, and have not started a conversation since.
@@ -1334,7 +1374,7 @@ public enum SpeaksFirstWriter {
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
                              clock: HourClock, closedMorning: Bool = false, asked: Set<String> = [],
-                             seed: Int? = nil) async -> SpeaksFirstWritten {
+                             seed: Int? = nil, ledger: SpeaksFirstLedger? = nil) async -> SpeaksFirstWritten {
         // The check-in is fixed: her model never writes it. It is outside the day's budget.
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         // An asked follow-up: the frame fixed when it was planned (their words, unchanged). It counts toward the 2.
@@ -1353,35 +1393,13 @@ public enum SpeaksFirstWriter {
                 guard let store = (session.memory as? MemoryStoreBrainMemory)?.store else {
                     out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "no memory")); return
                 }
-                let ringDay = SpeaksFirstOpening.iso(slot.fireDate.timeIntervalSince1970, calendar)
                 if SpeaksFirstWriter.askedForSpace(store) {
                     out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "asked for space")); return
                 }
-                let form = seed ?? (MemoryDay.fromISO(ringDay).map { Int($0.iso.replacingOccurrences(of: "-", with: "")) ?? 0 } ?? 0)
-                guard let got = SpeaksFirstWriter.pick(store, kind: slot.kind, ring: slot.fireDate, calendar: calendar,
-                                                       asked: asked, seed: form) else {
-                    out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: slot.kind == .morning ? "no opener" : "no thread"))
-                    return
-                }
-                let held = session.persona.userName.trimmingCharacters(in: .whitespaces)
-                let people = ((try? store.people()) ?? []).map(\.name)
-                let known = Set(session.persona.texts()).union(held.isEmpty ? [] : [held]).union(people)
-                let thread = SpeaksFirstThread(key: got.source.key, text: got.source.text)
-                let verdict = SpeaksFirstGate.check(got.line, kind: slot.kind, thread: slot.kind == .followUp ? thread : nil, known: known,
-                                                    closedMorning: closedMorning, heldName: held.isEmpty ? nil : held,
-                                                    opener: SpeaksFirstOpener(text: got.source.text, eventOn: got.source.eventOn),
-                                                    ringDay: ringDay)
-                var booked = slot
-                booked.thread = got.asks ? thread : nil  // asked once each, ever: the ledger counts it from its booking
-                switch verdict {
-                case .pass(let text):
-                    out.set(SpeaksFirstWritten(slot: booked, text: text, raw: BrainReply.tagged([BrainSegment(text, BrainRules.defaultEmotion)]),
-                                               hers: true, dropped: "", said: [BrainSegment(got.line, BrainRules.defaultEmotion)], pick: got))
-                case .drop(let why):
-                    out.set(SpeaksFirstWritten(slot: slot, text: slot.kind == .morning
-                                                ? SpeaksFirstGate.fixedMorning(at: slot.fireDate, calendar: calendar, clock: clock) : nil,
-                                               hers: false, dropped: why, said: [BrainSegment(got.line, BrainRules.defaultEmotion)], pick: got))
-                }
+                // speaks-up (D-27851): the closed rules pick, her mind says whether it stands and writes inside the
+                // frame, the check holds her line to their words, and a fixed plain line stands in for one that fails.
+                out.set(await SpeaksUpWriter.write(slot, session: session, store: store, calendar: calendar, asked: asked,
+                                                   ledger: ledger, seed: seed) ?? yielded)
             }
         }.value
         return out.value ?? SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "memory closed")
@@ -1393,14 +1411,23 @@ extension SpeaksFirstWriter {
     /// `asked` before the next is written, so one call never asks about one thing twice (morning and evening).
     nonisolated(nonsending)
     public static func writeAll(_ slots: [SpeaksFirstSlot], turn: BrainPhoneTurn, now: Date, calendar: Calendar,
-                                clock: HourClock, asked: Set<String> = [], seed: Int? = nil) async -> [SpeaksFirstWritten] {
+                                clock: HourClock, asked: Set<String> = [], seed: Int? = nil,
+                                ledger: SpeaksFirstLedger? = nil) async -> [SpeaksFirstWritten] {
         var asked = asked
+        var ledger = ledger
         var out: [SpeaksFirstWritten] = []
         for slot in slots.sorted(by: { $0.fireDate < $1.fireDate }) {
-            let got = await write(slot, turn: turn, now: now, calendar: calendar, clock: clock, asked: asked, seed: seed)
+            let got = await write(slot, turn: turn, now: now, calendar: calendar, clock: clock, asked: asked, seed: seed, ledger: ledger)
             out.append(got)
             if got.yielded { break }
             if got.text != nil, let key = got.slot.thread?.key { asked.insert(key) }
+            // what this call wrote counts for its next line: never two lines about one thing in a day
+            if let text = got.text, got.topic != nil {
+                var book = ledger ?? SpeaksFirstLedger()
+                book.book(SpeaksFirstBooking(identifier: got.slot.identifier, kind: got.slot.kind, fireDate: got.slot.fireDate, hers: got.hers,
+                                             threadKey: got.slot.thread?.key, text: text, topic: got.topic, aboutKey: got.aboutKey), now: now)
+                ledger = book
+            }
         }
         return out
     }
