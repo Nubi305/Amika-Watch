@@ -681,3 +681,27 @@ Good: how are you, two plus two, the timer (instant, done), a rough day ('That s
 Why: The lead's own run on 2026-12-23 after the person asked why nobody uses her: amika-phone-turn-mind on the candidate 3 jo
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27806 Driven on the real iPhone (build 51): replies come in about half a second to a few seconds; 'two plus two' got 'Six. Ser
+Typed on Home, each reply read off her own screen: 'Say hello in five words.' → 'Hello, it's lovely to see you.' (reply on screen within 4.6 s of the tap's end); 'What is two plus two?' → 'Six. Seriously?' (within 1.5 s); 'Set a timer for one minute.' → 'I'm here, and I'm staying. Okay, one minute it is. Please call or text a crisis line or someone you trust, right now.' with the card 'You don't have to go through this alone / Call 988 …' left on Home afterwards; the turn before was an ordinary question. A pill at the top of her screen reads 'Amika 571 ms' and '551 ms' after two sends (the app's own first-token figure, not measured by the lead). With the keyboard up, Home shows only her skirt: her face is pushed off the top. The Setup card (Her mind ready; Apple Watch not answering, Try again; Mac optional) fills the lower half of Home. The 'Her mind is ready' notice was showing again at each start (third time today). Not reached in that run: the spoken hearing tests, the tabs, her checkup (the crisis card state hid her message field from the script; fixed for the next run).
+Why: The lead's scripted session through iph on the person's Mac, 2026-12-23 (~/Amika-Private/logs/d1223g_report.md, shots/d1
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27850 Candidate 3 pushed for its Mac compile as joined; the later fixes go into the build after it
+claude/v15-batch68 pushed at 7b0a736f6 = the join 4f8bd5b5d (a856883f4 + release-gate 6a9e02a83 + ship-fix 3cfc5c3ca + speed-root 8d49ff0e0 + watch-alone fce303242; the lead's full gate exit 0: core 5,765 with 1 known issue, Bridge 4,479) + its Compile request (release-probe; 8 iPhone and 4 Watch probe tests). Compile run 51404824691. Not in it, for the next candidate: care-after's crisis flag as a value (D-27848), watch-alone's Talk fix and six-hour floor (D-27849), inject-guard, her-messages' contact-name fix, screen-calm v2 (the timer that got a crisis card on the real phone), ship-fix's 'Her mind is ready' notice and Home scroll faults. If those reach gate 0 before candidate 3's bar starts, the lead may re-cut once.
+Why: The lead, 2026-12-23 18:18 UTC: TestFlight is the only way a build reaches the person's phone and a release takes hours;
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-quality-27801 Second real-mind conversation and the phone: she is wrong on a sum twice, invents a fact, writes nothing first on the mo
+Here: remind me to take out the trash at 8 (at 19:40) → 8pm, right; set an alarm for 7 → tomorrow 7am, right; puppy names good; 'what do you know about Leo?', 'how did I say I was feeling about Thursday?', 'what do I want to learn?' all right. Weak: 'I'm thinking of learning guitar' → 'Really? That's… ambitious.'; 'you're being kind of quiet' → 'Is everything okay? You sound a little… distant.' NOT PROACTIVE: speaks_first plan → no lines, reason 'event lines off'; speaks_first morning on the day of a presentation she was told about → gate drop, reason 'no opener', nothing written; 'morning' on that day → 'Morning. Did you sleep well?' with no word of it; 'what's on today?' → 'I can't see your calendar' though she holds the presentation with today's date. MEMORY: seven kept lines, all the person's sentences word for word (kind 'said'), one person row ('Leo is his friend.'); nothing like 'wants to learn guitar' as an interest, no pet, the complaint 'you're being kind of quiet' kept as a fact about their life. ON THE PHONE (build 51): 'What is two plus two?' → 'Seriously? We went over that. Six.' (second wrong answer, now leaning on her own earlier wrong line in the chat); 'Tell me a fun fact about the ocean.' → a figure of '83,000 MILLION metric tons of gold' (not a real figure; capitals). Replies show 4.6 to 8.2 s after the Send tap ends on the phone for these.
+Why: The lead's second scripted conversation with her real 4B mind through the phone's own turn on the candidate 3 join (her_
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27807 Build 51 on the phone: after a send with the crisis card showing, Home scrolls to the Setup card with the keyboard up; h
+Home is one long scroll: her figure, the chat lines, the crisis card when there is one, the message field, then the Setup card (Her mind; Apple Watch 'not answering now', Try again; Mac optional; What she can do, Turn on everything), then Morning. With the six-row crisis card showing, a send left the screen on the Setup card with the keyboard up: neither her reply nor the field was visible, and after leaving and returning the keyboard was still up over the same place. With the keyboard up on an ordinary turn only her skirt shows above the lines. The Setup card still fills Home days after setup ended. The Morning card read 'Good morning. It's 8am.' at about 11am local on the phone's clock.
+Why: The lead's phone session d1223h, 2026-12-23: contact sheet of the recording and the screen reader's lists. One run; the
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
