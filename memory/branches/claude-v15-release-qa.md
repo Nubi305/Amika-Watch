@@ -78,9 +78,9 @@ Unsure (self-check): The note says the stall is attributed to this build's commi
 <!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["2e1aa9dc:L439 agent","2e1aa9dc:L444 agent","2e1aa9dc:L422 tool"],"by":["claude-code"]} -->
 
 ## F-ship-46404 Batch67 ee14ffa35 bar: first run stalls on the Her look step
-Bar run 51137359054 (verdict job 158077017581) on ee14ffa35 logged: STORM-BAR setup stuck step="Her look" reason=no-button-in-reach alive=true ms=631644, then STORM-BAR setup end home=false, and the test failed with no reply to Say hi. Build 51 (run 50947221124, app fb84ea9c9) did not stall here. Simulator only, seed 27800. Whether the app or the harness causes it is not shown.
+Bar run 51137359054 (verdict job 158077017581) on ee14ffa35 logged: STORM-BAR setup stuck step="Her look" reason=no-button-in-reach alive=true ms=631644, then STORM-BAR setup end home=false, and the test failed with no reply to Say hi. Build 51 (run 50947221124, app fb84ea9c9) did not stall here. Simulator only, seed 27800. RULED on candidate 381f396be (release-qa, screens job 158556315892): a harness fault, not the app. With no art, the look step shows `onboardingLookAdd` and `onboardingLookLater` (OnboardingViews.swift:397,401); the harness's default case taps only `onboardingAllow` or `onboardingNext`. Fix for release-gate: tap `onboardingNext` if present, else `onboardingLookLater`.
 
-<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L410 tool","2e1aa9dc:L416 tool","2e1aa9dc:L422 tool","2e1aa9dc:L444 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":["2e1aa9dc:L410 tool","2e1aa9dc:L416 tool","2e1aa9dc:L422 tool","2e1aa9dc:L444 agent","2e1aa9dc:L528 tool","2e1aa9dc:L538 tool","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
 
 ## F-ship-46405 Batch67 bar results against build 51 (simulator, seed 27800)
 Typed crisis: card 713 and 864 ms after Send, first word of the fixed care reply 14.5 to 17 s after Send, labelled made-by=stand-in. Texting: 31 turns over 30 s; slowest 89366 ms against 42777 ms allowed. Voice: no first sound measured (Lab: 78.4 s to her first word, no voice). Watch: stuck reason=talk-screen-did-not-open, never listened. Background: 2 turns over 30 s. Stop-and-new: all ended, 6 over 30 s, slowest 58 s. Crashes 0. Alive not counted (alive-phone not built).
@@ -96,3 +96,42 @@ The bar's own note says: her replies here come from a small stand-in mind (Qwen2
 After the notes commit, git status --short again shows ' M memory/.records.jsonl' because context-librarian appends to that file after every command. The new line rides in the next commit; the tree cannot stay clean.
 
 <!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L453 agent","2e1aa9dc:L454 tool","2e1aa9dc:L458 agent"],"by":["claude-code"]} -->
+
+## D-46402 Release-qa verdict on candidate 381f396be: HOLD
+Decision: HOLD, not SHIP, for candidate 381f396be.
+Why: the Watch app, Settings art, every no-art iPhone screen and the checkup report were never seen; three log lines look like app faults (listed in the app-fault finding), not yet traced.
+Rejected: SHIP on the 10 pictures printed, since they show no drawn character.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L599 agent","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## D-46403 Release-qa does not commit harness fixes on its own branch
+Decision: release-qa wrote the exact harness fixes for release-gate in its report and did not commit them to claude/v15-release-qa; it offered to write them if asked.
+Why: its brief is read-only so that the reviewer is not the builder.
+Rejected: committing the lead's requested harness fixes (item 2 of the lead's message) on the release-qa branch.
+Why: the harness belongs to release-gate and is not on the release-qa branch (claude/v15-release-qa), so the fixes were written up for release-gate instead of committed there.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## F-ship-46407 Candidate 381f396be screens job 158556315892: 11 rows missing, 10 pictures printed
+Release-qa (session 2e1aa9dc) read screens job 158556315892 on 381f396be. Result: SCREENS-SUMMARY result=fail captured=17 missing=11 drawn=0 no-pack=0 checkup-fail=1 care-fail=0 hangs=fail. Only 10 pictures were printed, none from the no-art iPhone pass. The no-art pass hit the 35-minute limit at the 'Her look' step (about 10 min lost there, then about 6 min in Settings art). Missing: Watch home and Talk (both passes), Settings art (pack and dark-large), checkup (pack), live-activity (pack), widget and live-activity (none). The 10 pictures show no drawn character. Decoded with `.github/scripts/screens_from_log.py`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L575 tool","2e1aa9dc:L599 agent","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## F-ship-46408 Candidate 381f396be: app-fault candidates from the screens read (not traced, not fixed)
+1) Cold start, no-art pass: card ms=2863 first-word-ms=2863 reply-at-card=streaming her-mind-warm=false; the bar's warm turns had the card about 1 s ahead. Care-after code path, not traced.
+2) Floating window with the pack: SCREENS-LOOK surface=float-layer pass=pack seen=none pack=0.00%; the picture is a pale glow (AmikaPhone/Float/FloatRenderer.swift). Could be capture timing.
+3) Home cuts the care reply before '911' in the light pack picture; dark-large ends at 'I'm here, and I'm'.
+4) Widget picture has a grey band from her eyes to the right edge; app or capture not shown.
+5) Hang at 14,797 ms: the stack's innermost 8 frames are writev < _os_trace_writev < _os_log_impl_mirror_to_stderr < ... < -[XCElementSnapshot value]; deeper frames not shown.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L575 tool","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## F-tests-46400 Screens harness: Watch 'covered-by-an-alert' label is wrong; alert answering does not show what covered it
+StormWatchScreensUITests keep() reports 'covered-by-an-alert' whenever the anchor is not hittable, not only when an alert is up. On candidate 381f396be both passes ended with 'no-alert-left'. The pack pass answered 15 alerts first; their labels are not printed. The watch-talk row failed with 'no-talk-on-home' in both passes (Talk never tappable in 300 s); the app's fault is not shown because no Watch picture exists. Fix for release-gate: split 'covered-by-an-alert' from 'anchor-not-hittable', print each alert's label, and take the picture anyway.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L569 tool","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## F-tests-46401 Settings art row sits under Her Mind, not Appearance; the screens test does not reach it
+The art status row is ArtPackRow (AmikaPhone/Views/HerLookViews.swift:27), with identifier `artPackStatus`, under Settings group .mind. StormScreensUITests.testArtInSettings opens .mind and drags 30 times to reach it; it failed 'row-not-reached' in two passes (367 s and 276 s) and the log does not show what was on screen. FirstDayUITests.swift:780-786 already records the row's location as a miss.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L554 tool","2e1aa9dc:L559 tool","2e1aa9dc:L548 tool","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
