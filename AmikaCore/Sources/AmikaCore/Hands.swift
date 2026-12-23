@@ -990,6 +990,9 @@ extension Hands {
                 }
                 thing = HandsReminder.defaultText
             }
+            // Step 5 (the lead, from the phone): her line says "to <thing>" only when they joined it with "to".
+            // "remind me in two minutes that this is a test" is "…at 11:20am: this is a test.", and a bare noun the same.
+            line = HandsSaidTimes.saidBack(line, thing: thing, said: words)
             let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: thing,
                                        strength: strength, every: every)
             let said = [line, strength.confirmation].compactMap { $0 }.joined(separator: " ")

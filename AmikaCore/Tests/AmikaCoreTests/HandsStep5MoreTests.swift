@@ -200,6 +200,21 @@ struct HandsStep5JudgeTests {
         }
     }
 
+    /// Her line says the thing as they joined it: "to" only when they said "to" (the lead, from the phone: "I'll
+    /// remind you at 11:20am to this is a test").
+    @Test func herLineJoinsTheThingAsTheyDid() {
+        #expect(reply("Remind me in two minutes that this is a test.")?.text == "Okay. I'll remind you at 1:07pm: this is a test.")
+        #expect(reply("remind me at 5pm that my mom is waiting")?.text == "Okay. I'll remind you at 5pm: your mom is waiting.")
+        #expect(reply("remind me to call my mom at 5pm")?.text == "Okay. I'll remind you at 5pm to call your mom.")
+        #expect(reply("remind me about the rent at 5pm")?.text == "Okay. I'll remind you at 5pm about the rent.")
+        #expect(reply("Don't let me forget Noor's lemon cake tin tonight at 8.")?.text == "Okay. I'll remind you at 8pm about Noor's lemon cake tin.")
+        #expect(reply("Set a reminder for 5pm, ring Uncle Dov")?.text.hasSuffix("to ring Uncle Dov.") == true)
+        let noun = reply("remind me the dentist at 3pm")
+        if let noun, !noun.actions.isEmpty { #expect(noun.text == "Okay. I'll remind you at 3pm: the dentist.") }
+        #expect(HandsSaidTimes.saidBack("Okay. I'll remind you at 3pm to the dentist.", thing: "the dentist", said: "remind me the dentist at 3pm") == "Okay. I'll remind you at 3pm: the dentist.")
+        #expect(HandsSaidTimes.saidBack("Okay. I'll remind you at 3pm to see the dentist.", thing: "see the dentist", said: "remind me at 3pm to see the dentist") == "Okay. I'll remind you at 3pm to see the dentist.")
+    }
+
     /// An errand with no time ("remind me to take the bins out"): she asks when, and the next turn's time sets it.
     @Test func anErrandWithNoTimeAsksWhen() {
         let got = run(["Remind me to take the bins out.", "Tonight at 7."])

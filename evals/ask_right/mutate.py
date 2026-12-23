@@ -58,6 +58,8 @@ ROWS = [
     ("never mind is no message", "HandsCompose.swift",
      "guard !flat.isEmpty, flat.count <= maxBody, !noWords.matches(flat) else { return nil }", "guard !flat.isEmpty, flat.count <= maxBody else { return nil }"),
     ("only a relation is followed by a name", "HandsCompose.swift", "relations.contains(words[1].lowercased()), ", ""),
+    ("her line says to only when they said to", "HandsSaidTimes.swift",
+     'if low.contains(" to \\(thing.lowercased())") || low.hasPrefix("to \\(thing.lowercased())") { return line }', "if true { return line }"),
     ("a bare hour in the night is asked about", "Hands.swift",
      "made = HandsSaidTimes.whichHalf(made, said: text, clock: clock)", "_ = HandsSaidTimes.whichHalf(made, said: text, clock: clock)"),
     ("a half said anywhere is no bare hour", "HandsSaidTimes.swift", "guard !halfSaid.matches(low), let m = bareAt.search(low)", "guard let m = bareAt.search(low)"),

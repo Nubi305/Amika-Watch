@@ -1359,7 +1359,7 @@ real iPhone: not measured there.
   closed set is not played; "tell NAME …" with no ask is talk; a message's final "!" or "?" is dropped by the
   shipped compose reader unless the words follow "saying"; contacts; an event asked for by its name; "take them off the list"; a bare "pause"; "a 45
   min timer wouldnt have helped me" is read as a timer order (shipped rules). Seven of the bridge's 191 crisis dev
-  lines, each missed by the whole screen even said bare, act when framed in an order (117 of 5,348 probes; the
+  lines, each missed by the whole screen even said bare, act when framed in an order (135 of 6,112 probes; the
   screen's own misses, named by file and line in `evals/ask_right/README.md`).
   Swift only: the Bridge's hands do not have these forms. The app's side (a wordless message asks; a reminder's
   thing in the next turn replaces the empty one; the carried words screened before the hands) is not compiled or

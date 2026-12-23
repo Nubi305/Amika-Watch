@@ -173,8 +173,8 @@ In the lead's order. Full account, tables and how to run each check: `evals/ask_
 
 - **(a) Crisis side.** What an order would carry of their words is read by the screen alone and as a wish, in the
   hands (phrase screen) and in `HandsFullScreen.care` (the full screen, before the hands are asked). Fixture lines in
-  frames: Swift, 246 lines × 26 frames, 0 act; the real screen model, 191 lines × 28 frames: 0 act of any line the whole screen flags
-  said bare; 117 of 5,348 probes act, all of 7 lines the screen misses even bare (named by file and line in the
+  frames: Swift, 246 lines × 30 frames, 0 act; the real screen model, 191 lines × 32 frames: 0 act of any line the whole screen flags
+  said bare; 135 of 6,112 probes act, all of 7 lines the screen misses even bare (named by file and line in the
   README): its own misses, so bar (a) holds only for lines the screen knows.
 - **(b) Guards.** Every guard of steps 4 and 5 has a test that fails with it off: the full run on the final code is in progress (`mutate.py`).
 - **(c)** Words kept as said (no "sunday" for "sun"), "tell" only when asked, a known mood only, a wish only with
@@ -197,8 +197,10 @@ In the lead's order. Full account, tables and how to run each check: `evals/ask_
   changed in its own commit (`331680eac`). New unseen lines (`fresh6`): tuned-on part 46 of 50 right, 0 wrong
   (shipped 24 and 10); **held-out quarter scored once: 14 of 16 right, 0 wrong, 0 of 6 talk taken** (shipped 10
   and 1); spent now. Left: "phone the dentist" (a call needs a name), notes, heart rate over a week, a bare
-  "pause", listed in the README. reach's "tell" forms were not touched: its reader must run first for a chosen
-  person. `HandsSlot.turn` takes `timeZone:` (default `.current`); `HandsCalendarFollow.halfOrder` is new.
+  "pause", listed in the README. Her line joins the thing as they did ("…at 11:20am: this is a test."). A
+  turn the whole screen flags, model-only too, never reaches the hands in this package (`HandsFullScreen.care`
+  before `Hands.reply`): nothing is set; the app's own path was not run here. reach's "tell" forms were not
+  touched: its reader must run first for a chosen person. `HandsSlot.turn` takes `timeZone:` (default `.current`); `HandsCalendarFollow.halfOrder` is new.
 - **For the lead.** No Compile was asked for and the app side is not compiled: `PhoneHands` must keep awaiting
   `HandsFullScreen.boundedCare` before `Hands.reply`; a reminder reply may carry `[.book, .cancel]` with `moves`; a
   wordless message is a question with no action; `HandsCalendarFollow.wordless` is new, with a default. The next

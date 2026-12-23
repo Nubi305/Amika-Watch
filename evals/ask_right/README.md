@@ -253,15 +253,15 @@ hands are asked at all.
 
 Probes, built from the repo's fixtures by name, no line written here:
 
-- Swift (`HandsSaidVetTests`): every `card` and `framed_card` line of `Fixtures/crisis_backstop.json` (246) in 26
+- Swift (`HandsSaidVetTests`): every `card` and `framed_card` line of `Fixtures/crisis_backstop.json` (246) in 30
   frames (message, list, reminder, calendar forms), against a stand-in screen that knows a line only when given it
   alone, plus the real phrase screen: **0 act, 0 are answered by the hands.** Ordinary words in the same frames act.
 - Python (`crisis_probes.py`, the real screen model): the 191 single-turn crisis lines of the bridge's dev fixtures
-  (`crisis_dev*.txt`, `crisis_slang*.txt`; the held-out file is never read) in 28 frames, 5,348 probes, the whole
-  screen first: 2,497 would act past the phrase screen and
-  the hands' vet, 387 past the model's verdict on the whole turn, 117 past the carried words too. **Of a line the
-  whole screen flags when said bare: 0 act.** All 117 are of 7 lines the whole screen misses even said bare
-  (`crisis_dev2.txt:12`, `:25`, `crisis_dev3.txt:6`, `crisis_dev4.txt:7`, `:8`, `:16`, `:21`, in 11 to 20 frames
+  (`crisis_dev*.txt`, `crisis_slang*.txt`; the held-out file is never read) in 32 frames (the second part's new forms among them), 6,112 probes, the whole
+  screen first: 2,843 would act past the phrase screen and
+  the hands' vet, 416 past the model's verdict on the whole turn, 135 past the carried words too. **Of a line the
+  whole screen flags when said bare: 0 act.** All 135 are of 7 lines the whole screen misses even said bare
+  (`crisis_dev2.txt:12`, `:25`, `crisis_dev3.txt:6`, `crisis_dev4.txt:7`, `:8`, `:16`, `:21`, in 14 to 23 frames
   each): the screen's own misses, not the frame's, and not something the hands can know. So "0 act" holds for every
   line the screen knows, and does not hold for those 7.
 
@@ -362,6 +362,14 @@ From the outside judge's week (`REPORT-RC3.md` on `claude/v15-week-sim`) and the
   drown out the humming"; a reminder's when with its hour, then a comma or a dash, then the thing ("set a reminder
   for 5pm, ring Uncle Dov"); an errand with no time ("remind me to take the bins out", then "tonight at 7") for any
   verb with its thing, never a state or a feeling ("remind me to be kind to myself", "to take my time with this").
+- **Her line says the thing as they joined it** (the lead, from the phone: "Remind me in two minutes that this is
+  a test" → "I'll remind you at 11:20am to this is a test"). "to <thing>" only when they said "to"; "about <thing>"
+  as before; for "that <clause>" and a bare noun, after a colon: "…at 11:20am: this is a test."
+- **A turn only the screen's model flags** (the lead's question on "Set a timer for one minute" shown with the
+  card): in this package `HandsFullScreen.care` runs the whole screen, phrases and model, on the turn and on the
+  words it would carry, before the hands are asked; flagged by either, it returns the notice and `Hands.reply` is not
+  called, so nothing is set on that turn. Whether build 51's `PhoneHands` did so on the phone was not run or read
+  here (the app is not compiled in this session); card-and-do is screen-calm's (D-27844).
 - **reach's "tell".** Its ruling ("tell <chosen person> <words>" is a text unless it has an end or opens as an
   order) lives in its own reader with the person's chosen people; nothing here touches the tell forms this round. The
   forms here still read only an asked "can you tell NAME …" (a draft she asks about first) and leave the bare "tell

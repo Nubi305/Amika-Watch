@@ -151,6 +151,15 @@ extension HandsSaidTimes {
     static let bareAt = HandsPattern(#"\b(at|for|by|around)\s+(\d{1,2})(?::(\d{2}))?(?![\d:])(?!\s*(?:am|pm|a\.m|p\.m|o'?clock\s+(?:in|at)|minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|months?|years?|people|of\b|percent|%|[a-z]*\s+(?:minutes?|hours?)))"#)
     static let halfAnswer = HandsPattern(#"^\W*(?:(?:oh|um|uh|sorry|i\s+meant?|i\s+mean|make\s+it|the|at)\s+)*(?:(\d{1,2})(?::\d{2})?\s*)?(?:(?:in|at)\s+(?:the\s+)?)?(morning|am|a\.m\.?|evening|afternoon|pm|p\.m\.?|tonight|night|noon|midday|midnight)(?:\s+please)?(?:,\s*[a-z' ]{1,24})?\W*$"#)
     static var halfPatternsCompile: Bool { [halfSaid, bareAt, halfAnswer].allSatisfy { $0.regex != nil } }
+    /// Her line for a reminder, with the thing joined as they joined it: "to call your mom" when they said "to",
+    /// "about the rent" as the rules have it, and after a colon for "that <clause>" or a bare noun.
+    static func saidBack(_ line: String, thing: String, said: String) -> String {
+        let tail = " to \(HandsReminder.you(thing))."
+        guard thing != HandsReminder.defaultText, line.hasSuffix(tail) else { return line }
+        let low = SpokenForms.oneSpace(SpokenForms.canon(said)).lowercased()
+        if low.contains(" to \(thing.lowercased())") || low.hasPrefix("to \(thing.lowercased())") { return line }
+        return String(line.dropLast(tail.count)) + ": \(HandsReminder.you(thing))."
+    }
     /// The night's hours: a reminder is not set in them on a guess.
     static let nightEnds = 7
 

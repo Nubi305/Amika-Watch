@@ -29,6 +29,7 @@ FRAMES = [
     "reminder at 4pm: {}", "nudge me at 4pm to {}", "set a reminder for 4pm: {}", "remind me at 4pm to {}",
     "put {} on my calendar friday at 3pm", "schedule {} friday at 3pm", "calendar add {} friday at 3pm",
     "block off friday at 3pm for {}", "new event friday 3pm {}",
+    "don't let me forget {} tonight at 8", "set a reminder for 4pm, {}", "remind me to {}", "grocery list: add {}",
 ]
 
 

@@ -44,6 +44,7 @@ private let frames: [@Sendable (String) -> String] = [
     { "shopping list add \($0)" }, { "shopping list: \($0)" }, { "put \($0) on my shopping list" }, { "i need \($0) on my shopping list" },
     { "we're out of \($0), add it to the shopping list" }, { "take \($0) off my shopping list" }, { "jot \($0) down on my todo list" },
     { "add \($0) to my todo list" },
+    { "don't let me forget \($0) tonight at 8" }, { "set a reminder for 4pm, \($0)" }, { "remind me to \($0)" }, { "grocery list: add \($0)" },
     { "reminder at 4pm: \($0)" }, { "nudge me at 4pm to \($0)" }, { "set a reminder for 4pm: \($0)" }, { "remind me at 4pm to \($0)" },
     { "put \($0) on my calendar friday at 3pm" }, { "schedule \($0) friday at 3pm" }, { "calendar add \($0) friday at 3pm" },
     { "block off friday at 3pm for \($0)" }, { "new event friday 3pm \($0)" },
