@@ -120,6 +120,9 @@ final class AliveNowPicturesTests: XCTestCase {
 
     func testTheWholeFigureLeansAboutHerFeet() throws {
         var leaning = AliveDirector.still(.idle)
+        // Not a calm still: figureLean is 0 for one (AliveNowTests, "a calm still never leans"), and this test left the
+        // mark on, so Compile 51200615882 read a lean of 0.0.
+        leaning.still = false
         leaning.swayDegrees = 4
         XCTAssertGreaterThan(abs(try whole().manifest.figureLean(leaning)), 0.9)
         XCTAssertGreaterThan(try share(Self.green, leaning, "leaning"), 0.05)
