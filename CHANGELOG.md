@@ -6,6 +6,15 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
+- At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
+  tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now
+  only opening the app did that, so after two days unopened the check-ins stopped. Each pass is the one an opening
+  runs: it leaves what is booked when its source does not answer and books nothing in a care episode. Not her
+  leave-time nudges (their planner asks where they are with the app in front), nothing that asks her mind, no Live
+  Activity. Not measured: how often iOS gives an app this wake (it is iOS's choice, less in Low Power Mode and for an
+  app seldom opened).
+
 ### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
 - Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent
   (`MindGovernor.loadAhead`, asked by `PhonePocket.readyAhead`). Her GPU model is freed each time the app leaves the
