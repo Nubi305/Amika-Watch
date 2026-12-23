@@ -559,6 +559,7 @@ def test_slow_turns_that_the_median_hides_are_refused(repo, check):
     was, now = (release_speed.read([run(n)], OTHER, {})["texting"] for n in (5, 20))
     assert was.times == now.times == 1.9 and (was.late, now.late) == (5, 20)
     late = dict(fails=("alive", "texting"))
+    repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting",), spd="")
     three = repo.commit("App.swift", "three")
     def out(s):
         return "\n## Speed\n\n" + release_speed.table({"texting": s}) + "\n"
@@ -573,25 +574,29 @@ def test_slow_turns_that_the_median_hides_are_refused(repo, check):
     assert check()[0] == 0
 
 
-def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slower(repo, check):
-    """The bar's limit is 30 s whatever the Mac: a slower Mac alone can turn a pass into a fail."""
+def test_a_journey_that_passed_last_time_may_not_fail_on_time_alone_either(repo, check):
+    """release-qa's MUST 3: under 1.5 times as slow, a fast iPhone and a fault of time only excused a pass that became a fail."""
     repo.release(52, repo.sha, spd=speed("none"))
     three = repo.commit("App.swift", "three")
+    for journey in release_speed.JOURNEYS:
+        repo.release(53, three, spd=speed("time"), fails=("alive", journey))
+        refused(check(), f"worse than build 52: {journey} passed there")
+
+
+def test_a_little_slower_each_release_is_refused(repo, check):
     late = dict(fails=("alive", "texting"))
-    repo.release(53, three, spd=speed("time", texting=3.3), **late)
+    repo.release(52, repo.sha, spd=speed("time", texting=3.0), **late)
+    three = repo.commit("App.swift", "three")
+    repo.release(53, three, spd=speed("time", texting=4.2), **late)
     assert check()[0] == 0
-    repo.release(53, three, spd=speed("other", texting=3.3), **late)
-    refused(check(), "worse than build 52: texting passed there")
-    repo.release(53, three, spd=speed("time", texting=9.0), **late)
+    four = repo.commit("App.swift", "four")
+    repo.release(54, four, spd=speed("time", texting=5.8), **late)
     said = check()
-    refused(said, "slower than build 52: texting")
-    refused(said, "worse than build 52: texting passed there")
-    # Time excuses no other journey, and never crisis.
-    repo.release(53, three, spd=speed("time"), fails=("alive", "crisis", "voice"))
-    said = check()
-    refused(said, "crisis is fail, not pass")
-    refused(said, "worse than build 52: voice, crisis")
-    assert not {"crisis", "voice", "watch"} & set(release_speed.JOURNEYS)
+    refused(said, "slower than build 52: texting took 5.8 times its Mac's own time, 3.0 there")
+    # A release that was held is never compared with.
+    repo.release(53, three, "HOLD", spd=speed("time", texting=1.0), **late)
+    repo.release(54, four, spd=speed("time", texting=4.4), **late)
+    assert check()[0] == 0
 
 
 def test_a_slow_journey_needs_her_real_mind_shown_fast_on_the_iphone(repo, check):

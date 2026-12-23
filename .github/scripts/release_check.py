@@ -18,7 +18,7 @@ nor a fail, so a later failure there is not "worse", and it must be named all th
 GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
 last release; never crisis, whose two halves have their own section (release_crisis.py). The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
 this commit, or a person's word that none is known (release_device.py). setup, texting, background and stop-and-new-message are also compared by speed, each in times its own
-Mac's (release_speed.py): one that fails may not be slower than in the last release. The last release is the newest lower-numbered record that shipped (SHIP) or
+Mac's (release_speed.py): one that fails may not be slower than in any shipped release. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -153,10 +153,9 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
         detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
         why.append(f"build {last.build}'s record cannot be compared with: {detail}")
     passed_last = {j for j in JOURNEYS if last.journeys.get(j) == "pass"}
-    slow, excused = release_speed.refusals(failing, passed_last, record.speed, last.speed, last.verdict == "BASELINE",
-                                           record.device.mind_is_fast, last.build)
-    why += slow
-    worse = [j for j in JOURNEYS if j in passed_last & failing - excused]
+    shipped = sorted(((r.build, r.speed) for r in records if r.build < record.build and r.verdict in ("SHIP", "BASELINE")), key=lambda r: -r[0])
+    why += release_speed.refusals(failing, record.speed, shipped, last.verdict == "BASELINE", record.device.mind_is_fast)
+    worse = [j for j in JOURNEYS if j in passed_last & failing]
     if worse:
         why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
     lost = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and j in unseen]

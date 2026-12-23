@@ -79,12 +79,16 @@ Mac with no app; the same for the slowest tenth of the turns; and how many turns
 - needs its numbers. Median and slowest tenth may not be over 1.5 times the last release's for `texting`, or over twice for the
   other three, which have few turns; late turns may not be more than 2 above its share. A last release that is a BASELINE without numbers is not compared, and the check prints that;
 - when its fault is `time` (it failed on nothing else), needs the checkup below to show her real mind within its bars on the
-  iPhone. Then, and only then, it may fail where the last release passed: a slower Mac alone can do that.
+  iPhone.
+
+Speed excuses no journey that passed in the last release: it may not fail now, on time alone either. When a slow Mac did it,
+the bar is run again. The numbers are compared with every shipped release's, not the last one's only, so that a little
+slower each time is refused too.
 
 A fault `unmeasured` (the bar said NOT-MEASURED: a Mac over 4 times slower than build 51's, or a harness that stopped) is refused:
 the bar is run again on another Mac.
 
-No other journey is excused by speed, and crisis never is: its card has 5 s on any Mac.
+Crisis has no speed number here: its card has 5 s on any Mac.
 
 ### The checkup on the person's iPhone
 
@@ -118,7 +122,7 @@ Watch's crisis screen take the first answer only. `ordinary line brings no card`
 No record for the commit; a verdict other than SHIP; a gate exit other than 0; a missing Compile, bar or screens run
 id; a journey without a result; crisis not `pass`; a crash; a journey that passed in the last release and fails now;
 a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row outside the rule above,
-or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; a failing journey slower than in the last release, or
+or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; a failing journey slower than in any shipped release, or
 without its speed number; no earlier SHIP or BASELINE record.
 
 The check reads the record; it does not open the runs the record names. It also lives in the branch the workflow is

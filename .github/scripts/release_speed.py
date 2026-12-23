@@ -122,13 +122,14 @@ def slower(journey: str, now: Speed, last: Speed) -> str:
     return ""
 
 
-def refusals(failing: set[str], passed_last: set[str], now: dict[str, Speed], last: dict[str, Speed], baseline: bool,
-             device_is_fast: bool, build: int) -> tuple[list[str], set[str]]:
-    """(why the failing speed journeys stop the upload, those that passed in the last release and may fail now: on time
-    alone, and no slower than there)."""
-    why, excused = [], set()
+def refusals(failing: set[str], now: dict[str, Speed], shipped: list[tuple[int, dict[str, Speed]]], baseline: bool,
+             device_is_fast: bool) -> list[str]:
+    """Why the failing speed journeys stop the upload. `shipped`: the releases before, newest first, all of them: each may
+    be a little slower than the one before it (1.4 times, every time), so a journey is compared with every one."""
+    why = []
+    build = shipped[0][0]
     for journey in (j for j in JOURNEYS if j in failing):
-        mine, theirs = now.get(journey), last.get(journey)
+        mine = now.get(journey)
         if mine is None:
             why.append(f"{journey} fails and '## Speed' has no number for it: nobody can say it is no slower than build {build}")
             continue
@@ -136,16 +137,17 @@ def refusals(failing: set[str], passed_last: set[str], now: dict[str, Speed], la
             why.append(f"{journey}: the bar could not measure it (its Mac was too slow, or the harness stopped): run it again")
         if mine.fault == "time" and not device_is_fast:
             why.append(f"{journey} fails on time, and no checkup shows her real mind within its bars on the iPhone")
-        if theirs is None:
-            if not baseline:
-                why.append(f"{journey} fails and build {build} has no speed number to compare it with")
-        elif theirs.threads != mine.threads:
-            why.append(f"{journey} ran on another kind of Mac than build {build}'s ({mine.threads} threads, not {theirs.threads}): run it again")
-        elif how := slower(journey, mine, theirs):
-            why.append(f"slower than build {build}: {journey} {how}")
-        elif mine.fault == "time" and journey in passed_last:
-            excused.add(journey)
-    return why, excused
+        last = shipped[0][1].get(journey)
+        if last is None and not baseline:
+            why.append(f"{journey} fails and build {build} has no speed number to compare it with")
+        elif last and last.threads != mine.threads:
+            why.append(f"{journey} ran on another kind of Mac than build {build}'s ({mine.threads} threads, not {last.threads}): run it again")
+        for older, speeds in shipped:
+            theirs = speeds.get(journey)
+            if theirs and theirs.threads == mine.threads and (how := slower(journey, mine, theirs)):
+                why.append(f"slower than build {older}: {journey} {how}")
+                break
+    return why
 
 
 def table(speeds: dict[str, Speed]) -> str:
