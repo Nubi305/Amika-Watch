@@ -189,7 +189,8 @@ struct CheckupTests {
     func sealedLearner() async throws {
         typealias T = BrainLearnTests
         let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try LearnQueueFileTests.folder())
-        let first = LearnQueueFileTests.learner(T.FakeLearnMind { T.answer($0) }, store, file, idle: .seconds(60))
+        // Its quiet outlasts any run: under the full suite's load this test took 354 s, and at 60 s it learned them itself.
+        let first = LearnQueueFileTests.learner(T.FakeLearnMind { T.answer($0) }, store, file, idle: .seconds(86_400))
         await T.talk(T.sister, store, first)
         await T.talk(T.work, store, first)
         let mind = T.FakeLearnMind { T.answer($0) }
