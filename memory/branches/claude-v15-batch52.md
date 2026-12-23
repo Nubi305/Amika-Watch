@@ -819,3 +819,9 @@ Joined locally on claude/v15-batch69 at 84eaef68f (b3dcd6cd5 + ship-fix 8202ac13
 Why: The user, 2026-12-23 about 21:45 UTC: 'for some reason the talk button is not working'. ship-fix b8064bfec fixes the cause found on their phone (listening ended 1.6 s after a click at the tap): the first 0.3 s is not judged, a sound under 0.2 s is a click and starts nothing, nobody speaking gets 8 s, half a second before the first word is kept; ShipFixLiveListeningTests has the five cases. Candidate 4's Compile 51440908558 was still queued for a Mac.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27860 The shy look is approved; drawings go quiet behind the product
+Approved, each after its own yes: sad (in pack v12), laugh, tender, surprised, shy (private drafts laughb 11, tender 11, surprised 11, shyb 608 with a stray drop painted out). Left: thinking, cross, drawn only when the machine is idle and shown without comment beyond one line. The person's order of things is the product: she hears (Talk), she does things, she knows their schedule and likes, she tells them when someone writes, she speaks first.
+Why: The user, 2026-12-23 about 22:05 UTC: 'Yes, it looks great … The art looks great, but we gotta make sure that she's actually able to function and actually able to do things and actually be a companion and an assistant and be proactive with my schedule, my lifestyle, what I like, if someone message me, notify me being on top of the A game'.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
