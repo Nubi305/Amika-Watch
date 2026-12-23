@@ -445,3 +445,37 @@ From the person's iPhone today (build 51, driven by the lead): whole typed turns
 In product-bar run `51317085668` (seed 27800, candidate 381f396b), texting-1 had 25 turns with 13 over 30 s (median 5.0 s, slowest 6.4 s in the sorted tail). texting-2 had 25 turns with 9 over 30 s (median 3.6 s, slowest 4.1 s). The 'over 30 s' count is from the turn-time column of the log, measured on Linux with the release_speed helper.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3409 tool"],"by":["claude-code"]} -->
+
+## D-51226 release-gate: speed compares the slowest tenth and late turns, not the median alone
+Decision: release_speed.py compares each journey's slowest tenth of turns and its late turns with the last release too, not only the median turn. A texting journey over 8 times its Mac's own time or never answered is refused beside the same in the last release.
+Why: release-qa's MUST 2 (commit d7d33034f). The median hid slow texting turns; the slowest tenth read 5.9, 5.8 and 4.1 on three recent runs against a median of 3.7, 4.1 and 2.6.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3532 agent","4a4609a7:L3541 agent","4a4609a7:L3552 tool"],"by":["claude-code"]} -->
+
+## D-51227 release-gate: hang stops of the tests' own are set aside only up to a ceiling
+Decision: storm_hangs.py sets aside a main-thread stop that the tests' own automation alone caused, but only up to 3 such stops or 30 s in all, printed in the summary; past either, SCREENS-HANGS fails. A launch's own stops are never set aside.
+Why: release-qa's MUST 4 (commit 31d0b5e34): "nobody can say that none of them is the app's."
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3565 agent","4a4609a7:L3571 tool","4a4609a7:L3577 agent"],"by":["claude-code"]} -->
+
+## D-51228 release-gate: the floating window's line comes from OneLookSurfacesTests; no shell line lands in a picture
+Decision: the screens job no longer cuts a corner of Home (the place the floating window covers on purpose) and counts it as captured. The record's floating-window line comes from AmikaPhoneTests/OneLookSurfacesTests.swift.
+Why: ship-fix's two asks (commit 88bcf54e6), citing that the cut picture held a shell line and the floating window was not the app's.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3681 agent","4a4609a7:L3687 tool","4a4609a7:L3499 tool","4a4609a7:L3493 tool"],"by":["claude-code"]} -->
+
+## D-51229 release-gate: a Watch not-measured row needs a bare input probe or a real Watch turn beside it
+Decision: release_check accepts a Watch row as not-measured only when the bar's audio error comes with a bare input probe, or a real Watch's turn is beside it. draft copies crash-storm's words for that reason.
+Why: release-qa's MUST 1 (commit f53cab578, half done): the audio system's error line also comes from the app's own audio engine, so an app that sets its session up wrongly would look the same.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3690 agent","4a4609a7:L3699 agent","4a4609a7:L3705 tool"],"by":["claude-code"]} -->
+
+## F-ci-51203 macOS arm64 jobs can starve: Compile 51404824691 got no Mac for three jobs
+On candidate 3 (batch68 7b0a736f6), Compile run 51404824691: jobs `apple`, `release-probe` and `core-mac (motion)` were cancelled with 0 steps and the annotation "The job was not acquired by Runner of type hosted even after multiple attempts. Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." `core-mac (others)` ran and failed: "The action 'AmikaCore swift test (watched)' has timed out after 20 minutes." It had passed 515 s tests before the limit. No typed Watch crisis result exists for candidate 3; a new Compile is needed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3711 tool","4a4609a7:L3721 tool","4a4609a7:L3724 tool","4a4609a7:L3727 agent"],"by":["claude-code"]} -->
+
+## F-tests-51205 Hang-watcher end line: plain kill prints no Terminated in this Linux bash
+The test for storm_shots.sh expected "Terminated" in the log when the hang watcher is ended. On this Linux shell (GNU bash 5.2.21) a plain `kill` of a disowned job prints nothing, so the assertion failed with stderr ''. The Mac's bash 3.2 reports a job ended by TERM. The test now ends the watcher with `kill -KILL` and expects "Killed". Tried first: replacing `disown` in the script; the failure stayed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3666 tool","4a4609a7:L3670 agent","4a4609a7:L3671 tool","4a4609a7:L3675 agent","4a4609a7:L3676 agent","4a4609a7:L3678 tool"],"by":["claude-code"]} -->
