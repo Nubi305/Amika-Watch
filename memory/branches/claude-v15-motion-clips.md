@@ -218,7 +218,7 @@ Replaces F-tools-26804.
 
 Bash tool timeouts (seen in this project): a call with no timeout set was moved to the background at 120 s, with the notice "Command did not complete within its 120s timeout and was moved to the background (ID: ...)"; the tool said to read the output file and not start a second copy. Calls with `timeout` 600000 ms ran in the foreground for 125 s and 147 s without moving. An earlier HomeBisect run was moved after 600 s with "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command". Read the output file with Read, or wait for the notice; never start a second copy.
 
-<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2136 tool","27b22fcf:L2178 agent","27b22fcf:L2204 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2136 tool","27b22fcf:L2178 agent","27b22fcf:L2204 tool"],"missed":["2026-12-23 known_failure"],"by":["claude-code"]} -->
 
 ## D-18211 Clasped hands: the upper hand comes off the other and is laid on it from above, not kept on a lattice
 Decision: the upper of two clasped hands comes off the other before it moves, then is laid on it from above (VoicePerformance handsPose, with the `holding` input). Shrug no longer passes through the other hand.
@@ -317,3 +317,43 @@ After merging 05034f00a into the lead, `swift build` failed at AmikaCore/Sources
 On voice-wire 05034f00a, DrawnSpeechTests' head-roll step bound (0.35 a frame, :407) is passed on 22 to 30 of 60 seeds (worst 0.406); the change-of-step bound (:411) fails on 14 to 16 of 60 (worst 0.136 to 0.141); the torso bound fails on 15 to 19 of 60 (worst 1.06). Measured with a ManySeeds run (scratchpad many.sh) in /home/user/vw-wt. The clips do not need 0.4 on this evidence.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3329 tool","27b22fcf:L3377 tool","27b22fcf:L3384 agent"],"by":["claude-code"]} -->
+
+## D-18216 Voice-wire merged into the motion-clips branch, not rewritten
+Decision: merge voice-wire commit 05034f00a into claude/v15-motion-clips as commit 91df12d80, pushed with [skip ci].
+Why: voice-wire already wires her spoken line to the drawn body, so it is merged, not written twice. Its tighter DrawnSpeech bounds are kept.
+Gate: focused tests only (712 tests in 151 suites passed); the full gate has not run yet.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3591 agent","27b22fcf:L3590 agent"],"by":["claude-code"]} -->
+
+## D-18217 Her stressed-word lean is smaller and slower; head steps on words capped at 53
+Decision: DrawnSpeech leanRoll 1.1 to 0.9 degrees; lean rise 0.65 s, hold 0.25 s, fall 0.8 s; AliveDirector fastestRoll 18 to 17; HeadLook fastestShown 56 to 53.
+Why: noHeadOrShoulderJumpsOnSixtySeeds failed with shoulders 0.140211620261798 on seed 332598 (bar 0.135), and herWordsMoveHerSmoothly failed with max step 4.083537853767306 px (bar 4). After the change the words step measured 3.92 px.
+Rejected: a per-move shoulder cap (moveMost 5 then 4 degrees); the shift came from her own weight change, not the line, so the cap never applied and was removed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3521 tool","27b22fcf:L3541 tool","27b22fcf:L3558 tool","27b22fcf:L3564 agent","27b22fcf:L3565 tool","27b22fcf:L3584 agent","27b22fcf:L3585 tool"],"by":["claude-code"]} -->
+
+## D-18218 Idle drawn body: BodyBend edit and PetState equality by number
+Decision: a BodyBend.swift edit (bend.py) and PetState `==` compared by a number, not the rawValue string (Pet.swift), to cut the idle drawn body's CPU.
+Why: idle callgrind was 32,744,081,502 Ir against a bar of 11.19 G; after the BodyBend edit it was 11,316,429,375 Ir with the same output to 0.01 px. The code comment says 'By number, not by name: every frame of hers asks this about twenty times.' The PetState change has no measured result in the transcript yet, and the bar is not yet met.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3791 tool","27b22fcf:L3795 agent","27b22fcf:L3806 agent","27b22fcf:L3812 agent"],"by":["claude-code"]} -->
+
+## F-build-18209 drawn harness on Linux: two AmikaCore copies, two compile errors and their fixes
+The `drawn` harness in /home/user/drawn builds against two AmikaCore copies: `new` (the branch) and `c3` (worktree /home/user/today-wt at 7b971b613).
+The baseline `c3` has no AliveFrame.browMix (unverified): `error: value of type 'AliveFrame' has no member 'browMix'`. Fix: set it under `#if NEW`.
+main.swift needs `@MainActor` on `measure`: `error: main actor-isolated var 'voice' can not be mutated from a nonisolated context`.
+A release build of drawn takes about 495 s on this box (Build complete! (494.82s)).
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3700 tool","27b22fcf:L3712 tool","27b22fcf:L3717 agent","27b22fcf:L3688 tool"],"by":["claude-code"]} -->
+
+## F-motion-18204 Head dip on loud syllables, new vs baseline c3 (blind video, 10 seeds)
+Measured on /home/user/voice30/reply30.wav (30 s, 24 kHz): head dip on 35 loud syllables is 0.75 px for new vs 0.39 px for c3 (10 seeds); mouth-to-loudness r 0.79 for both; face range x 57 vs 32 px, y 28 vs 22 px.
+The two were rendered as a blind video, /home/user/drawn/out/reply-drawn.mp4; the side key is in out/coin and was not read in this transcript.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3739 tool","27b22fcf:L3744 agent"],"by":["claude-code"]} -->
+
+## F-motion-18205 Idle drawn body CPU by callgrind (Ir)
+Idle run, callgrind instructions: new 32,744,081,502 before the BodyBend change; 11,316,429,375 after it (bar 11.19 G); new with bend off 5,646,525,729; baseline c3 3,947,284,629.
+Use callgrind for these numbers: wall-clock per-frame timings from the same runs were noisy.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3746 tool","27b22fcf:L3791 tool","27b22fcf:L3795 agent"],"by":["claude-code"]} -->
