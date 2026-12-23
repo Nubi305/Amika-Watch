@@ -813,3 +813,9 @@ claude/v15-batch69 at b3dcd6cd5 = candidate 3 7b0a736f6 + crash-storm 462fcaeb7 
 Why: The lead's full gate on the verified tree, 2026-12-23 21:30 UTC: GATE_EXIT=0 on 39dd96ac8 (30 steps; core 5,794 tests in
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27859 The Talk fix goes into candidate 4 before a Mac picks it up; the feature branches join next as batch70
+Joined locally on claude/v15-batch69 at 84eaef68f (b3dcd6cd5 + ship-fix 8202ac134); 6 changed Swift files parse, lints clean; the lead's full gate runs on the verified tree (task blmpgla0h, gate_c4c.log). On exit 0: push with a new Compile request line (the queued run is replaced), tell crash-storm the new sha. Not proven on a phone until the build is installed. TRIAL JOIN of the finished feature branches onto candidate 4 (branch trial-b70 in wt-c3, b9c226dd4): release-gate 0faf5cc4a, reach b7e0c1316, awake-2 982134da0, her-sense f4d889a23, web-act 30f259632, phone-look 19762f2da and motion-clips 5395d5d17 merge clean; everywhere 2f5d874f9 and her-skills 1fbb873c1 conflict only in docs/compile/REQUEST.md (the lead's line wins). Its gate runs after candidate 4's. memory-max's first table on her real mind (40 talks, seed 1): 74 of 176 kept rows were never told, 27 likings invented, 116 guessed pronouns.
+Why: The user, 2026-12-23 about 21:45 UTC: 'for some reason the talk button is not working'. ship-fix b8064bfec fixes the cause found on their phone (listening ended 1.6 s after a click at the tap): the first 0.3 s is not judged, a sound under 0.2 s is a click and starts nothing, nobody speaking gets 8 s, half a second before the first word is kept; ShipFixLiveListeningTests has the five cases. Candidate 4's Compile 51440908558 was still queued for a Mac.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
