@@ -124,3 +124,13 @@ No MUST in the diff since ddeb0cefb. The her-messages tests pass on Linux: 176 t
 'yo come down' and 'come outside' are not read as arrivals: they are held as a commitment with her draft and one-tap Send by day, and are quiet at night. 'im at your door ring ring' and 'im here where are you' are held without the arrived reason, so by day they come at normal level. Suggested fix: add come down, come outside and come out to the arrival patterns.
 
 <!-- librarian {"since":"2026-12-23","evidence":["f0c6046e:L1437 agent"],"by":["claude-code"]} -->
+
+## F-review-89302 her-skills 1fbb873c1 review: calendar-change code not yet compiled on a Compile
+Read-only review of claude/v15-her-skills at 1fbb873c1 (scratch worktree, removed). Core tests: 5676 tests in 898 suites passed, 1 known issue. A probe of about 90 made-up asks gave no mass cancel, no change without a whole yes, and the care-episode hold. Not run: the full gate, lint_crash, anything on macOS. MUST: AmikaPhone/Services/PhoneCalendarWrite.swift (make, which moves or deletes a real event) and PhoneHands.swift:564-569 have no Compile on this sha; the only check is the source-text test theAppIsWiredToTheEngine in HandsPhoneAloneTests.swift:244. Clear it with one green Compile on the merge sha.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f0c6046e:L1606 agent","f0c6046e:L1573 tool","f0c6046e:L1598 tool","f0c6046e:L1603 tool"],"by":["claude-code"]} -->
+
+## F-tools-89302 Guard switches: one temporary env switch per guard in a scratch copy
+To check that each new guard has a test, a temporary file ZMut.swift in a scratch copy defined amikaMut(name), which reads the AMIKA_MUT environment variable. Each switch was run as its own swift test with --skip-build and the related filter. Result for her-skills 1fbb873c1: 19 of 20 switches fail a named test; the one that passed (C9, the other tool's thing words at HandsCalendarChange.swift:101) has no test. Scratch copy and worktree removed afterwards.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f0c6046e:L1560 agent","f0c6046e:L1588 agent","f0c6046e:L1589 tool","f0c6046e:L1597 agent","f0c6046e:L1598 tool","f0c6046e:L1603 tool"],"by":["claude-code"]} -->
