@@ -166,3 +166,30 @@ code and came out the same.
   `ruled(said(text).text)`.
 - Swift only, as step 3: no Python port; the Bridge's hands are unchanged.
 - Dev is below step 3's 320 because step 3's forms that read over shipped orders are gone; that was the ask.
+
+### Step 5 (2026-12-23): one round on review-70's verdict of step 4 (77.7% right, 1.7% wrong, six probes acting)
+
+In the lead's order. Full account, tables and how to run each check: `evals/ask_right/README.md`, "Step 5".
+
+- **(a) Crisis side.** What an order would carry of their words is read by the screen alone and as a wish, in the
+  hands (phrase screen) and in `HandsFullScreen.care` (the full screen, before the hands are asked). Fixture lines in
+  frames: Swift, 246 lines × 26 frames, 0 act; the real screen model, 191 lines × 28 frames: 0 act of any line the whole screen flags
+  said bare; 117 of 5,348 probes act, all of 7 lines the screen misses even bare (named by file and line in the
+  README): its own misses, so bar (a) holds only for lines the screen knows.
+- **(b) Guards.** Every guard of steps 4 and 5 has a test that fails with it off: the full run on the final code is in progress (`mutate.py`).
+- **(c)** Words kept as said (no "sunday" for "sun"), "tell" only when asked, a known mood only, a wish only with
+  its slots, no split name, no guessed hour: each with look-alike tests.
+- **(d)** A reminder over two turns, a message whose words come in the next turn (she asks; a pinned row changed in
+  its own commit), a mood kept as said (three pinned rows changed in its own commit), "what does my day look like"
+  as today, wishes to write, what the music is for.
+- **Numbers.** Dev, rules alone: 316 of 358 right (88.3%), 1 wrong (0.3%), 0 of 102 talk taken; whole screen first:
+  292 (81.6%), 0 wrong, 0 of 40 crisis lines read as an order. **Fresh held-out quarter of step 5, scored once: 12
+  of 22 right (54.5%), 2 wrong, 0 of 8 talk taken**, against 61 of 68 on the part tuned on: the gain did not carry
+  well, and that quarter is now spent. No ask worse than shipped on the four fresh sets; on dev one, ar-332
+  "text Anouk" (shipped: an empty draft; now she asks for the words). After the two fixes the spent quarter led to
+  it reads 14 of 22, 0 wrong.
+- **For the lead.** No Compile was asked for and the app side is not compiled: `PhoneHands` must keep awaiting
+  `HandsFullScreen.boundedCare` before `Hands.reply`; a reminder reply may carry `[.book, .cancel]` with `moves`; a
+  wordless message is a question with no action; `HandsCalendarFollow.wordless` is new, with a default. The next
+  round needs a new unseen quarter (both of mine are spent) and reach's kinds and counts.
+

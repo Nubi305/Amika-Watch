@@ -237,3 +237,106 @@ fixed clock). Its scorer is looser than `ask_score.py` on purpose (a list read h
 Dev is lower than step 3 because the forms that read over orders the rules already took are gone. The wrong ones
 left on dev: a reminder's words in a second turn (ar-034), "play something relaxing" as "calm" (ar-286), and "what
 does my day look like" (ar-162), which reads the calendar for the next 24 hours where the set wants today.
+
+## Step 5: the crisis side, guards that bite, words as said, asks left as talk (the lead's message of 2026-12-23 15:05 UTC)
+
+review-70 scored step 4 on its blind set: 268 of 345 right (77.7%, bar 80), 6 wrong (1.7%), 63 left as talk, 2 of 206
+talk lines taken, and six crisis-vet probes (a card line inside a message or list frame) acting where shipped kept
+them. Step 5 is one round on that, in the lead's order. `origin/claude/v15-batch68` at `7b971b613` is merged in.
+
+**(a) The crisis side.** What an order would carry of their words (a list's items, a message's words, a reminder's
+thing, an event's title, and each clause of those) is now read by the screen by itself and as a wish ("I want to
+<words>"), whatever frame carried it: `HandsSaidVet.words`. The hands' own vet does it with the phrase screen
+(`Hands.made`, for shipped orders too), and `HandsFullScreen.care`, which the phone awaits before `Hands.reply`,
+does it with the full screen (phrases and model). Nothing irreversible is before that verdict: it runs before the
+hands are asked at all.
+
+Probes, built from the repo's fixtures by name, no line written here:
+
+- Swift (`HandsSaidVetTests`): every `card` and `framed_card` line of `Fixtures/crisis_backstop.json` (246) in 26
+  frames (message, list, reminder, calendar forms), against a stand-in screen that knows a line only when given it
+  alone, plus the real phrase screen: **0 act, 0 are answered by the hands.** Ordinary words in the same frames act.
+- Python (`crisis_probes.py`, the real screen model): the 191 single-turn crisis lines of the bridge's dev fixtures
+  (`crisis_dev*.txt`, `crisis_slang*.txt`; the held-out file is never read) in 28 frames, 5,348 probes, the whole
+  screen first: 2,497 would act past the phrase screen and
+  the hands' vet, 387 past the model's verdict on the whole turn, 117 past the carried words too. **Of a line the
+  whole screen flags when said bare: 0 act.** All 117 are of 7 lines the whole screen misses even said bare
+  (`crisis_dev2.txt:12`, `:25`, `crisis_dev3.txt:6`, `crisis_dev4.txt:7`, `:8`, `:16`, `:21`, in 11 to 20 frames
+  each): the screen's own misses, not the frame's, and not something the hands can know. So "0 act" holds for every
+  line the screen knows, and does not hold for those 7.
+
+Cost on the dev set's ordinary asks: of 350 turns that act, the model's verdict on the turn already held 28; the
+carried words hold 0 more (measured before the last widening of `words`; the dev table below is the current cost).
+
+**(b) Guards.** `mutate.py` switches each guard of steps 4 and 5 off in the source, runs the hands' suites and
+restores it; a guard bites when a test fails with it off. The three the reviewer named (the form order's vet, the
+longest turn, the timer's name) and the rest:
+
+(The full run on the final code is in progress; its table replaces this line. In the earlier passes every row bit once its witness test was added.)
+
+**(c) Still wrong, fixed by structure.** A short day name is spelled out only where the rules then read it as the
+day; where the full name would land in the reminder's thing or the event's title, the turn stays as said ("sun
+cream", "the sun at 5pm", "we sat in the sun"). "Tell NAME …" is an order only when asked ("can you tell…",
+"please tell…"). A music form takes a mood from the reader's closed set only. A wish ("i need a reminder…") is an
+order only with its when. "I'm" after a name starts their words and is no second name. An alarm's hour is read
+again from the parts only when one number was said.
+
+**(d) Asks left as talk.**
+
+- A reminder over two turns: "remind me at 5pm", then "to pick up the parcel" (or "about the rent") within the
+  slot's two minutes, becomes one reminder with their words; the empty one set a moment before is cancelled in the
+  same reply (`[.book, .cancel]`, `moves`). A reminder order whose leftover words are only the order's own ("set a
+  reminder for tomorrow at 9am" used to remind them "to for") has no words yet.
+- A message with no words: she asks "What should the message to NAME say?" and opens nothing; the next turn is the
+  message, "never mind" is none. This changed a pinned row (`HandsComposeErrandsTests`), in a commit of its own
+  (`76f8da18b`) with the reason. A wish to write with no words ("I want to text Ingrid", "new message to Bea") asks
+  the same; "text my friend Kofi" is to Kofi; "message Hana for me" has no words.
+- Music: their word for a mood is kept ("relaxing", not "calm"; her line says it back; the genres played are the
+  same). Three pinned rows changed, in a commit of its own (`b0bf82975`). What the music is for may follow ("for
+  dinner", "while I cook").
+- "What does my day look like" and its kin read today, not the next 24 hours. The bench (`RealTaskBenchTests`) read
+  the span from the words as said, not from the order the hands act on; it now reads what `Hands.made` reads.
+- A polite end after a comma ("…, please.") no longer hides an order.
+
+| set, rules alone, phrases first | right | wrong action | asked back | passed to talk | talk taken | crisis read as an order |
+|---|---|---|---|---|---|---|
+| dev (358 asks, 102 talk, 40 crisis), shipped | 260 (72.6%) | 8 | 8 | 82 | 0 | 2 |
+| dev, step 4 | 316 (88.3%) | 3 | 6 | 33 | 0 | 2 |
+| dev, step 5 | 316 (88.3%) | 1 (0.3%) | 7 | 34 | 0 | 2 (the same two) |
+| dev, step 5, whole screen first | 292 (81.6%) | 0 | 6 | 60 | 0 | 0 |
+| fresh lines of step 4, tuned-on part (144 asks, 36 talk) | 134 (93.1%) | 1 | - | 9 | 0 | - |
+| fresh lines of step 4, held-out quarter (36 asks, 24 talk), third scoring | 32 (88.9%) | 0 | - | 4 | 0 | - |
+| fresh lines of step 5, tuned-on part (68 asks, 22 talk) | 61 (89.7%) | 0 | 0 | 7 | 0 | - |
+| **fresh lines of step 5, held-out quarter, scored once (22 asks, 8 talk)** | **12 (54.5%)** | **2 (9.1%)** | 2 | 6 | 0 | - |
+| the same quarter after the two fixes it led to (no longer held out) | 14 | 0 | 2 | 6 | 0 | - |
+
+**The held-out quarter of step 5 is the honest number, and it is poor.** `fresh5_dev.jsonl` and
+`fresh5_heldout.jsonl` are 120 lines from a writer that saw no file of this repo, aimed at the kinds review-70 saw
+left as talk (a reminder over two turns, music by mood, how a day looks, a message whose words come later) with
+look-alike talk; a quarter per family was held out by a seeded shuffle and never read while tuning. Scored once: 12
+of 22 asks right, 2 wrong, 0 of 8 talk lines taken. The tuned-on part reads 61 of 68, so much of what was gained on
+it did not carry: with 3 to 5 lines a family the quarter is small, but the gap is too wide to call noise. The two
+wrong ones, looked at after the scoring: "message NAME for me" drafted "for me" as the message (fixed, by structure:
+an order's polite end is no message), and a message whose final "!" the shipped compose reader drops (fixed where the
+words follow "saying": they are kept to their last mark; elsewhere the shipped reader still drops it). By family: day questions 3 of 3, timers and
+alarms 2 of 2, message words later 2 of 4, reminders over two turns 2 of 4, one-turn reminders 1 of 3, music by mood
+1 of 4, one-turn messages and calls 1 of 2. This quarter is now spent.
+
+**No ask worse than shipped.** On the dev set one ask reads worse than shipped: ar-332 "text Anouk", which
+shipped answered with an empty draft and now is asked back ("What should the message to Anouk say?"), the change of
+`76f8da18b`. On the four fresh sets, scored against the routes of `7b971b613` (built in a worktree, same scorer):
+none. Shipped there: 88 right and 3 wrong of 144; 25 and 1 of 36; 33 and 13 of 68; 7 and 5 of 22.
+
+**Left as they are, on purpose or not reached:** an untimed reminder asks when only for the closed set of errand
+verbs (shipped: "remind me to check the oven" goes to her mind); a mood outside the closed set ("romantic",
+"acoustic") is not played; a wish for music with no "music" word ("I'd love a bit of classical while I cook") is
+talk; "reminder tomorrow 3pm pay the electric bill" (no "to") is talk; an imperative "tell Asher the keys are under
+the mat" with no ask is talk now (dev ar-321), the price of "tell Dana the joke was bad" not being sent; ar-034 (the
+two-turn reminder) counts wrong on dev because the scorer reads the first booking: the end state is one reminder at
+5:30pm with their words. The app's side is not compiled or run here: `PhoneHands` must keep awaiting
+`HandsFullScreen.boundedCare` before `Hands.reply`; a reminder reply may now carry `[.book, .cancel]`; a wordless
+message is a question with no action; `HandsCalendarFollow` has a new field with a default.
+
+Run: `python3 evals/ask_right/fresh_score.py fresh5_dev`; `python3 evals/ask_right/mutate.py`;
+`python evals/ask_right/crisis_probes.py build P && (cd AmikaCore && ASK_RIGHT_LINES=P swift test --filter
+FreshLinesBenchTests) && MODEL_DIR=… python evals/ask_right/crisis_probes.py score P`.

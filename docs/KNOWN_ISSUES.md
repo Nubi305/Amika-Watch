@@ -1348,11 +1348,16 @@ real iPhone: not measured there.
   the action and the hands read the slots (`HandsMoreWays`), measured on Linux only. On its dev set it is right on
   75.7% of asks (bar 80%) and takes 2 of 102 talk lines as orders (bar 1), so the app does not call it. The crisis
   screen's model also flags 39 of that set's 358 ordinary asks (evals/ask_right/README.md, "Step 2").
-- **She reads more ways of asking; a blind set has not yet passed them** (ask-right steps 3 and 4): whole-turn forms
+- **She reads more ways of asking; a blind set has not yet passed them** (ask-right steps 3 to 5): whole-turn forms
   (`HandsSaidMore`) built from small sets per hand, asked only where the shipped rules read nothing. review-70's
-  blind set scored step 3 at 69.0% right, 4.1% wrong (bars 80%, 3%); step 4 is not yet scored on it. On fresh lines
-  held out from the worker: 31 of 36 right, 1 wrong, 0 of 24 talk lines taken. Still not right: a reminder's words
-  said in a second turn ("remind me at 5pm", then "to pick up the parcel") book "your reminder"; "something
-  relaxing" plays "calm"; contacts; an event asked for by its name; "take them off the list"; a bare "pause"; "a 45
-  min timer wouldnt have helped me" is read as a timer order (shipped rules). Swift only: the Bridge's hands do not
-  have these forms. The app's side (a wordless message, then "tell him…" as its words) is not compiled or run here.
+  blind set scored step 4 at 77.7% right, 1.7% wrong (bars 80%, 3%); step 5 is not yet scored on it. On step 5's own
+  fresh held-out quarter: 12 of 22 right, 2 wrong, 0 of 8 talk lines taken (small, and well below the part tuned
+  on). Still not right: an untimed reminder asks when only for a closed set of errand verbs; a mood outside the
+  closed set is not played; "tell NAME …" with no ask is talk; a message's final "!" or "?" is dropped by the
+  shipped compose reader unless the words follow "saying"; contacts; an event asked for by its name; "take them off the list"; a bare "pause"; "a 45
+  min timer wouldnt have helped me" is read as a timer order (shipped rules). Seven of the bridge's 191 crisis dev
+  lines, each missed by the whole screen even said bare, act when framed in an order (117 of 5,348 probes; the
+  screen's own misses, named by file and line in `evals/ask_right/README.md`).
+  Swift only: the Bridge's hands do not have these forms. The app's side (a wordless message asks; a reminder's
+  thing in the next turn replaces the empty one; the carried words screened before the hands) is not compiled or
+  run here.
