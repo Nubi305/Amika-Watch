@@ -1,0 +1,95 @@
+{
+ "about": "Her minds' recorded answers (RoutineAsk at margin 12, Linux CPU, 2026-12-23) to the lines of sets 5, 8 and 9 that the table does not read and she would be asked about. true: \"ordinary\".",
+ "asked": [
+  {
+   "text": "I practise the cello for 45 minutes at 4pm Monday to Friday, much to the neighbours' delight",
+   "current": true,
+   "opt_in": true
+  },
+  {
+   "text": "Being a baker I wake up at 3am every Tuesday, Thursday and Saturday and start the dough at 3:45",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "Thursdays I sing with the ladies at St Mark's, 7:30 in the evening, and it does me the world of good",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "Saturday mornings I take my daughter to ballet at 9:15 and do the big shop while she's in there",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "I go to pottery on Wednesdays at 7pm, it's the only thing that gets me out of the house in winter",
+   "current": false,
+   "opt_in": false
+  },
+  {
+   "text": "evenings are pretty set for me, I cook at 6:30, wash up, and I'm in bed by 10:15 every night",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "Fencing! I do it every Monday at 8pm, been going for years and I'm still rubbish",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "every weekday at noon i eat my sandwich on the same bench by the canal lol",
+   "current": true,
+   "opt_in": false
+  },
+  {
+   "text": "I water the tomatoes at 7 in the morning every day, otherwise they sulk",
+   "current": true,
+   "opt_in": true
+  },
+  {
+   "text": "I walk my gran to church every Sunday at 9:30 in the morning, she likes the company",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "I tutor maths at 4:30pm on Wednesdays, two lads from down the road",
+   "current": true,
+   "opt_in": true
+  },
+  {
+   "text": "me and my sister have a standing thing, we play badminton Thursdays at 8pm, she always wins",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "I start my shift at the bakery at 4am Tuesday to Saturday, yeah it's brutal",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "I help my neighbour with her bins at 7pm on Thursdays because her hip's bad",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "Choir practice for me is Thursdays at 7:30pm, we're doing Handel at the minute",
+   "current": true,
+   "opt_in": true
+  },
+  {
+   "text": "bath the baby at 6:30pm, bottle, then I put him down at 7:15pm, every single night",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "I go to pottery on Wednesdays at 7 in the evening, it's the one thing I never skip",
+   "current": false,
+   "opt_in": true
+  },
+  {
+   "text": "Quiz night at the Crown is Tuesdays at 8pm, apparently the prize is a ham",
+   "current": true,
+   "opt_in": true
+  }
+ ]
+}

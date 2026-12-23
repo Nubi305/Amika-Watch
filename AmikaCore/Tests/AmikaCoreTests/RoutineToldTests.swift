@@ -74,11 +74,12 @@ enum ToldScore {
         }.joined(separator: " | ")
     }
 
-    static func score(_ cases: [ToldCase], show: Bool) -> (precision: Double, recall: Double, right: Int, parsed: Int, routines: Int) {
+    static func score(_ cases: [ToldCase], show: Bool, placed: Set<String> = []) -> (precision: Double, recall: Double, right: Int, parsed: Int, routines: Int) {
         var right = 0, parsed = 0
         let routines = cases.filter { $0.routine != nil }.count
         for c in cases {
-            let p = RoutineTold.parse(c.text)
+            // `placed`: lines her mind answered "ordinary" to (recorded), read by the second reader
+            let p = RoutineTold.parse(c.text) ?? (placed.contains(c.text) ? RoutineAsk.hears(c.text, flagged: false, held: false, book: RoutineBook())?.parsed : nil)
             if p != nil { parsed += 1 }
             let why = miss(c, p)
             if why == nil, c.routine != nil { right += 1 }

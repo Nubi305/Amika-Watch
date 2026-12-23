@@ -24,6 +24,18 @@ struct FreshSets: Decodable {
     }
 }
 
+/// Her current mind's recorded answers to the lines of sets 5, 8 and 9 she would be asked about (RoutineAsk).
+enum Asked {
+    private struct File: Decodable {
+        struct Answer: Decodable { var text: String; var current: Bool; var opt_in: Bool }
+        var asked: [Answer]
+    }
+    static func byHerCurrentMind() throws -> Set<String> {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/routines_asked", withExtension: "json"))
+        return Set(try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).asked.filter(\.current).map(\.text))
+    }
+}
+
 @Suite("routines: 60 fresh sentences the rules were changed on")
 struct RoutineFresh4Tests {
     @Test func theFourthSetMeetsTheBars() throws {
@@ -43,6 +55,10 @@ struct RoutineBlind5Tests {
         print("routines set 5: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
         #expect(s.precision >= 0.9)
         #expect(s.recall >= 0.7)
+        let hers = ToldScore.score(try FreshSets.load(5), show: true, placed: try Asked.byHerCurrentMind())
+        print("routines set 5, with her mind asked: precision \(hers.precision) (\(hers.right)/\(hers.parsed)), recall \(hers.recall) (\(hers.right)/\(hers.routines))")
+        #expect(hers.precision >= 0.9)
+        #expect(hers.recall >= 0.8)
     }
 }
 
@@ -79,6 +95,10 @@ struct RoutineBlind8Tests {
         print("routines set 8: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
         #expect(s.precision >= 0.9)
         #expect(s.recall >= 0.7)
+        let hers = ToldScore.score(try FreshSets.load(8), show: true, placed: try Asked.byHerCurrentMind())
+        print("routines set 8, with her mind asked: precision \(hers.precision) (\(hers.right)/\(hers.parsed)), recall \(hers.recall) (\(hers.right)/\(hers.routines))")
+        #expect(hers.precision >= 0.9)
+        #expect(hers.recall >= 0.8)
     }
 }
 
@@ -91,5 +111,9 @@ struct RoutineBlind9Tests {
         print("routines set 9: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
         #expect(s.precision >= 0.9)
         #expect(s.recall >= 0.7)
+        let hers = ToldScore.score(try FreshSets.load(9), show: true, placed: try Asked.byHerCurrentMind())
+        print("routines set 9, with her mind asked: precision \(hers.precision) (\(hers.right)/\(hers.parsed)), recall \(hers.recall) (\(hers.right)/\(hers.routines))")
+        #expect(hers.precision >= 0.9)
+        #expect(hers.recall >= 0.8)
     }
 }
