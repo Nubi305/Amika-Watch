@@ -257,3 +257,8 @@ The 40 sealed phone-alone asks (evals/phone_alone/asks_40.jsonl, SEAL sha256 0bf
 To check the phone-alone guards bite, each one was broken in turn with a scripted edit to the Swift source (act without the read-back, care episode not held, date guessed, passed time still changes, no wait for the verdict, calendar.add off ignored, App Intent leaves it waiting, contact name kept in history, contacts not gated, any answer is a yes). Each break made at least one test fail (exit 1). The title-reads-like-orders guard had no failing test until one was added; it then failed when that guard was removed from HandsCalendarChange.swift and passed when restored.
 
 <!-- librarian {"since":"2026-12-23","evidence":["7874e387:L3586 tool","7874e387:L3591 agent","7874e387:L3602 agent","7874e387:L3604 tool"],"by":["claude-code"]} -->
+
+## D-22016 Phone alone: she moves or cancels one calendar event, tells a contact's number, and says what she did, asked in words
+HandsCalendarChange, HandsContacts and HandsDidToday, through Hands.intent. An event is read back and changed only on a whole yes on the next turn; one event, never a series; only while still exactly as read; never one with other people on it (saving it would write to them); never in a care episode. A number is said and never filed. 'What did you do today' without 'for me' stays talk. 40 sealed made-up asks (evals/phone_alone): 29 before, 39 on the first scored run, 40 after one fix. The iPhone code (EventKit, Contacts) is not compiled or run yet.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

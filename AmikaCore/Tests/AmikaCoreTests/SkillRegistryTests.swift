@@ -115,11 +115,12 @@ struct SkillRegistryTests {
             "compose": [HandsReply(text: "", actions: [.compose(ComposeOrder(kind: .message, to: "Sam", body: "made-up"))])],
             "shortcuts": [HandsReply(text: "", actions: [.shortcut(ShortcutOrder(name: "made-up"))])],
             "health": [HandsReply(text: "", actions: [.health(HealthAsk(kind: .sleep, span: .lastNight))])],
+            "calendar.change": [HandsReply(text: "", actions: [.changeEvent(CalendarChange(event: CalendarEvent(title: "made-up", start: Date(timeIntervalSince1970: 1_800_000_000)), to: nil))])],
+            "contacts": [HandsReply(text: "", actions: [.contact(ContactAsk(who: "made-up"))])],
         ]
-        // calendar.change has no rules' turn yet (it moves or cancels an event, which cannot be taken back: it waits);
-        // contacts is a read on the phone; home's writes wait (LateFlag.homeWaits) and its reads do not; mac sends
+        // home's writes wait (LateFlag.homeWaits) and its reads do not; mac sends
         // their words to their Mac.
-        let notTheRules: [String: Bool] = ["calendar.change": true, "contacts": false, "home": true, "mac": true]
+        let notTheRules: [String: Bool] = ["home": true, "mac": true]
         for skill in SkillRegistry.all {
             if let waits = notTheRules[skill.id] {
                 #expect(skill.waitsForVerdict == waits, "\(skill.id)")

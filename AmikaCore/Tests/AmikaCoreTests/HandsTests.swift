@@ -294,7 +294,7 @@ struct HandsIntentTests {
             ("What's on my schedule this afternoon", .calendar),
             ("Schedule a meeting with Dana at 3", nil),  // a change to their calendar: the Mac's tools
             ("Add lunch to my calendar", .calendarAdd),  // errands step 1: she asks for the day and time
-            ("Move my dentist appointment to Friday", nil),
+            ("Move my dentist appointment to Friday", .calendarChange),  // her-skills: read back, moved on their yes
             ("I had a long meeting today", nil),
             ("What a day, I had three meetings", nil),
             ("What do you think of my plans for the weekend?", nil),

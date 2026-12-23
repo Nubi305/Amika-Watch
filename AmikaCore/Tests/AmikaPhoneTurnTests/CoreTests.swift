@@ -186,9 +186,9 @@ import Testing
     /// (The `fired` op's "deed" count is phone-turn's, b51d7821.) Made-up lines.
     @Test func theSixFormsAreTakenOutOnHerPath() async {
         let forms: [(String, String, String)] = [
-            // errands step 1: "put lunch with Bao on my calendar for friday" is the hands' now (they ask the time); a
-            // move is still a calendar change her mind answers.
-            ("move lunch with Bao on my calendar to friday", "[casual_happy]\"Done. I can't add things to your calendar, though.\"", "Done"),
+            // errands step 1: "put lunch with Bao on my calendar for friday" is the hands' now (they ask the time).
+            // her-skills: a move is theirs too now (below); an invitation is still a calendar change her mind answers.
+            ("invite Bao to the lunch on my calendar on friday", "[casual_happy]\"Done. I can't add things to your calendar, though.\"", "Done"),
             ("set a timer for 20 minutes", "[casual_happy]\"20 minutes it is.\"", "it is"),
             ("what do you think of my new jacket", "[casual_happy]\"Sure.\"", "Sure"),
             ("remind me to call mum at 6", "[casual_happy]\"Will do.\"", "Will do"),
@@ -211,6 +211,17 @@ import Testing
             }
         }
         #expect(herPath >= 2)
+        // her-skills: the move is the hands': their own true line (no calendar here to read), nothing changed, and her
+        // mind, which would have said "Done", is not asked.
+        let mind = ScriptMind()
+        mind.raw = "[casual_happy]\"Done.\""
+        let (c, _) = await channel(mind)
+        _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
+        let move = await ask(c, ["id": 3, "op": "turn", "clock": ["mind": "2026-11-20T08:15:00", "store": 1_763_626_500],
+                                 "seed": 0, "text": "move lunch with Bao on my calendar to friday", "context": "[Context: time 2026-11-20T08:15]"])
+        let said = (move["segments"]?.array ?? []).compactMap { $0["text"]?.string }.joined(separator: " ")
+        #expect(mind.seen.isEmpty && move["acted_by"] == "" && move["actions"] == [], "\(move.line())")
+        #expect(!said.isEmpty && !said.contains("Done"), "\(said)")
     }
 
     @Test func theMindsClockIsTheRequestsMinute() async {

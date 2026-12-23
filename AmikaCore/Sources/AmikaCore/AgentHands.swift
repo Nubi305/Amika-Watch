@@ -27,7 +27,10 @@ public enum AgentHands {
         case .shortcuts: return "shortcuts.run"  // hands-more item 1
         case .health: return "health.read"  // hands-more item 2
         case .placeReminder: return "places.remind"  // place-remind: its read-back is its ask (`gate`)
+        case .calendarChange: return "calendar.add"  // her-skills: its read-back is its ask, and it reads first (`tools`)
+        case .contact: return "contacts.read"  // her-skills
         case .listAdd, .listRead: return "lists"
+        case .didToday: return nil  // her own log, read back to them
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
         case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
         }
@@ -64,7 +67,12 @@ public enum AgentHands {
             if case .weather = action { found.append("weather") }
             if case .placeLookup = action { found.append("places.remind") }
             if case .placeRemind = action { found.append("places.remind") }
+            if case .changeEvent = action { found.append("calendar.add") }
+            if case .contact = action { found.append("contacts.read") }
         }
+        // her-skills: whatever intent made it (a read held for ask first has none), a change read back needs its switch on.
+        if reply.proposesChange != nil || intent == .calendarChange { found.append("calendar.add") }
+        if intent == .calendarChange { found.append("calendar.read") }
         if intent == .calendar { found.append("calendar.read") }
         if intent == .listRead { found.append("lists") }
         if intent == .calendarAdd { found.append("calendar.add") }
@@ -99,7 +107,7 @@ public enum AgentHands {
     /// (a read-back for their yes, a confirm, a "which one?", a list clear to confirm) waits for nothing: she says
     /// `askInAmikaLine` and nothing is done. nil: the reply leaves nothing waiting, and goes as it is.
     public static func intentWaitsForNothing(_ reply: HandsReply) -> HandsReply? {
-        let waits = reply.proposes != nil || reply.proposesClear != nil || !reply.confirms.isEmpty || reply.asksWhich != nil
+        let waits = reply.proposes != nil || reply.proposesClear != nil || reply.proposesChange != nil || !reply.confirms.isEmpty || reply.asksWhich != nil
             || reply.placeWaits != nil || reply.actions.contains(where: isPlaceLookup)  // a lookup is read back for a yes
         return waits ? HandsReply(text: askInAmikaLine) : nil
     }
@@ -143,7 +151,12 @@ public enum AgentHands {
     /// The gate before anything is read or asked of iOS (the calendar's permission): off or ask first for a
     /// calendar turn means EventKit is not touched this turn.
     public static func readsCalendar(_ intent: HandsIntent?, policy: AgentPolicy) -> Bool {
-        intent != .calendar || policy.gate("calendar.read") == .run
+        switch intent {
+        case .calendar: policy.gate("calendar.read") == .run
+        // her-skills: a change looks the event up first, so calendar.read counts too; with calendar.add off nothing is read.
+        case .calendarChange: policy.gate("calendar.read") == .run && policy.gate("calendar.add") != .refuse
+        default: true
+        }
     }
 }
 

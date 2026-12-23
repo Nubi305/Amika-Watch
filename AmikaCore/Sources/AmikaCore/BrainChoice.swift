@@ -233,7 +233,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // errands step 3: the weather too stays the Mac's while it is there (its Bridge asks Open-Meteo).
         // errands steps 5 and 7: music, a message or a call too (the Bridge's tools, while the Mac is there).
         if let intent = Hands.intent(text) {
-            guard [.calendarAdd, .weather, .music, .compose].contains(intent) else { return nil }
+            guard [.calendarAdd, .calendarChange, .weather, .music, .compose].contains(intent) else { return nil }
             if let policy, !macRuns(text, intent: intent, policy: policy) { return nil }
         }
         if HandsSlot.bareOrder(text) != nil { return nil }

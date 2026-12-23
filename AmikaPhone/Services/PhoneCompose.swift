@@ -93,6 +93,14 @@ enum PhoneCompose {
         return .answered(order.kind == .facetime ? HandsCompose.facetimeAsked : HandsCompose.callAsked)
     }
 
+    /// her-skills: "what's Sam's number": the same lookup a call by name uses. Nothing is dialed, kept or sent.
+    static func number(_ ask: ContactAsk) async -> HandsErrandResult {
+        do {
+            let match = try await lookUp(ask.who)
+            return HandsContacts.result(ask, match)
+        } catch { return .failed(HandsCompose.contactsSlow) }
+    }
+
     private struct Slow: Error {}
 
     private nonisolated static func keys() -> [CNKeyDescriptor] {

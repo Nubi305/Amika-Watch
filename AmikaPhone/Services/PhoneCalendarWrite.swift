@@ -1,6 +1,8 @@
-// docs/briefs/errands.md step 1: the one write she makes to their calendar. AmikaCore HandsCalendarAdd decides
-// everything (the closed grammar, the read-back, their yes, the crisis vet); this only saves the event iOS is given.
-// She adds a one-off event to the default calendar for new events; she never deletes or moves one.
+// docs/briefs/errands.md step 1: her writes to their calendar. AmikaCore HandsCalendarAdd and HandsCalendarChange
+// decide everything (the closed grammar, the read-back, their yes, the crisis vet); this only saves what iOS is given.
+// She adds a one-off event to the default calendar for new events, and moves or takes off one event (never a series)
+// that is still exactly as she read it back. An event with other people on it is left alone: saving it would write to
+// them, and she never sends without their Send.
 //
 // Permission: full calendar access, asked on their yes when it was never asked (in context: they just said yes to
 // adding it); refused, or restricted: one plain sentence, and nothing is retried.
@@ -24,6 +26,36 @@ extension EventKitCalendarSource {
         case false?: return HandsCalendarAdd.notSaved
         case nil: return HandsCalendarAdd.unconfirmed
         }
+    }
+
+    /// her-skills: moves or takes off the one event she read back; nil when iOS did it, else her line for why not.
+    func change(_ change: CalendarChange) async -> String? {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return HandsCalendarChange.notAllowed }
+        guard let failed = await OffMain.read(within: AwaitBound.personalRead, { self.make(change) }) else {
+            return HandsCalendarChange.unconfirmed
+        }
+        return failed.line
+    }
+
+    private struct Made: Sendable { let line: String? }
+
+    private func make(_ change: CalendarChange) -> Made {
+        let was = change.event
+        let predicate = store.predicateForEvents(withStart: was.start.addingTimeInterval(-1), end: was.ends.addingTimeInterval(1), calendars: nil)
+        let same = store.events(matching: predicate).filter { event in
+            event.status != .canceled && CalendarEvent(title: event.title ?? "", start: event.startDate, end: event.endDate,
+                                                       location: event.location, isAllDay: event.isAllDay) == was
+        }
+        // None, or two alike (the same event in two calendars): she can't be sure which one they said yes to.
+        guard same.count == 1, let event = same.first else { return Made(line: HandsCalendarChange.gone) }
+        guard event.calendar?.allowsContentModifications == true else { return Made(line: HandsCalendarChange.readOnly) }
+        guard !event.hasAttendees else { return Made(line: HandsCalendarChange.othersOnIt) }
+        if let to = change.to, let end = change.toEnd {
+            event.startDate = to
+            event.endDate = end
+            return Made(line: (try? store.save(event, span: .thisEvent, commit: true)) != nil ? nil : HandsCalendarChange.notSaved)
+        }
+        return Made(line: (try? store.remove(event, span: .thisEvent, commit: true)) != nil ? nil : HandsCalendarChange.notSaved)
     }
 
     private func save(_ draft: CalendarDraft) -> Bool {

@@ -25,7 +25,7 @@ public enum HerAbilities {
         case "alarms": return "Sets, lists and turns off your alarms."
         case "timers": return "Starts timers and tells you when they're up."
         case "calendar.read": return "Tells you what's on your calendar."
-        case "calendar.add": return "Adds an event after she reads it back and you say yes."
+        case "calendar.add": return "Adds, moves or cancels an event after she reads it back and you say yes."
         case "lists": return "Adds to and reads your lists, like groceries."
         case "weather": return "Tells you the weather where you are."
         case "places": return "Finds places near you and how long it takes to get there."
@@ -34,7 +34,7 @@ public enum HerAbilities {
         case "compose": return "Starts a message or a call; you tap send yourself."
         case "shortcuts.run": return "Runs a Shortcut you name."
         case "health.read": return "Reads your sleep, steps and heart rate, never writes them."
-        case "contacts.read": return "Finds a person in your contacts when you name them."
+        case "contacts.read": return "Finds a person in your contacts when you name them, or tells you their number."
         case "share.receive": return "Takes what you share to her from other apps."
         case "places.remind": return "Reminds you when you arrive at or leave a place you set, like home or work."
         case "home.read": return "Tells you how the lights, locks and other things in your Apple Home are set."
@@ -46,7 +46,7 @@ public enum HerAbilities {
     /// Why a tool is left as it is by "Turn on everything" (nil: it goes on).
     public static func keptLine(_ id: String) -> String? {
         switch id {
-        case "calendar.add": return "Stays ask first: she reads the event back and adds it only on your yes."
+        case "calendar.add": return "Stays ask first: she reads the event back and adds, moves or cancels it only on your yes."
         case "shortcuts.run": return "Set this one yourself: she warns you first, because a Shortcut can do anything it was built to do."
         case "places.remind": return "Set this one yourself: it needs your location, so it is asked for on its own."
         case "home.read", "home.control": return "Set this one yourself: it reaches your Apple Home, so it is asked for on its own."

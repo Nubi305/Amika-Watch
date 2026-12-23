@@ -20,7 +20,7 @@ public enum HandsChange {
     static let patterns: [String] = [
         // 0: "move the Dana reminder to 11am", "push my 6am alarm to 6:30", "change the pasta timer to 12 minutes".
         lead + #"(?:move|change|push|shift|reschedule|switch|bump|make)(?!\s+(?:off|on|over)\b)\s+(?:my|the|that|this)?\s*(.{0,30}?)\s*"# + kinds
-            + #"\s+(?:to|for|until|till)\s+(.{1,40}?)(?:\s+instead)?(?:\s+please)?\W*$"#,
+            + #"(?:\s+(?:back|forward|up|out))?\s+(?:to|for|until|till)\s+(.{1,40}?)(?:\s+instead)?(?:\s+please)?\W*$"#,
         // 1: "actually make that timer an hour", "make the alarm 7:30 instead".
         lead + #"(?:make|change)\s+(?:my|the|that|this)\s+(.{0,30}?)\s*"# + kinds + #"\s+(an? \w+|\d.{0,30}?|half an hour)(?:\s+instead)?(?:\s+please)?\W*$"#,
     ]
@@ -87,8 +87,10 @@ public enum HandsChange {
     /// The new time of an alarm or a reminder: on its own day unless they name another; with no am or pm, the one
     /// nearer its old time ("7:30" for a 7am alarm is 7:30am). nil when none can be read or it has passed.
     static func moved(_ old: HandsBooking, to: String, clock: HandsClock) -> Date? {
+        moved(from: Date(timeIntervalSince1970: old.fireAt), to: to, clock: clock)
+    }
+    static func moved(from was: Date, to: String, clock: HandsClock) -> Date? {
         let cal = clock.calendar
-        let was = Date(timeIntervalSince1970: old.fireAt)
         var day = cal.startOfDay(for: was)
         let named = dayWord.search(to)?.group(1)
         if let named {

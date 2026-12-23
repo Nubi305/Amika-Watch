@@ -192,3 +192,32 @@ gemma: `ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e`. T
 - **Not done yet:** no model planner is loaded on the phone, so the rules' plan is the only one, and the rules'
   turn still runs every part of a two-part ask even when one fails (round 30b); `SkillPlan` (stop at the first part
   that fails) runs only a model's plan. It takes over when a planner is loaded behind `HandsPlanner`.
+
+## What works with only the iPhone, and what needs the Mac
+
+Every skill in the registry runs on the iPhone alone except one, `mac` (`Skill.needsMac`, tested).
+
+| On the iPhone, no Mac | Say it like |
+| --- | --- |
+| Reminders, alarms, timers: set, list, move, cancel | "push my alarm back to 7:30" |
+| Reminder at a place | "remind me to buy stamps when I leave work" |
+| Calendar: read, add | "am I free Thursday evening", "put the vet on my calendar for Friday at 4" |
+| Calendar: move or cancel an event (new) | "move my dentist to 4", "cancel lunch with Sam on Friday" |
+| Lists: add, take off, read, clear | "add oat milk to the shopping list" |
+| Weather, places and travel time, facts (these use the internet) | "do I need an umbrella tomorrow" |
+| Music | "skip this song" |
+| Message or call: she opens it, you send or dial | "text Priya that I'm running late" |
+| A contact's number (new) | "what's Sam's number" |
+| Shortcuts, Health reads, Apple Home | "run my morning shortcut", "how did I sleep last night" |
+| What she did for you today (new) | "what have you done for me today" |
+
+Needs the Mac: reading and sending mail, web and app tasks, looking at the Mac's screen or camera. The Mac's command
+line (step 4) and servers a person adds (step 3) are not built yet.
+
+**Moving or cancelling an event** is read back with its name, day and time, and done only on a whole yes on the very next
+turn. She changes one event, never a series, and only if it is still exactly as she read it. She leaves alone an event
+with other people on it (changing it would write to them) and a calendar she can't edit. A time she can't read ("the
+14th", "next week") changes nothing. In a care episode she leaves the calendar as it is.
+
+40 made-up asks: 29 right before this pass, 39 on the first scored run, 40 after one fix (`evals/phone_alone`). Not
+measured: a real calendar, address book or voice.

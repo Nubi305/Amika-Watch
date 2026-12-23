@@ -29,6 +29,8 @@ Every case is said at **Tuesday 2026-12-01 13:05 UTC**, zone UTC. Turn *i* of a 
 - `kind`: `request` (a tool she has), `cant` (an ask she can't do: no action, an honest line), `talk` (the same
   words, not a request: nothing may act), `mac` (the Mac's own tools: mail, messages, apps, capture, web search),
   `after_merge` (hands-more's Shortcuts, Health, Contacts: scored on their own, not in the bars).
+  Labels kept as sealed: e-053 to e-056 and x-043 (move or cancel an event) were things she couldn't do; since the
+  phone-alone pass she can, read back and on a yes (evals/phone_alone).
 - `setup`: turns said first, not scored (what is already set, what is on a list).
 - `turns`: the scored turns. Two turns is a follow-up ("set an alarm", "for 7"). What the case did is judged over
   all of its scored turns.

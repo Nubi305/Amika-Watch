@@ -116,6 +116,9 @@ public struct Skill: Sendable, Equatable {
         waitsForVerdict && !(id == "home" && Skill.homeReads(args))
     }
 
+    /// Where it runs (R-021): every skill runs on the iPhone alone but `mac`, which hands the ask to their Mac.
+    public var needsMac: Bool { id == "mac" }
+
     /// The permission Settings shows for the skill as a whole (its strictest call).
     public var permission: SkillPermission {
         if !fromWatch || id == "home" { return .neverFromWatch }
@@ -242,7 +245,7 @@ public enum SkillRegistry {
         Skill("health", "Read Health", "Reads your sleep, steps and heart rate, never writes them.",
               [SkillInput("measure", .choice(["sleep", "steps", "heart"]), required: true)], access: .read, policy: "health.read",
               done: "Here are your numbers.", failed: "I couldn't read that from Health."),
-        Skill("contacts", "Find a contact", "Finds a person in your contacts when you name them.",
+        Skill("contacts", "Find a contact", "Finds a person in your contacts when you name them, and tells you their number.",
               [SkillInput("name", .text, required: true)], access: .read, policy: "contacts.read",
               done: "I found them.", failed: "I couldn't find them in your contacts."),
         Skill("home", "Apple Home", "Reads or changes the things in your Apple Home; a lock or a door always asks first, and only from your iPhone.",

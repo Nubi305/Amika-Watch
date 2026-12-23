@@ -85,6 +85,12 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case health
     /// place-remind (HandsPlaceRemind): "remind me to call Jo when I get home"; the iPhone watches the place.
     case placeReminder
+    /// her-skills (HandsCalendarChange): "move my dentist to 4", "cancel lunch on Friday": read back, done on their yes.
+    case calendarChange
+    /// her-skills (HandsContacts): "what's Sam's number", from their contacts on the iPhone.
+    case contact
+    /// her-skills (HandsDidToday): "what have you done for me today", from her "What I did" log.
+    case didToday
 }
 
 public enum Hands {
@@ -160,6 +166,10 @@ public enum Hands {
         // errands step 2: a whole list order (HandsLists' closed grammar), before the calendar's add ("add milk to my list").
         if let list = HandsLists.intent(text) { return list }
         if HandsCalendarAdd.asks(text) { return .calendarAdd }
+        // her-skills: whole orders of their own closed grammars, before the older readers that would take their words.
+        if HandsCalendarChange.asks(text) { return .calendarChange }
+        if HandsContacts.asks(text) { return .contact }
+        if HandsDidToday.asks(text) { return .didToday }
         if HandsWeather.asks(text) { return .weather }
         if HandsPlaces.asks(text) { return .places }
         if HandsMusic.asks(text) { return .music }
@@ -422,7 +432,7 @@ public enum Hands {
     /// hands-more: what only this iPhone can do (their Shortcuts, their Health), so its hands take it even with the
     /// Mac as her mind: the Bridge has no such tool, and her brain must never say it did one.
     /// place-remind: only the iPhone knows where they are, so it watches places with the Mac as her mind too.
-    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder]
+    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder, .contact, .didToday]
 
     /// Whether the iPhone's hands take a turn of this intent (`onPhone`, or one only the iPhone can do).
     public static func onPhone(_ choice: BrainChoice, macAway: Bool, intent: HandsIntent?) -> Bool {
@@ -596,6 +606,11 @@ public struct HandsReply: Sendable, Equatable {
         case placeLookup(PlaceLookup)
         /// place-remind: watch this place (PlaceReminders, CLMonitor on the iPhone); her line says it is set.
         case placeRemind(PlaceRemindOrder)
+        /// her-skills: move this event or take it off their calendar (their yes to her read-back). One event, never a
+        /// series, and only while it is still as she read it.
+        case changeEvent(CalendarChange)
+        /// her-skills: this person's number, from their contacts; her line is what it finds (HandsContacts.result).
+        case contact(ContactAsk)
     }
 
     public var text: String
@@ -622,6 +637,8 @@ public struct HandsReply: Sendable, Equatable {
     /// errands step 1: she read this event back; their next turn's yes adds it (HandsAfter.proposed). Nothing is
     /// added on this turn.
     public var proposes: CalendarDraft?
+    /// her-skills: she read this change to an event back; their next turn's yes makes it. Nothing changes on this turn.
+    public var proposesChange: CalendarChange?
     /// errands step 2: she asked whether to clear this list; their next turn's yes clears it.
     public var proposesClear: String?
     /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
@@ -807,7 +824,7 @@ extension Hands {
             return held
         }
         for r in [a, b] {
-            guard !r.actions.isEmpty, r.asksWhich == nil, r.confirms.isEmpty, r.proposes == nil, r.proposesClear == nil,
+            guard !r.actions.isEmpty, r.asksWhich == nil, r.confirms.isEmpty, r.proposes == nil, r.proposesClear == nil, r.proposesChange == nil,
                   !r.actions.contains(.askCalendar) else { return nil }
         }
         let aErrand = a.actions.contains(where: errand), bErrand = b.actions.contains(where: errand)
@@ -865,9 +882,9 @@ extension Hands {
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil) -> HandsReply? {
         let made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
-                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst)
+                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst, did: did)
         return careEpisode ? made.map { HandsCare.plain($0, clock: clock) } : made  // care-after: no names, no words of theirs
     }
 
@@ -875,7 +892,7 @@ extension Hands {
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
@@ -987,6 +1004,12 @@ extension Hands {
             guard !HandsPlaceRemind.flagged(text, screen: screen) else { return nil }
             // place-remind: `places` is home and work as set; `placeAskFirst` is AGENT.md's places.remind on "ask first".
             return HandsPlaceRemind.reply(text, anchors: places, askFirst: placeAskFirst, careEpisode: careEpisode, id: id)
+        case .calendarChange:
+            return HandsCalendarChange.reply(text, source: calendar, clock: clock, careEpisode: careEpisode)
+        case .contact:
+            return HandsContacts.reply(text)
+        case .didToday:
+            return HandsDidToday.reply(did, clock: clock)
         }
     }
 }

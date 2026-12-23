@@ -414,10 +414,13 @@ final class PhoneHands {
         let id = UUID().uuidString
         // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
         // (no permission asked, nothing read) until their yes
-        if read?.0 == .calendar, !approvedRead, !AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()) {
+        if let intent = read?.0, intent == .calendar || intent == .calendarChange, !approvedRead,
+           !AgentHands.readsCalendar(intent, policy: PhoneSoul.policy()) {
             slot.forget()
             guard care == nil else { return nil }  // flagged: crisis care's turn, nothing waits
             if PhoneSoul.policy().gate("calendar.read") == .refuse { return AgentPolicy.offReply }
+            // her-skills: a change with calendar.add off is refused before anything is read
+            if intent == .calendarChange, PhoneSoul.policy().gate("calendar.add") == .refuse { return AgentPolicy.offReply }
             if notTheirsTurn { return AgentHands.askInAmikaLine }  // an App Intent's turn never leaves a hold
             agentHeld.holdRead(text, now: Date())
             return AgentHands.askLine
@@ -435,16 +438,17 @@ final class PhoneHands {
             // watch-alone: "in 20 minutes" is from when they said it, for an order for a time only
             let late = turnId.flatMap { askedAt[$0] }.flatMap { HandsLate.takes(said, askedAt: $0, now: now) ? $0 : nil }
             let asked = late ?? now
+            let log: DidLog = self.did  // her-skills: "what have you done for me today"
             let ledger = ledger, calendar = calendar, places = PhonePlaceReminders.shared.anchors
             let placeAskFirst = PhoneSoul.policy().gate("places.remind") != .run
             let make: @Sendable () -> HandsReply? = {
                 Hands.reply(to: said, intent: intent, clock: HandsClock(now: asked, timeZone: .current), ledger: ledger,
                             lists: lists, careEpisode: careEpisode,
                             calendar: calendar, bridge: care, id: id, among: among,
-                            places: places, placeAskFirst: placeAskFirst)
+                            places: places, placeAskFirst: placeAskFirst, did: log)
                     .map { HandsLate.settled($0, askedAt: asked, now: now, timeZone: .current) }
             }
-            guard intent == .calendar else { return make() }
+            guard intent == .calendar || intent == .calendarChange else { return make() }
             // their calendar is read inside: off the main thread, and bounded
             if ProcessInfo.processInfo.arguments.contains("-AmikaUITestSlowHands") {  // StreamingUITests: time to press Stop
                 try? await Task.sleep(for: .seconds(20))
@@ -535,7 +539,8 @@ final class PhoneHands {
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         var listChanged = false
         // an event iOS did not answer for in time may be saved: said too
-        defer { didSome = !booked.isEmpty || !cancelledNow.isEmpty || listChanged || addFailed == HandsCalendarAdd.unconfirmed }
+        defer { didSome = !booked.isEmpty || !cancelledNow.isEmpty || listChanged || addFailed == HandsCalendarAdd.unconfirmed
+            || addFailed == HandsCalendarChange.unconfirmed }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
         for action in reply.actions {
@@ -554,8 +559,14 @@ final class PhoneHands {
             case .askCalendar:
                 break
             case .addEvent(let draft):
-                // errands step 1: their yes to her read-back (PhoneCalendarWrite.swift). Never a delete or a move.
+                // errands step 1: their yes to her read-back (PhoneCalendarWrite.swift).
                 addFailed = await calendar.add(draft)
+            case .changeEvent(let change):
+                // her-skills: their yes to her read-back: this one event moved or taken off (PhoneCalendarWrite.swift).
+                addFailed = await calendar.change(change)
+            case .contact(let ask):
+                // her-skills: a number from their contacts on this iPhone, said and never filed (HandsContacts.result).
+                errand = await PhoneCompose.number(ask)
             case .listAdd, .listRemove, .listClear:
                 // errands step 2: their list, changed in her memory store (PhoneLists.swift).
                 if PhoneMemoryLists.apply(action) { listChanged = true } else { addFailed = HandsLists.unavailable }

@@ -148,6 +148,15 @@ public struct RouteMirror: Sendable, Equatable {
                             details.append(["kind": ask.kind.rawValue, "span": ask.span.rawValue])
                             // hands-more item 2: a read of Health; the mirror reads nothing.
                             actions.append("health")
+                        case .changeEvent(let change):
+                            // her-skills: their yes to her read-back. The mirror writes no calendar.
+                            details.append(["title": change.event.title, "at": change.to.map { at($0.timeIntervalSince1970) } ?? ""])
+                            acted = true
+                            actions.append(change.to == nil ? "remove_event" : "move_event")
+                        case .contact(let ask):
+                            // her-skills: a read of their contacts; the mirror reads none.
+                            details.append(["who": ask.who])
+                            actions.append("contact")
                         case .placeLookup:
                             // place-remind: a map lookup read back for their yes; the mirror asks no maps.
                             actions.append("place_lookup")

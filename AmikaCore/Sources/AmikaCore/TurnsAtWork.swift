@@ -100,9 +100,9 @@ public struct HandsDone: Sendable, Equatable {
     public static func changes(_ reply: HandsReply, answered: HandsErrandResult?) -> Bool {
         reply.actions.contains { action in
             switch action {
-            case .book, .cancel, .addEvent, .listAdd, .listRemove, .listClear, .music, .shortcut, .placeRemind: true
+            case .book, .cancel, .addEvent, .listAdd, .listRemove, .listClear, .music, .shortcut, .placeRemind, .changeEvent: true
             case .compose: answered?.history == nil
-            case .askCalendar, .weather, .places, .facts, .health, .placeLookup: false
+            case .askCalendar, .weather, .places, .facts, .health, .placeLookup, .contact: false
             }
         }
     }

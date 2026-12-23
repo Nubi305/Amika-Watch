@@ -66,6 +66,7 @@ public enum LateFlag {
     /// - cancelling bookings (a cancelled alarm does not come back by itself);
     /// - a list: adding, taking off or clearing (her memory store keeps no undo of it);
     /// - a calendar event added on their yes (EventKit's, not hers to take back);
+    /// - an event moved or taken off their calendar (her-skills), and her read-back does it only on their yes;
     /// - a Shortcut run (it does whatever it was built to do);
     /// - a place lookup, and the ask-back for a place reminder's address (Maps is asked, and their next turn is
     ///   read as the answer);
@@ -77,7 +78,7 @@ public enum LateFlag {
         if reply.placeWaits != nil { return true }
         return reply.actions.contains { action in
             switch action {
-            case .compose, .cancel, .listAdd, .listRemove, .listClear, .addEvent, .shortcut, .placeLookup, .places: true
+            case .compose, .cancel, .listAdd, .listRemove, .listClear, .addEvent, .changeEvent, .shortcut, .placeLookup, .places: true
             default: false
             }
         }

@@ -36,6 +36,9 @@ public struct HandsAfter: Sendable, Equatable {
         case add(CalendarDraft)
         /// errands step 1: their no to it.
         case addDeclined
+        /// her-skills: their yes to the change she read back, and their no.
+        case change(CalendarChange)
+        case changeDeclined
         /// errands step 2: their yes to clearing this list; their no; a whole "clear it" after she read or changed it.
         case clear(String)
         case clearDeclined
@@ -46,6 +49,7 @@ public struct HandsAfter: Sendable, Equatable {
     public struct Proposal: Sendable, Equatable {
         public let draft: CalendarDraft?
         public let clear: String?
+        public var change: CalendarChange?
         public let at: Date
     }
     public private(set) var proposal: Proposal?
@@ -179,6 +183,14 @@ public struct HandsAfter: Sendable, Equatable {
                                           ["go", "for", "it"], ["please", "do"], ["that's", "fine"], ["thats", "fine"],
                                           ["yes", "please"], ["sure", "go", "ahead"], ["add", "it"], ["yes", "add", "it"],
                                           ["that's", "right"], ["thats", "right"]]
+    /// her-skills: more yes to "Move …?" and to "Take … off your calendar?". A whole "cancel it" is neither: it may mean
+    /// the event or her question, so it changes nothing.
+    static let moveYesWords: [[String]] = [["move", "it"], ["that's", "right"], ["thats", "right"]]
+    static let takeOffYesWords: [[String]] = [["take", "it", "off"], ["remove", "it"], ["delete", "it"], ["yes", "cancel", "it"]]
+    static let changeNoWords: [[String]] = [["leave", "it", "there"], ["keep", "it"], ["don't", "move", "it"], ["dont", "move", "it"],
+                                            ["don't", "cancel", "it"], ["dont", "cancel", "it"]]
+    /// The adding words are no yes to a change.
+    static let changeYesWords = addYesWords.filter { !$0.contains("add") }
     /// Real tasks step 2: more yes to "Clear your grocery list?".
     static let clearYesWords: [[String]] = [["all", "of", "it"], ["everything"], ["the", "whole", "thing"], ["the", "whole", "list"],
                                             ["clear", "it"], ["clear", "it", "all"], ["all", "of", "them"], ["all"], ["the", "lot"]]
@@ -272,6 +284,13 @@ public struct HandsAfter: Sendable, Equatable {
                                             || Self.backAgain(said, kinds: Set(late.cancelled.map(\.kind))))) {
             return .tooLate(late)
         }
+        // her-skills: only a whole yes changes the event she read back; anything else drops it.
+        if let change = waitingProposal?.change {
+            let more = change.to == nil ? Self.takeOffYesWords : Self.moveYesWords
+            if whole(Self.changeYesWords + more, leads: Self.yesLeads) { return .change(change) }
+            if whole(Self.addNoWords + Self.changeNoWords, leads: Self.noLeads) { return .changeDeclined }
+            return nil
+        }
         // errands step 1: only a whole yes adds the event she read back; a whole no drops it, and so does anything else.
         if let p = waitingProposal {
             if whole(Self.addYesWords, leads: Self.yesLeads) { return p.draft.map { .add($0) } ?? p.clear.map { .clear($0) } }
@@ -314,6 +333,8 @@ public struct HandsAfter: Sendable, Equatable {
         case .tooLate(let act)?: return HandsReply(text: Self.tooLateLine(act), undoable: false)
         case .add(let draft)?: return HandsCalendarAdd.reply(confirmed: draft, clock: clock)
         case .addDeclined?: return HandsReply(text: HandsCalendarAdd.declined, undoable: false)
+        case .change(let change)?: return HandsCalendarChange.reply(confirmed: change, clock: clock)
+        case .changeDeclined?: return HandsReply(text: HandsCalendarChange.declined, undoable: false)
         case .clear(let name)?: return HandsLists.reply(cleared: name)
         case .clearDeclined?: return HandsReply(text: HandsLists.clearDeclined, undoable: false)
         case .clearAsked(let name)?: return HandsLists.clearAsk(name, count: nil)
@@ -323,9 +344,9 @@ public struct HandsAfter: Sendable, Equatable {
     /// What the reply did, once its actions are done (PhoneHands.line, RouteMirror): a confirm waits, an act can be
     /// undone, an undo leaves nothing.
     public mutating func after(_ reply: HandsReply, booked: [HandsBooking], cancelled: [HandsBooking], now: Date) {
-        if reply.proposes != nil || reply.proposesClear != nil {
+        if reply.proposes != nil || reply.proposesClear != nil || reply.proposesChange != nil {
             forget()
-            proposal = Proposal(draft: reply.proposes, clear: reply.proposesClear, at: now)
+            proposal = Proposal(draft: reply.proposes, clear: reply.proposesClear, change: reply.proposesChange, at: now)
         } else if let name = reply.listShown {
             forget()
             listShown = Shown(name: name, at: now)

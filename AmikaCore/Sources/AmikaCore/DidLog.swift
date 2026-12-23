@@ -162,6 +162,8 @@ public struct DidLog: Codable, Sendable, Equatable {
         case .shortcut: return "shortcuts"
         case .health: return "health"
         case .placeLookup, .placeRemind: return "place_remind"
+        case .changeEvent: return "calendar.change"
+        case .contact: return "contacts"
         }
     }
 

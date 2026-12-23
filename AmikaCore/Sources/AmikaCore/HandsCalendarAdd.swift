@@ -2,8 +2,8 @@ import Foundation
 
 // docs/briefs/errands.md step 1: "add dentist Friday at 3". She reads the event back and adds it to their calendar
 // only on their yes, the very next turn (HandsAfter's proposal, the closed yes and no lists); anything else drops it.
-// She never deletes or moves an event, and what she adds cannot be undone by her (an undo would delete it): they
-// remove it in the Calendar app. A closed grammar (D-431/D-434), precision first (D-422):
+// Moving or cancelling one is HandsCalendarChange's, on their yes too. What she adds is not undone by "undo that": they
+// ask her to cancel it, or remove it in the Calendar app. A closed grammar (D-431/D-434), precision first (D-422):
 //
 //   [fillers] [can you | could you | would you | please] (add | schedule | put | pencil in | create) <title>
 //       [to | on | in | into my calendar] <day> at <time> [for <n> minutes | hours]
@@ -34,7 +34,7 @@ public enum HandsCalendarAdd {
 
     public static let needsDayAndTime = "Tell me the day and the time together, like: add dentist Friday at 3pm."
     public static let needsTitle = "What should I call it? Say it like: add dentist Friday at 3pm."
-    public static let oneOffOnly = "I can only add a one-off event with a start time and a length, like: add dentist Friday at 3pm for an hour. I can't add repeats or invitations, or move or delete events."
+    public static let oneOffOnly = "I can only add a one-off event with a start time and a length, like: add dentist Friday at 3pm for an hour. I can't add repeats or invitations."
     public static let timePassed = "That time has already passed today, so I added nothing. Tell me another day or time."
     public static let refusedTitle = "I won't add that one: it reads like instructions, not an event."
     public static let morningOrEvening = "Morning or evening? Say it again with am or pm."
