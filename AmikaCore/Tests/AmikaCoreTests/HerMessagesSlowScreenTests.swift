@@ -46,6 +46,22 @@ struct HerMessagesSlowScreenTests {
         #expect(state?.settings.contacts.first { $0.id == "c-sam" }?.flagged == true)
     }
 
+    /// Allowed late: the notification that waited for the answer still goes, once (the app must still be running then).
+    @Test func aNotificationThatWaitedStillGoesOnceTheyAnswer() async {
+        let (answered, answer) = AsyncStream<Void>.makeStream()
+        let (shown, show) = AsyncStream<Void>.makeStream()
+        await HerMessages.tell(within: 0) {
+            for await _ in answered { break }  // iOS's question
+            show.yield()
+        }
+        answer.yield()  // they allow it, after her bound
+        let came = await Deadline.value(within: 600) { () -> Bool? in
+            for await _ in shown { return true }
+            return nil
+        }
+        #expect(came == true)
+    }
+
     /// A build or a phone with no model file (Mac run 51262151152: screen=missing): a text the phrases do not know is held
     /// and told at once, not waited on and not lost.
     @Test func withNoModelFileATextIsHeldAtOnceNotLost() async {

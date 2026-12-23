@@ -227,8 +227,12 @@ final class PhoneHerMessages {
         guard !state.parked.isEmpty else { return }
         var cut: [HerMessages.Held] = []
         update { cut = $0.recoverParked(now: Date()) }
-        let since = kept.wipes
-        for held in cut { await tell(held, since: since) }
+        let since = kept.wipes, late = cut
+        guard !late.isEmpty else { return }
+        // one bound for all of them: a new text, maybe a crisis, is read right after
+        await HerMessages.tell { @Sendable in
+            for held in late { await self.tell(held, since: since) }
+        }
     }
 
     /// The person answered them: nothing of theirs waits any more.
