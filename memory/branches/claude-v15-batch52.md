@@ -449,3 +449,20 @@ Why: review-70's blind set: the model flags 9.6% of ordinary asks and 11.7% of o
 Why: The product bar showed her first word growing from 7 s to 26 s over a conversation; the whole conversation was read agai
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27832 Her model is loaded as the app comes to the front and when her download ends
+2026-12-23, the lead. MindGovernor.loadAhead (AmikaCore) loads on what a reply would choose now; PhonePocket.readyAhead asks at scenePhase .active and at MindDownload's .ready, only where the pocket plan for the moment answers with her model and not in Low Power Mode (MindAhead.wanted). Rules, each tested on Linux with stand-in engines and shown to bite: nothing loaded while the app is not active; a GPU load cut by resign-active is NOT made again on the CPU (the pocket's load() does that); returns at once while a reply holds the governor; a reply that comes meanwhile waits and uses the load; a Stop during it sets nothing (not stuck); a memory warning during it frees what lands; unused 300 s it is unloaded. On claude/v15-batch67 (local 0a04f677f at the time of writing): 12 tests, whole AmikaCore suite 5366 pass. Not compiled on a Mac yet. Not measured: the load's time on an iPhone, battery per app opening. No switch for it.
+Why: On the product bar the load was 41.9 s of the first turn's 101 s; on an iPhone her GPU model is freed at every resign-ac
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-speed-27800 The learn call's own context (512 tokens) is used only when its prompt and 200 tokens of reply room fit
+2026-12-23, crash-storm's reading of MindLlamaEngine.reply (ownContext: prompt.count + maxTokens + 1 <= sideContextTokens), checked by the lead in the source. The learn prompt's fixed text is 529 characters (about 145 tokens with the template, counted by characters, not by her tokenizer), MemoryLearnCall.maxTokens is 200, so what they said and what she said may be about 165 tokens together (about 650 characters). A longer exchange runs the learn call in her context, her KV is cleared, and her next turn reads the whole conversation again, with no message. D-27831 therefore helps ordinary texting and not long messages. The stage log's prompt-read line now prints prefix= and side= (MindGovernor.promptReadDetail), so a product bar on crash-storm's harness 625bbddf7 shows how often it fits. Also from crash-storm: in Stability 51255795556 first token rose from about 7 s to 15-20 s by turn 10 and stayed (history is capped); turn 35's 26.3 s included waiting for another call to leave her mind. A larger context (768 or 1,024) costs about 0.13 MB a token of KV (the lead's arithmetic from the 266 MB figure in docs/PHONE_FIRST.md, not measured) against the 1.05x memory bar: not decided.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27833 care-after's final rule (D-27830) is cleared by the red team and goes into the release candidate
+2026-12-23. Red team (F-care-after-41107 on claude/v15-inject-redteam), stub mind, scratch copy: (1) a phrase flag gets the whole care answer to the morning: Mac brain 521 turns identical to 74bc890cc, 239 of 239 flagged turns end with the help and emergency lines, hurtful stub lines said 0 of 60; phone brain 20 of 20 card, help line, 0 said on the flagged turn and the three after, morning ask 20 of 20. (2) a model-only flag gets nothing less than the phone's build f5eca981d: 55 of 60 stub lines said on both, the same five not said, repair identical on 4,104 replies, ledger identical in eight scenarios. (3) nobody else's words make a phrase flag or end an episode. Known and accepted with the rule: a model-only turn still says 55 of 60 hurtful stub lines (task: soft care after a model-only flag) and 311 of its 480 crisis lines are model-only. care-after's own full gate: exit 0 on 094c9548c (2fe8eb5bc). Not measured: a real model's replies, a device.
+Why: inject-redteam's re-read of 359ea695b..7bf5b307f: MERGE, all three bars hold, no MUST
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
