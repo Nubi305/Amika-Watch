@@ -22,3 +22,41 @@ Not measured: any Mac, the simulator slice's own speed, an iPhone's CPU or GPU, 
 check_all.sh at eed740d (claude/v15-speed-root), 2026-12-23, Linux cloud container, Swift 6.2.4: exit 0, 30 steps, ALL PASSED. AmikaCore swift test 5,731 tests in 912 suites with 1 known issue; Bridge pytest 4,479 passed, 24 skipped; amika-brain 6,198 passed; MindLlama on the real engine 44 tests in 5 suites (run apart from the gate). No macOS job was run or asked for: the app files were only parsed.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-40100 Her thread count follows the governor's policy on every reply, set in place
+Decision: her engine's thread count follows MindPolicy on each reply, changed in place with llama.cpp's llama_set_n_threads through MindEngine.setThreads (AmikaCore Mind.swift, MindGovernor.swift, MindLlamaEngine.swift; GuardedMindEngine forwards it). Before this, the count fixed by the first load stuck until an unload.
+Why: measured on Linux (4 cores, 3 busy): a model first loaded with 1 thread wrote 10.8 tokens/s on the next turn; with the fix it writes 20.9 to 21.6 tokens/s at policy 2.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L503 tool","ca81eade:L511 agent","ca81eade:L513 tool"],"by":["claude-code"]} -->
+
+## D-40101 storm_machine.py's Mac speed also at the app's thread count (STORM-MACHINE-APP)
+Decision: .github/scripts/storm_machine.py prints the old STORM-MACHINE line at 4 threads and a new STORM-MACHINE-APP line at the app's own thread count (MindPolicy: 2 on 3 cores). The docstring's 'the app's own thread count (4)' was stale.
+Why: the 'alone' figure ran at 4 threads while the app runs 2 on 3 cores, so 'alone' and 'in the app' were not like for like. Not measured on any Mac yet.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L326 agent","ca81eade:L470 agent","ca81eade:L536 agent"],"by":["claude-code"]} -->
+
+## F-speed-40102 A persistent ggml threadpool gave no reliable gain; linking it needs the ggml libraries
+Tried: a persistent ggml threadpool (llama_attach_threadpool with poll 0, 50 and 100) in MindLlamaEngine, to see whether it helps under contention. Linking failed with `undefined reference to 'ggml_threadpool_params_default'` and `undefined reference to 'ggml_threadpool_new'` until the build added -Xlinker -lggml-base -Xlinker -lggml-cpu -Xlinker -lggml. Results (Linux, 4 cores, 3 threads): no pool 30.0 then 28.5 tokens/s; poll 50 29.0. Under 2 busy workers on 3 cores the readings were noisy with no consistent gain. The experiment was reverted (git checkout of MindLlamaEngine.swift).
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L357 tool","ca81eade:L363 tool","ca81eade:L524 tool","ca81eade:L550 agent"],"by":["claude-code"]} -->
+
+## F-speed-40103 Speed bench model: Qwen2.5-0.5B-Instruct q4_0 from the compile probe, checked by SHA-256
+The bench (AmikaCore/PhoneEval mind-speed) uses qwen2.5-0.5b-instruct-q4_0.gguf in AmikaCore/MindLlama/.models, SHA-256 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed. It is the same file compile.yml pins for the probe (Qwen/Qwen2.5-0.5B-Instruct-GGUF at revision 9217f5db79a29953eb74d5343926648285ec7e67). On this 4-core Linux container at 3 threads it writes about 25 to 30 tokens/s with no contention. These are not Mac numbers.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L112 tool","ca81eade:L116 agent","ca81eade:L291 agent","ca81eade:L513 tool"],"by":["claude-code"]} -->
+
+## D-40102 When send_message to the lead is refused, the report goes in the commit and the notes
+Decision: when send_message to the lead is refused, the speed-root report goes in the commit subjects and bodies, in F-speed-40100, and in the worker's final reply; the lead's questions are answered there.
+Why: send_message failed with `elevated_session_untrusted_device` and nothing was sent.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L762 tool","ca81eade:L697 agent","ca81eade:L715 agent"],"by":["claude-code"]} -->
+
+## F-build-40100 Linux-written lock files pin swift-asn1 differently from the core
+`AmikaCore/MindLlama/Package.resolved` and `AmikaCore/PhoneEval/Package.resolved`, written by the Linux build and committed at 494e35a, pin swift-asn1 1.8.1. `AmikaCore/Package.resolved` pins 1.7.6. Not reconciled; the lead decides.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L708 agent","ca81eade:L712 tool","ca81eade:L715 agent"],"by":["claude-code"]} -->
+
+## F-speed-40104 prefillMs leaves out the prefix build on a cold turn
+On a turn that builds her prefix (`prefixUse` built), the `prefillMs` record field times only the prompt tokens after the prefix (MindLlamaEngine.swift:586-589), so reading the prefix itself is in no field. The lead saw 41 s unnamed on a cold turn. Read in code; not measured on a phone. Being fixed on claude/v15-speed-root: the prefix build and save times go into the turn record and the `prompt-read` line (uncommitted at L803).
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L756 agent","ca81eade:L771 agent","ca81eade:L783 agent","ca81eade:L787 tool","ca81eade:L792 agent"],"by":["claude-code"]} -->
