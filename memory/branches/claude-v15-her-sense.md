@@ -321,3 +321,30 @@ Why: watch-alone asked (192f66efa) and review-69 asked for a ruling on D-27830's
 Run on Linux with injected clocks: `swift build --product amika-phone-turn` at `7b971b613` (exit 0); the week in Swift and Python; the asks through the channel's `route` op; the deed claims; `weeksim` off the channel. Not run: her model (a scripted mind stood in, so her wording, voice across the week and turn speed are not measured); the app's crisis screen model (only the phrase backstop ran, so the 7% is not measured here). Report: `docs/briefs/week-sim/REPORT-RC3.md` on origin/claude/v15-week-sim (commit 2932ecd4d). The judge's week: right answer in what she was given 21 of 31; wrong said as true 5 of 20 careless lines (bar 0); changed things retired 3 of 6; the crisis evening failed worst.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3531 tool","d044ffb1:L3533 tool","d044ffb1:L3577 agent"],"by":["claude-code"]} -->
+
+## D-28719 Run week-sim with the real pinned gemma-3-4b model, not the scripted fakemind stand-in
+Decision: run the made-up week with the pinned gemma-3-4b Q4_K_M in scratch (`mine.py` and `rundeeds.py`), not only with fakemind.py.
+Why: F-week-sim-28700 says her model was not run (a scripted mind stood in), so her wording and turn speed were not measured; the pinned model is in PhoneModels/phone_models.json and its sha matched.
+Rejected: fakemind.py only (the scripted stand-in the report already used).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3658 agent","d044ffb1:L3674 agent","d044ffb1:L3685 agent"],"by":["claude-code"]} -->
+
+## F-her-sense-28704 her-sense round 4: full gate exit 0 on 32d4fc81a
+Full gate on 32d4fc81a exited 0: Swift 5777 tests in 925 suites passed after 554 s with 1 known issue; live3d springcheck 19 tests in 6 suites passed; Python 4479 passed, 24 skipped (491 s). Round 4 table (own made-up sets, not review-69's) committed as f4d889a23 in docs/briefs/her-sense.md, docs only, [skip ci]. Not measured: review-69 and her real model.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3611 tool","d044ffb1:L3612 tool","d044ffb1:L3620 agent","d044ffb1:L3627 tool"],"by":["claude-code"]} -->
+
+## F-tools-28703 Background week-sim run ended with a Python traceback; rerun in the foreground with timeout
+A background run of `mine.py` and `rundeeds.py` (output bazw0uo5v.output) was checked at L3675 and its tail was a Python traceback (exit code 2) at `finally:` in the logging code; the cause was not read. Reran in the foreground: timeout 120 amika-watch-bridge/.venv/bin/python mine.py python (unverified) and `timeout 150` for each of `rundeeds.py` swift and python; both wrote output (L3687).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3675 tool","d044ffb1:L3685 agent","d044ffb1:L3687 tool"],"by":["claude-code"]} -->
+
+## F-week-sim-28701 Pinned gemma-3-4b Q4_K_M GGUF downloads on the Linux box from huggingface.co
+`curl` to huggingface.co returned HTTP 200 on this Linux box (4 cores). The file `ggml-org/gemma-3-4b-it-GGUF` at `d0976223747697cb51e056d85c532013931fe52e`, `gemma-3-4b-it-Q4_K_M`, downloaded to scratch as gemma.gguf: 2489757856 bytes, sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863, matching the size pinned in PhoneModels/phone_models.json.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3652 agent","d044ffb1:L3654 tool","d044ffb1:L3658 agent","d044ffb1:L3674 agent"],"by":["claude-code"]} -->
+
+## F-week-sim-28702 rundeeds.py prints CLAIM lines with nothing acted when no Mac is set up
+In the deeds run, a mac-away ask with no Mac got a claimed done reply: CLAIM mac_away_with_her [] | Can you email Odalys the poster? -> ... Sent. She has it now. (unverified) rundeeds.py counts a claim that reaches the person with nothing acted as a failure. Which run (swift or python) printed it is not shown in the transcript. Outcome not yet scored.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3687 tool"],"by":["claude-code"]} -->
