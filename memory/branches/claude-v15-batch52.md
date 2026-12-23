@@ -771,3 +771,9 @@ Laugh (private draft laughb seed 11) is approved and waits for a place in her pa
 Why: The user, 2026-12-23 19:27 UTC, on the laugh drawing: 'Yes it's good but we have a lot off work still'. The lead reads t
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27856 The tender look is approved; surprised is drawn next
+Approved so far, each after its own yes: sad (in pack v12), laugh, tender (drafts laughb seed 11 and tender seed 11 in the lead's private folder; they enter her pack when the app can show a feeling as a named set of layer states: asked of motion-clips). Next, one at a time: surprised, shy, thinking, cross.
+Why: The user, 2026-12-23, on the tender drawing: 'Yes'.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
