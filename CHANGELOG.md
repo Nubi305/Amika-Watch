@@ -14,6 +14,25 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   leave-time nudges (their planner asks where they are with the app in front), nothing that asks her mind, no Live
   Activity. Not measured: how often iOS gives an app this wake (it is iOS's choice, less in Low Power Mode and for an
   app seldom opened).
+### Her first message after install does not wait for her to read her own character (the lead, 2026-12-23; D-27836)
+- Once her model is loaded ahead (D-27832) and has read nothing yet, her fixed prefix (her character and example
+  exchanges) is read ahead too and its state saved (`MindGovernor.prime`, `BrainPersona.primeRequest`: her prefix, one
+  short message of nobody's, one token). Their first message then reads only its own words. It never loads a model,
+  never runs on a model that has read something (so it takes no conversation out of what her engine holds), never
+  runs in the background, and is cut, not moved to the CPU, when they leave. Measured on Linux with llama.cpp itself
+  (the tiny test model): 199 tokens read ahead, then the first message reads 38 where an unprimed engine reads 204, the
+  same words; a later launch restores what was saved. On the product bar's simulator that first read was 2,664 tokens
+  and 39 s (Stability 51292323551). Not measured: an iPhone; the product bar with it.
+
+### She reads only what is new, turn after turn (the lead, 2026-12-23; D-27835)
+- Every reply of hers is ended by the app once her line is whole, with a cut, and the cut lands while the next token is
+  being read. Her engine then threw away everything it held, so no turn reused the one before: each turn restored her
+  saved prefix and read the whole conversation after it again (product bar 51292323551, on the simulator's CPU:
+  prefix=restored on 42 of 42 turns, 241 to 670 tokens read again each turn, her first word a median 13.8 s after
+  Send). The cut token is now taken out and what was read before it is kept (`MindLlamaEngine.reply`; llama.cpp b13004
+  takes an aborted token out itself). On Linux with llama.cpp itself: after a cut reply 206 of 206 tokens are held, the
+  next turn reads 69 tokens where it read 275 from nothing, and says the same words as an engine that reads the prompt
+  from nothing. Not measured: the iPhone's GPU, where a cut may land between tokens and reuse may have worked already.
 
 ### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
 - Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent

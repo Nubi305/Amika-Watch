@@ -366,9 +366,13 @@ final class PhonePocket {
         guard UIApplication.shared.applicationState == .active else { return }
         let plan = await planNow()
         guard MindAhead.wanted(plan: plan, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) else { return }
+        // D-27836: once her model is in, her fixed prefix is read ahead too (only on a model that has read nothing
+        // since its load: MindGovernor.prime), so the first message after install reads only its own words.
+        let prime = PhoneHerMind.shared.primeRequest
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             Thread.detachNewThread {
                 _ = try? governor.loadAhead()  // a refused or failed load: the first reply finds out as it did before
+                if let prime { _ = try? governor.prime(prime) }
                 done.resume()
             }
         }
