@@ -483,3 +483,9 @@ Why: Habit check-ins are booked for today and tomorrow only, and only when the a
 Why: It is the cause of the slow turns the product bar fails on, it is three lines, and it is tested against llama.cpp itself
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27836 Her fixed prefix is read ahead once her model has been loaded ahead and has read nothing
+2026-12-23, the lead, on claude/v15-batch68 (not in release candidate 2). MindGovernor.prime(request) with BrainPersona.primeRequest() (system prompt and examples exactly as BrainSession.messages lays them out, one message of nobody's, greedy, one token, stopped at once); PhonePocket.readyAhead calls it after loadAhead. Rules, tested with stand-in engines and shown to bite: only on a loaded model that has read nothing since its load (a flag set as a load lands and cleared as any reply reads), so it never takes a held conversation out; only while the app is active and on the compute a reply would use; it never loads; resign-active cuts it on the GPU (no CPU retry) and on the CPU; cut before its end it may be asked again; a reply that comes meanwhile waits; Delete All cuts it and forgets. On Linux with llama.cpp itself (tiny model): 199 tokens read ahead, the first message then reads 38 where an unprimed engine reads 204, the same words; a new engine on the same state folder restores. Not compiled on a Mac yet. Not measured: an iPhone; the product bar with it.
+Why: After the load-ahead and the cut-reply fix, the one slow turn left is the first ever: 2,664 tokens, 39 s on the product
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
