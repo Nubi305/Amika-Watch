@@ -87,8 +87,13 @@ public enum PrivateFiles {
     public static let herNotes = "her-notes.json"
     /// her-morning: tomorrow's pack (TomorrowPack): the coming day's events, reminders and what they told her about it.
     public static let tomorrow = "tomorrow-pack.json"
+    /// awake-2: the last place the iPhone saw them at, and home and work as it learned them (Whereabouts). One place,
+    /// never a trail of where they have been.
+    public static let whereabouts = "whereabouts.json"
+    /// awake-2: her lines written ahead (KeptLines): her words and a hash of the facts each rests on.
+    public static let keptLines = "kept-lines.json"
     public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, herMessages, dates,
-                             habits, herNotes, tomorrow]
+                             habits, herNotes, tomorrow, whereabouts, keptLines]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

@@ -1,8 +1,9 @@
 // NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
 //
 // docs/briefs/remind-me.md item 3: leave-time nudges on the iPhone (AmikaCore LeaveTime decides; this file reads the
-// calendar, asks MapKit and books). Planned each time the app comes to the front, and when the calendar changes:
-// nothing runs in the background, so the one re-check (30 minutes before) happens only if the app is opened then.
+// calendar, asks MapKit and books). Planned each time the app comes to the front, when the calendar changes, and
+// (awake-2) at each background wake: the hourly refresh and, when they switched it on, a move (PhoneMoveWakes). A
+// background wake plans from the last place the iPhone saw (AmikaCore LeaveAway), and says so when that is old.
 //
 // On only when everything it needs is on, and never asking iOS for anything: Settings' Calendar switch, AGENT.md's
 // calendar.read and places both "run", calendar access already given, location already allowed. Anything off: what it
@@ -10,7 +11,7 @@
 // what is kept here. What leaves the phone: MapKit's directions request (the reduced-accuracy fix and the event's
 // address), as the places errand sends.
 //
-// Not measured: the live ETA and the notification's timing on a real iPhone.
+// Not measured: the live ETA, the notification's timing and any background wake on a real iPhone.
 import CoreLocation
 import Foundation
 import MapKit
@@ -55,25 +56,34 @@ enum PhoneLeaveTime {
             && calendar.access == .granted && located
     }
 
-    /// Plans the nudges now (the app is in front).
-    static func refresh(settings: AmikaSettings) async {
+    /// Plans the nudges now. `front`: the app is in front (an opening, a calendar change); false at a background wake
+    /// (the hourly refresh, a move: PhoneMoveWakes), which may bring its own `fix`. awake-2 step 1 (AmikaCore
+    /// LeaveAway): the last place seen is kept with its age and planned from; with no place, or no answer from the
+    /// calendar, what is booked stays booked.
+    static func refresh(settings: AmikaSettings, front: Bool = true,
+                        fix: (latitude: Double, longitude: Double, at: Date)? = nil) async {
         guard !running, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         running = true
         defer { running = false }
         let now = Date()
-        var events: [CalendarEvent] = []
-        var here: CLLocation?
-        if on(settings) {
-            let finder = locator ?? LocationOnce()
-            locator = finder
-            if let fix = await finder.fix() { here = CLLocation(latitude: fix.0, longitude: fix.1) }
-            guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races (after every await)
-            if here != nil {
-                let read = await calendar.read(from: now, to: now.addingTimeInterval(LeaveTime.window + 60))
+        let isOn = on(settings)
+        var events: [CalendarEvent]?
+        var origin: LeaveAway.Origin?
+        if isOn {
+            if let fix {
+                PhoneWhereabouts.saw(latitude: fix.latitude, longitude: fix.longitude, at: fix.at)
+            } else if LeaveAway.asksForFix(front: front, always: CLLocationManager().authorizationStatus == .authorizedAlways) {
+                let finder = locator ?? LocationOnce()
+                locator = finder
+                let got = await finder.fix()
+                guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races (after every await)
+                if let got { PhoneWhereabouts.saw(latitude: got.0, longitude: got.1, at: Date()) }
+            }
+            origin = LeaveAway.origin(place: PhoneWhereabouts.kept.place, home: PhoneWhereabouts.home, now: now, calendar: .current)
+            if origin != nil {
+                // no answer in time: nil, and the nudges booked stay as they are (LeaveAway.Held.noCalendar)
+                events = await calendar.read(from: now, to: now.addingTimeInterval(LeaveTime.window + 60))
                 guard !PhoneIntentDoor.deleting else { return }
-                // no answer in time: the nudges booked stay as they are, never withdrawn for a slow calendar (only for care)
-                guard read != nil || SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
-                events = read ?? []
             }
         }
         // Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked,
@@ -81,8 +91,9 @@ enum PhoneLeaveTime {
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
         let sore = await PhoneTomorrow.sore()
         guard !PhoneIntentDoor.deleting else { return }
-        let plan = await LeaveTime.plan(events: care ? [] : events, booked: kept, now: now,
-                                        eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0)), care: care)
+        let here = origin.map { CLLocation(latitude: $0.place.latitude, longitude: $0.place.longitude) }
+        let plan = await LeaveAway.plan(on: isOn, care: care, events: events, origin: origin, booked: kept, now: now,
+                                        eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0))).plan
         guard !PhoneIntentDoor.deleting else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: plan.cancel)
@@ -93,7 +104,7 @@ enum PhoneLeaveTime {
         var booked: [LeaveNudge] = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
         PhoneProactive.forget(plan.cancel)
         for nudge in plan.book {
-            var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide, care: sore)
+            var note = LeaveAway.notification(nudge, timeZone: .current, hideWords: hide, care: sore)
             // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
             // a wait (the quiet window's end) is booked then, but never once their event has begun (D-66001)
             let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care,

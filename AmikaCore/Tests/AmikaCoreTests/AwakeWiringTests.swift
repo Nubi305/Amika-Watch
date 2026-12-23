@@ -27,22 +27,52 @@ struct AwakeWiringTests {
         }
     }
 
-    @Test func itNeverPlansLeaveTimesAsksHerMindOrStartsALiveActivity() throws {
+    @Test func itNeverAsksHerMindOrStartsALiveActivity() throws {
         let code = try wake().split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
             .joined(separator: "\n")
-        for never in ["PhoneLeaveTime.refresh", "PhoneReminderCountdown", "SpeaksFirstPhone.writeAhead", "PhoneOpenGreeting",
+        for never in ["PhoneReminderCountdown", "SpeaksFirstPhone.writeAhead", "PhoneOpenGreeting",
                       "readyAhead", "PhoneHerMind", "PhoneLockVisit"] {
             #expect(!code.contains(never), "the hourly wake must not call \(never)")
         }
     }
 
-    /// The reason leave times stay out: their planner asks for a place first and, with none, plans from no events.
-    @Test func theLeaveTimePlannerStillAsksForAPlaceFirst() throws {
+    private func leaveTime() throws -> String {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneLeaveTime.swift"), encoding: .utf8)
-        let from = try #require(source.range(of: "static func refresh(settings: AmikaSettings) async {"))
-        let body = String(source[from.upperBound...].prefix(1_400))
-        #expect(body.contains("await finder.fix()") && body.contains("if here != nil {"))
+        let from = try #require(source.range(of: "static func refresh(settings: AmikaSettings, front: Bool = true,"))
+        let rest = source[from.upperBound...]
+        let end = try #require(rest.range(of: "\n    }\n"))
+        return String(rest[..<end.lowerBound])
+    }
+
+    /// awake-2 step 1: the wake plans leave times too, as a background plan (it says it is not in front).
+    @Test func itPlansLeaveTimesAsABackgroundPlan() throws {
+        #expect(try wake().contains("await PhoneLeaveTime.refresh(settings: model.settings, front: false)"))
+    }
+
+    /// The planner keeps the place it sees, plans through LeaveAway (which withdraws nothing for a missing place),
+    /// and asks iOS for a fix in the background only when LeaveAway says so. The rule that withdrew nudges (planning
+    /// from no events when no fix came) is gone from it.
+    @Test func theLeaveTimePlannerKeepsThePlaceAndPlansThroughLeaveAway() throws {
+        let body = try leaveTime()
+        var at = body.startIndex
+        for call in ["LeaveAway.asksForFix(front: front, always:", "PhoneWhereabouts.saw(", "LeaveAway.origin(place: PhoneWhereabouts.kept.place",
+                     "await LeaveAway.plan(on: isOn, care: care, events: events, origin: origin, booked: kept",
+                     "LeaveAway.notification(nudge"] {
+            let found = try #require(body.range(of: call, range: at..<body.endIndex), "missing or out of order: \(call)")
+            at = found.upperBound
+        }
+        #expect(!body.contains("LeaveTime.plan(") && !body.contains("care ? [] : events") && !body.contains("if here != nil {"))
+    }
+
+    /// The place is in the private folder (Delete All removes it), never in UserDefaults, a log line or a note.
+    @Test func thePlaceIsKeptInThePrivateFolderOnly() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneWhereabouts.swift"), encoding: .utf8)
+        #expect(source.contains("PhonePrivateFiles.write(PrivateFiles.whereabouts"))
+        for never in ["UserDefaults", "Logger", "print(", "os_log", "NSLog"] { #expect(!source.contains(never), "\(never)") }
+        #expect(PrivateFiles.all.contains(PrivateFiles.whereabouts) && PrivateFiles.all.contains(PrivateFiles.keptLines))
     }
 }
