@@ -645,3 +645,9 @@ Why: Compile 51364160223, core-mac (others), attempts 1 and 2: SWIFT-TEST-STALLE
 Scripted turns on the real iPhone through `iph` cannot run while the person approves each Mac command in the Claude app on that same iPhone. Three tries; Amika never came to the front. Do not try again unless the person says they approve from the Mac. Ask them for a hand test of hearing instead (Talk, two sentences, what she wrote).
 
 <!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-workers-27801 Worker sessions have no send_message tool: their 'one reply' is their turn's final text, read with list_events; the lead
+Poll cheaply: git log on the worker's branch (subjects carry the gate state), then get_session (status, task_summary, post_turn_summary), then list_events with kinds [result] for the final text. A worker idle with 'full gate still rerunning' wakes itself when its background gate ends. The week's allowance still reads allowed (seven_day, resets 2026-12-26 01:00 UTC, no overage).
+Why: get_session on speed-root, ship-fix, release-gate and reach, 2026-12-23 17:21 UTC: their tool lists hold create_trigger
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
