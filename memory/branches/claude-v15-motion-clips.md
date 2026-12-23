@@ -276,3 +276,23 @@ Merging claude/v15-batch68 (7b971b613) into claude/v15-motion-clips conflicts in
 Same-run callgrind instruction counts for `springcheck --time-motion`: batch68 (7b971b613) 12,093,416,994; the motion-clips build 15,483,042,152. Wall-clock per frame: batch68 about 1.8 to 3.8 us, motion-clips about 3.1 to 5.0 us. The top costs in the motion-clips profile were MotionPose.add (about 9.1%) and per-frame MotionPose() allocations (F-art-18216). Noisy on this Linux PC; a steady comparison needs callgrind.
 
 <!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2819 agent","27b22fcf:L2820 tool","27b22fcf:L2830 agent","27b22fcf:L2831 tool"],"by":["claude-code"]} -->
+
+## F-build-18207 A Swift build copied to another path fails on the module cache (PCH) path
+Copying AmikaCore and its build folder to /home/user/mut and building there failed with `PCH was compiled with module cache path '/home/user/core-build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG', but the path is currently '/home/user/mut/build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG'` and `missing required module 'SwiftShims'`. What worked: `rm -rf` the copied build folder and run `swift build --build-tests --build-path` at the new path from scratch (about 598 s).
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2967 tool","27b22fcf:L2974 agent","27b22fcf:L3039 tool"],"by":["claude-code"]} -->
+
+## F-motion-18201 Talking motion CPU measured by callgrind: 10.66 G instructions vs the 16.41 G bar
+Release springcheck `--time-motion` under callgrind for 540,000 idle frames: 10,658,928,309 instructions (10.66 G). The bar, today's code as it was when the task began (e26e2d1), is 16.41 G, so 35% under. Candidate 3 (7b971b613, no planted feet) is 12.09 G. Idle only; talk CPU is not measured. The CPU rewrite changed none of the motion values compared (largest difference 0 over 408,070 + 1,515,174 + 1,515,174 values).
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2978 tool","27b22fcf:L2992 tool","27b22fcf:L3014 agent"],"by":["claude-code"]} -->
+
+## F-motion-18202 Talking motion shows only on the 3D stage; drawn Amika is not wired
+The new talking motion (strokes on the stressed word, clasp, feet, weight shifts, thinking and laughing) plays only through AmikaPhone/Live3D/Live3DStage.swift, which uses MotionDirector. No app file passes her spoken line to the drawn figure, so a person on the drawn Amika (the one look) sees nothing new yet. Live3DStage.swift was not edited; the body-wiring patch (after line 168, and in reseed near line 200, `director.body = driver.body`) is written in docs/motion/clips-handoff/README.md for the lead to apply once one-look is on the lead's branch. Without it her feet use standard leg lengths.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3134 agent","27b22fcf:L3186 agent"],"by":["claude-code"]} -->
+
+## F-tests-18201 Mutation check of MotionDirector guards: two guards had no test
+Removing each care and Reduce Motion guard in MotionDirector one at a time (in a copy) showed two that broke no test: a gesture her words name under Reduce Motion (mutant 8) and a fidget during care (mutant 13). Added `underReduceMotionNoneOfItShows` (VoicePerformanceTests.swift) and `inCareSheDoesNotFidget` (MotionBeatsTests.swift). After that every guard removal fails at least one test; six suites, 127 tests pass with none removed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L3052 agent","27b22fcf:L3085 agent","27b22fcf:L3096 agent","27b22fcf:L3114 tool","27b22fcf:L3122 agent"],"by":["claude-code"]} -->
