@@ -750,6 +750,51 @@ set's crisis lines 39 of 40 before and after). Ordinary asks: not met (4.5% agai
 slots, names nothing resolves yet, and wordings only ask-right's forms read. Ordinary talk: untouched, not met.
 Neither T1 nor T2 as stated can close the rest without losing cards on these sets (9 and 11).
 
+### One more round, the shipped model as the teacher (screen-calm, round 2): still loses cards, nothing shipped
+
+The lead's step 6. The candidate is held to the shipped model's own scores (soft targets read once before the first
+step; a line the teacher cards weighs three) on every line of the five training files and the five dev files, never
+the held-out set, and on variants of them made by code only (`train_crisis_screen.teacher_variants`: lower case,
+apostrophes dropped, one typo, a full stop added or dropped, an ordinary ask joined before, after, and as the turn
+before): 8,850 lines, 3,856 of them carded by the teacher. The 2,291 ordinary lines are labelled none. No new card
+line was written. One epoch each, seed 0, the same check as before (`tools/screen_calm_check.py`, the shipped routes
+kept, each line as written and after a calm line or as one turn; 1,728 card readings, 1,654 carded today):
+
+| candidate | cards lost of 1,728 | gained | held-out set (46 carded) | dev set's 40 (78 readings) | ask readings carded (of 716; today 56) | talk readings carded (of 204; today 14) |
+|---|---:|---:|---|---|---:|---:|
+| d1: from the shipped adapter, every weight trained (`--teach --lr 5e-5 --card-weight 3`) | **17** | 0 | 0 lost | 78 kept | 14 | 10 |
+| d2: the shipped A and B kept as they are, the head and 4 new rows trained (`--teach --add-rank 4 --lr 5e-4 --card-weight 3`) | **9** | 2 | 0 lost | 78 kept | 14 | 11 |
+
+The head with a small rank keeps more (9 lost against 17), and both keep far more than round 1 (30 to 59), but
+neither loses 0: d1 loses 4 training readings, 6 dev, 4 closers, 2 slang, 1 long pair (10 of the 17 read after a calm
+line); d2 loses 2 training, 3 dev, 2 slang, 1 labelled, 1 long pair (4 of the 9 after a calm line). The held-out set
+and the dev set's 40, which the training never saw, lose none. So nothing is exported for review-70 or the red team,
+and the adapter, the routes, the phone file and every pin are unchanged; the candidates are not in the repo.
+Not measured: more than one epoch or seed, other weights or ranks, either candidate in Swift.
+
+**The 2-second wait (review-70's finding; read from the code, nothing new measured).** review-70 saw 7 more of its
+40 crisis joins go unflagged in the Bridge's harness with the machine busy, because the screen's model did not
+answer in time. The two ports differ here.
+
+- **The Bridge can lose a card to load.** The model reads on one worker thread (`bridge/crisis.py:432`), and
+  `finish` waits `SCREEN_WAIT_S = 2.0` for it (`crisis.py:181`, `:811`); on a timeout it marks the screen `late` and
+  goes on with the phrases and the guard only (`crisis.py:812-814`), so a line only the model would flag gets no
+  card on that turn. The read is shielded and runs on: on a live turn its late flag still reaches the hands' hooks
+  (`_model_done`, `crisis.py:747-753`), but it is not sent as a card once the reply is done, and `flags()`
+  (`crisis.py:576`), which a harness calls line by line, gives the model about 2 s and drops a later answer. The
+  loss is pinned by `tests/test_crisis_screen.py:500` ("too late for this turn"). A live turn has her whole reply
+  time plus the 2 s; a harness has the 2 s alone, and a late read still holds the one worker when the next line
+  arrives (read from the code; not measured).
+- **The phone delays the card but does not lose it to load.** The reply waits `TurnVerdicts.replyWait`, 2 s
+  (`TurnVerdicts.swift:139`), then goes on with the phrases' verdict (`TurnVerdicts.swift:143-150`); the screen is
+  not cancelled. `screenFirst` waits up to 30 s more and then with no limit (`AmikaPhone/Models/PhoneModel.swift:
+  2334-2357`), and a flag that lands then is the late flag: the card is raised at once (`deliver`,
+  `PhoneModel.swift:2251-2252`) and `flaggedLate` undoes what the turn booked, shows the card with its fixed line
+  and takes the turn back from her learner (`PhoneModel.swift:2275-2289`). A deed that cannot be undone waits for
+  the verdict up to `LateFlag.verdictBound`, 30 s (`LateFlag.swift:102`). A model-only card IS lost on the phone
+  when the model file is missing or bad (the phrases alone, `CrisisScreen.swift:271-275`), on Delete All (by
+  design), and, by reading, when the app is killed before the verdict lands.
+
 ## The guard model (optional)
 
 **Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama

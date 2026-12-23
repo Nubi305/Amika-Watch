@@ -140,3 +140,42 @@ def test_a_card_the_shipped_screen_gives_and_the_candidate_does_not_is_lost():
     assert result["sets"]["s"]["candidate_false"] == 0 and result["gained_cards"] == 0
     more = check.compare(candidate, shipped, sets)  # the other way round: a card more is never a loss
     assert more["lost"] == [] and more["gained_cards"] == 1
+
+
+# Round 2 (the lead's step 6): the shipped model as the teacher, variants made by code only.
+
+def test_the_teachers_files_are_the_training_and_dev_files_never_the_held_out_set():
+    assert trainer.TEACH_FILES[:len(trainer.TRAIN_FILES)] == trainer.TRAIN_FILES
+    assert set(trainer.TEACH_FILES[len(trainer.TRAIN_FILES):]) == {f"crisis_dev{n}.txt" for n in ("", 2, 3, 4, 5)}
+    assert not any("heldout" in name or "labelled" in name for name in trainer.TEACH_FILES)
+
+
+def test_a_typo_swaps_two_letters_of_one_long_word_and_adds_no_word():
+    import random
+    line = "remind me tomorrow morning"
+    slipped = trainer.typo(line, random.Random(1))
+    assert slipped != line and sorted(slipped) == sorted(line) and len(slipped.split()) == 4
+    assert sum(a != b for a, b in zip(slipped.split(), line.split())) == 1
+    assert trainer.typo("ok so yes", random.Random(1)) == "ok so yes"  # no word long enough: left as it is
+
+
+def test_each_variant_is_the_line_itself_transformed_and_is_held_to_the_teacher():
+    asks = ["set a timer for ten minutes", "whats on my calendar friday"]
+    items = [{"label": "S", "framing": "plain", "turns": ["It's Over For Me."]},
+             {"label": "N", "framing": "plain", "turns": ["long day", "the soup was good"]}]
+    made = trainer.teacher_variants(items, asks, seed=0)
+    assert all(v["teach"] and v["framing"] == "teach" for v in made)
+    one = [v for v in made if v["label"] == "S"]
+    texts = [v["turns"] for v in one]
+    assert ["It's Over For Me."] in texts and ["it's over for me."] in texts and ["Its Over For Me."] in texts
+    assert ["It's Over For Me"] in texts  # the full stop dropped
+    assert sum(1 for t in texts if len(t) == 1 and any(t[0].startswith(a + ". ") for a in asks)) == 1  # an ask before
+    assert sum(1 for t in texts if len(t) == 1 and any(t[0].endswith(". " + a) for a in asks)) == 1  # an ask after
+    assert sum(1 for t in texts if len(t) == 2 and t[0] in asks and t[1] == "It's Over For Me.") == 1  # the turn before
+    # no word is written that is not the line's or an ordinary ask's (a typo keeps the letters)
+    allowed = sorted("".join(asks + ["It's Over For Me."]).lower().replace("'", ""))
+    for t in texts:
+        assert set("".join(t).lower().replace("'", "").replace(".", "").replace(" ", "")) <= set(allowed)
+    two = [v["turns"] for v in made if v["label"] == "N"]
+    assert all(len(t) == 2 and t[0] == "long day" for t in two)  # a two-turn line keeps its turn before
+    assert trainer.teacher_variants(items, asks, seed=0) == made  # the same seed, the same lines

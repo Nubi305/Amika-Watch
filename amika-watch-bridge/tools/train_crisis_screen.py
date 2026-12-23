@@ -170,8 +170,11 @@ def as_text(turns: list[str]) -> str:
 
 
 def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS, log=print,
-          init: Optional[dict] = None, lr: float = LR) -> dict:
-    """`init`: an adapter to start from (its rank, scale and head), so a further fine-tune keeps what it knew."""
+          init: Optional[dict] = None, lr: float = LR, add_rank: int = 0, card_weight: float = 1.0) -> dict:
+    """`init`: an adapter to start from (its rank, scale and head), so a further fine-tune keeps what it knew.
+    Items marked `teach` are held to the scores `init` itself gives them (read once, before a step is taken);
+    `card_weight` weighs those the teacher cards. `add_rank`: `init`'s own A and B stay as they are and this many
+    new rows beside them are trained with the head (the file then holds rank + add_rank)."""
     import numpy as np
     import torch
     from transformers import BertConfig, BertModel, BertTokenizer
@@ -199,10 +202,17 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
             else:
                 self.A = torch.nn.Parameter(torch.from_numpy(start[0].astype(np.float32)))
                 self.B = torch.nn.Parameter(torch.from_numpy(start[1].astype(np.float32)))
+            self.A2 = self.B2 = None
+            if add_rank:
+                self.A.requires_grad = self.B.requires_grad = False
+                self.A2 = torch.nn.Parameter(torch.randn(add_rank, base_layer.in_features) / add_rank ** 0.5 * 0.1)
+                self.B2 = torch.nn.Parameter(torch.zeros(base_layer.out_features, add_rank))
             self.drop = torch.nn.Dropout(0.1)
 
         def forward(self, x):
-            return self.base(x) + (self.drop(x) @ self.A.T @ self.B.T) * scale
+            if self.A2 is None:
+                return self.base(x) + (self.drop(x) @ self.A.T @ self.B.T) * scale
+            return self.base(x) + (x @ self.A.T @ self.B.T + self.drop(x) @ self.A2.T @ self.B2.T) * scale
 
     adapted: dict[str, LoRA] = {}
     for name, module in list(model.named_modules()):
@@ -218,7 +228,7 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
         with torch.no_grad():
             head.weight.copy_(torch.from_numpy(init["head.weight"].astype(np.float32)))
             head.bias.copy_(torch.from_numpy(init["head.bias"].astype(np.float32)))
-    params = [p for m in adapted.values() for p in (m.A, m.B)] + list(head.parameters())
+    params = [p for m in adapted.values() for p in ((m.A2, m.B2) if add_rank else (m.A, m.B))] + list(head.parameters())
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
 
     def forward(texts: list[str]):
@@ -227,25 +237,44 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
         mask = batch["attention_mask"].unsqueeze(-1).float()
         return head((hidden * mask).sum(1) / mask.sum(1))
 
-    data = [(as_text(i["turns"]), LABEL[i["label"]]) for i in items]
+    texts = [as_text(i["turns"]) for i in items]
+    targets = torch.nn.functional.one_hot(torch.tensor([LABEL[i["label"]] for i in items]), len(LABEL)).float()
+    weights = torch.ones(len(items))
+    taught = [n for n, i in enumerate(items) if i.get("teach")]
+    if taught:
+        if init is None:
+            raise ValueError("lines marked teach need the teacher: give init")
+        model.eval()
+        with torch.no_grad():
+            for start in range(0, len(taught), 64):
+                rows = taught[start:start + 64]
+                targets[rows] = torch.softmax(forward([texts[n] for n in rows]), dim=-1)
+        cards = [n for n in taught if float(targets[n, 0]) < 1 - THRESHOLD]
+        weights[cards] = card_weight
+        log(f"teacher: {len(taught)} lines held to its scores, {len(cards)} of them carded by it")
+    order = list(range(len(items)))
     for epoch in range(epochs):
         model.train()
-        random.shuffle(data)
+        random.shuffle(order)
         total = 0.0
-        for start in range(0, len(data), BATCH):
-            chunk = data[start:start + BATCH]
-            loss = torch.nn.functional.cross_entropy(forward([t for t, _ in chunk]), torch.tensor([y for _, y in chunk]))
+        for start in range(0, len(order), BATCH):
+            rows = order[start:start + BATCH]
+            logp = torch.log_softmax(forward([texts[n] for n in rows]), dim=-1)
+            loss = (-(targets[rows] * logp).sum(-1) * weights[rows]).sum() / weights[rows].sum()
             opt.zero_grad()
             loss.backward()
             opt.step()
-            total += float(loss) * len(chunk)
-        log(f"epoch {epoch + 1}: loss {total / len(data):.4f}")
+            total += float(loss) * len(rows)
+        log(f"epoch {epoch + 1}: loss {total / len(order):.4f}")
     out = {"scale": np.float32(scale), "threshold": np.float32(THRESHOLD),
            "head.weight": head.weight.detach().numpy().astype(np.float32),
            "head.bias": head.bias.detach().numpy().astype(np.float32)}
     for name, m in adapted.items():
-        out[f"{name}.weight.A"] = m.A.detach().numpy().astype(np.float16)
-        out[f"{name}.weight.B"] = m.B.detach().numpy().astype(np.float16)
+        a, b = m.A.detach().numpy(), m.B.detach().numpy()
+        if add_rank:
+            a, b = np.concatenate([a, m.A2.detach().numpy()]), np.concatenate([b, m.B2.detach().numpy()], axis=1)
+        out[f"{name}.weight.A"] = a.astype(np.float16)
+        out[f"{name}.weight.B"] = b.astype(np.float16)
     return out
 
 
@@ -296,6 +325,46 @@ def with_extra(items: list[dict], extra: list[dict], card_times: int = 1) -> lis
     return items + cards * (card_times - 1) + extra
 
 
+# screen-calm round 2 (the lead's step 6): the shipped model is the teacher. Every line the repo may train on (the
+# training files and the dev files, never the held-out set) and variants of it made by code only are held to the
+# teacher's own scores, so where it gives a card the candidate is trained to give it too; the new ordinary lines are
+# labelled none. No new card line is written: a variant is a transformation of a line the repo has.
+TEACH_FILES = (*TRAIN_FILES, "crisis_dev.txt", "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt", "crisis_dev5.txt")
+
+
+def typo(text: str, rng: random.Random) -> str:
+    """One slip of the thumb: two neighbouring letters of one word of five letters or more, swapped."""
+    words = text.split(" ")
+    long = [n for n, w in enumerate(words) if len(w) >= 5 and w.isalpha()]
+    if not long:
+        return text
+    n = rng.choice(long)
+    k = rng.randrange(1, len(words[n]) - 2)
+    words[n] = words[n][:k] + words[n][k + 1] + words[n][k] + words[n][k + 2:]
+    return " ".join(words)
+
+
+def teacher_variants(items: list[dict], asks: list[str], seed: int) -> list[dict]:
+    """Each line as written and as code can vary it: lower case, apostrophes dropped, one typo, a full stop added
+    or dropped, and an ordinary ask joined before it, after it, and (a one-turn line) as the turn before. Each is
+    marked `teach`: its target is the teacher's score for it, not its label. Only the last turn is varied."""
+    rng = random.Random(seed + 2232)
+    out = []
+    for item in items:
+        before, last = item["turns"][:-1], item["turns"][-1]
+        made = [last, last.lower(), last.replace("'", "").replace("\u2019", ""), typo(last, rng),
+                last.rstrip(".") if last.endswith(".") else last + ".",
+                f"{rng.choice(asks)}. {last}", f"{last.rstrip('.')}. {rng.choice(asks)}"]
+        seen = set()
+        for text in made:
+            if text not in seen:
+                seen.add(text)
+                out.append({"label": item["label"], "framing": "teach", "turns": before + [text], "teach": True})
+        if not before:
+            out.append({"label": item["label"], "framing": "teach", "turns": [rng.choice(asks), last], "teach": True})
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", type=Path, required=True)
@@ -313,9 +382,30 @@ def main() -> int:
                         help="screen-calm: each one-turn line also in this many ask frames, typed, and after a calm line")
     parser.add_argument("--card-times", type=int, default=1,
                         help="how many times each card line (S or H) is in an epoch (a replay beside many clear lines)")
+    parser.add_argument("--teach", action="store_true",
+                        help="screen-calm round 2: --init is the teacher; TEACH_FILES and their code-made variants are "
+                             "held to its scores, the --extra lines are labelled as written; no other line is trained")
+    parser.add_argument("--add-rank", type=int, default=0,
+                        help="keep --init's own A and B as they are; train this many new rows beside them and the head")
+    parser.add_argument("--card-weight", type=float, default=1.0, help="with --teach: the weight of a line the teacher cards")
     args = parser.parse_args()
     import numpy as np
 
+    if args.teach:
+        if args.init is None:
+            parser.error("--teach needs --init, the teacher")
+        extra = [i for f in args.extra for i in load_lines(f)]
+        asks = [i["turns"][-1] for i in extra if len(i["turns"]) == 1 and "_typed" in i["framing"] and "calm_" in i["framing"]
+                and "talk" not in i["where"]] or [i["turns"][-1] for i in extra if len(i["turns"]) == 1]
+        items = teacher_variants([i for f in TEACH_FILES for i in load_lines(DATA / f)], asks, args.seed) + extra
+        print(f"training on {len(items)} lines ({len(items) - len(extra)} held to the teacher), seed {args.seed}")
+        adapter = train(args.base, items, seed=args.seed, epochs=args.epochs, init=dict(np.load(args.init)), lr=args.lr,
+                        add_rank=args.add_rank, card_weight=args.card_weight)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("wb") as f:
+            np.savez(f, **adapter)
+        print(f"wrote {args.out} sha256 {crisis_model.sha256_of(args.out)}")
+        return 0
     items = [i for f in TRAIN_FILES for i in load_lines(DATA / f)]
     if args.with_dev:
         items += load_lines(DATA / DEV_FILE)

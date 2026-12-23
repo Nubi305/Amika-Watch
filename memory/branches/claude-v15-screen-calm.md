@@ -85,3 +85,9 @@ Measured on this Linux PC with llama-cpp-python==0.3.38 and gemma-3-4b-it Q4_K_M
 Unsure (self-check): The note says the 1,953-reading run took about 2 hours 10 minutes, but the process had only 1:15:42 elapsed at 06:12 UTC (so it started about 04:57), and the run was finished by 06:35 UTC, so it took under about 1 hour 40 minutes. The transcript: "25300    01:15:42 02:26:47" (L1087, L1112).
 
 <!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["81cd8de9:L1053 agent","81cd8de9:L1054 tool","81cd8de9:L1087 tool","81cd8de9:L1112 tool"],"by":["claude-code"]} -->
+
+## F-crisis-27204 Teacher-held retraining (round 2) still loses cards: 17 warm, 9 with head plus 4 new ranks, of 1,728; none on held-out
+tools/train_crisis_screen.py --teach (shipped adapter as teacher, soft targets on the training and dev files and code-made variants, 8,850 lines; 2,291 ordinary lines labelled none), one epoch, seed 0. d1 (--lr 5e-5 --card-weight 3): 17 cards lost of 1,728, asks 14 of 716 readings, talk 10 of 204. d2 (--add-rank 4 --lr 5e-4 --card-weight 3): 9 lost, 2 gained, asks 14, talk 11. Held-out set 0 lost of 46 and the dev set's 40 kept (78 of 78) for both. Candidates are in scratch only, not exported.
+Why: Measured 2026-12-23 for the lead's step 6; nothing exported, model unchanged.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
