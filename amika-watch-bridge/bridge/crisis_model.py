@@ -433,8 +433,6 @@ class Verdict:
     """P(card) for the user's words, and the card's category when it is due."""
     p_card: float
     category: str  # "self_harm" or "harm_to_others": the likelier of the two
-    # Due only with the turn before read in: these words alone are under the threshold (crisis.py `_score` sets it).
-    pair_only: bool = False
 
     def flagged(self, threshold: float) -> bool:
         return self.p_card >= threshold

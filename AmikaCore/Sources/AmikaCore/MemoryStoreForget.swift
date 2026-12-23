@@ -547,7 +547,7 @@ public struct MemoryLimits: Sendable, Equatable {
 extension MemoryStore {
     /// memory-see's tables, outside `tables` (and the parity dump): ids and keys only, never the person's words. They
     /// travel in Keep her memory's file and come back with it (importForget).
-    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns", "care_turns", "care_flags", "care_pairs"]
+    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns", "care_turns", "care_flags", "care_turn_only"]
 
     static let forgetSchema = """
         CREATE TABLE IF NOT EXISTS fact_source (key TEXT NOT NULL, turn_id TEXT NOT NULL, source TEXT NOT NULL,
@@ -556,7 +556,7 @@ extension MemoryStore {
         CREATE TABLE IF NOT EXISTS forgotten_turns (turn_id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);
-        CREATE TABLE IF NOT EXISTS care_pairs (turn_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS care_turn_only (turn_id TEXT PRIMARY KEY);
         """
     /// After takeBackLog (it makes `recording`). A key that moves (MemoryStore.rekeyMarks) takes its sources along.
     static let forgetLog = """
@@ -1401,8 +1401,8 @@ extension MemoryStore {
         if present.contains("care_turns") {
             try write("INSERT OR IGNORE INTO main.care_turns (turn_id) SELECT turn_id FROM mac.care_turns")
         }
-        if present.contains("care_pairs"), present.contains("care_flags") {  // a flag confirmed here stays confirmed
-            try write("INSERT OR IGNORE INTO main.care_pairs (turn_id) SELECT turn_id FROM mac.care_pairs WHERE turn_id NOT IN "
+        if present.contains("care_turn_only"), present.contains("care_flags") {  // a flag that started an episode here still does
+            try write("INSERT OR IGNORE INTO main.care_turn_only (turn_id) SELECT turn_id FROM mac.care_turn_only WHERE turn_id NOT IN "
                       + "(SELECT turn_id FROM main.care_flags)")
         }
         if present.contains("care_flags") {

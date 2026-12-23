@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about lat
 );
 CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);  -- the turns the crisis screen flagged: ids only
 CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);     -- the turns around one (care-after): ids only
-CREATE TABLE IF NOT EXISTS care_pairs (turn_id TEXT PRIMARY KEY);     -- the flags not confirmed (flag_turn): ids only
+CREATE TABLE IF NOT EXISTS care_turn_only (turn_id TEXT PRIMARY KEY); -- the flags that start no episode (flag_turn): ids only
 CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);  -- when each flag was: the episode's
                                         -- start, also of a flagged turn that was never kept (she was cut off, her mind failed)
 """
@@ -103,7 +103,6 @@ CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NUL
 # the first CHECK_IN (her morning slot, SpeaksFirst.swift) at least CHECK_IN_AFTER_S after the newest flagged turn.
 CARE_BEFORE_S = 3600.0
 TAKE_BACK_KEPT_S = 4200.0  # the take-back record's rows: that hour, and ten minutes for a verdict that comes late
-CARE_CONFIRM_S = 3600.0  # a second flagged turn this soon after an unconfirmed one confirms both (MemoryStore.careConfirm)
 CHECK_IN_AFTER_S = 8 * 3600.0
 CHECK_IN = (7, 10)
 CHECK_IN_TEXT = "Thinking of you. I'm here whenever you want to talk."  # SpeaksFirst.swift SpeaksFirstCheckIn.text
@@ -1897,12 +1896,13 @@ class MemoryStore:
 
     # --------------------------------------------------------------------------------------------- care-after
     def care_until(self, at: Optional[float] = None) -> Optional[float]:
-        """While a care episode is on at `at` (now): the soonest it ends by time alone. None: no episode, or a flag that
-        is not confirmed (`flag_turn`): the turns after that one are ordinary. From the
-        morning its check-in was due it goes on until she has asked how they are (CHECK_IN_TEXT rang, or a reply of hers
+        """While a care episode is on at `at` (now): the soonest it ends by time alone. None: no episode; a flag
+        that starts none (`flag_turn`, `turn_only`) leaves the turns after it ordinary, and an episode that is on no longer
+        than it was: when it moved the check-in to a later morning, their first turn from the due morning on ends it. From
+        the morning its check-in was due it goes on until she has asked how they are (CHECK_IN_TEXT rang, or a reply of hers
         said CARE_ASK) and they have answered (their next kept turn, itself still care); unanswered, it ends
         CARE_UNANSWERED_S after that morning."""
-        found = self._care_now(at, confirmed=True)
+        found = self._care_now(at, starts=True)
         if found is None:
             return None
         ends, asked, now = found
@@ -1910,27 +1910,29 @@ class MemoryStore:
             return ends
         if now >= ends + CARE_UNANSWERED_S:
             return None
-        if asked is None:
+        newest = self._care_now(at)
+        if asked is None and (newest is None or newest[0] <= ends):
             return ends + CARE_UNANSWERED_S
         with self.lock:
             assert self.db is not None
-            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND id > ? AND at <= ? LIMIT 1",
-                                       (asked, now)).fetchone()
+            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND id > ? AND at > ? AND at <= ? LIMIT 1",
+                                       (asked or 0, 0 if asked else ends, now)).fetchone()
         return None if answered else ends + CARE_UNANSWERED_S
 
     def care_asks(self, at: Optional[float] = None) -> bool:
         """Her reply now is the one that asks how they are: the morning has come, and neither the check-in nor a reply
-        of hers has asked since the newest flag (the Mac sends no check-in, so here it is always her reply)."""
-        found = self._care_now(at)
-        return found is not None and found[1] is None and found[0] <= found[2] < found[0] + CARE_UNANSWERED_S
+        of hers has asked since the newest flag, or since the one that started the episode (the Mac sends no check-in, so
+        here it is always her reply)."""
+        return any(found is not None and found[1] is None and found[0] <= found[2] < found[0] + CARE_UNANSWERED_S
+                   for found in (self._care_now(at), self._care_now(at, starts=True)))
 
-    def _care_now(self, at: Optional[float], confirmed: bool = False) -> Optional[tuple[float, Optional[int], float]]:
-        """The newest flag's (`confirmed`: the newest confirmed one's) due morning, the turn that asked them since (its row; None: not asked), and now."""
+    def _care_now(self, at: Optional[float], starts: bool = False) -> Optional[tuple[float, Optional[int], float]]:
+        """The newest flag's (`starts`: the newest that started an episode) due morning, the turn that asked them since (its row; None: not asked), and now."""
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
             row = self.db.execute("SELECT MAX(at) FROM care_flags WHERE at <= ? AND (? = 0 OR turn_id NOT IN "
-                                  "(SELECT turn_id FROM care_pairs))", (now, int(confirmed))).fetchone()
+                                  "(SELECT turn_id FROM care_turn_only))", (now, int(starts))).fetchone()
         if row is None or row[0] is None:
             return None
         ready = row[0] + CHECK_IN_AFTER_S
@@ -1951,14 +1953,14 @@ class MemoryStore:
             assert self.db is not None
             self.db.execute("INSERT OR IGNORE INTO care_turns (turn_id) VALUES (?)", (turn_id[:80],))
 
-    def flag_turn(self, turn_id: str, pair: Optional[bool] = False) -> list[str]:
+    def flag_turn(self, turn_id: str, turn_only: Optional[bool] = False) -> list[str]:
         """The crisis screen flagged this turn (kept already, or being answered): it is marked, and what they said in the
         CARE_BEFORE_S before it and since (a late flag) is taken back: no fact, thread or moment of it stays. Returns
         those turns' ids, this one's first, so the caller learns nothing of them later either.
 
-        `pair`: only the two turns read together flagged (bridge Care.pair_only). Then the flag is not confirmed and the
-        turns after it are ordinary, unless another turn flagged within CARE_CONFIRM_S or a care episode is on. A confirmed
-        flag confirms the unconfirmed ones of the hour before it. None: told before, as it was told then."""
+        `turn_only`: a model alone flagged it (bridge crisis.py `starts_episode`): the turns after it are ordinary, and an
+        episode that is on ends when it would have. A flag that started an episode is never undone by one told later for
+        the same turn. None: told before, as it was told then."""
         turn_id = turn_id[:80]
         with self.lock:
             assert self.db is not None
@@ -1966,18 +1968,12 @@ class MemoryStore:
             row = self.db.execute("SELECT at FROM turns WHERE turn_id = ? ORDER BY id DESC LIMIT 1", (turn_id,)).fetchone()
             at = self.clock() if row is None else row[0]
             known = self.db.execute("SELECT 1 FROM care_flags WHERE turn_id = ?", (turn_id,)).fetchone() is not None
-            waiting = self.db.execute("SELECT 1 FROM care_pairs WHERE turn_id = ?", (turn_id,)).fetchone() is not None
-            if pair is None:
-                pair = waiting
-            near = (at - CARE_CONFIRM_S, at + CARE_CONFIRM_S, turn_id)
-            alone = pair and (waiting or not known) and self.care_until(at) is None and self.db.execute(
-                "SELECT 1 FROM care_flags WHERE at BETWEEN ? AND ? AND turn_id != ?", near).fetchone() is None
+            only = self.db.execute("SELECT 1 FROM care_turn_only WHERE turn_id = ?", (turn_id,)).fetchone() is not None
             self.db.execute("INSERT OR IGNORE INTO care_flags (turn_id, at) VALUES (?, ?)", (turn_id, at))
-            if alone:
-                self.db.execute("INSERT OR IGNORE INTO care_pairs (turn_id) VALUES (?)", (turn_id,))
+            if (only if turn_only is None else turn_only) and (only or not known):
+                self.db.execute("INSERT OR IGNORE INTO care_turn_only (turn_id) VALUES (?)", (turn_id,))
             else:
-                self.db.execute("DELETE FROM care_pairs WHERE turn_id = ? OR turn_id IN "
-                                "(SELECT turn_id FROM care_flags WHERE at BETWEEN ? AND ?)", (turn_id, *near[:2]))
+                self.db.execute("DELETE FROM care_turn_only WHERE turn_id = ?", (turn_id,))
             since = at - CARE_BEFORE_S
             ids = [turn_id] + [t for (t,) in self.db.execute(
                 "SELECT DISTINCT turn_id FROM turns WHERE kind = 'talk' AND at >= ? AND turn_id != ?", (since, turn_id))]

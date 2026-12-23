@@ -325,7 +325,7 @@ struct SpeaksFirstEveryPathTests {
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
         // Their ask for space, read from their words of the turn (MUST 3 of phone-eval's round).
-        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)") && hold.contains("saidAt: doorClock.saidAt(turnId), pairOnly: pairOnly, turn: turnId)"))
+        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)") && hold.contains("saidAt: doorClock.saidAt(turnId), turnOnly: turnOnly, turn: turnId)"))
         // round 3: their words take back a pending line about a thing they told or called off.
         #expect(hold.contains("book.heard(words, at: at, calendar: .current)"))
         // round 3: the plan's follow-up is the code's evening pick, never asked twice; a held fact or an earlier
@@ -352,7 +352,7 @@ struct SpeaksFirstEveryPathTests {
                              ("errorLine", "care: flag, turn: turnId")] {
             #expect(body(model, name).contains("SpeaksFirstPhone.turnRead(.flagged, \(tell))"), "\(name)")
         }
-        #expect(body(model, "onPhone").contains("SpeaksFirstPhone.turnRead(.flagged)"), "the phrases alone read it: confirmed")
+        #expect(body(model, "onPhone").contains("SpeaksFirstPhone.turnRead(.flagged)"), "the phrases alone read it: an episode")
         #expect(body(model, "answerOnIPhone").contains("verdicts.verdict("))
         #expect(body(model, "liteText").contains("turnVerdict("))
         #expect(body(model, "onPhone").contains("verdicts.verdict("))

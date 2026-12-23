@@ -282,9 +282,9 @@ class AmikaBrain(Brain):
             # The Bridge's final crisis verdict for a turn whose message carried `verdict_id` (bridge/crisis.py)
             data = data if isinstance(data, dict) else {}
             # `unknown`: the screening could not be read, told as flagged: nothing is learned, but no episode starts
-            # `pair`: only the two turns read together flagged: this turn is care, the turns after it are ordinary
+            # `turn_only`: a model alone flagged it: this turn is care, the turns after it are ordinary
             self.settle(str(data.get("verdict_id") or ""), data.get("flagged") is not False,
-                        known=data.get("flagged") is True and data.get("unknown") is not True, pair=data.get("pair") is True)
+                        known=data.get("flagged") is True and data.get("unknown") is not True, turn_only=data.get("turn_only") is True)
             return {"ok": True}
 
         @self.sio.on("standin_reset")
@@ -327,7 +327,7 @@ class AmikaBrain(Brain):
                 self._verdict_turn.popitem(last=False)
         if flagged or (verdict and verdict in self._flagged_ids):
             # flagged in its context: told as it began (`turn`), and kept as it was told then
-            self._flag(turn.turn_id, None if flagged else self._flagged_ids[verdict])
+            self._flag(turn.turn_id, self._flagged_ids.get(verdict))
             learns = False
         elif care:
             self._store_quietly(lambda: self.store.mark_care(turn.turn_id))
@@ -337,10 +337,10 @@ class AmikaBrain(Brain):
         elif learns:
             self._learn_turn(turn)
 
-    def _flag(self, turn_id: str, pair: Optional[bool] = False) -> None:
+    def _flag(self, turn_id: str, turn_only: Optional[bool] = False) -> None:
         """The crisis screen flagged this turn, now or late: nothing they said in the hour before it or since is
-        learned, and what was is taken back (memory.py `flag_turn`, `pair` too)."""
-        ids = self._store_quietly(lambda: self.store.flag_turn(turn_id, pair)) or [turn_id]
+        learned, and what was is taken back (memory.py `flag_turn`, `turn_only` too)."""
+        ids = self._store_quietly(lambda: self.store.flag_turn(turn_id, turn_only)) or [turn_id]
         self._take_back(turn_id)
         self.hold.withhold(ids)
         if any(x[2] in ids for x in self._to_learn):
@@ -389,17 +389,17 @@ class AmikaBrain(Brain):
             with contextlib.suppress(RuntimeError):  # no loop (a shutdown after it stopped): the rules' facts stand
                 self._learn_later()
 
-    def settle(self, verdict: str, flagged: bool, known: Optional[bool] = None, pair: bool = False) -> None:
+    def settle(self, verdict: str, flagged: bool, known: Optional[bool] = None, turn_only: bool = False) -> None:
         """The Bridge's final crisis verdict for the turn whose message carried `verdict` (learn_hold.py). `known` False:
-        flagged only because it could not be read; nothing is learned from the turn, and no care episode starts. `pair`: not
-        a confirmed flag (memory.py `flag_turn`)."""
+        flagged only because it could not be read; nothing is learned from the turn, and no care episode starts. `turn_only`:
+        the turns after it are ordinary (memory.py `flag_turn`)."""
         verdict = str(verdict or "")[:64]
         self.hold.settle(verdict, flagged)
         if verdict and (flagged if known is None else known):
             if verdict in self._verdict_turn:
-                self._flag(self._verdict_turn[verdict], pair)
+                self._flag(self._verdict_turn[verdict], turn_only)
             else:  # before its turn was kept
-                self._flagged_ids[verdict] = pair
+                self._flagged_ids[verdict] = turn_only
                 while len(self._flagged_ids) > 64:
                     self._flagged_ids.popitem(last=False)
         self._hold_later()
@@ -952,12 +952,13 @@ class AmikaBrain(Brain):
             # held and only gentle words of hers are said (crisis_care.tend); nothing below that jokes, asks after a
             # thread or raises a topic runs on it (`tended`).
             care = not proactive and not crisis and await asyncio.to_thread(self._in_care)
-            # the morning after any flag, confirmed or not (after one that was not, her own reply ends with it)
+            # the morning after any flag (after one that started no episode, her own reply ends with it)
             asks_them = not proactive and not crisis and bool(await asyncio.to_thread(self._store_quietly, self.store.care_asks))
             tended = crisis or care
             calm = not tended
             if crisis and not provisional:  # now, before her mind answers: a reply cut off or failed still leaves the episode on
-                self._flag(turn.turn_id)
+                # the Bridge's phrases are its context note; the soul's screening may be a model's (its settle says)
+                self._flag(turn.turn_id, not crisis_care.flagged(context))
             recall = await asyncio.to_thread(lambda: self.store.recall(mind_heard, self.max_turns, note=proactive,
                                                                         mark=not provisional, calm=calm))
             turn.follow_up_due = bool(provisional and recall.follow_up)  # type: ignore[attr-defined]

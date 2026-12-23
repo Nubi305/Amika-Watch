@@ -2141,7 +2141,7 @@ extension PhoneModel {
         var here = BrainTalkContext(context())  // the clock her plain answers read (CarePlain); no message or Look of theirs
         (here.digestSummary, here.lastLookDescription) = (nil, nil)
         let book = SpeaksFirstPhone.book
-        var check = careTurns.check(id, episode: id.map { book.careEpisode(turn: $0, at: Date()) } ?? book.confirmedEpisode(at: Date()),
+        var check = careTurns.check(id, episode: id.map { book.careEpisode(turn: $0, at: Date()) } ?? book.startedEpisode(at: Date()),
                                     context: BrainContextLine.build(here, includeHealth: false))
         check?.emergency = CareReply.emergency(settings)
         return check

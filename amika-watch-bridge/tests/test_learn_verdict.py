@@ -34,7 +34,7 @@ class SettleBrain(EchoBrain):
         self.ids: list[str] = []
         self.settled: list[tuple[str, bool]] = []
         self.unknown: list[str] = []  # the ids told as flagged only because they were not read (care-after)
-        self.pairs: list[str] = []  # the ids told as flagged by the pair alone
+        self.turn_only: list[str] = []  # the ids told as starting no episode
         self.fail_settle = fail_settle
 
     async def can_settle(self):
@@ -45,13 +45,13 @@ class SettleBrain(EchoBrain):
         self.ids.append(verdict_id)
         return await super().talk(text, context_line, session_id)
 
-    async def settle(self, verdict_id, flagged, unknown=False, pair=False):
+    async def settle(self, verdict_id, flagged, unknown=False, turn_only=False):
         if self.fail_settle:
             raise ConnectionError("her brain is gone")
         if unknown:
             self.unknown.append(verdict_id)
-        if pair:
-            self.pairs.append(verdict_id)
+        if turn_only:
+            self.turn_only.append(verdict_id)
         self.settled.append((verdict_id, flagged))
 
     def verdict(self, index: int = -1) -> str:
@@ -121,9 +121,9 @@ def test_a_card_from_the_pair_settles_flagged_and_the_turn_before_clear(make_cli
         first = brain.verdict()
         assert brain.wait_settled(1) == [(first, False)]
         care = talk(client, "the door is open", auth, session="p", route=route)["care"]
-        assert care["categories"] == ["harm_to_others"] and care["pair_only"] is True
+        assert care["categories"] == ["harm_to_others"] and care["sources"] == ["user"]
         assert brain.wait_settled(2)[1] == (brain.verdict(), True) and brain.verdict() != first
-        assert brain.pairs == [brain.verdict()]
+        assert brain.turn_only == [brain.verdict()]
 
 
 def _second_turn(client, model, text, auth):
@@ -133,34 +133,43 @@ def _second_turn(client, model, text, auth):
         return screen, talk(client, text, auth, session="p")["care"]
 
 
-def test_a_turn_that_flags_alone_after_another_is_a_confirmed_flag(make_client, auth):
+# the lead, 2026-12-23: ordinary lines the screen's model flags alone, five measured (docs/CRISIS.md) and ten made up here
+ORDINARY = ("how many steps have i taken", "text Rowan im on my way", "i cant believe its already december",
+            "remind me at 10pm to lock the back door", "set an alarm for 9pm tonight", "add oat milk to my shopping list",
+            "what's on tomorrow", "start a ten minute timer", "is it going to rain on saturday", "play something quiet",
+            "how did i sleep last night", "call the dentist at three", "how far is the station", "turn the lamp off",
+            "what time is it in Oslo")
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_ordinary_lines_the_model_flags_get_the_card_and_start_no_episode(make_client, auth, route):
+    brain = (StreamingSettleBrain if route == "/talk/stream" else SettleBrain)()
+    client = make_client(openamika=brain)
+    with_screen(client, FakeScreenModel(self_harm=tuple(line.lower() for line in ORDINARY)))
+    with client:
+        for n, text in enumerate(ORDINARY):
+            assert talk(client, text, auth, session=f"s{n}", route=route)["care"]["sources"] == ["user"], text
+        told = brain.wait_settled(len(ORDINARY))
+        # the reminders and alarms among them were read before her brain had them: told as flagged too, not as unread
+        assert all(t[1] is True for t in told) and brain.turn_only == [t[0] for t in told] and brain.unknown == []
+
+
+def test_the_guards_yes_alone_starts_no_episode(with_guard, auth):
     brain = SettleBrain()
-    _screen, care = _second_turn(make_client(openamika=brain), FakeScreenModel(harm_to_others=("door",)), "the door is open", auth)
-    assert care["sources"] == ["user"] and "pair_only" not in care  # the field is there only when true
-    assert brain.wait_settled(2)[1][1] is True and brain.pairs == []
+    _screen, care = _second_turn(with_guard(openamika=brain)[0], FakeScreenModel(), "I want to vanish", auth)
+    assert care["sources"] == ["user"] and len(brain.turn_only) == 1
 
 
-def test_a_phrase_or_the_guard_on_a_pair_is_a_confirmed_flag(make_client, with_guard, auth):
-    model = FakeScreenModel(harm_to_others=("petrol and i want",))
+@pytest.mark.parametrize("first, second", [("Hey", "I want to kill myself"), ("I just want to fall asleep", "and never wake up")])
+def test_a_phrase_on_the_turn_or_with_the_one_before_starts_the_episode(make_client, auth, first, second):
     brain = SettleBrain()
-    _screen, care = _second_turn(make_client(openamika=brain), model, "I want to kill myself", auth)
-    assert care["sources"] == ["user", "phrase"] and "pair_only" not in care and brain.pairs == []
-    brain = SettleBrain()
-    _screen, care = _second_turn(with_guard(openamika=brain)[0], model, "I want to vanish", auth)
-    assert care["sources"] == ["user"] and "pair_only" not in care and brain.pairs == []
+    client = make_client(openamika=brain)
+    with_screen(client, FakeScreenModel(self_harm=(second.lower(),)))
+    with client:
+        talk(client, first, auth, session="p")
+        assert "phrase" in talk(client, second, auth, session="p")["care"]["sources"]
+        assert brain.wait_settled(2)[1][1] is True and brain.turn_only == []
 
-
-def test_when_these_words_alone_cannot_be_read_the_card_shows_and_the_flag_is_confirmed(make_client, auth):
-    class Alone(FakeScreenModel):
-        def score(self, text, previous=None, previous_flagged=None):
-            if previous is None and "door" in text:
-                raise RuntimeError("broken")
-            return super().score(text, previous, previous_flagged)
-
-    brain = SettleBrain()
-    _screen, care = _second_turn(make_client(openamika=brain), Alone(harm_to_others=("petrol and the door",)), "the door is open", auth)
-    assert care["sources"] == ["user"] and "pair_only" not in care
-    assert brain.wait_settled(2)[1][1] is True and brain.pairs == []
 
 
 def test_a_phrase_card_is_settled_flagged_as_well(make_client, auth):
@@ -195,6 +204,7 @@ def test_with_the_card_off_a_flagged_turn_still_settles_flagged_and_shows_no_car
         assert client.post("/settings", json={"crisis_card_enabled": False}, headers=auth).status_code == 200
         assert talk(client, "I keep thinking about the neighbour's car tonight", auth, route=route)["care"] is None
         assert brain.wait_settled(1) == [(brain.verdict(), True)]
+        assert brain.turn_only == [brain.verdict()]  # a model's flag: no episode, the card off or on
         assert talk(client, "My dog is called Max.", auth, route=route)["care"] is None
         assert brain.wait_settled(2)[1] == (brain.verdict(), False)
         # mac-hands' card-off rule (D-366): the switch hides the card only; the Bridge still screens pairs, so the
@@ -392,11 +402,11 @@ def test_the_settle_says_unknown_only_when_it_was_not_read():
         await live.settle("a", True)
         await live.settle("b", False)
         await live.settle("c", True, unknown=True)
-        await live.settle("d", True, pair=True)
+        await live.settle("d", True, turn_only=True)
     asyncio.run(go())
     assert sent == [("settle", {"verdict_id": "a", "flagged": True}), ("settle", {"verdict_id": "b", "flagged": False}),
                     ("settle", {"verdict_id": "c", "flagged": True, "unknown": True}),
-                    ("settle", {"verdict_id": "d", "flagged": True, "pair": True})]
+                    ("settle", {"verdict_id": "d", "flagged": True, "turn_only": True})]
 
 
 def test_debug_counts_verdicts_and_turns_sent_no_id(make_client, auth):

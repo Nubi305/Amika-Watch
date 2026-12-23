@@ -190,12 +190,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
-- **A flag that only two messages together gave (care-after, 2026-12-22; docs/CRISIS.md).** The turns after it are
-  ordinary, so if it was a true one, and nothing after it is flagged within the hour, she answers the rest of that evening as on any day;
-  the card, the fixed reply and the morning check-in stay. Her face and voice tone stay calm, and she says nothing first, until then.
-  A guard model's yes counts as confirmed even when it read the pair. On the Mac a flag that only the screen's model
+- **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
+  If it was a true one and no phrase is flagged after it, she answers the rest of that evening as on any day; the card, the
+  fixed reply and the morning check-in stay. The model flags about one ordinary ask in ten (39 of 358 measured), so such an
+  ask still gets the card and the fixed reply instead of its answer or action, and she says nothing first, and keeps a calm
+  face and voice, until the next morning's check-in.
+  On the Mac a flag that only the screen's model
   gives may land after her mind has begun: the fixed words then replace it when it lands, not within 2 seconds. Lite's
-  own path is unchanged for speed. Not measured: the time on a device, and how often a pair flags alone in real use.
+  own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
 - **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the
   thing she asked them about when that came after. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py

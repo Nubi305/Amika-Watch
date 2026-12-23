@@ -77,7 +77,7 @@ struct ForgetSpokenTests {
                                    model: SayingModel(), maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
         let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
         let context = BrainTalkContext(time: "18:00")
-        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard", pairOnly: false) }
+        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard", turnOnly: false) }
         #expect(session.memory.inCare() == !byLedger)
         var said: [String] = []
         for try await text in turn.snapshots("Forget that.", verdict: nil, context: context,

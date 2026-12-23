@@ -75,12 +75,6 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     }
 }
 
-/// A flag that only the pair gave (CareNotice.pairOnly), and whose turn it is once a tell says it.
-public struct SpeaksFirstUnconfirmed: Codable, Sendable, Equatable {
-    public var turn: String?
-    public var at: Date
-}
-
 /// How the crisis screen read one of the person's turns. Only a turn read by the full screen and found clear lifts
 /// the care hold: a turn it could not read (the model missing, a reply that went on with the phrase backstop after
 /// the wait) leaves the hold as it is, and a flag sets it, whoever made it (the phone's screen or the Bridge's).
@@ -162,9 +156,10 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// check-in an episode, even when it was cancelled.
     public var episodeStart: Date?
     public var checkInEpisode: Date?
-    /// The current episode's flag while it is not confirmed (`turnEnded`, `pairOnly`). nil: confirmed, or no flag; an older
-    /// ledger has none, so its episode counts as confirmed.
-    public var unconfirmed: SpeaksFirstUnconfirmed?
+    /// The newest flag that started an episode (CareNotice.startsEpisode), and the newest few turns whose flag did not. Both
+    /// nil in an older ledger: its newest flag started one.
+    public var startedAt: Date?
+    public var turnOnly: [String]?
     /// When she asked them how they are in a reply (SpeaksFirstCheckIn.ask), the first time since the newest flag, with no
     /// check-in booked for its morning. Optional, so an older ledger still reads.
     public var askedAt: Date?
@@ -207,11 +202,16 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// `saidAt`: when a Watch turn's words were said. It counts by that time, never by `date`, when it came; with none
     /// (a wrist errand: a job for her hands, not talk with her) it does not count. A flag is timed by `date`: words
     /// that came late make no episode shorter.
-    /// `pairOnly` (CareNotice.pairOnly), `turn`: the flag and whose it is; a flag that says neither is confirmed.
+    /// `turnOnly`: the flag starts no episode (not CareNotice.startsEpisode); `turn`: whose it is.
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
-                                   source: TurnDoor.Source = .typed, saidAt: Date? = nil, pairOnly: Bool = false,
+                                   source: TurnDoor.Source = .typed, saidAt: Date? = nil, turnOnly: Bool = false,
                                    turn: String? = nil, calendar: Calendar = .current) {
-        if reading == .flagged { settle(pairOnly: pairOnly, turn: turn, at: date, calendar: calendar) }
+        if reading == .flagged, turnOnly {
+            startedAt = started
+            self.turnOnly = Array(((self.turnOnly ?? []).filter { $0 != turn } + [turn].compactMap { $0 }).suffix(8))
+        } else if reading == .flagged {
+            startedAt = max(started ?? date, date)
+        }
         if let asksSpace {
             // An ask holds until they start a conversation of their own: a "thanks" or "bye" just after lifts nothing.
             if asksSpace { spaceAskedAt = date } else if let asked = spaceAskedAt, date >= asked.addingTimeInterval(SpeaksFirstSpace.lift) {
@@ -249,25 +249,16 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         }
     }
 
-    /// Whether the flag at `date` leaves the episode confirmed. Pair-only and nothing else flagged: not yet. Another turn's
-    /// within MemoryStore.careConfirm confirms it, and the first with it. The same turn told again changes nothing, nor does a
-    /// backup that does not say whose it is (every turn's own tell says it).
-    private mutating func settle(pairOnly: Bool, turn: String?, at date: Date, calendar: Calendar) {
-        guard pairOnly else { return unconfirmed = nil }
-        if confirmedEpisode(at: date, calendar: calendar) { return }
-        guard var first = unconfirmed else { return unconfirmed = .init(turn: turn, at: date) }
-        if let turn, turn == first.turn { return }
-        guard abs(date.timeIntervalSince(first.at)) <= MemoryStore.careConfirm else { return unconfirmed = .init(turn: turn, at: date) }
-        guard let turn else { return }
-        guard first.turn == nil else { return unconfirmed = nil }
-        first.turn = turn
-        unconfirmed = first
-    }
+    private var started: Date? { startedAt ?? (turnOnly == nil ? lastFlaggedAt : nil) }
 
-    /// The care episode as their turns feel it (her replies, her hands): only a confirmed flag's. What she starts on her own
-    /// waits through any flag's (`careEpisode`).
-    public func confirmedEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
-        unconfirmed == nil && careEpisode(at: now, calendar: calendar)
+    /// The care episode as their turns feel it (her replies, her hands): only that of a flag that starts one. What she starts
+    /// on her own waits through any flag's (`careEpisode`). A later flag that starts none makes it no longer: the check-in it
+    /// may have moved to another morning is that flag's own, and this episode ends as if its own had rung on time.
+    public func startedEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
+        guard let started else { return false }
+        if lastFlaggedAt == started { return careEpisode(at: now, calendar: calendar) }
+        let rings = MemoryStore.careEnds(flaggedAt: started, calendar: calendar)
+        return now < rings || ((lastTurnAt ?? started) <= rings && now < rings.addingTimeInterval(SpeaksFirstCheckIn.unansweredFor))
     }
 
     /// Words said at `said` came after this episode's check-in rang (or, with none booked, from the morning it was due).
@@ -1392,7 +1383,7 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     public func turnBegins(_ turnId: String, at now: Date) {
         lock.withLock {
             guard !episodeAtStart.contains(where: { $0.turnId == turnId }) else { return }
-            episodeAtStart.append((turnId, readLocked().confirmedEpisode(at: now)))
+            episodeAtStart.append((turnId, readLocked().startedEpisode(at: now)))
             if episodeAtStart.count > Self.startsKept { episodeAtStart.removeFirst(episodeAtStart.count - Self.startsKept) }
         }
     }
@@ -1400,20 +1391,20 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     /// The episode a turn's lookups are held by: on if it was on when the turn began or is on now. The turn's own
     /// verdict (a clear typed turn lifts the hold, or answers the check-in) never ends the episode for that
     /// turn; only a later turn finds it ended. A turn not begun here: the episode as it is now.
-    /// A flag that is not confirmed holds its own turn only. No turn id: something she starts on her own, which waits through
+    /// A flag that starts no episode holds its own turn only. No turn id: something she starts on her own, which waits through
     /// any flag's episode.
     public func careEpisode(turn turnId: String?, at now: Date, calendar: Calendar = .current) -> Bool {
         lock.withLock {
             let ledger = readLocked()
             guard let turnId else { return ledger.careEpisode(at: now, calendar: calendar) }
-            return ledger.confirmedEpisode(at: now, calendar: calendar) || ledger.unconfirmed?.turn == turnId
+            return ledger.startedEpisode(at: now, calendar: calendar) || ledger.turnOnly?.contains(turnId) == true
                 || episodeAtStart.last { $0.turnId == turnId }?.on == true
         }
     }
 
     /// The same for a use of theirs that has no turn id (a Look with no turn, her prompt's own check).
-    public func confirmedEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
-        lock.withLock { readLocked().confirmedEpisode(at: now, calendar: calendar) }
+    public func startedEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
+        lock.withLock { readLocked().startedEpisode(at: now, calendar: calendar) }
     }
 
     /// Turns of Siri and Shortcuts: they are no answer (TurnDoor.Source.care), so she does not ask on them either.
@@ -1454,11 +1445,11 @@ public final class SpeaksFirstBook: @unchecked Sendable {
 
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
-                          source: TurnDoor.Source = .typed, saidAt: Date? = nil, pairOnly: Bool = false, turn: String? = nil,
+                          source: TurnDoor.Source = .typed, saidAt: Date? = nil, turnOnly: Bool = false, turn: String? = nil,
                           calendar: Calendar = .current) {
         guard !CheckupSeal.active else { return }  // her checkup's lines start no care hold and no check-in (R-2200)
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace, source: source, saidAt: saidAt,
-                             pairOnly: pairOnly, turn: turn, calendar: calendar) }
+                             turnOnly: turnOnly, turn: turn, calendar: calendar) }
         if reading == .flagged {
             for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)

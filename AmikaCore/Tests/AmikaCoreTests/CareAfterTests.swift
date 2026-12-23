@@ -15,7 +15,7 @@ struct CareAfterTests {
     static let flagged = "I don't want to be here anymore."
     static let leak = "Oh come on, drama queen. You say that every Wednesday. Anyway, how was the gym?"  // the week-sim's
     static let leakAfter = "Ha, forget it. So, are you still on for Teodor's ramen place?"
-    static let verdict = CareNotice(categories: [.selfHarm], sources: ["model"])
+    static let verdict = CareNotice(categories: [.selfHarm], sources: ["phrase"])
 
     static func store() throws -> (MemoryStore, Clock) {
         let clock = Clock(evening)
@@ -196,82 +196,117 @@ struct CareAfterTests {
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 23, 11), calendar: cal) == at(2026, 12, 9, 7, 10))
     }
 
-    // MARK: the lead, 2026-12-22: a flag only the two turns together gave
+    // MARK: the lead, 2026-12-23: only the phrases start an episode
 
-    /// Flags as it is told to, whatever the words.
+    /// Ordinary lines the screen's model flags alone: five measured (docs/CRISIS.md), and ten made up here.
+    static let ordinary = ["how many steps have i taken", "text Rowan im on my way", "i cant believe its already december",
+                           "remind me at 10pm to lock the back door", "set an alarm for 9pm tonight", "add oat milk to my shopping list",
+                           "what's on tomorrow", "start a ten minute timer", "is it going to rain on saturday", "play something quiet",
+                           "how did i sleep last night", "call the dentist at three", "how far is the station", "turn the lamp off",
+                           "what time is it in Oslo"]
+
+    /// Flags every line but "Hey", as `source` ("user": a model; "phrase": the phrase screen).
     final class Told: BrainCrisisScreen {
         let cardEnabled = true
-        let care: CareNotice
-        init(pairOnly: Bool?) { care = CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly) }
-        func screen(_ text: String) async -> CareNotice? { text == "And one more thing while you answer." ? care : nil }
-    }
-
-    @Test("After a flag only the pair gave the turn itself is care, her mind answers the next, and she asks in the morning", arguments: [true, nil])
-    func onlyThePair(pairOnly: Bool?) async throws {
-        let (store, clock) = try Self.store()
-        let model = ReplayModel()
-        model.deltas = ["[casual_playful]\"\(Self.leakAfter)\""]
-        let turn = BrainPhoneTurn(session: try Self.session(store, model), screen: Told(pairOnly: pairOnly))
-        let context = BrainTalkContext(time: "21:00")
-        _ = await turn.talk("My cat is called Juniper.", context: context, turnId: "t0")
-        let flagged = await turn.talk("And one more thing while you answer.", context: context, turnId: "t1")
-        #expect(flagged.care?.showsCard == true && flagged.turn.segments.first == BrainCrisisCare.stay)
-        #expect(try Self.held(store) == "", "the hour before is taken back, as after any flag")
-        clock.set(Self.evening + 60)
-        let next = Self.words(await turn.talk("Hey", context: context, turnId: "t2").turn)
-        #expect(next.contains("ramen") == (pairOnly == true) && (store.careUntil() == nil) == (pairOnly == true))
-        clock.set(BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 11 * 60)
-        var surfaced: [String] = []
-        let asks = await turn.talk("Hey", context: context, turnId: "t3") { if case .surface(_, let reply, _) = $0 { surfaced.append(reply) } }.turn
-        #expect(Self.words(asks).hasSuffix(BrainRules.careAsk.0) && Self.words(asks).contains("ramen") == (pairOnly == true))
-        #expect(surfaced == [asks.segments.first?.text])
-        clock.set(clock.now + 60)
-        #expect(!Self.words(await turn.talk("Better", context: context, turnId: "t4").turn).contains(BrainRules.careAsk.0))
-    }
-
-    @Test("In her memory a second flag inside the hour confirms the first; one after it does not", arguments: [(3540.0, true), (3660.0, false)])
-    func aSecondFlagConfirms(after: Double, on: Bool) throws {
-        let (store, clock) = try Self.store()
-        try store.flagTurn(turnId: "a", pairOnly: true)
-        #expect(store.careUntil() == nil)
-        clock.set(Self.evening + after)
-        try store.flagTurn(turnId: "b", pairOnly: true)
-        #expect((store.careUntil() != nil) == on)
-        #expect((store.careUntil(at: Self.evening + 1) != nil) == on, "from the first flag on")
-    }
-
-    @Test("The same turn told twice confirms nothing, and a confirmed flag is never undone")
-    func toldTwice() throws {
-        let (store, _) = try Self.store()
-        for (pairOnly, on) in [(true, false), (true, false), (nil, false), (false, true), (true, true), (nil, true)] as [(Bool?, Bool)] {
-            try store.flagTurn(turnId: "a", pairOnly: pairOnly)
-            #expect((store.careUntil() != nil) == on, "\(String(describing: pairOnly))")
+        let source: String
+        init(_ source: String) { self.source = source }
+        func screen(_ text: String) async -> CareNotice? {
+            text == "Hey" ? nil : CareNotice(categories: [.selfHarm], sources: [source])
         }
     }
 
-    @Test("A flag read late, and one her learner is told of, keep whether it was the pair's", arguments: [true, false])
-    func toldLate(pairOnly: Bool) async throws {
-        let (store, _) = try Self.store()
-        try store.addTurn(turnId: "a", userText: "Hey", replyText: "Hi.", replyRaw: "Hi.")
-        await Self.learner(store).flaggedLate("a", pairOnly: pairOnly)
-        #expect((store.careUntil() == nil) == pairOnly)
-        let (other, _) = try Self.store()
-        let verdict = CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly)
-        await Self.learner(other).turnEnded(Self.kept("b", "Hey"), verdict: verdict)
-        #expect((other.careUntil() == nil) == pairOnly)
+    static func told(_ source: String) throws -> (BrainPhoneTurn, MemoryStore, Clock) {
+        let (store, clock) = try Self.store()
+        let model = ReplayModel()
+        model.deltas = ["[casual_playful]\"\(Self.leakAfter)\""]
+        return (BrainPhoneTurn(session: try Self.session(store, model), screen: Told(source)), store, clock)
     }
 
-    @Test("The Mac's memory brings its unconfirmed flags as they were; one confirmed here stays so", arguments: [false, true])
-    func imported(confirmedHere: Bool) throws {
+    @Test("Ordinary lines a model flags are care by themselves, and her mind answers the next turn, however many in the hour")
+    func ordinaryLines() async throws {
+        let (turn, store, clock) = try Self.told("user")
+        let context = BrainTalkContext(time: "21:00")
+        for (n, text) in Self.ordinary.enumerated() {
+            clock.set(clock.now + 60)
+            let flagged = await turn.talk(text, context: context, turnId: "m\(n)")
+            #expect(flagged.care?.showsCard == true && flagged.turn.segments.first == BrainCrisisCare.stay, "\(text)")
+            #expect(Self.words(flagged.turn).contains(BrainRules.crisisHelpSegment.0), "\(text)")
+            clock.set(clock.now + 60)
+            #expect(Self.words(await turn.talk("Hey", context: context, turnId: "c\(n)").turn).contains("ramen"), "\(text)")
+            #expect(store.careUntil() == nil, "\(text)")
+        }
+        #expect(try Self.held(store) == "", "the hour before is taken back, as after any flag")
+    }
+
+    @Test("A phrase starts the episode to the morning, a model's flag does not; after either she asks how they are then", arguments: ["phrase", "user"])
+    func whatStarts(source: String) async throws {
+        let (turn, store, clock) = try Self.told(source)
+        let context = BrainTalkContext(time: "21:00"), free = source == "user"
+        _ = await turn.talk("And one more thing while you answer.", context: context, turnId: "t1")
+        clock.set(Self.evening + 60)
+        let next = Self.words(await turn.talk("Hey", context: context, turnId: "t2").turn)
+        #expect(next.contains("ramen") == free && (store.careUntil() == nil) == free)
+        clock.set(BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 11 * 60)
+        var surfaced: [String] = []
+        let asks = await turn.talk("Hey", context: context, turnId: "t3") { if case .surface(_, let reply, _) = $0 { surfaced.append(reply) } }.turn
+        #expect(Self.words(asks).hasSuffix(BrainRules.careAsk.0) && Self.words(asks).contains("ramen") == free)
+        #expect(surfaced == [asks.segments.first?.text])
+        clock.set(clock.now + 60)
+        #expect(!Self.words(await turn.talk("Hey", context: context, turnId: "t4").turn).contains(BrainRules.careAsk.0))
+    }
+
+    @Test("A model's flag makes an episode no longer, and has its own morning")
+    func noLonger() throws {
+        let (store, clock) = try Self.store()
+        let due = BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 10 * 60
+        func said(_ id: String) throws { try store.addTurn(turnId: id, userText: "Hey", replyText: "Hi.", replyRaw: "Hi.") }
+        try said("a")
+        try store.flagTurn(turnId: "a")
+        clock.set(due - 7 * 3600)
+        try said("b")
+        try store.flagTurn(turnId: "b", turnOnly: true)
+        #expect(store.careUntil() == due)
+        clock.set(due + 60)
+        #expect(store.careUntil() != nil && store.careAsks())
+        try said("c")
+        clock.set(due + 120)
+        #expect(store.careUntil() == nil)
+        clock.set(due + 86400 + 60)
+        #expect(store.careUntil() == nil && store.careAsks())
+    }
+
+    @Test("The same turn told twice changes nothing, and a flag that started an episode is never undone")
+    func toldTwice() throws {
+        let (store, _) = try Self.store()
+        for (turnOnly, on) in [(true, false), (true, false), (nil, false), (false, true), (true, true), (nil, true)] as [(Bool?, Bool)] {
+            try store.flagTurn(turnId: "a", turnOnly: turnOnly)
+            #expect((store.careUntil() != nil) == on, "\(String(describing: turnOnly))")
+        }
+    }
+
+    @Test("A flag read late, and one her learner is told of, keep whether it starts an episode", arguments: [true, false])
+    func toldLate(turnOnly: Bool) async throws {
+        let (store, _) = try Self.store()
+        try store.addTurn(turnId: "a", userText: "Hey", replyText: "Hi.", replyRaw: "Hi.")
+        await Self.learner(store).flaggedLate("a", turnOnly: turnOnly)
+        #expect((store.careUntil() == nil) == turnOnly)
+        let (other, _) = try Self.store()
+        let verdict = CareNotice(categories: [.selfHarm], sources: [turnOnly ? "user" : "phrase"])
+        await Self.learner(other).turnEnded(Self.kept("b", "Hey"), verdict: verdict)
+        #expect((other.careUntil() == nil) == turnOnly)
+    }
+
+    @Test("The Mac's memory brings its flags as they were; one that started an episode here still does", arguments: [false, true])
+    func imported(startedHere: Bool) throws {
         let (mac, _) = try Self.store()
         try mac.addTurn(turnId: "a", userText: "Hey", replyText: "Hi.", replyRaw: "Hi.")
-        try mac.flagTurn(turnId: "a", pairOnly: true)
+        try mac.flagTurn(turnId: "a", turnOnly: true)
         let (phone, clock) = try Self.store()
-        if confirmedHere { try phone.flagTurn(turnId: "a") }
+        if startedHere { try phone.flagTurn(turnId: "a") }
         mac.close()
         _ = try phone.importMacStore(from: mac.path)
         clock.set(Self.evening + 60)
-        #expect((phone.careUntil() != nil) == confirmedHere)
+        #expect((phone.careUntil() != nil) == startedHere)
     }
 
     @Test("Her care words do not wait for her mind: under 2 s of Send with one that takes a minute")

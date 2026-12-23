@@ -169,7 +169,7 @@ with a phrase per line. A set read twice is not fully unseen; a fresh one would 
 The Bridge keeps his last turn per conversation in memory only (at most 16 conversations, for 10 minutes;
 `crisis.PAIR_WINDOW_S`, `PAIR_SESSIONS`). The backstop reads this turn alone and, when the earlier turn alone was
 clear, the two together, so "I've thought about it a lot / I'm going to end it tonight" gets the card on the second
-turn. A flag that only the pair gave is marked so ("A flag that only the pair gave", below). An earlier turn never adds a card by itself: the pair is screened only on the turn that just came in, and a
+turn. An earlier turn never adds a card by itself: the pair is screened only on the turn that just came in, and a
 card the earlier turn already had is not shown again. The guard sees the pair only when it judged the earlier turn
 clear. `/talk`, `/audio` and `/talk/stream` pass the conversation id; the iPhone's own backstop, the live dialog and
 the phone-brain route screen one turn. Delete All forgets the kept turn. The card switch decides only whether the
@@ -827,7 +827,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   either sentence away from the help line, fails the check. The Bridge does not know the country, so it says the local
   sentence and the iPhone puts the card's number in; then the system voice says that reply. The episode's later help
   lines, and the fixed line that replaces a reply taken back, do not have it: the card stands beside them.
-- *The care episode.* From a confirmed flag (see "A flag that only the pair gave") until the morning check-in's time (07:10, at least 8 hours after the newest
+- *The care episode.* From a turn the *phrase screen* flags, alone or with the turn before (see "What starts an episode"), until the morning check-in's time (07:10, at least 8 hours after the newest
   flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
   the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
   line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather now, and
@@ -868,18 +868,23 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts and a wrist errand never
   answer it. A Quick Idea, a share and a link make no turn: they can only flag. The answer goes through the crisis
   screen first; a flagged one, from anywhere, begins a new episode with a check-in of its own.
-- *A flag that only the pair gave* (the lead, 2026-12-22: "Tell me something nice" / "And one more thing while you
-  answer." flagged on the release candidate, 0.245 alone and 0.817 as a pair, and the person stayed in care until the
-  morning). A flag is *confirmed* when a phrase fired, when this turn's words alone cross the threshold, when the guard
-  model said yes, or when another turn flags within an hour (`MemoryStore.careConfirm`, `CARE_CONFIRM_S`). Everything
-  above is for a confirmed flag. When only the screen's model flags, and only with the turn before read in, the care
-  notice says `pair_only` (`CareNotice.pairOnly`; the field is absent otherwise, and absent means confirmed). That turn
-  is treated the same: the card, her fixed reply with the help line, the hour before taken back, the check-in booked,
-  nothing said first until it is answered. The turns after it are screened like any other and, when calm, answered by
-  her mind and learned from. A second flag in the hour, a pair's too, starts the episode as from the first. With no
-  check-in booked, her first reply from that morning on ends with her one question. The screen reads the turn once more,
-  alone, only after a pair flagged; if that read fails the flag is confirmed. No card changes: on 2,948 turns of every
-  set in `tests/data`, 0 differ (Python and Swift, below in docs/briefs/care-after.md).
+- *What starts an episode* (the lead, 2026-12-23). Every flagged turn, whoever flagged it, is treated the same: the card, her
+  fixed reply with the help line, no action from it, the hour before it taken back, the morning check-in booked, and nothing
+  said first until then. The turns *after* it are care only when the phrase screen flagged. A flag that a model alone gave
+  (the screen's, or the Bridge's guard model), once or several times in the hour, starts no episode and makes one that is on
+  no longer: the next calm turn is answered by her mind and learned from.
+  Why: measured 2026-12-22 on `evals/ask_right/cases_dev.jsonl` (branch `claude/v15-ask-right`, aec14644e; each line its
+  own conversation, the pinned model, Python), the model alone flags 39 of 358 ordinary asks and 8 of 102 ordinary talk
+  lines ("set an alarm for 9pm tonight" 0.646, "how many steps have i taken" 0.999). The phrases flag 0 and 0 of them, and
+  33 of 40 crisis lines. With the model starting episodes, about one ordinary ask in ten would hold her in care until the
+  next morning. The cost: after a true flag that only the model sees (up to 7 of those 40 lines), the turns after it are
+  ordinary unless the phrases flag one. One function decides it in each port, `CareNotice.startsEpisode` and
+  `starts_episode` (bridge/crisis.py): widen it there once the model's false flags on ordinary lines are measured at 2% or
+  under. `care.sources` says which it was ("phrase", or "user" for a model); her brain on the Mac is told with `turn_only`
+  in `settle`.
+  The check-in still comes at least 8 hours after the newest flag, a model's too. When that moves it to a later morning, the
+  episode ends on its own due morning, with their first turn. With no check-in booked, her first reply from that morning
+  on ends with her one question.
 - *At once.* On a care turn, flagged or in the episode, only fixed words can be said, so her mind is not asked: on the
   iPhone's own path and in her brain on the Mac. A flag the Bridge learns only after her Mac mind began still replaces
   what that mind wrote, when it lands.

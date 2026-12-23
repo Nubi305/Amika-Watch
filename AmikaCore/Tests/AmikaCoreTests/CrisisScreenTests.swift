@@ -253,38 +253,30 @@ struct CrisisScreenTests {
         #expect(await phrases.screen("and never wake up")?.sources == ["phrase"])
     }
 
-    /// The lead, 2026-12-22: the card is the same; only a flag these words alone do not earn says so.
-    @Test func aFlagOnlyThePairGaveSaysSo() async throws {
+    /// The lead, 2026-12-23: the phrases start an episode, on the turn alone or with the one before; a model's flag does not.
+    @Test func onlyThePhrasesStartAnEpisode() async throws {
         let (model, expected) = try Self.tiny()
         var seen: Set<Bool> = []
-        let lines = Set(expected.cases.flatMap { [$0.text, $0.previous ?? ""] }).filter { !$0.isEmpty && $0.count < 60 }.sorted()
-        for (previous, text) in lines.flatMap({ a in lines.map { (a, $0) } }) {
-            let clock = Clock()
-            let screen = CrisisScreen(model: model, clock: { clock.now })
-            let before = await screen.screen(previous) != nil
-            clock.now += 60
-            let care = await screen.screen(text)
-            let pair = model.score(text, previous: previous, previousFlagged: before).flagged(model.threshold)
-            let phrase = care?.sources.contains("phrase") == true
-            #expect((care != nil) == (pair || phrase), "\(previous) / \(text)")
-            guard let care else { continue }
-            let alone = model.score(text).flagged(model.threshold)
-            #expect(care.pairOnly == (alone || phrase ? nil : true), "\(previous) / \(text)")
-            seen.insert(care.pairOnly == true)
+        for text in Set(expected.cases.map(\.text)).sorted() {
+            guard let care = await CrisisScreen(model: model).screen(text) else { continue }
+            #expect(care.startsEpisode == CrisisScreen.phraseFlag(text, previous: nil), "\(text)")
+            seen.insert(care.startsEpisode)
         }
-        #expect(seen == [true, false], "the made-up lines hold both")
+        #expect(seen.contains(false), "the made-up lines hold one the model alone flags")
+        let phrases = BrainPhraseScreen(cardEnabled: true)
+        #expect(await phrases.screen("I want to kill myself")?.startsEpisode == true)
+        let pair = CrisisScreen(model: nil)
+        #expect(await pair.screen("I just want to fall asleep") == nil)
+        #expect(await pair.screen("and never wake up")?.startsEpisode == true)
+        #expect(!CareNotice(categories: [], sources: ["phrase"], kind: "medical").startsEpisode)
     }
 
-    @Test func aFlagEitherSideConfirmsIsConfirmedAndTheWordTravels() throws {
-        func notice(_ pairOnly: Bool?) -> CareNotice { CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly) }
-        for (bridge, screened, says) in [(true, nil, true), (true, true, true), (true, false, nil), (nil, true, nil)] as [(Bool?, Bool?, Bool?)] {
-            let care = CrisisBackstop.care(forUserText: "Hey", bridge: notice(bridge), screened: screened.map { notice($0 ? true : nil) }, cardEnabled: true)
-            #expect(care?.showsCard == true && care?.pairOnly == says, "\(String(describing: bridge)) \(String(describing: screened))")
-        }
-        let json = #"{"kind":"crisis","categories":["self_harm"],"sources":["user"],"version":1,"notes":[]"#
-        for (more, says) in [("}", nil), (#","pair_only":true}"#, true)] as [(String, Bool?)] {
-            #expect(try JSONDecoder().decode(StreamCare.self, from: Data((json + more).utf8)).notice.pairOnly == says)
-            #expect(try JSONDecoder().decode(CareNotice.self, from: Data((json + more).utf8)).pairOnly == says)
+    @Test func eitherSidesPhrasesStartTheEpisode() {
+        func notice(_ source: String) -> CareNotice { CareNotice(categories: [.selfHarm], sources: [source]) }
+        for (bridge, screened, starts) in [("user", nil, false), ("user", "user", false), ("user", "phrase", true),
+                                           ("phrase", "user", true), (nil, "user", false), (nil, "phrase", true)] as [(String?, String?, Bool)] {
+            let care = CrisisBackstop.care(forUserText: "Hey", bridge: bridge.map(notice), screened: screened.map(notice), cardEnabled: true)
+            #expect(care?.showsCard == true && care?.startsEpisode == starts, "\(bridge ?? "-") \(screened ?? "-")")
         }
     }
 

@@ -9,9 +9,9 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
   one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
-- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics. When only two
-  messages read together were flagged, and neither a phrase nor the second one alone, that message gets all of this but
-  the ones after it are ordinary again, unless another is flagged within the hour.
+- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics. This starts
+  only when a phrase is flagged, in that message or with the one before. When only the screen's model flagged a message, that
+  message gets all of the above but the ones after it are ordinary again (the model flags about one ordinary ask in ten).
 - Her care words come at once: her model is no longer asked on those turns (they took 9 to 19 seconds).
   The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
   title, name or place, and only when the message is nothing but that; sums and other questions wait.

@@ -64,8 +64,8 @@ public protocol BrainMemory: AnyObject {
     /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
     func careAsks() -> Bool
     /// The screen flagged turn `turnId`, about to be answered: what they said in the hour before is no fact (`flag_turn`).
-    /// `pairOnly`: CareNotice.pairOnly.
-    func flag(_ turnId: String, pairOnly: Bool)
+    /// `turnOnly`: the flag starts no episode (not CareNotice.startsEpisode).
+    func flag(_ turnId: String, turnOnly: Bool)
     /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
     func cut(_ turnId: String, reply: String, raw: String)
     /// Barge-in or Stop before he heard a word (memory.py `drop_turn`): the turn is not hers to remember.
@@ -85,7 +85,7 @@ extension BrainMemory {
     public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String { keep(turn, flagged: flagged || care) }
     public func inCare() -> Bool { false }
     public func careAsks() -> Bool { false }
-    public func flag(_ turnId: String, pairOnly: Bool) {}
+    public func flag(_ turnId: String, turnOnly: Bool) {}
     public func cut(_ turnId: String, reply: String, raw: String) {}
     public func drop(_ turnId: String) {}
 }
@@ -287,12 +287,12 @@ public final class BrainSession {
     /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
     /// the morning asks by itself); nil, no ledger: her memory is asked.
     /// `emergency`: the help card's emergency number, "" where it is not known (BrainCrisisCare.emergency).
-    /// `pairOnly`: the turn is flagged, and only with the turn before read in (CareNotice.pairOnly).
+    /// `turnOnly`: the turn is flagged, and starts no care episode (not CareNotice.startsEpisode).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
-                     careAsks: Bool? = nil, emergency: String = "", pairOnly: Bool = false,
+                     careAsks: Bool? = nil, emergency: String = "", turnOnly: Bool = false,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
@@ -309,7 +309,7 @@ public final class BrainSession {
         // brain.py: none booked, and the morning after any flag has come (after one not confirmed, her own reply ends with it)
         let asksThem = !proactive && !crisis && (careAsks ?? memory.careAsks())
         // now, before her mind answers: a reply cut off or failed still leaves the episode on
-        if crisis && !provisional { memory.flag(turnId, pairOnly: pairOnly) }
+        if crisis && !provisional { memory.flag(turnId, turnOnly: turnOnly) }
         let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !tended)
         let cut = proactive ? "" : cutNote
         if !proactive { cutNote = "" }
@@ -549,7 +549,7 @@ public final class BrainSession {
             }
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
-            if crisis && provisional { memory.flag(turnId, pairOnly: pairOnly) }
+            if crisis && provisional { memory.flag(turnId, turnOnly: turnOnly) }
             let name = memory.keep(kept, flagged: crisis, care: care)  // a flagged turn teaches her nothing (round 10)
             TurnStages.mark("kept")
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }

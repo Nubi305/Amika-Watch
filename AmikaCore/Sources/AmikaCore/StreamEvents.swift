@@ -100,18 +100,13 @@ public struct StreamCare: Codable, Sendable, Equatable {
     public var sources: [String]
     public var version: Int
     public var notes: [String]
-    /// CareNotice.pairOnly.
-    public var pairOnly: Bool?
-    enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes, pairOnly = "pair_only" }
 
-    public init(kind: String = "crisis", categories: [String] = [], sources: [String] = [], version: Int = 1, notes: [String] = [],
-                pairOnly: Bool? = nil) {
+    public init(kind: String = "crisis", categories: [String] = [], sources: [String] = [], version: Int = 1, notes: [String] = []) {
         self.kind = kind
         self.categories = categories
         self.sources = sources
         self.version = version
         self.notes = notes
-        self.pairOnly = pairOnly
     }
 
     public init(from decoder: Decoder) throws {
@@ -121,7 +116,6 @@ public struct StreamCare: Codable, Sendable, Equatable {
         sources = try c.decodeIfPresent([String].self, forKey: .sources) ?? []
         version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
-        pairOnly = try? c.decodeIfPresent(Bool.self, forKey: .pairOnly)
     }
 }
 
@@ -130,7 +124,7 @@ extension StreamCare {
     /// CareNotice's own decoder does, and a "crisis" notice with none of them still shows the card.
     public var notice: CareNotice {
         CareNotice(categories: categories.compactMap(CrisisCategory.init(rawValue:)), sources: sources, kind: kind,
-                   version: version, notes: notes, pairOnly: pairOnly)
+                   version: version, notes: notes)
     }
 }
 

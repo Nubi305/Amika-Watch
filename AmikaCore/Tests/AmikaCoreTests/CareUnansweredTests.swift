@@ -92,51 +92,53 @@ struct CareUnansweredTests {
         #expect(!l.careEpisode(at: hours(9 * 24), calendar: cal) && l.endedUnanswered(at: hours(9 * 24), calendar: cal))
     }
 
-    // MARK: the lead, 2026-12-22: a flag only the two turns together gave
+    // MARK: the lead, 2026-12-23: only the phrases start an episode
 
-    func pair(_ l: inout SpeaksFirstLedger, _ turn: String?, _ date: Date) {
-        l.turnEnded(.flagged, at: date, pairOnly: true, turn: turn, calendar: cal)
+    func model(_ l: inout SpeaksFirstLedger, _ turn: String?, _ date: Date) {
+        l.turnEnded(.flagged, at: date, turnOnly: true, turn: turn, calendar: cal)
     }
 
-    @Test("A flag only the pair gave keeps her quiet and books the check-in, and their next turns are ordinary")
-    func onlyThePair() throws {
+    @Test("A model's flags keep her quiet and book the check-in, and however many there are their next turns are ordinary")
+    func modelOnly() throws {
         var l = SpeaksFirstLedger()
-        pair(&l, "a", flagged)
-        #expect(l.careEpisode(at: hours(-1), calendar: cal) && !l.confirmedEpisode(at: hours(-1), calendar: cal))
+        model(&l, "a", flagged)
+        #expect(l.careEpisode(at: hours(-1), calendar: cal) && !l.startedEpisode(at: hours(-1), calendar: cal))
         #expect(try #require(decide(l, now: flagged.addingTimeInterval(60)).slots.first).kind == .checkIn)
-        pair(&l, "a", flagged.addingTimeInterval(5))  // the same turn told again
-        pair(&l, nil, flagged.addingTimeInterval(6))  // a tell that does not say whose
-        #expect(!l.confirmedEpisode(at: hours(-1), calendar: cal))
+        for (n, turn) in ["a", nil, "b", "c"].enumerated() { model(&l, turn, flagged.addingTimeInterval(Double(n + 1) * 60)) }
+        #expect(!l.startedEpisode(at: hours(-1), calendar: cal))
         let kept = try JSONDecoder().decode(SpeaksFirstLedger.self, from: JSONEncoder().encode(l))
-        #expect(!kept.confirmedEpisode(at: hours(-1), calendar: cal), "after a restart too")
+        #expect(!kept.startedEpisode(at: hours(-1), calendar: cal), "after a restart too")
+        l.turnEnded(.flagged, at: flagged.addingTimeInterval(600), turn: "d", calendar: cal)
+        #expect(l.startedEpisode(at: hours(-1), calendar: cal), "a phrase after them starts one")
     }
 
-    @Test("Another turn that flags inside the hour confirms it, however it flagged; after the hour the pair's does not",
-          arguments: [(3540.0, true, true), (3660.0, true, false), (3540.0, false, true), (3660.0, false, true)])
-    func confirmed(after: Double, pairOnly: Bool, on: Bool) {
+    @Test("A model's flag in an episode ends it no later and no sooner, though the check-in moves a day", arguments: [true, false])
+    func noLonger(older: Bool) {
         var l = SpeaksFirstLedger()
-        pair(&l, "a", flagged)
-        l.turnEnded(.flagged, at: flagged.addingTimeInterval(after), pairOnly: pairOnly, turn: "b", calendar: cal)
-        #expect(l.confirmedEpisode(at: hours(-1), calendar: cal) == on)
+        l.turnEnded(.flagged, at: flagged, turn: "a", calendar: cal)
+        if older { l.startedAt = nil }  // a ledger written before the field
+        let due = MemoryStore.careEnds(flaggedAt: flagged, calendar: cal)
+        model(&l, "b", due.addingTimeInterval(-7 * 3600))
+        #expect(l.startedEpisode(at: due.addingTimeInterval(-60), calendar: cal))
+        #expect(l.startedEpisode(at: due.addingTimeInterval(60), calendar: cal), "their first turn that morning is still care")
+        #expect(!l.startedEpisode(at: due.addingTimeInterval(SpeaksFirstCheckIn.unansweredFor), calendar: cal))
+        l.turnEnded(.clear, at: due.addingTimeInterval(120), turn: "c", calendar: cal)
+        #expect(!l.startedEpisode(at: due.addingTimeInterval(180), calendar: cal))
+        #expect(l.careEpisode(at: due.addingTimeInterval(180), calendar: cal), "what she starts herself waits for the newest flag's")
     }
 
-    @Test("A confirmed episode is not undone by a pair's flag, and a flag that does not say is confirmed")
-    func neverUndone() {
-        var l = ledger(booked: true)
-        #expect(l.unconfirmed == nil && l.confirmedEpisode(at: hours(-1), calendar: cal))
-        pair(&l, "b", flagged.addingTimeInterval(7200))
-        #expect(l.confirmedEpisode(at: hours(-1), calendar: cal))
-    }
-
-    @Test("The app asks per turn: the flagged turn is care, a later one is not, and what she starts herself waits")
+    @Test("The app asks per turn: the flagged turns are care, a later one is not, and what she starts herself waits")
     func perTurn() {
         let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
-        book.turnBegins("a", at: flagged)
-        book.turnEnded(.flagged, at: flagged, pairOnly: true, turn: "a", calendar: cal)
+        for turn in ["a", "b"] {
+            book.turnBegins(turn, at: flagged)
+            book.turnEnded(.flagged, at: flagged, turnOnly: true, turn: turn, calendar: cal)
+        }
         let later = flagged.addingTimeInterval(60)
-        book.turnBegins("b", at: later)
-        #expect(book.careEpisode(turn: "a", at: later, calendar: cal) && !book.careEpisode(turn: "b", at: later, calendar: cal))
-        #expect(book.careEpisode(turn: nil, at: later, calendar: cal) && !book.confirmedEpisode(at: later, calendar: cal))
+        book.turnBegins("c", at: later)
+        #expect(book.careEpisode(turn: "a", at: later, calendar: cal) && book.careEpisode(turn: "b", at: later, calendar: cal))
+        #expect(!book.careEpisode(turn: "c", at: later, calendar: cal))
+        #expect(book.careEpisode(turn: nil, at: later, calendar: cal) && !book.startedEpisode(at: later, calendar: cal))
     }
 
     @Test("Her first lines after it are fixed and gentle, until they talk to her")

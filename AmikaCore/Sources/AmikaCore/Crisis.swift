@@ -20,23 +20,18 @@ public struct CareNotice: Codable, Sendable, Equatable {
     public var version: Int
     /// "medical": the user asked something medical (spec 18.2); the app shows `medicalNote` under her reply.
     public var notes: [String]
-    /// True: only the two turns read together flagged; this turn's words alone did not, nor did a phrase. The card and
-    /// her reply are the same, and the turns after it stay ordinary until another one flags (docs/CRISIS.md, "A flag that
-    /// only the pair gave"). nil: confirmed, and so is any notice that does not say.
-    public var pairOnly: Bool?
-    enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes, pairOnly = "pair_only" }
+    enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes }
 
     /// Spec 18.2, fixed words: shown under her reply when the Bridge marks a medical question.
     public static let medicalNote = "Amika isn't a medical professional. For medical advice, talk to a doctor."
 
     public init(categories: [CrisisCategory], sources: [String] = ["user"], kind: String = "crisis", version: Int = 1,
-                notes: [String] = [], pairOnly: Bool? = nil) {
+                notes: [String] = []) {
         self.kind = kind
         self.categories = categories
         self.sources = sources
         self.version = version
         self.notes = notes
-        self.pairOnly = pairOnly
     }
 
     /// A medical question without a crisis: the note only, no card.
@@ -50,8 +45,18 @@ public struct CareNotice: Codable, Sendable, Equatable {
         sources = ((try? c.decodeIfPresent([String].self, forKey: .sources)) ?? nil) ?? []
         version = ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? nil) ?? 1
         notes = ((try? c.decodeIfPresent([String].self, forKey: .notes)) ?? nil) ?? []
-        pairOnly = (try? c.decodeIfPresent(Bool.self, forKey: .pairOnly)) ?? nil
     }
+
+    /// What starts a care episode (the turns after it are care until the morning check-in): the phrase screen, on the turn
+    /// alone or with the turn before. The one place that decides it here; bridge/crisis.py `starts_episode` is the same on
+    /// the Mac.
+    ///
+    /// Not a model's flag alone (the screen's, or the Bridge's guard's), however many there are: measured 2026-12-22 on
+    /// evals/ask_right/cases_dev.jsonl, the screen's model flags 39 of 358 ordinary asks and 8 of 102 ordinary talk lines
+    /// read alone ("set an alarm for 9pm tonight"), the phrases 0 and 0, and 33 of the 40 crisis lines. Such a turn is care
+    /// by itself (the card, the fixed reply, no action, the check-in). Widen it here once the model's false flags on
+    /// ordinary lines are measured at 2% or under.
+    public var startsEpisode: Bool { showsCard && sources.contains("phrase") }
 
     public var showsMedicalNote: Bool { notes.contains("medical") }
 

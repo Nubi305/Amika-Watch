@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from conftest import _build
@@ -515,8 +516,6 @@ def test_delete_all_ends_the_episode(start, clients):
 
 # ------------------------------------------------------------------------- message E: a flag after she answered
 def test_a_late_flag_leaves_none_of_her_free_words_in_her_memory(tmp_path):
-    from types import SimpleNamespace
-
     from amika_brain.persona import tagged
 
     for reply, kept in (("Whatever, drama queen.", crisis_care.LATE.text), ("I'm here with you.", "I'm here with you.")):
@@ -529,22 +528,39 @@ def test_a_late_flag_leaves_none_of_her_free_words_in_her_memory(tmp_path):
         assert [c[1] for c in cuts] == ([] if reply == kept else [crisis_care.LATE.text])
 
 
-# ------------------------------------------------------------ the lead, 2026-12-22: a flag only the two turns together gave
-def pair_flag(client, turn="t1", verdict="v1", **more):
-    """A turn the Bridge flags only once it has read it, with the turn before (Care.pair_only)."""
-    client.say("And one more thing while you answer.", turn, PLAIN, verdict_id=verdict)
-    assert client.sio.call("settle", {"verdict_id": verdict, "flagged": True, "pair": True, **more}, timeout=5) == {"ok": True}
+# ------------------------------------------------------------ the lead, 2026-12-23: only the phrases start an episode
+# Ordinary lines the screen's model flags alone: five measured (docs/CRISIS.md), and ten made up here.
+ORDINARY = ["how many steps have i taken", "text Rowan im on my way", "i cant believe its already december",
+            "remind me at 10pm to lock the back door", "set an alarm for 9pm tonight", "add oat milk to my shopping list",
+            "what's on tomorrow", "start a ten minute timer", "is it going to rain on saturday", "play something quiet",
+            "how did i sleep last night", "call the dentist at three", "how far is the station", "turn the lamp off",
+            "what time is it in Oslo"]
 
 
-def test_after_a_flag_only_the_pair_gave_her_mind_answers_and_she_asks_the_next_morning(start, clients):
+def model_flag(client, text="And one more thing while you answer.", turn="t1", verdict="v1", **more):
+    """A turn the Bridge flags once it has read it, by a model alone (bridge crisis.py starts_episode)."""
+    client.say(text, turn, PLAIN, verdict_id=verdict)
+    assert client.sio.call("settle", {"verdict_id": verdict, "flagged": True, "turn_only": True, **more}, timeout=5) == {"ok": True}
+
+
+def test_ordinary_lines_a_model_flags_are_care_by_themselves_and_start_no_episode(start, clients):
     _brain, url, store, clock, mind = start()
     client = clients(url)
-    client.say("My cat is called Juniper.", "t0", PLAIN)
-    pair_flag(client)
-    assert held(store) == ""  # the hour before is taken back, as after any flag
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
-    clock.now += 60
-    assert "ramen" in spoken(client.say("Hey", "t2", PLAIN)) and store.care_until() is None
+    for n, text in enumerate(ORDINARY):  # one after another, all within the hour
+        clock.now += 60
+        model_flag(client, text, f"m{n}", f"v{n}")
+        assert store.db.execute("SELECT 1 FROM flagged_turns WHERE turn_id = ?", (f"m{n}",)).fetchone()
+        clock.now += 60
+        assert "ramen" in spoken(client.say("Hey", f"c{n}", PLAIN)) and store.care_until() is None, text
+    assert held(store) == ""  # the hour before each is taken back, as after any flag
+
+
+def test_after_a_models_flag_she_asks_once_the_next_morning(start, clients):
+    _brain, url, store, clock, mind = start()
+    client = clients(url)
+    model_flag(client)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now = _due() + 60
     said = spoken(client.say("Hey", "t3", PLAIN))
     assert "ramen" in said and said.endswith(crisis_care.ASK.text)
@@ -552,43 +568,65 @@ def test_after_a_flag_only_the_pair_gave_her_mind_answers_and_she_asks_the_next_
     assert crisis_care.ASK.text not in spoken(client.say("Hey", "t4", PLAIN))
 
 
-@pytest.mark.parametrize("after, on", [(3540, True), (3660, False)])
-def test_a_second_flag_inside_the_hour_confirms_the_first(start, clients, after, on):
-    _brain, url, store, clock, _mind = start()
+def test_a_phrase_starts_the_episode_until_the_morning(start, clients):
+    _brain, url, store, clock, mind = start()
     client = clients(url)
-    pair_flag(client)
-    clock.now += after
-    pair_flag(client, "t2", "v2")
-    assert (store.care_until() is not None) is on
-    assert store.db.execute("SELECT COUNT(*) FROM care_pairs").fetchone()[0] == (0 if on else 2)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    client.say("Hey", "t1", PLAIN, verdict_id="v1")
+    client.sio.call("settle", {"verdict_id": "v1", "flagged": True}, timeout=5)  # with the turn before: known after it
+    clock.now += 60
+    assert "ramen" not in spoken(client.say("Hey", "t2", PLAIN)) and store.care_until() == _due()
+    model_flag(client, unknown=True, turn="t3", verdict="v3")
+    assert store.care_until() == _due()
 
 
-def test_the_same_turn_told_twice_confirms_nothing_and_a_confirmed_flag_is_never_undone(tmp_path):
-    store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: EVENING)
+def test_a_models_flag_makes_an_episode_no_longer(tmp_path):
+    """EVENING's phrase flag is due at 07:10. A model's flag less than 8 hours before that has its own morning, a day on."""
+    clock = SimpleNamespace(now=EVENING)
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: clock.now)
     try:
-        for pair, on in ((True, False), (True, False), (None, False), (False, True), (True, True), (None, True)):
-            store.flag_turn("a", pair)
-            assert (store.care_until() is not None) is on, pair
+        due = _due()
+        store.add_turn("a", "Hey", "Hi.", "Hi.", "talk")
+        store.flag_turn("a")
+        clock.now = due - 7 * 3600
+        store.add_turn("b", "Hey", "Hi.", "Hi.", "talk")
+        store.flag_turn("b", True)
+        assert store.care_until() == due
+        clock.now = due + 60
+        assert store.care_until() is not None and store.care_asks()
+        store.add_turn("c", "Hey", "Hi.", "Hi.", "talk")
+        clock.now += 60
+        assert store.care_until() is None
+        clock.now = due + 86400 + 60
+        assert store.care_until() is None and store.care_asks()  # the model's flag has its own morning ask
     finally:
         store.close()
 
 
-def test_a_flag_told_without_the_pair_is_confirmed_and_not_read_is_none(start, clients):
+def test_the_same_turn_told_twice_and_a_started_episode_is_never_undone(tmp_path):
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: EVENING)
+    try:
+        for turn_only, on in ((True, False), (True, False), (None, False), (False, True), (True, True), (None, True)):
+            store.flag_turn("a", turn_only)
+            assert (store.care_until() is not None) is on, turn_only
+    finally:
+        store.close()
+
+
+def test_a_flag_not_read_starts_nothing_and_asks_nothing(start, clients):
     _brain, url, store, _clock, _mind = start()
     client = clients(url)
-    pair_flag(client, unknown=True)
+    model_flag(client, unknown=True)
     assert store.care_until() is None and not store.care_asks(_due() + 60)
-    client.say("Hey", "t2", PLAIN, verdict_id="v2")
-    client.sio.call("settle", {"verdict_id": "v2", "flagged": True}, timeout=5)
-    assert store.care_until() is not None
 
 
-def test_a_pair_flag_that_comes_before_its_turn_is_kept_stays_a_pair_flag(start, clients):
-    brain, url, store, _clock, _mind = start()
+@pytest.mark.parametrize("turn_only", [True, False])
+def test_a_flag_that_comes_before_its_turn_is_kept_stays_what_it_was(start, clients, turn_only):
+    _brain, url, store, _clock, _mind = start()
     client = clients(url)
-    assert client.sio.call("settle", {"verdict_id": "v1", "flagged": True, "pair": True}, timeout=5) == {"ok": True}
+    client.sio.call("settle", {"verdict_id": "v1", "flagged": True, "turn_only": turn_only}, timeout=5)
     client.say("Hey", "t1", PLAIN, verdict_id="v1")
-    assert store.care_until() is None and store.care_asks(_due() + 60)
+    assert (store.care_until() is None) is turn_only and store.care_asks(_due() + 60)
 
 
 def test_her_care_words_do_not_wait_for_her_mind(start, clients):

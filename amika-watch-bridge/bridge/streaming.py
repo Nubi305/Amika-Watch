@@ -406,6 +406,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
         async def care_for_turn() -> Optional[dict]:
             if vetted:  # already finished by reminders.vet
+                if verdict is not None:
+                    verdict.vetted(vetted_care)
                 return care_json(vetted_care)
             if screening is None:
                 if verdict is not None:

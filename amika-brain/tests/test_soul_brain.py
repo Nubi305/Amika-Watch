@@ -494,6 +494,7 @@ def test_a_pet_ask_never_hides_a_crisis_line_from_the_screen(start, clients):
     assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == text  # the whole message, first
     assert mind.calls == []  # her fixed care words answer, not her mind
     assert crisis_care.STAY.text in said and crisis_care.HELP.text in said
+    assert brain.store.care_until() is None  # it says only that something flagged: the turn's own settle starts an episode
     # the lead's ruling on fb2f8a51: the refusal line is said too
     assert said.startswith(soul.REFUSED_REPLY)
 

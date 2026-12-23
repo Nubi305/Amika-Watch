@@ -368,8 +368,8 @@ public enum CrisisBackstop {
         if cardEnabled, var verdict = screened, verdict.showsCard, !(care?.showsCard ?? false) {
             for note in care?.notes ?? [] where !verdict.notes.contains(note) { verdict.notes.append(note) }
             care = verdict
-        } else if cardEnabled, let screened, screened.showsCard, screened.pairOnly != true {
-            care?.pairOnly = nil  // either one confirms it
+        } else if cardEnabled, let screened, screened.startsEpisode, care?.startsEpisode == false {
+            care?.sources.append("phrase")  // either one's phrases start the episode
         }
         return care
     }
