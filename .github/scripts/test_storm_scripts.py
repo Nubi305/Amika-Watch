@@ -1447,7 +1447,7 @@ def test_a_stop_of_2_s_or_twice_the_last_builds_fails_and_250_ms_is_only_printed
         return storm_hangs.report(stops, log, mac, last)
 
     lines = said(seen(freeze(0.8), freeze(1.9, started=0.01), count=40))
-    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1900 launches=1 set-aside=0 mac="{mac}" '
+    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1900 launches=1 set-aside=0 set-aside-ms=0 mac="{mac}" '
                         f'reply-tps=22.1 baseline="no baseline: {none}"')
     assert "Home.body" in lines[1] and "result=fail" in said(seen(freeze(2.0)))[0]
     assert "result=fail" in said(seen(freeze(2.5, ended=False)))[0]
@@ -1478,7 +1478,7 @@ def test_a_stop_is_set_aside_only_when_the_tests_automation_alone_was_at_work():
         return storm_hangs.report(seen(*stops), "", "M", "none")
 
     lines = said(stop(AUTOMATION), freeze(0.8))
-    assert "result=pass" in lines[0] and "longest-ms=800" in lines[0] and "set-aside=1" in lines[0]
+    assert "result=pass" in lines[0] and "longest-ms=800" in lines[0] and "set-aside=1 set-aside-ms=14797 " in lines[0]
     assert "SCREENS-HANGS-ASIDE" in lines[-1] and all(f in lines[-1] for f in AUTOMATION), "the whole stack is printed"
     app = "9 Amika HomeView.body +0x10"
     for frames in (AUTOMATION[:5] + [app],                         # the app's code under the automation
@@ -1492,8 +1492,16 @@ def test_a_stop_is_set_aside_only_when_the_tests_automation_alone_was_at_work():
     assert "result=fail" in said(stop(AUTOMATION, seconds=2.0, started=0.01))[0]  # the launch is never set aside
     # The app keeps four stops of a launch: four of the tests' may have pushed out one of its own.
     full = said(*(stop(AUTOMATION, seconds=2.5 + i, started=50 + i) for i in range(4)))
-    assert "result=fail" in full[0] and "may be missing" in full[1]
+    assert "result=fail" in full[0] and "may be missing" in full[2]
     assert "result=pass" in said(*(stop(AUTOMATION, seconds=1.9 + i, started=50 + i) for i in range(4)))[0]
+    # What is set aside has a ceiling: over it, in number or in time, across every launch.
+    def launches(*stops):
+        return storm_hangs.report({f"{i}.000": seen(s)["100.000"] for i, s in enumerate(stops)}, "", "M", "none")
+    assert "result=pass" in launches(*[stop(AUTOMATION, seconds=2.0)] * 3)[0] and "result=pass" in launches(*[stop(AUTOMATION, seconds=1.9)] * 15)[0]
+    many = launches(*[stop(AUTOMATION, seconds=2.0)] * 4)
+    assert "result=fail" in many[0] and "set-aside=4 set-aside-ms=8000 " in many[0] and "4 of them 2000 ms or more" in many[1]
+    for much in (launches(*[stop(AUTOMATION, seconds=1.9)] * 16), launches(stop(AUTOMATION, seconds=30.1))):
+        assert "result=fail" in much[0] and "nobody can say that none is the app's" in much[1]
     swift = (ROOT / "AmikaCore/Sources/AmikaCore/FreezeLog.swift").read_text()
     assert f"static let kept = {storm_hangs.KEPT}\n" in swift and f"static let innermost = {storm_hangs.INNERMOST}\n" in swift
 

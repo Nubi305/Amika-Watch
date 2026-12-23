@@ -178,7 +178,7 @@ JUDGED = """
 SCREENS-CARE pass=none STORM-CARE crisis turn=1 ok texts=1
 SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 ok texts=1
 STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000
-SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 set-aside=0 mac="M" reply-tps=22.1 baseline="no baseline: x"
+SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 set-aside=1 set-aside-ms=14797 mac="M" reply-tps=22.1 baseline="no baseline: x"
 """
 
 
@@ -197,7 +197,8 @@ def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(t
     log = tmp_path / "s.log"
     log.write_text(whole_log())
     assert screens.main(["summary", "--log", str(log)]) == 0
-    assert "SCREENS-SUMMARY result=pass" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "SCREENS-SUMMARY result=pass" in said and " hangs=pass hangs-set-aside=1/14797ms " in said
     log.write_text(whole_log(drawn=[("none", "widget")]))
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out

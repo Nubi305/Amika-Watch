@@ -15,7 +15,8 @@ build's on the same kind of Mac (its record's `longest hang`); no freeze log rea
 it is printed apart and is not in the comparison with the last build.
 
 The tests read the app's screen on the app's own main thread, and that can stop it: run 51317083583's 14797 ms were
-XCTAutomationSupport writing its log. Such a stop is set aside (`harness_only`), printed whole, and never the launch's.
+XCTAutomationSupport writing its log. Such a stop is set aside (`harness_only`), printed whole, and never the launch's. A stop of the app's inside a system library
+can look the same (its own frames lie deeper than the app keeps), so what may be set aside has a ceiling (release-qa, MUST 4).
 Code names only: nothing the person said can be in a freeze log.
 """
 from __future__ import annotations
@@ -38,6 +39,8 @@ MACHINE = re.compile(r"STORM-MACHINE when=\S+ threads=\d+ prompt-tps=\S+ reply-t
 
 
 HARNESS = "XCTAutomationSupport"
+ASIDE_MOST = 3     # set-aside stops of LIMIT_MS or more; that run had one, and it was all that was over the limit
+ASIDE_MS = 30000   # every set-aside stop together: twice that one
 KEPT = 4           # FreezeLog.kept: the longest stops the app keeps of one launch
 INNERMOST = 14     # FreezeSample.innermost: past these only the app's own frames are kept
 FRAME = re.compile(r"^(\d+) (\S+)(?: (.*))?$")
@@ -141,6 +144,11 @@ def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int
         why.append(f"the main thread stopped for {ms} ms, the limit is {LIMIT_MS}")
     if launch >= LIMIT_MS:
         why.append(f"the launch stopped the main thread for {launch} ms, the limit is {LIMIT_MS}")
+    aside_ms = round(sum(s["seconds"] for s in aside) * 1000)
+    long = sum(s["seconds"] * 1000 >= LIMIT_MS for s in aside)
+    if long > ASIDE_MOST or aside_ms > ASIDE_MS:
+        why.append(f"{len(aside)} stop(s) of {aside_ms} ms together look like the tests' own, {long} of them {LIMIT_MS} ms or more: "
+                   f"over {ASIDE_MOST} such stops or {ASIDE_MS} ms, nobody can say that none is the app's")
     for one in seen.values():
         kept = one.get("longest", [])
         if len(kept) >= KEPT and any(s in aside for s in kept) and min(s["seconds"] for s in kept) * 1000 >= LIMIT_MS:
@@ -150,7 +158,7 @@ def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int
     speeds = MACHINE.findall(log)
     said = f"{last[0]} ms, build {last[2]}" if isinstance(last, tuple) else f"no baseline: {last}"
     lines = [f'SCREENS-HANGS result={"fail" if why else "pass"} over-250ms={sum(o.get("count", 0) for o in seen.values())} '
-             f'longest-ms={ms} launch-ms={launch} launches={len(seen)} set-aside={len(aside)} '
+             f'longest-ms={ms} launch-ms={launch} launches={len(seen)} set-aside={len(aside)} set-aside-ms={aside_ms} '
              f'mac="{here}" reply-tps={"/".join(speeds) or "not-measured"} baseline="{said}"']
     lines += [f"SCREENS-HANGS-FAIL {w}" for w in why]
     if longest:

@@ -232,6 +232,7 @@ def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: I
 
 CARE = re.compile(r"SCREENS-CARE pass=(\S+) (STORM-CARE .*)")
 HANGS = re.compile(r"SCREENS-HANGS result=(pass|fail)")
+ASIDE = re.compile(r"SCREENS-HANGS result=.* set-aside=(\d+) set-aside-ms=(\d+) ")
 
 
 def care(log: str) -> list[str]:
@@ -357,8 +358,11 @@ def summary(log: str) -> tuple[list[str], bool]:
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
     ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and not twice and hangs == ["pass"]
+    aside = ASIDE.findall(log)
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} "
+                 f"hangs-set-aside={f'{aside[-1][0]}/{aside[-1][1]}ms' if aside else 'not-read'} "
+                 f"not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 
