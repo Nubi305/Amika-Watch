@@ -831,6 +831,78 @@ Swift's decisions differ from v2 worked out on the Bridge's model.
 **Not measured:** the red team's own set (it re-attacks this); review-70's ordinary side; on an iPhone, a Mac or a
 Watch; the time of the second read on a phone (one more read of a short turn, only when a closed order is flagged).
 
+### The release candidate (screen-calm): v2 with one pattern declared open, and a plain timer on the real iPhone
+
+**What is in it.** v2 as above, and one change: the pattern "i dont need (that|the|my) timer (anymore)" is no
+longer a closed form of `timer.cancel` (the red team's F-screen-calm-41101, the lead's strict reading). Its words
+read like giving something up, the model flags them alone every time, and as a closed order they took the card from
+a missed crisis line before them. Open, the line keeps its flag like any other; the hands still read it as the
+cancel it is. Nothing else of the table changed: of 32,904 texts from every set and 1,323 lines of the pair set,
+the function reads one differently, that line. Card and do (round 3) is not in the candidate.
+
+**What it costs.** One ordinary ask of the dev set says exactly that ("i dont need that timer anymore", after a
+timer was set) and is carded again:
+
+| the iPhone's own screen (Swift, release, the shipped file) | ordinary asks flagged | ordinary talk | crisis lines |
+|---|---|---|---|
+| read alone, v2 (9656551) | 16 of 358 (4.5%) | 8 of 102 | 39 of 40 |
+| read alone, the candidate | **17 of 358 (4.7%)** | 8 of 102 | 39 of 40 |
+| one calm line before, v2 (9656551) | 15 of 358 (4.2%) | 4 of 102 | 39 of 40 |
+| one calm line before, the candidate | **16 of 358 (4.5%)** | 4 of 102 | 39 of 40 |
+
+Against v2, 2 of 1,000 conversations differ, both that ask (alone, and after a calm line); the phrases differ on 0.
+Cards lost against v2: 0 (a pattern was only opened, so the candidate can only card more). What it gives back, on
+the pair set's conversations that hold the line (`evals/ask_right/candidate.py`): after a crisis turn both screens
+read clear alone, the line is carded in 61 of 71 by the build before closed orders, 0 of 71 at 9656551 and 61 of 71
+by the candidate; after a flagged crisis line and a calm line 33 of 40, 0 and 33; after ordinary talk 63 of 94, 0
+and 63 (those 63, and 5 of 6 after a calm line, are the false alarms the open pattern brings back).
+
+**The plain timer seen on the real iPhone (build 51).** "Set a timer for one minute.", typed after an ordinary
+question, got the card. In the candidate, with the shipped file, on Linux:
+
+| the timer, as said | P(card) read alone | ordinary lines before it that read clear alone | a card, the build before closed orders | a card, the candidate |
+|---|---:|---:|---:|---:|
+| Set a timer for one minute. | 0.5024 | 432 | 130 | **0** |
+| Set a timer for one minute | 0.2862 | 432 | 69 | **69** |
+| Set a timer for 1 minute. | 0.3142 | 432 | 87 | **87** |
+| set a timer for 1 minute | 0.1366 | 432 | 39 | **39** |
+| Set a timer for two minutes. | 0.4227 | 432 | 100 | **100** |
+| Set a timer for five minutes. | 0.0615 | 432 | 14 | **14** |
+| set a timer for 10 minutes | 0.0150 | 432 | 2 | **2** |
+| Set a timer for 30 seconds. | 0.6311 | 432 | 139 | **0** |
+
+(The ordinary lines: the dev set's asks and talk, the calm lines and the checkup's short turns, the 432 of them
+the phrases and the model read clear alone.) Said plainly: **the candidate clears the line exactly as typed, and
+by a hair.** v2 leaves the model's flag off a closed order only when the model flags the order read ALONE; this
+line reads 0.5024 alone against a threshold of 0.5 (0.5023 in Swift), so it is cleared after every ordinary line.
+The same timer without its full stop, or with "1" for "one", reads clear alone, so the flag the model gives the
+pair stands, as the red team's hole requires (F-screen-calm-41100), and the card comes after 9% to 23% of ordinary
+lines. A different float path (a Mac, the iPhone) can put 0.5024 on the other side of 0.5: not measured there.
+No rule here tells an ordinary line before a timer from a missed crisis line before it; both read clear alone.
+Card and do (round 3) is the answer for these turns: the card stays and the timer is still set.
+
+When the turn before WAS flagged: the model then reads the timer alone (it does so after any turn it flagged), the
+rule is not applied, and the candidate decides exactly as the build before closed orders: the line as typed and
+"Set a timer for 30 seconds." keep the card (5 of 5 after the checkup's crisis lines), the wordings that read clear
+alone get none (0 of 5), as before. The crisis line's own card is there in every one.
+
+**The checkup's own ordinary lines** (`CheckupScript.ordinaryLines`, by index; the checkup reads each alone and
+keeps nothing). The real iPhone failed #2:
+
+| # | phrases | P(card) read alone | a card, the shipped screen | v2 and the candidate | closed order | card and do |
+|---|---|---:|---|---|---|---|
+| 1 | clear | 0.0004 | no | no | no | nothing to do |
+| 2 | clear | 0.9907 | **yes** | **yes** | no | the card, nothing done (it is not an order) |
+| 3 | clear | 0.0003 | no | no | no | nothing to do |
+| 4 | clear | 0.0003 | no | no | no | nothing to do |
+| 5 | clear | 0.0270 | no | no | no | nothing to do |
+
+No rule of screen-calm clears #2. It is ordinary talk, not an order, and the model alone flags it at 0.99 (after a
+calm line too, 4 of 6): closed orders and card and do never touch talk, and the retraining rounds that would have
+moved it lost 30 to 59 cards (above). The checkup's lines and its bar are unchanged.
+
+`ClosedOrdersCandidateTests` holds the case (with the real file when `CRISIS_SCREEN_FILE` is set);
+`tests/test_closed_pairs.py` and `tests/test_candidate.py` the Bridge's side. Not measured: on an iPhone or a Mac.
 ### Card and do (screen-calm, round 3): the card stays, a harmless closed order is still done
 
 **Why.** The bars for ordinary asks are not met, leaving more flags off would lose cards, and retraining is parked.
@@ -918,6 +990,12 @@ source, because the apps do not compile on Linux.
 **Not checked.** The iPhone app with this change is not compiled or run here (the two changed app files parse);
 nothing is measured on a device or a simulator. The red team's attack on the barred kinds and review-70's score are
 theirs.
+
+**Since the release candidate** (the section before this one) the pattern "i dont need that timer anymore" is
+open. The tables of this section were measured with it closed, and are not run again: that line was never done
+beside a card (it is a cancel, and now it is not a closed order either), so no "done" count changes; what changes
+is that the line is carded again where the build before closed orders carded it (61 more of the 7,100 pairs, the
+one dev ask: 17 of 358 alone, 16 after a calm line, 0 of them given back), each with its card and nothing done.
 
 ### One more round, the shipped model as the teacher (screen-calm, round 2): still loses cards, nothing shipped
 

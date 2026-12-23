@@ -513,7 +513,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   brings the asks to 16 of 358 read alone and 15 after a calm line with no crisis text of any set called closed (0 of
   1,279, and 0 of 27,930 re-framed as asks). The flag is left off only when the model flags the order read alone: a
   flag it gives the order with the turn before, while the order alone reads clear, stands (the red team's hole; 684
-  of 684 such pairs kept, and the 651 pairs that lose a card lose only the order's own flag). Still carded: orders with their own words (a reminder's text, a
+  of 684 such pairs kept, and the 651 pairs that lose a card lose only the order's own flag). The release candidate opens one
+  pattern of the timer cancel ("i dont need that timer anymore": it reads like giving something up and took the card
+  from a missed crisis line before it): 61 of those 651 pairs are carded again, and the one dev ask that says it is
+  too (17 of 358 alone, 16 after a calm line). A plain timer after an ordinary line, as seen on the real iPhone:
+  "Set a timer for one minute." is cleared (0 of 432 ordinary lines before it), but only because the model flags it
+  alone at 0.5024 against 0.5; without the full stop it reads clear alone, the pair's flag stands, and the card
+  comes after 69 of 432 (docs/CRISIS.md, "The release candidate"). The checkup's ordinary line #2 is ordinary talk
+  the model flags alone at 0.99: no rule here clears it. Still carded: orders with their own words (a reminder's text, a
   message, an event's title), names nothing resolves yet, wordings only ask-right's forms read, and ordinary talk (8
   of 102, unchanged). The Bridge's screen is unchanged, so with the Mac reachable its verdict holds those actions as
   before. Round 3, card and do (`CardAndDo.swift`, the iPhone only): the card stays on every flagged turn, and when
