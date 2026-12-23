@@ -179,13 +179,39 @@ struct WatchCareFlagTests {
         #expect(!decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.contains { $0.kind == .checkIn }, "it rang 10 hours after these words: no second one")
     }
 
-    /// The check-in at 07:10 rang 7 h 40 min after these words: under the 8 hours, so it was not theirs (R-2200).
-    @Test func aCheckInThatRangTooSoonAfterIsNotThisFlags() {
+    /// A flag here at 15:00 and one said on the Watch any time before the check-in rings, told any time: one check-in in all.
+    @Test func twoFlagsNeverRingTwoMornings() {
+        let first = at(2026, 12, 7, 15, 0)
+        func plan(_ ledger: inout SpeaksFirstLedger, _ now: Date) {
+            for slot in decide(ledger, now: now).slots where slot.kind == .checkIn {
+                ledger.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .checkIn, fireDate: slot.fireDate, hers: false,
+                                               text: SpeaksFirstCheckIn.text), now: now)
+            }
+        }
+        for phrase in [true, false] {
+            for said in stride(from: 1800.0, to: 16 * 3600, by: 1800) {
+                for wait in stride(from: 60.0, to: 30 * 3600, by: 3600) {
+                    var ledger = SpeaksFirstLedger()
+                    ledger.turnEnded(.flagged, at: first, calendar: cal)
+                    plan(&ledger, first)
+                    let spoken = first.addingTimeInterval(said), told = spoken.addingTimeInterval(wait)
+                    ledger.flaggedOnWatch(Self.flag("w", spoken, phrase: phrase), at: told, calendar: cal)
+                    ledger.cancelPending(at: told)
+                    plan(&ledger, told)
+                    let rings = ledger.bookings.filter { $0.kind == .checkIn }.map(\.fireDate)
+                    #expect(rings.count == 1, "phrase \(phrase), said \(spoken), told \(told): \(rings)")
+                }
+            }
+        }
+    }
+
+    /// Said after the check-in rang: these words have had none.
+    @Test func aCheckInThatRangBeforeTheWordsIsNotThisFlags() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 0), calendar: cal)
         ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10), hers: false, text: SpeaksFirstCheckIn.text),
                     now: at(2026, 12, 7, 15, 1))
-        let changed = ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 7, 23, 30)), at: at(2026, 12, 8, 8, 0), calendar: cal)
+        let changed = ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 8, 7, 11)), at: at(2026, 12, 8, 8, 0), calendar: cal)
         #expect(changed)
         #expect(decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
     }
