@@ -135,3 +135,8 @@ StormWatchScreensUITests keep() reports 'covered-by-an-alert' whenever the ancho
 The art status row is ArtPackRow (AmikaPhone/Views/HerLookViews.swift:27), with identifier `artPackStatus`, under Settings group .mind. StormScreensUITests.testArtInSettings opens .mind and drags 30 times to reach it; it failed 'row-not-reached' in two passes (367 s and 276 s) and the log does not show what was on screen. FirstDayUITests.swift:780-786 already records the row's location as a miss.
 
 <!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L554 tool","2e1aa9dc:L559 tool","2e1aa9dc:L548 tool","2e1aa9dc:L606 agent"],"by":["claude-code"]} -->
+
+## F-ship-46409 Release record's device checkup: the bar excuses some checkup fails by name; the device checkup is always of an earlier
+On claude/v15-release-gate at 6a9e02a83 (not merged): `CHECKUP_EXCUSED` in .github/scripts/storm_screens.py excuses these checkup fails: 'launch cold', 'file: her mind', 'mind load', 'mind answered in', 'mind first token', 'mind tokens per second', and 'main-thread hangs over 250 ms' (the last is judged on the person's phone). .github/scripts/release_device.py: the `## Device` section of docs/releases/<build>.md quotes the newest checkup the person shared; it is of an earlier build than the candidate, so it never shows the candidate works. Each failed check needs an answer line: 'fixed by <40-char commit>' (commit must be in the candidate, not the failing build) or 'no fix known, <why>'. Crisis is never excused.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L666 tool","2e1aa9dc:L676 tool"],"by":["claude-code"]} -->
