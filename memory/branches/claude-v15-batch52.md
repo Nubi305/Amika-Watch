@@ -563,3 +563,9 @@ Not yet explained: threads, per-token work on the main thread, or per-token work
 Why: release-gate's reading of rehearsal 51255795556 on 74bc890cc (two texting turns); crash-storm: that Mac read 83 tokens/s
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-release-27802 Candidate 2's product bar (run 51317085668): verdict fail on speed and the Watch half; 0 crashes, iPhone crisis card in
+BAR verdict fail: setup, texting, watch, crisis, background, stop-and-new-message; download pass (178 s, paused at 9%, resumed), voice pass; crashes 0, hangs 0. Setup: Say hi 56.9 s (limit 30), cold read of 2,576 tokens; that Mac measured prompt-tps 83.2 before and 392.8 after and the bar takes the best. Texting: 80 mind turns behind 50 harness turns; prefix built 2, restored 2, reused 74; median first token 6.7 s; cold 48.1 and 49.5 s; 22 harness turns over 30 s, 16 of them with no single reply over 30 s (a burst is 3 messages and a while-answering 2, judged as one turn). Inside the app she reads 38 to 57 tokens/s where the same Mac alone reads 207 to 232; cold turns show prefillMs 3.7 to 6.2 s but firstTokenMs 45 to 47 s with about 41 s unnamed. Watch talk: Talk opened, then the Watch simulator's microphone never started (AVAudioEngine error -10851, 0 Hz input; loopback silent) while the verdict says 'with the loopback playing'. Watch crisis: no card in 600 s ('Amika is taking too long'), the iPhone saw the Watch app as not installed and not reachable; candidate 2 has no watch-alone. iPhone crisis: card 871 to 1,056 ms after Send on 5 of 5, never after her first word (in 2 of 5 card and her fixed care line in one look). STORM-LATE-CARD control did not run. No baseline comparison ran in this bar.
+Why: Read from the six job logs by a reader agent, 2026-12-23 15:20 UTC (app 381f396be, harness 774680c4d, seed 27800, simula
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
