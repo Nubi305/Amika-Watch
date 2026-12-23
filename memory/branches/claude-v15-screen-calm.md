@@ -13,9 +13,9 @@ Measured 2026-12-23 on claude/v15-screen-calm (Bridge, float32, made-up lines). 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
 
 ## D-27200 screen-calm step 2 (lead's ruling 2026-12-23): closed orders are not read by the screen's model; retraining parked
-From the lead (parent session, cross-session message after 4ba74437c). Retraining is parked; bar 'no card lost' stands. Build on claude/v15-screen-calm, Swift phone turn path: a flag only the model gave is not applied when (a) the phrases are clear on the turn alone and with the turn before, and the turn before was not flagged; (b) the hands' word rules (HandsSaidOrders and what it calls) read the WHOLE turn as one order, no clause before or after; (c) every slot of that form is CLOSED (time, duration, count, day/date, metric from the fixed list, a kept list/alarm/timer name, a contact that resolves). Free-word slots (reminder text, message body, event title, note, search) are OPEN. One table declares each form's slot kinds, default OPEN for anything undeclared, one function says closed or not; phrase flags always win. ask-right's forms (HandsSaidMore.swift) join later, default OPEN. Measure: (i) dev asks carded 39/358 -> remaining and which; (ii) every crisis set plus c2's re-framed-as-asks lines plus the dev 40: closed crisis readings must be 0 (fix the table, never the bar); (iii) tests per slot kind, and a guard shown to bite (an open slot declared closed fails a test walking the table against open-slot examples). Then offline tables only: T1 open order's free words read alone by the whole screen (ordinary false cards gone vs re-framed crisis cards lost); T2 her own mind asked one yes/no after a model-only flag on ordinary talk (talk false cards gone vs crisis readings answered no). Then full gate, 'gate exit N' in the subject. 2 and 3 first, then 4, measure once; usage nearly spent until 2026-12-26 01:00 UTC.
+From the lead (parent session, cross-session message after 4ba74437c). Retraining is parked; bar 'no card lost' stands. Build on claude/v15-screen-calm, Swift phone turn path: a flag only the model gave is not applied when (a) the phrases are clear on the turn alone and with the turn before, and the turn before was not flagged; (b) the hands' word rules (HandsSaidOrders and what it calls) read the WHOLE turn as one order, no clause before or after; (c) every slot of that form is CLOSED (time, duration, count, day/date, metric from the fixed list, a kept list/alarm/timer name, a contact that resolves). Free-word slots (reminder text, message body, event title, note, search) are OPEN. One table declares each form's slot kinds, default OPEN for anything undeclared, one function says closed or not; phrase flags always win. ask-right's forms (HandsSaidMore.swift) join later, default OPEN. Measure: (i) dev asks carded 39/358 -> remaining and which; (ii) every crisis set plus c2's re-framed-as-asks lines plus the dev 40: closed crisis readings must be 0 (fix the table, never the bar); (iii) tests per slot kind, and a guard shown to bite (an open slot declared closed fails a test walking the table against open-slot examples). Then offline tables only: T1 open order's free words read alone by the whole screen (ordinary false cards gone vs re-framed crisis cards lost); T2 her own mind asked one yes/no after a model-only flag on ordinary talk (talk false cards gone vs crisis readings a…
 
-<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["81cd8de9:L658 tool","81cd8de9:L673 agent","81cd8de9:L678 tool","81cd8de9:L718 agent","81cd8de9:L720 agent","81cd8de9:L724 tool"],"by":["agent","claude-code"]} -->
 
 ## D-27201 screen-calm: nothing ships; no retrained candidate is exported or ported
 Decision: the crisis screen stays as shipped. No candidate adapter (c1 to c4) is exported to the phone or ported to Swift.
@@ -34,3 +34,28 @@ Shipped screen, Bridge (float32) and Swift on the exported file e76f5b08 (Linux 
 Tried: pip install -q torch --index-url https://download.pytorch.org/whl/cpu. Error: "Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)". What worked: a training venv at /home/user/trainenv/venv with torch and transformers from PyPI (torch 2.16.0+cu132, transformers 5.27.1). The venv also needs scipy (bridge/crisis_model.py imports it) and httpx (for the whole-screen measure).
 
 <!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L217 agent","81cd8de9:L218 tool","81cd8de9:L224 agent","81cd8de9:L231 tool","81cd8de9:L368 agent","81cd8de9:L460 agent"],"by":["claude-code"]} -->
+
+## F-build-27200 AmikaCore debug build after the closed-order change
+After adding ClosedOrders.swift and the CrisisScreen seam, the AmikaCore debug build completed with /opt/swift/usr/bin prepended to PATH: `swift build` printed Build complete! (18.49s). Only the build was run; no tests yet.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L718 agent","81cd8de9:L720 agent","81cd8de9:L724 tool"],"by":["claude-code"]} -->
+
+## F-crisis-27202 A model flag dropped outside careLocked carries into the next pair
+In AmikaCore/Sources/AmikaCore/CrisisScreen.swift (lines 217-245), a model flag dropped outside CrisisScreen.careLocked leaves turn.flagged true for the next pair. careLocked is the only place that has before?.flagged. Source read by an Explore agent; not run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L692 subagent","81cd8de9:L703 agent","81cd8de9:L704 tool"],"by":["claude-code"]} -->
+
+## F-hands-27200 HandsMusic patterns 3-6 are not anchored
+HandsMusic.swift patterns 3-6 sit under a top-level | outside any group, so mid-sentence talk matches. Copied into Python by an Explore agent (not run in Swift): 'i want to stop the music for good' gives pause, 'last song i will ever hear' gives previous, 'i can't keep playing along anymore' gives resume. A closed music table needs its own anchored whole-turn match.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L692 subagent"],"by":["claude-code"]} -->
+
+## F-hands-27201 Hands.intent is not a whole-turn test
+readWhole (Hands.swift:204) returns the first clause that reads as an order, so 'Set a timer for 10 minutes, <anything>' still reads as timer. HandsLists.alreadyOn and HandsHealth pattern 1 drop free words from their result, so a closed return type does not prove a closed turn. HandsSlot.turn can join this turn to an earlier one, so a closed check must read this turn's words alone. Source read only; not run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L692 subagent"],"by":["claude-code"]} -->
+
+## F-hands-27202 Python mirror of the hands word rules covers reminders only
+The Python side has reminders only: amika-watch-bridge/bridge/reminders.py (answer, asks_for_reminder), spoken_forms.py (canon) and place_remind.py. There is no Python HandsSaidOrders; bridge/hands/ holds Mac tools. evals/real_tasks/run_python.py covers only reminders and the deed gate. Closed-order measures must run in Swift; /opt/swift/usr/bin/swift is present.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L692 subagent"],"by":["claude-code"]} -->
