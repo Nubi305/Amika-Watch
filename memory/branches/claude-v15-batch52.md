@@ -634,3 +634,9 @@ Home shows the approved drawn Amika, full body. A typed 'Say hello in five words
 Why: Seen by the lead through iph on 2026-12-23 (screenshot and screen reads); timings are by the chat's own minute stamps, n
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-ci-27803 Batch68's Mac core job was killed twice by one silent test, not a hang: fixed by one case per set (a856883f4)
+The test (new with watch-alone) read every set on both screens as one test: 73 s here in debug, several silent minutes on GitHub's 3-core Macs. Now @Test(.serialized, arguments: setNames): 34 cases, every set, 150 cases each, both screens; everySetIsFoundWhole fails if setNames differs from the sets found. Pushed on claude/v15-batch68 as a856883f4 with [skip ci]: focused suite passes here; the full gate was not rerun (a test file only); watch-alone told to merge it. The other dropped jobs of that run (apple once, core-mac (motion) twice, release-probe once) were cancelled 15 minutes after start with no failed step: no Mac was given to them. F-ci-27802's 'slow Mac' reading was half right: slow, and this one test.
+Why: Compile 51364160223, core-mac (others), attempts 1 and 2: SWIFT-TEST-STALLED no output for 150 s; the sample has one bus
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
