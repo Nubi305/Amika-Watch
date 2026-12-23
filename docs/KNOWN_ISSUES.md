@@ -13,7 +13,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Her replies to texts (the Shortcuts automation):** only a device can tell these, and none is measured:
   what Shortcuts passes as Sender (a name, a number or nothing); what it passes as Number of Recipients, and whether
   that count includes you; whether the automation survives the 20 seconds she waits for a second text; whether it runs
-  while the iPhone is locked. Until the count is known, a contact you haven't confirmed as one-to-one is held for you.
+  while the iPhone is locked; whether iOS shows its question about notifications when the automation runs in the background
+  (until it is answered no notification of hers appears, and what she holds is only in Reply for Me). Until the count is known, a contact you haven't confirmed as one-to-one is held for you.
 - **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
   (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`

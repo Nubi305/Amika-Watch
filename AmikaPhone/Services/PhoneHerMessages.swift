@@ -279,6 +279,14 @@ final class PhoneHerMessages {
     private func notify(id: String, title: String, body: String, level: UNNotificationInterruptionLevel,
                         category: String = HerMessages.notificationCategory, item: String? = nil, at date: Date? = nil, since: Int? = nil) async {
         let since = since ?? kept.wipes
+        await HerMessages.tell { @Sendable in
+            await self.post(id: id, title: title, body: body, level: level, category: category, item: item, at: date, since: since)
+        }
+    }
+
+    /// Only from `notify`: iOS's question may wait for the person's tap with no end.
+    private func post(id: String, title: String, body: String, level: UNNotificationInterruptionLevel,
+                      category: String, item: String?, at date: Date?, since: Int) async {
         guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         // Delete All took every notification away: none of what came before it is shown after
         guard !PhoneIntentDoor.deleting, kept.wipes == since else { return }

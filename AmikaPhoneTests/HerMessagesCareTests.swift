@@ -77,6 +77,20 @@ final class HerMessagesCareTests: XCTestCase {
             XCTAssertEqual(after.episodeStart, ledger.episodeStart, "no care episode begins or ends")
             XCTAssertEqual(after.careHold, ledger.careHold)
             XCTAssertEqual(after.bookings.filter { $0.kind == .checkIn }, ledger.bookings.filter { $0.kind == .checkIn }, "the check-in stands")
+            // A text the phrases do not know, right behind it: held for the person, never lost, though the first one's
+            // notification may still wait for iOS's question (Mac run 51262151152).
+            let next = Task { await PhoneHerMessages.shared.reply(to: "is tuesday okay for you", from: name) }
+            let kept = expectation(description: "the next text is held")
+            let look = Task {
+                while !Task.isCancelled {
+                    if !PhoneHerMessages.shared.state.held.isEmpty { say("next text held"); kept.fulfill(); return }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
+            say("waiting for the next text")
+            await fulfillment(of: [kept], timeout: 600)
+            look.cancel()
+            next.cancel()
             reading.cancel()
         }
     }

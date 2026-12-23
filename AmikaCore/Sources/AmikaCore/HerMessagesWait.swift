@@ -25,6 +25,18 @@ extension HerMessages {
         }
     }
 
+    /// How long the next text waits at most for a notification about the one before it.
+    public static let tellWithin: TimeInterval = 5
+    /// Telling the person never holds up what comes next: iOS's question whether she may notify can stay unanswered for
+    /// ever, and every later text waited behind it, unread, crisis or not (Mac runs 51238146493 and 51262151152). Past the
+    /// bound `post` goes on by itself: the notification comes once the question is answered.
+    public static func tell(within seconds: TimeInterval = tellWithin, _ post: @escaping @Sendable () async -> Void) async {
+        _ = await Deadline.value(within: seconds) { () -> Bool? in
+            await post()
+            return true
+        }
+    }
+
     /// How a wait ended.
     public enum Waited: Sendable, Equatable {
         /// Nothing goes: a later text of theirs took it along, or the person paused, turned it off or forgot them.
