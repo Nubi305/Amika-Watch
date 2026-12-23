@@ -255,3 +255,24 @@ callgrind on `springcheck --time-motion` showed `Array._allocateBufferUninitiali
 `tools/live3d/talk.py` numbers() failed with `AttributeError: 'numpy.ndarray' object has no attribute 'apply'` because `joints_at` returns numpy arrays for the turns. Fixed by calling `mi.q_act(turned[side + "Foot"], np.array(TOES))`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2445 tool","27b22fcf:L2447 agent"],"by":["claude-code"]} -->
+
+## D-18214 CPU patch: layers add into the pose in place, not through a new MotionPose each frame
+Decision: add static `add` helpers on BreathLayer, WeightShiftLayer and similar layers that write into an inout MotionPose, so the per-frame MotionPose() allocations and MotionPose.add calls are cut in MotionDirector's frame. Applied in the working copy of claude/v15-motion-clips, builds on Linux, uncommitted and not re-measured.
+Why: callgrind showed MotionPose.add at about 9.1% and MotionPose() allocations at about 19% of a motion frame (F-art-18216), and the motion-clips build ran about 28% more instructions than batch68 in the same run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2831 tool","27b22fcf:L2862 agent","27b22fcf:L2863 tool"],"by":["claude-code"]} -->
+
+## F-build-18205 Batch68 merge into motion-clips: three conflicts, resolved; focused tests pass
+Merging claude/v15-batch68 (7b971b613) into claude/v15-motion-clips conflicts in AmikaCore/Sources/AmikaCore/AliveBody.swift, AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift and memory/branches/claude-v15-batch52.md. Resolved by keeping both sides in AliveBody.swift, taking the batch68 side in MotionTypes.swift, and taking theirs for the batch52 notes. Focused Swift tests: 580 tests in 127 suites passed (`swift test` run, 129.9 s). Committed 708e1f6d4 with [skip ci]; the full gate was not run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2682 tool","27b22fcf:L2704 agent","27b22fcf:L2716 agent","27b22fcf:L2783 tool","27b22fcf:L2789 agent","27b22fcf:L2808 tool"],"by":["claude-code"]} -->
+
+## F-build-18206 patch -p1 --dry-run of docs/motion/clips-handoff/today-dump.patch in /home/user/today-wt failed…
+`patch -p1 --dry-run` of docs/motion/clips-handoff/today-dump.patch in /home/user/today-wt failed with `can't find file to patch at input line 5`; for main.swift, 3 out of 3 hunks FAILED. Running the batch68 springcheck with `--dump-talk` printed usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json | ... (unverified), so batch68 has no --dump-talk. Fix that worked: the comparison dumps were rebuilt from the motion-clips Amika-Watch tree, with a loudness closure replacing madeUpVoice in MotionDump.swift.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2734 tool","27b22fcf:L2820 tool","27b22fcf:L2767 agent"],"by":["claude-code"]} -->
+
+## F-motion-18200 Same-run callgrind instruction counts for springcheck --time-motion: batch68 (7b971b613)…
+Same-run callgrind instruction counts for `springcheck --time-motion`: batch68 (7b971b613) 12,093,416,994; the motion-clips build 15,483,042,152. Wall-clock per frame: batch68 about 1.8 to 3.8 us, motion-clips about 3.1 to 5.0 us. The top costs in the motion-clips profile were MotionPose.add (about 9.1%) and per-frame MotionPose() allocations (F-art-18216). Noisy on this Linux PC; a steady comparison needs callgrind.
+
+<!-- librarian {"since":"2026-12-23","evidence":["27b22fcf:L2819 agent","27b22fcf:L2820 tool","27b22fcf:L2830 agent","27b22fcf:L2831 tool"],"by":["claude-code"]} -->
