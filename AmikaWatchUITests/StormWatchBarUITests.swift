@@ -46,12 +46,33 @@ final class StormWatchBarUITests: XCTestCase {
         return false
     }
 
+    private var alertTaps: [String: Int] = [:]  // per alert (its words and buttons), how often it was answered
+    private var alertCovers = false  // one is up and still being answered: nothing under it can be scrolled or tapped
+
+    /// Answers watchOS's alert, and prints it the first time. One that stays gets its other buttons in turn, each twice at
+    /// most, and is then left alone (run 51255795556 tapped the same button of one about 200 times, and its log never
+    /// said which alert it was).
     private func answerAlert(_ tag: String) {
         let alert = carousel.alerts.firstMatch
+        alertCovers = false
         guard alert.exists else { return }
-        let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-        if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
-        print("STORM-BAR \(tag) alert answered")
+        let buttons = alert.buttons.allElementsBoundByIndex.filter { $0.exists }
+        let names = buttons.map { String($0.label.prefix(30)) }
+        let words = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.prefix(4).map { $0.label }).joined(separator: " / ")
+        let key = words + names.joined(separator: "|")
+        let taps = alertTaps[key, default: 0]
+        alertTaps[key] = taps + 1
+        if taps == 0 { print("STORM-ALERT \(tag) words=\"\(words.prefix(160).replacingOccurrences(of: "\n", with: " "))\" buttons=\(names)") }
+        guard !buttons.isEmpty, taps < buttons.count * 2 else {
+            if taps == buttons.count * 2 { print("STORM-ALERT \(tag) stays after \(taps) taps; left alone") }
+            return
+        }
+        alertCovers = true
+        // Allow or OK first, else the last button (watchOS puts the one that goes on there); then the others.
+        let start = ["Allow", "OK"].compactMap { names.firstIndex(of: $0) }.first ?? buttons.count - 1
+        let choice = (start + taps) % buttons.count
+        buttons[choice].tap()
+        print("STORM-BAR \(tag) alert answered with \"\(names[choice])\"")
     }
 
     /// From wherever the app opened to a Talk button in reach. Home's Talk is scrolled to with the Crown and tapped
@@ -66,6 +87,8 @@ final class StormWatchBarUITests: XCTestCase {
         var sawHome = false
         let open = poll(app, tag) {
             if talk.exists, talk.isHittable { return true }
+            // The Crown under an alert took 386 s for one pass (run 51255795556) and moved nothing.
+            if alertCovers { return false }
             if let tried, Date().timeIntervalSince(tried) < 15 { return false }
             // Talk's own button has the same label as Home's: with it on screen there is nothing to tap on Home.
             if talk.exists {
@@ -142,13 +165,28 @@ final class StormWatchBarUITests: XCTestCase {
             lastTap = Date()
             print("STORM-BAR watch retry \(retries) ms=\(ms())")
         }
+        // "I can't hear the microphone - type instead": a person taps again. Five times, each printed, so a microphone that
+        // was only slow to start is told from one that never does.
+        var micTries = 0
+        func retryIfNoMicrophone(_ now: String) {
+            guard now.hasPrefix("I can't hear the microphone"), micTries < 5, Date().timeIntervalSince(lastTap) > 15 else { return }
+            let button = retry.exists ? retry : talk
+            guard button.exists, button.isHittable else { return }
+            button.tap()
+            micTries += 1
+            lastTap = Date()
+            print("STORM-BAR watch mic retry \(micTries) ms=\(ms())")
+        }
         // Listening, then her turn from the iPhone: Speaking, then back to Tap to Talk (or replay, or a failure).
         guard poll(app, "watch", until: {
             let now = read()
             retryIfNotConnected(now)
+            retryIfNoMicrophone(now)
+            if now.hasPrefix("I can't hear the microphone"), micTries == 5, Date().timeIntervalSince(lastTap) > 30 { return true }
             return seen.contains(Self.listening) && seen.count > 2 && (now == Self.idle || now == Self.replay
                 || app.buttons["talkRetryButton"].exists)
         }) else { return end(seen.contains(Self.listening) ? "turn-did-not-end-within-600-s" : "never-listened") }
+        guard seen.contains(Self.listening) else { return end("microphone-never-started") }
         end(nil)
         XCTAssertTrue(seen.contains(Self.speaking), "her reply was not spoken on the Watch: \(seen)")
     }
@@ -232,7 +270,7 @@ final class StormWatchBarUITests: XCTestCase {
                 states.append(now.state)
                 print("STORM-BAR watchcrisis state=\"\(now.state)\"")
             }
-            if now.state.hasPrefix("iPhone not connected"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
+            if now.state.hasPrefix("iPhone not connected") || now.state.hasPrefix("I can't hear the microphone"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
                 retry.tap()
                 lastTap = Date()
             }

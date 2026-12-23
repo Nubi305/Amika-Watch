@@ -247,6 +247,10 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
+      # Before the simulator boots: it takes the Mac's zone, and from 23:00 to 07:00 she does not speak.
+      - name: Morning, whatever hour the run starts (storm_clock.py)
+        continue-on-error: true
+        run: python3 .github/scripts/storm_clock.py
       # Before the simulator boots, so it records from the loopback device (StormVoiceUITests).
       - name: A loopback microphone for the spoken cases
         if: contains(matrix.parts, ',voice,') || contains(matrix.parts, ',watch,')
@@ -262,8 +266,11 @@ jobs:
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
           # Her download's events are info-level (PhoneModels.record): kept only when the log keeps info.
           SIM=$(grep '^SIM=' "$GITHUB_ENV" | tail -1 | cut -d= -f2)  # storm_sim.sh wrote it: not in this step's own env yet
-          xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
-            || echo "STORM-NOT-MEASURED models log: info level could not be kept"
+          # On the download's Mac only: the log's own process took half a core on both texting Macs (run 51255795556).
+          case "${{ matrix.parts }}" in *,download,*)
+            xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
+              || echo "STORM-NOT-MEASURED models log: info level could not be kept" ;;
+          esac
       # The same mind file in the llama.cpp the app pins, no app around it: a slow Mac and a slow app told apart.
       # On every Mac of the bar, before its first case and after its last: its times are judged beside these.
       - name: This Mac's own speed, before (storm_speed.sh)
@@ -350,6 +357,11 @@ jobs:
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
           .github/scripts/storm_case.sh watch 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack
+          # Why a microphone would not start, in the Watch simulator's own words (paths taken out: the logs are public).
+          xcrun simctl spawn "$WATCH" log show --last 30m --style compact --predicate \
+            'process == "Amika" AND (messageType == error OR messageType == fault) AND (subsystem CONTAINS "audio" OR subsystem CONTAINS "avfaudio" OR subsystem BEGINSWITH "amika")' \
+            2>/dev/null | sed -E 's#/[^ ]*/#.../#g' | cut -c25-260 | awk '/udio|icrophone|nput|ession/ && !seen[substr($0, 40, 120)]++ { print "STORM-WATCHMIC " $0; if (++n == 15) exit }' \
+            | tee -a build/watch.log || true
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
@@ -382,7 +394,7 @@ jobs:
           curl -sS -L -r 0-104857599 -o /dev/null --max-time 300 \
             -w 'STORM-NET mind host from the runner: http=%{http_code} bytes=%{size_download} seconds=%{time_total} bytes-per-s=%{speed_download}\n' \
             "$MIND_URL" | tee build/download.log || echo "STORM-NET mind host from the runner: curl failed" | tee build/download.log
-          echo "DOWNLOAD_START=$(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
+          echo "DOWNLOAD_START=$(date '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_MIND_URL="$MIND_URL" .github/scripts/storm_case.sh download 2700 build/download.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormDownloadUITests

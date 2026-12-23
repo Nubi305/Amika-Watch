@@ -88,6 +88,8 @@ final class StormVoiceUITests: XCTestCase {
             }
             print("STORM-BAR voice status=\"\(now)\" stop=\(stop.exists) ms=\(Int(Date().timeIntervalSince(started) * 1000))")
         }
+        // The simulator's own clock: from 23:00 to 07:00 (her quiet hours) she writes and does not speak.
+        print("STORM-BAR voice clock hour=\(Calendar.current.component(.hour, from: Date()))")
         started = Date()
         talk.tap()
         print("STORM-BAR voice talk tapped; the loop says \"\(Self.clipWords)\"")

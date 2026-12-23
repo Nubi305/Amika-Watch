@@ -896,7 +896,7 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     log = tmp_path / "stages.log"
     log.write_text(STAGES)
     assert storm_stages.main([str(log)]) == 0
-    out = [line for line in capsys.readouterr().out.splitlines() if " unended " not in line]
+    out = [line for line in capsys.readouterr().out.splitlines() if " unended " not in line and "STORM-SPLIT" not in line]
     assert out[0].startswith('STORM-STAGES turn=1 at=01:00:05 path=mind marks=5 last="turn-done t=7.100" end=mind-done')
     assert 'end-detail="tokens=31"' in out[0] and "gap-max=0.120" in out[0]
     assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
@@ -1540,6 +1540,65 @@ def test_stages_say_her_minds_load_and_pace_in_the_app(tmp_path, capsys):
     assert " engine-load-s=10.5 tokens-per-s=12.0 " in out
 
 
+def test_a_turns_seconds_are_split_into_what_she_waited_for(tmp_path, capsys):
+    """Run 51255795556 named each turn's marks without their times: which of these took a turn's 30 s could not be said."""
+    log = tmp_path / "stages.log"
+    marks = ("turn t=0.000", "screened t=0.900", "mind-request t=1.400 messages=9", "engine-wait t=1.500 busy=true resigning=false learn=true",
+             "prompt-read t=6.000 compute=cpu attempt=1 prompt=700 cached=0 read=700", "engine-free t=6.400 learn=true",
+             "engine-in t=6.500 compute=cpu", "first-token t=16.500", "mind-done t=20.500 n=40 stop=end",
+             "prompt-read t=20.600 compute=cpu attempt=1 prompt=2900 cached=100 read=2800 prefillMs=9900", "turn-done t=22.000",
+             "engine-free t=22.100 learn=false", "engine-in t=22.200", "turn t=0.000", "screened t=0.100", "turn-done t=1.000")
+    log.write_text("".join(f"2026-12-22 01:00:{i:02}.000 Df Amika[1:2] [amika.phone:stage] STAGE {m}\n" for i, m in enumerate(marks)))
+    storm_stages.main([str(log)])
+    lines = [x for x in capsys.readouterr().out.splitlines() if x.startswith("STORM-SPLIT")]
+    assert len(lines) == 1  # a turn her mind was not asked has no split
+    assert lines[0].startswith("STORM-SPLIT turn=1 screen=0.9 prepare=0.5 wait=5.0 load=0.0 read=10.0 write=4.0 after=1.5 "
+                               'prompt="compute=cpu attempt=1 prompt=2900 cached=100 read=2800 prefillMs=9900" ')
+    assert 'waited-for="busy=true resigning=false learn=true"' in lines[0] and 'other-call-read="compute=cpu attempt=1 prompt=700' in lines[0]
+
+
+def test_a_run_has_the_same_morning_whatever_hour_it_starts():
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    import storm_clock
+    for month in (1, 7):  # with and without summer time
+        for hour in range(24):
+            now = datetime(2026, month, 2, hour, 30, tzinfo=timezone.utc)
+            here = now.astimezone(ZoneInfo(storm_clock.morning(now)))
+            assert 8 <= here.hour <= 12, (month, hour)
+            assert (here + timedelta(hours=6)).hour < 23  # a job's longest
+    job = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = job[job.index("\n  product-bar:"):job.index("\n  product-bar-verdict:")]
+    assert job.index("storm_clock.py") < job.index("storm_sim.sh build/dd")  # the simulator takes the Mac's zone as it boots
+    assert "DOWNLOAD_START=$(date '+" in job  # `log show --start` reads the Mac's own hours
+
+
+@pytest.mark.parametrize("hour,quiet", [(23, True), (6, True), (7, False), (9, False)])
+def test_a_reply_not_spoken_in_her_quiet_hours_is_not_measured(hour, quiet):
+    log = (f"STORM-BAR voice clock hour={hour}\nSTORM-BAR voice speaking-after-thinking-ms=-1\nSTORM-BAR voice end heard=true heard-ms=9000 "
+           'reply=true reply-ms=20000 her-mind=true first-sound="8.0 s to her first word, no voice" alive=true\n')
+    ok, why = storm_bar.judge_voice(log)
+    assert not ok and why.startswith("NOT-MEASURED: harness") == quiet and ("quiet hours" in why) == quiet
+
+
+def test_a_watch_microphone_that_never_started_is_said_with_its_tries():
+    log = ("STORM-BAR watch mic retry 1 ms=1\nSTORM-BAR watch mic retry 2 ms=2\nSTORM-BAR watch stuck reason=microphone-never-started states=[]\n"
+           "STORM-BAR watch end listened=false spoke=false speaking-ms=-1 back-to-idle=false made-on-iphone=false her-mind=false "
+           'last="I can\'t hear the microphone - type instead" alive=true ms=1\n')
+    ok, why = storm_bar.judge_watch(log)
+    assert not ok and "microphone did not start, 3 time(s) tapped" in why and "microphone-never-started" in why
+
+
+def test_the_watch_walk_names_an_alert_and_never_turns_the_crown_under_it():
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert 'print("STORM-ALERT ' in swift and "taps < buttons.count * 2" in swift
+    walk = swift[swift.index("func openTalk"):]
+    assert walk.index("if alertCovers { return false }") < walk.index("CrownScroll.reach")
+    assert 'end("microphone-never-started")' in swift
+    job = (ROOT / ".github/workflows/stability.yml").read_text()
+    assert "STORM-WATCHMIC" in job and "#.../#g" in job  # no path of the runner in a public log
+
+
 def test_the_processor_is_told_per_process_by_name_never_by_path(tmp_path, capsys):
     import storm_cpu
     log = tmp_path / "cpu.log"
@@ -1607,12 +1666,13 @@ def test_a_look_into_the_app_leaves_only_its_numbers(tmp_path, monkeypatch, mode
     row = "" if mode == "gone" else "echo ' 7 /Users/made-up/CoreSimulator/D/Amika.app/Amika'"
     (tmp_path / "graph").write_text(SAMPLED)
     (tmp_path / "ps").write_text(f"#!/bin/sh\n{row}\n")
-    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4 $5" = "7 2 20 -mayDie -file" ] || exit 1\n'
+    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4 $5" = "7 1 50 -mayDie -file" ] || exit 1\n'
                                      + (f'cp {tmp_path}/graph "$6"\n' if mode == "ok" else ""))
     for name in ("ps", "sample"):
         (tmp_path / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     line = storm_cpu.stacks()
     assert says in line and "made-up" not in line
-    if mode == "ok":
-        assert line.endswith(" mind=100 mind-waiting=30 drawing=30 test-looks=8 other=2")
+    if mode == "ok":  # what `other` was is named, so a frame that only sleeps is seen for what it is
+        assert " took=0 " in line and line.endswith(
+            ' mind=100 mind-waiting=30 drawing=30 test-looks=8 other=2 other-is="-[UIView layout]:2"')

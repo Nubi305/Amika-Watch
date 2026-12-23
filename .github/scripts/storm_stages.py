@@ -13,7 +13,15 @@ Per turn (each "STAGE turn t=0.000" begins one), in order:
 her mind's bound cut it and Lite answered after. `engine-load-s` is her mind's load when this turn waited for it,
 `tokens-per-s` how fast she wrote in the app (beside storm_machine.py's number for the bare Mac). `end` is how her mind's part ended (mind-done, mind-error, mind-cut,
 engine-load-cut, engine-stopped-in-load) or "none" when it never did. `gap-max` is the longest main-thread gap the
-heartbeat logged while the turn ran (STAGE main-gap). Words are never in these lines (TurnStages writes none).
+heartbeat logged while the turn ran (STAGE main-gap).
+
+Then where the turn's seconds went, one after the other, from Send (her app's clock):
+    STORM-SPLIT turn=N screen=<s> prepare=<s> wait=<s> load=<s> read=<s> write=<s> after=<s> prompt="prompt=N cached=N
+        read=N prefillMs=N ..." [waited-for="busy=..."] [other-call-read="..."]
+`screen` the crisis screen (its model included); `prepare` memory, tools and her prompt; `wait` for another call to leave
+her mind (mostly what she learns after the turn before, whose own reading is `other-call-read`); `load` her mind's load;
+`read` her prompt, to her first token; `write` her words; `after` the rest, her voice included. A `-` was not marked.
+`prompt` is the engine's own count: `cached` the tokens it still had, `read` the ones it had to read again. Words are never in these lines (TurnStages writes none).
 """
 from __future__ import annotations
 
@@ -83,6 +91,39 @@ def summary(turn: dict, n: int) -> str:
             + load + pace + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
 
 
+def split(turn: dict, n: int) -> str | None:
+    """Where a turn of her mind spent its seconds; None for a turn her mind was not asked."""
+    marks = [(s, float(t) if re.fullmatch(r"[\d.]+", t) else None, d) for s, t, d in turn["marks"]]
+    names = [s for s, _, _ in marks]
+    if "mind-request" not in names:
+        return None
+
+    def first(stage: str, start: int = 0) -> tuple[int, float | None, str]:
+        """The first such mark from `start` on: its place, time and detail; what another call marked before is not hers."""
+        return next(((i, t, d) for i, (s, t, d) in enumerate(marks) if i >= start and s == stage), (len(marks), None, ""))
+
+    asked, request, _ = first("mind-request")
+    entered, entry, _ = first("engine-in", asked)
+    freed, free, _ = first("engine-free", asked)
+    spoke, token, _ = first("first-token", entered)
+    _, done, _ = first("mind-done", spoke)
+    _, end, _ = first("turn-done")
+    _, screened, _ = first("screened")
+    load, loaded = first("engine-load", asked), first("engine-loaded", asked)
+    loading = loaded[1] - load[1] if load[0] < loaded[0] < entered and None not in (load[1], loaded[1]) else 0.0
+    prompt = first("prompt-read", spoke)
+    waited = next((d for s, _, d in marks[asked:freed] if s == "engine-wait"), "")
+    others = [d for i, (s, _, d) in enumerate(marks) if s == "prompt-read" and i != prompt[0] and d]
+
+    def gap(start: float | None, stop: float | None) -> str:
+        return "-" if start is None or stop is None else f"{max(0.0, stop - start):.1f}"
+
+    return (f'STORM-SPLIT turn={n} screen={gap(0.0, screened)} prepare={gap(screened, request)} wait={gap(request, free)} '
+            f'load={loading:.1f} read={gap(entry, token)} write={gap(token, done)} after={gap(done, end)} prompt="{prompt[2][:140] or "none"}"'
+            + (f' waited-for="{waited[:60]}"' if waited else "")
+            + (f' other-call-read="{others[0][:140]}"' if others else ""))
+
+
 def unended(turn: dict, n: int) -> str | None:
     """A turn whose mind finished and that never ended (no turn-done): every mark after her mind's end with its time, so
     the last step it reached is named (run 51017382830: the 400-character list above stopped just before it). A log
@@ -126,10 +167,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for n, turn in enumerate(found, 1):
         print(summary(turn, n))
+        if seconds := split(turn, n):
+            print(seconds)
         if stuck := unended(turn, n):
             print(stuck)
-    for start, end, seconds, launch in holes(text):
-        print(f"STORM-STAGES hole from={start} to={end} s={seconds} ended-by-launch={str(launch).lower()}")
+    for start, end, silent, launch in holes(text):
+        print(f"STORM-STAGES hole from={start} to={end} s={silent} ended-by-launch={str(launch).lower()}")
     print(f"STORM-STAGES turns={len(found)}")
     return 0
 

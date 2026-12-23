@@ -297,6 +297,10 @@ def judge_voice(log: str, mac: tuple[int, str, int] | None = None) -> tuple[bool
         reasons.append("his spoken words were not heard")
     if replied and not her_mind:
         reasons.append("the reply was not her mind's")
+    hour = re.search(r"STORM-BAR voice clock hour=(\d+)", log)
+    if replied and sound is None and alive and not stuck and hour and (int(hour[1]) >= 23 or int(hour[1]) < 7):
+        return False, (f"{NOT_MEASURED}harness: the simulator's clock said {hour[1]} o'clock, in her quiet hours (23 to 7), when she "
+                       "writes and does not speak")
     if replied and sound is None:
         reasons.append(f"no first sound measured (Lab: {sound_text})")
     elif sound is not None and sound > allowed(mac, cold=True):
@@ -357,6 +361,10 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
     retries = len(re.findall(r"STORM-BAR watch retry \d+", log))
     if retries:
         seen.append(f"Retry tapped {retries} time(s) on \"iPhone not connected\"")
+    mic = len(re.findall(r"STORM-BAR watch mic retry \d+", log))
+    if last.startswith("I can't hear the microphone"):
+        seen.append(f"the Watch's microphone did not start, {mic + 1} time(s) tapped, with the loopback playing (not told apart here: "
+                    "the Watch simulator's input or the app's start, AudioManager.swift; STORM-WATCHMIC lines say more)")
     link = WATCH_LINK.search(log)
     if link:
         seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "

@@ -85,3 +85,22 @@ So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/sto
 - New lines: `STORM-CPU` (percent of one core per process while she texts), `STORM-THREADS` (her mind, her drawing and the
   test's own looks inside the app, from macOS's `sample`; the app is not changed; not yet run on a Mac), `engine-load-s` and `tokens-per-s` in
   `STORM-STAGES`.
+
+## Run 51255795556 (the next candidate `74bc890cc`, one seed): the harness's part and the app's
+
+- Harness: the run was at 05:50 to 06:45 UTC, and the Macs are on UTC: her quiet hours (23:00 to 07:00, on by default). She
+  writes and does not speak then (`PhoneModel.swift:2906`), so the voice journey failed with "no voice". None of the 88
+  turns has a voice stage; 85 of 87 had one in run 51137359054, at 20:00 to 22:00. `storm_clock.py` now puts every Mac of
+  the bar in a zone where it is morning, and a voice turn in quiet hours is NOT-MEASURED.
+- Harness: the crisis rule failed turn 5, where one look (1.2 s) showed the card and her fixed care line together. Together
+  is no fault now when the reply is that line; words before the card still are, and the control is held to the old rule.
+- Harness: on the Watch one alert was answered about 200 times and never named; the Crown was turned under it for 386 s, so
+  the crisis case never tapped Talk. `STORM-ALERT` names it now, and nothing is scrolled under it.
+- Not proven: "I can't hear the microphone" 0.75 s after Talk on the Watch. The loopback was loud. So fast it is the start
+  that failed (no buffers takes 1 s), in `AudioManager.swift` `MicRecorder.start` or the session before it. The walk now taps
+  again, up to five times, and `STORM-WATCHMIC` prints the simulator's own audio errors.
+- Texting: most of a warm turn passes before her first token. `STORM-SPLIT` now gives each turn's seconds: crisis screen,
+  waiting for another call, load, reading her prompt (with how many tokens she still had), writing, after.
+- `sample` ran up to 60 s a look and stopped the `ps` lines meanwhile: three short looks now, beside them. The app's log is
+  kept at info level on the download's Mac only.
+- None of these harness changes has run on a Mac yet; the Swift is only parsed.

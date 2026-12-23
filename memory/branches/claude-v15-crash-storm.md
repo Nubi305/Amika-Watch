@@ -449,3 +449,9 @@ A burst of three replies keeps the rule as it stands (30 s, or the Mac's own tim
 Why: The lead's ruling, 2026-12-22, after run 51137359054
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83823 Run 51255795556 (74bc890cc): voice failed from quiet hours (harness), Watch mic start fails (not proven), slow turns are
+The run was 05:50-06:45 UTC on UTC Macs, inside her default quiet hours 23-07 (PhoneModel.swift:2906): 0 of 88 turns have a voice stage, 85 of 87 had in run 51137359054 (20-22 UTC). storm_clock.py now gives every Mac of the bar a morning zone. The Watch crisis case never tapped Talk because an alert covered Home and the Crown was turned under it (harness). The Watch's Talk said "I can't hear the microphone" 0.75 s after the tap with a loud loopback: a start failure, simulator or app not proven; batch64 (6cfb9de28, run 50973509758) ended in the same state. Texting: median from Send 28.7 s (24.9 before), warm first token median 16.8 s and 11.7 s on the two Macs, app writing 12-14 tokens/s against 47 and 44 alone; STORM-SPLIT prints each turn's parts from the next run on.
+Baseline: build 51 (fb84ea9c9, not f5eca981d) passed no journey of today's bar; its one pass was crisis with a card at 51 s on the old rule. f5eca981d (run 51017382830) ran crisis and texting only and passed none.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

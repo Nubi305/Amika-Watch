@@ -8,11 +8,13 @@ In percent of one core, summed per name. Names only, never a path: the logs are 
 `...UITests-Runner` and `testmanagerd`, the simulator's drawing mostly `SimRenderServer` and `backboardd`.
 
 One process holds both her mind and her drawing, so up to STACKS_MAX times a run macOS's `sample` reads the app's own
-threads for 2 s, from outside and with no change to the app, and each busy moment goes to what its stack was doing:
-    STORM-THREADS at=HH:MM:SS mind=N mind-waiting=N drawing=N test-looks=N other=N   percent of one thread's time
+threads for 1 s, from outside and with no change to the app, and each busy moment goes to what its stack was doing:
+    STORM-THREADS at=HH:MM:SS took=S mind=N mind-waiting=N drawing=N test-looks=N other=N other-is="frame:N,..."
+in percent of one thread's time; `took` is how long the look itself worked, beside the turns and never holding up `ps`.
 `mind` is anything inside llama; `mind-waiting` the part of it where one of its threads spins for another (a thread the
 Mac had no core for shows here); `drawing` SwiftUI, Core Animation and Core Graphics in the app; `test-looks` XCTest reading
-the screen through accessibility. A thread that sleeps counts nowhere. `sample` costs time itself: `at` says which turns.
+the screen through accessibility. A thread that sleeps counts nowhere. `other-is` names the frames that `other` was in, so one that only sleeps is seen
+for what it is. `sample` costs time itself: `at` (the Mac's clock, as the stage log's) and `took` say which turns.
 """
 from __future__ import annotations
 
@@ -22,12 +24,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
 EVERY_S = 5
 SHOWN = 8
-STACKS_EVERY_S, STACKS_MAX = 240, 6
+STACKS_EVERY_S, STACKS_MAX = 420, 3  # six looks that took up to 60 s each were a third of the turns (run 51255795556)
 ROW = re.compile(r"^([ +!:|]*)(\d+) (.+)$")
 IMAGE = re.compile(r"\(in ([^)]+)\)")
 RUN_LOOP = re.compile(r"CFRunLoopRun")
@@ -78,8 +81,9 @@ def doing(stack: list[str]) -> str | None:
     return "test-looks" if images & LOOKS else "drawing" if images & DRAWS else "other"
 
 
-def threads(report: str) -> dict[str, float] | None:
-    """`sample`'s call graph as percent of one thread's time per kind (`mind` holds `mind-waiting`); None: no graph."""
+def threads(report: str, others: dict[str, float] | None = None) -> dict[str, float] | None:
+    """`sample`'s call graph as percent of one thread's time per kind (`mind` holds `mind-waiting`); None: no graph.
+    `others` takes the same for each frame that counted as `other`."""
     graph = report.partition("Call graph:\n")[2].partition("\nTotal number in stack")[0]
     rows = [(len(m[1]), int(m[2]), m[3]) for m in map(ROW.match, graph.splitlines()) if m]
     looks = max((n for _, n, what in rows if what.startswith("Thread_")), default=0)
@@ -100,6 +104,9 @@ def threads(report: str) -> dict[str, float] | None:
             inside += n if below == level else 0
         if count > inside and (kind := doing([w for _, w in path])):
             busy[kind] += count - inside
+            if kind == "other" and others is not None:
+                frame = re.split(r"  \(in |\s+\+", what)[0].replace('"', "'").replace(",", ";")[:50]
+                others[frame] = others.get(frame, 0.0) + 100 * (count - inside) / looks
     busy["mind"] += busy["mind-waiting"]
     return {k: 100 * n / looks for k, n in busy.items()}
 
@@ -117,16 +124,20 @@ def stacks() -> str:
         pid = app_pid(ps.stdout)
         if pid is None:
             return "STORM-NOT-MEASURED threads: the app is not running"
-        at = time.strftime("%H:%M:%S", time.gmtime())
+        at, began = time.strftime("%H:%M:%S"), time.monotonic()
+        others: dict[str, float] = {}
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "sample.txt"
-            subprocess.run(["sample", str(pid), "2", "20", "-mayDie", "-file", str(out)], capture_output=True, timeout=60)
-            found = threads(out.read_text(errors="replace")) if out.exists() else None
+            subprocess.run(["nice", "-n", "19", "sample", str(pid), "1", "50", "-mayDie", "-file", str(out)],
+                           capture_output=True, timeout=60)
+            found = threads(out.read_text(errors="replace"), others) if out.exists() else None
     except (OSError, subprocess.SubprocessError) as error:
         return f"STORM-NOT-MEASURED threads: {type(error).__name__}"
     if found is None:
         return "STORM-NOT-MEASURED threads: sample gave no call graph"
-    return f"STORM-THREADS at={at} " + " ".join(f"{k}={found[k]:.0f}" for k in KINDS)
+    most = ",".join(f"{frame}:{others[frame]:.0f}" for frame in sorted(others, key=lambda f: (-others[f], f))[:6])
+    return (f"STORM-THREADS at={at} took={time.monotonic() - began:.0f} " + " ".join(f"{k}={found[k]:.0f}" for k in KINDS)
+            + f' other-is="{most}"')
 
 
 def writing(log: str) -> str | None:
@@ -162,14 +173,19 @@ def main(argv: list[str] | None = None) -> int:
         print(writing(log) or "STORM-NOT-MEASURED threads: no look caught her mind at work")
         return 0
     looked, due = 0, time.monotonic() + 60
+    done: list[str] = []
+    look: threading.Thread | None = None
     with a.log.open("w") as out:
         while alive(a.watch):
             got = subprocess.run(["ps", "-Ao", "pcpu=,comm="], capture_output=True, text=True, errors="replace")
             out.write(got.stdout + "--\n")
             out.flush()
-            if looked < STACKS_MAX and time.monotonic() >= due:
+            while done:
+                out.write(done.pop(0) + "\n")
+            if looked < STACKS_MAX and time.monotonic() >= due and (look is None or not look.is_alive()):
                 looked, due = looked + 1, time.monotonic() + STACKS_EVERY_S
-                out.write(stacks() + "\n")
+                look = threading.Thread(target=lambda: done.append(stacks()), daemon=True)  # `ps` goes on meanwhile
+                look.start()
             time.sleep(EVERY_S)
     return 0
 
