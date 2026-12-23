@@ -75,6 +75,8 @@ public enum SpeaksUp {
     public static let wentWithinDays = 2
     /// Nothing said within this long of a flagged turn is spoken of.
     public static let flagWindow: TimeInterval = 30 * 60
+    /// Said within `flagWindow` of a flagged turn: part of that talk, never hers to bring up.
+    public static func nearFlag(_ at: Double, _ flags: [Double]) -> Bool { flags.contains { abs($0 - at) <= flagWindow } }
     /// Their sentence is quoted in a fixed line only up to this many characters.
     public static let quoteLimit = 84
     /// Her mind is asked for a line at most this many times before the fixed line stands in.
@@ -193,7 +195,7 @@ public enum SpeaksUp {
         guard kind == .morning || kind == .followUp else { return [] }
         let ringDay = SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar)
         if low(heard, ring: ring) { return [] }
-        func nearFlag(_ at: Double) -> Bool { past.flags.contains { abs($0 - at) <= flagWindow } }
+        func nearFlag(_ at: Double) -> Bool { Self.nearFlag(at, past.flags) }
         let talk = (heard.map(\.text) + own).map(fold)
         func usable(_ s: SpeaksFirstSource) -> Bool {
             !s.learned && !flaggedKeys.contains(s.key) && !nearFlag(s.at) && !s.text.contains("?") && s.text.count <= 200
@@ -528,19 +530,21 @@ public enum SpeaksUpToday {
         let found = SpeaksFirstWriter.sources(store, ringDay: today)
         let heard = SpeaksFirstWriter.heard(store), notes = SpeaksFirstWriter.notes(store)
         let flagged = (try? store.flaggedFacts()) ?? []
+        let flags = (try? store.flaggedTimes()) ?? []  // nothing said around a flagged turn is hers to bring up
+        func near(_ s: SpeaksFirstSource) -> Bool { SpeaksUp.nearFlag(s.at, flags) }
         let care = CareSubjects.read(store)
         var out: [Bearing] = []
         var seen: [SpeaksFirstSource] = []
         let own = ((try? store.facts()) ?? []).filter { $0.kind == "said" }.map(\.text)
         let talk = (heard.map(\.text) + own).map(SpeaksUp.fold)
-        for s in found.dated.filter({ !$0.learned && !flagged.contains($0.key) && SpeaksUp.theirs($0.text, talk: talk) }).sorted(by: { $0.at < $1.at }) {
+        for s in found.dated.filter({ !$0.learned && !flagged.contains($0.key) && !near($0) && SpeaksUp.theirs($0.text, talk: talk) }).sorted(by: { $0.at < $1.at }) {
             guard let on = s.eventOn, on == today || on == SpeaksUp.day(today, 1), !seen.contains(where: { SpeaksUp.same($0, s) }) else { continue }
             seen.append(s)
             if SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 || SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar) { continue }
             out.append(Bearing(when: on == today ? "today" : "tomorrow", text: MemoryRules.oneLine(s.text), sore: SpeaksUp.sore(s.text, care: care)))
         }
-        if let open = found.open, !flagged.contains(open.key), !SpeaksFirstOpening.off(open.text), SpeaksUp.theirs(open.text, talk: talk) {
+        if let open = found.open, !flagged.contains(open.key), !near(open), !SpeaksFirstOpening.off(open.text), SpeaksUp.theirs(open.text, talk: talk) {
             out.append(Bearing(when: "open", text: MemoryRules.oneLine(open.text), sore: SpeaksUp.sore(open.text, care: care)))
         }
         return Array(out.prefix(4))

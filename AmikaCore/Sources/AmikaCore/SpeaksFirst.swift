@@ -747,7 +747,7 @@ public enum SpeaksFirstPlan {
 
     /// The plan. `macCounts`: a Mac's scheduler holds the proactive count (a Bridge is set up), so the iPhone books
     /// nothing of hers but a hard moment's check-in (the Mac path stays as it is; never two counters). `eventLines`: her lines about a thing of theirs
-    /// (mornings, the evening follow-up); off by default (`eventLinesDefault`), so only the check-in is ever booked.
+    /// (mornings, the evening follow-up); on by default (`eventLinesDefault`, ruling D-27851), one switch turns them off.
     /// `thread`: her memory's due thread, nil when none is due or the person has been low lately (memory's rule).
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
@@ -818,8 +818,8 @@ public enum SpeaksFirstPlan {
                   used(planned, slot.fireDate) < dailyCap(settings) else { return nil }
             return slot
         }
-        // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
-        // an earlier build booked about a thing of theirs is taken back.
+        // The one switch (D-27851) off: nothing of hers but the check-in above is booked, and a line booked while it
+        // was on is taken back.
         guard eventLines else {
             let stale = ledger.pending(at: now).filter { $0.kind == .morning || $0.kind == .followUp }.map(\.identifier)
             let ended = Set(stale + yielding)
@@ -1331,8 +1331,9 @@ public enum SpeaksFirstWriter {
         let found = sources(store, ringDay: today).dated
         let heard = heard(store), notes = notes(store)
         let flagged = (try? store.flaggedFacts()) ?? []
+        let flags = (try? store.flaggedTimes()) ?? []
         let days = found.filter { s in
-            guard !s.learned, !flagged.contains(s.key), let on = s.eventOn, on >= today, on <= last else { return false }
+            guard !s.learned, !flagged.contains(s.key), !SpeaksUp.nearFlag(s.at, flags), let on = s.eventOn, on >= today, on <= last else { return false }
             return !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 && !SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar)
         }.compactMap(\.eventOn)
