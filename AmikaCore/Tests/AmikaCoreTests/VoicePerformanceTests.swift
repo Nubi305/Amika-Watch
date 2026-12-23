@@ -299,6 +299,22 @@ struct VoicePerformanceTests {
         }
     }
 
+    /// Her words move nothing below her face: not their strokes, not a gesture they name, not her head on her voice.
+    @Test(arguments: seeds)
+    func underReduceMotionNoneOfItShows(seed: UInt64) throws {
+        let line = try recorded(at: 6, heard: true), end = line.end + 1, calm = MotionConditions(reduceMotion: true)
+        let waves = SpeechPlan(start: line.start, end: line.end, gestures: [GestureCue(gesture: .wave, wordTime: line.start + 2)])
+        let still = play(nil, seed: seed, until: end, hz: 30, conditions: calm)
+        for plan in [line, waves] {
+            for (a, b) in zip(play(plan, seed: seed, until: end, hz: 30, conditions: calm), still) {
+                for bone in MotionBone.allCases where bone != .leftEye && bone != .rightEye {
+                    #expect(a.frame.pose[bone] == b.frame.pose[bone], "\(bone) at \(a.t)")
+                }
+                #expect(a.frame.pose.hipsOffset == .zero && a.frame.trace.gesture == nil)
+            }
+        }
+    }
+
     @Test(arguments: seeds)
     func careArrivingMidLineEasesItAwayWithin150ms(seed: UInt64) throws {
         let plan = try recorded(at: 6, heard: true), at = 8.0
