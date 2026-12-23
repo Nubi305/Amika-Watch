@@ -376,9 +376,15 @@ struct DrawnSpeechTests {
                 for ((_, a), (t, b)) in zip(p.frames, p.frames.dropFirst()) {
                     #expect(abs(b.headRoll) <= HeadMotion.rollLimit && abs(b.headX) <= HeadMotion.xLimit && abs(b.headY) <= HeadMotion.yLimit)
                     #expect(b.scale >= 1 && b.scale <= 1 + AliveDirector.breathAmplitude + 1e-9)
-                    let ok = abs(b.headRoll - a.headRoll) < 0.35 && abs(b.headY - a.headY) < 0.7 && abs(b.headX - a.headX) < 0.2
-                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.25 && abs(b.body.leanIn - a.body.leanIn) < 0.15
-                    #expect(ok, "seed \(seed) at \(t)")
+                    let ok = abs(b.headRoll - a.headRoll) < 0.35 && abs(b.headY - a.headY) < 0.5 && abs(b.headX - a.headX) < 0.2
+                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.135 && abs(b.body.leanIn - a.body.leanIn) < 0.15
+                    #expect(ok, "seed \(seed) at \(t): roll \(b.headRoll - a.headRoll) y \(b.headY - a.headY) torso \(b.body.torsoRoll - a.body.torsoRoll)")
+                }
+                // A quick lean is smooth when its speed changes little by little: that is what a jerk breaks first.
+                let torso = p.frames.map(\.frame.body.torsoRoll)
+                for i in 2..<torso.count {
+                    let change = torso[i] - 2 * torso[i - 1] + torso[i - 2]
+                    #expect(abs(change) < 0.03, "seed \(seed) at \(p.frames[i].t): torso change of step \(change)")
                 }
             }
         }
@@ -391,15 +397,19 @@ struct DrawnSpeechTests {
                 for cut in [6.4, 8.1, 9.7, 12.3] {
                     var director = AliveDirector(seed: seed, start: 0)
                     let plan = SpokenLine(systemVoice: story).starting(at: 3)
-                    var before: AliveFrame?
+                    var before: AliveFrame?, rolled = 0.0
                     for i in 150..<1000 {
                         let t = Double(i) / 60
                         if i == 150 { director.speak(plan, at: t) }
                         let f = director.frame(at: t, state: listens && t >= cut ? .listening : .talking,
                                                conditions: AliveConditions(hour: 15, care: !listens && t >= cut))
                         if let b = before {
-                            #expect(abs(f.headRoll - b.headRoll) < 0.4 && abs(f.headX - b.headX) < 0.2 && abs(f.headY - b.headY) < 0.7
+                            #expect(abs(f.headRoll - b.headRoll) < 0.36 && abs(f.headX - b.headX) < 0.2 && abs(f.headY - b.headY) < 0.35
                                     && abs(f.body.leanIn - b.body.leanIn) < 0.15, "seed \(seed) cut \(cut) at \(t): \(f.headRoll - b.headRoll) \(f.headX - b.headX) \(f.headY - b.headY)")
+                            // Its speed changes little by little too: a quick roll is no jerk.
+                            let step = f.headRoll - b.headRoll
+                            if i > 151 { #expect(abs(step - rolled) < 0.07, "seed \(seed) cut \(cut) at \(t): change of step \(step - rolled)") }
+                            rolled = step
                         }
                         before = f
                     }
