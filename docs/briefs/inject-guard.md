@@ -93,3 +93,11 @@ Apart, both passed; together they did not. What was reconciled:
   wire to the iPhone is the Watch message's `care_flag`. The person's own Watch writes it; no text of a turn becomes it.
 
 Full gate on `cbe8d9db0` (2026-12-23): exit 0. With the fences off, their tests fail on both brains.
+
+Full gate (2026-12-23): on `008910f3b` exit 0 (Bridge 5,088 passed, her brain 6,236, Swift 5,775 tests with 47 known
+issues, 46 of them the contact's name in her rules). The first, on `04283dadb` (the same code; the lead's notes came
+between), exited 1: her-messages' `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread` gave up at its own 300 s under the
+suite's load; alone it passes. Its bound should be R-97200's 600 s. With the wall off, its tests fail on both ports.
+
+What her-messages takes from it: `OutsideOrdersRules.swift` whole (a new pattern, and `reminds` moved to [3, 12, 13] with
+it: never the pattern alone). `OutsideOrders.swift` is as at `5f280ceea`.
