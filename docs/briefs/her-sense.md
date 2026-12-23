@@ -25,6 +25,17 @@ sure, off ...) or gives another day or time for it; then it is given, with "Is F
 on it, a line about anything else and "yes, still on" are no doubt, and a plain fact is answered whole, "noon" and "morning"
 kept. Her hands, her own lines and her morning use the one rule (HandsMemoryDoubt.swift).
 Lines: Fixtures/hands_memory_told.json, hands_memory_fresh.json.
+
+Round 4 result, full gate exit 0 on 32d4fc81a (own made-up sets, not review-69's):
+
+| Bar | Result |
+|---|---|
+| Wrong stated as true: 0 | 0 on the two older sets; fresh lots 7 on first score (3 times cut at the dot, 4 changes not heard), 0 after the fixes |
+| Plain facts whole: 27 of 30 | 25 of 30 on first score, 29 of 30 after the fixes |
+| Unrelated later lines drawing the question: 0 of 9 | 1 on first score, 0 after the fix |
+| Lock Screen, private 0 of 40, everyday 19 of 20 | 0 of 40; 18 on first score, 20 of 20 after the fix |
+| New guards switched off one at a time | 41 of 41 fail a test (6 had none at first; cases added) |
+
 Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
 sent to the web.
 
