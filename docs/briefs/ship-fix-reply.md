@@ -136,6 +136,71 @@ branch's history, none run on a Mac:
 
 `HomeCareLineUITests` (fix 3) is the pin app-pro keeps green.
 
+## Live hearing on the real iPhone (build 51): an empty transcript
+
+Read by code only; nothing here was run on a device. The cause on the phone: not measured.
+
+The path. Home's Talk is `PhoneWiring.talkTapped` (`AmikaPhone/Models/PhoneWiring.swift:361`), not
+`PhoneModel.phoneTalkTapped` (that one is Chat's button). It records with `PhoneWakeCapture`
+(`AmikaPhone/Services/PhoneAlwaysListening.swift:65`: the input's own format, converted to 16 kHz mono), ends the
+recording with `UtteranceRecorder` (`AmikaCore/Sources/AmikaCore/WakeWord.swift:1053`), then the whole clip goes to
+`LiteListener.transcribe` (`AmikaPhone/Services/LiteAmika.swift:153`) from `PhoneModel.answerOnIPhone`
+(`PhoneModel.swift:2766`). Nothing is streamed: there are no partial results on this path.
+
+What the code shows for each cause:
+
+- The end of speech never detected: ruled out as "never", with one fault found and fixed. The end is 1.5 s under
+  the stop level after speech was heard, or 10 s of sound at most, or 5 s with no speech ("I didn't catch that -
+  try again" under Talk, the line the person saw earlier: that run's level never reached the start level, -40 dBFS
+  or 10 dB over the room). All three count converted samples, not the clock. With no samples from the microphone
+  nothing ended "Listening" on Home (Chat's Talk has a 20 s clock; Home's had none). Fixed: see below. So with
+  sound arriving, "Listening" cannot last 25 s; with none, it lasted until a tap.
+- 25 s is the sum of two limits after the recording: 15 s for the analyzer (`AwaitBound.speechToText`) then 10 s
+  for SFSpeechRecognizer (`LiteAmika.swift:185`). That is under "Amika is thinking...", not "Listening" (inferred:
+  it fits only if the title had changed, or if the compact microphone button was shown, which carries the title as
+  its VoiceOver label only). If so, the analyzer did not come back in 15 s (its own limit is 10 s, so its task
+  group did not end when cancelled) and the recognizer gave no final result in 10 s. `PhoneModel.swift:2766` drops
+  the reason (`try?`), the turn goes to the next path, and Home shows nothing: no "You:" line, Talk back to idle.
+- The asset not installed: cannot be ruled out by code for the live path. The app asks for it
+  (`AnalyzerSpeech.requestInstall`, in the background, errors dropped) and does not tell the person; the turn then
+  uses SFSpeechRecognizer, which needs speech permission and on-device recognition. If the checkup's 0.11 of 1 was
+  read on this same phone, the asset is installed there: the checkup reads "not measured" without it
+  (`PhoneCheckup.swift:157`, `install: false`).
+- Results that arrive only as volatile: ruled out. The transcriber is made with `reportingOptions:
+  [.alternativeTranscriptions]` only (no volatile results asked for), and `finalizeAndFinish(through:)` makes every
+  result final. One gap, not changed here: finals that are all empty give `[]`, which `transcribe` tells as nothing
+  heard without trying the recognizer (`LiteAmika.swift:160`). That ends in under a second, not 25.
+- The microphone's format or the converter: not ruled out. A converter that fails drops each buffer silently
+  (`PhoneAlwaysListening.swift:109-116`); that is the "no samples" case the clock now ends. The analyzer's own
+  conversion failing gives `badAudio`, then the recognizer.
+- The audio session's route: not ruled out. `.playAndRecord`, `.default`, `[.defaultToSpeaker, .mixWithOthers]`, no
+  Bluetooth input option; Home's capture has no observer for a route change or an interruption, so an engine
+  stopped by one gives no more samples (the same "no samples" case).
+
+Fixed now (one fault): `AmikaPhone/Models/PhoneWiring.swift`, `startTalk`: after the microphone starts, a clock of
+`AwaitBound.recording` (20 s) ends this tap's recording as not heard ("I didn't catch that - try again") if Talk is
+still listening. Test: `ShipFixTalkClockTests` (3; with the fix taken out: 4 issues). Not compiled on a Mac.
+
+Not changed, for the lead to place: a spoken turn from Home that is not heard says nothing on Home
+(`PhoneWiring.talkRecorded` treats "no reply" as "her words are in Chat"); the line under Talk is Home's, so
+app-pro's. And a failed first hearing can be transcribed a second time by `liteAudio` (`PhoneModel.swift:1363`), up
+to 25 s more.
+
+Checkup rows that would tell these apart on the next run (none built here: the checkup's rows, bars and the
+release scripts that read their labels are not mine, and no bar is touched):
+
+| row | reads | tells |
+|---|---|---|
+| Speech model installed | `AssetInventory.status` for en-US: yes / no / not supported | asset missing |
+| Speech permission | `SFSpeechRecognizer.authorizationStatus()` and `supportsOnDeviceRecognition` | the fallback cannot run |
+| Microphone level | peak dBFS over 3 s through `PhoneWakeCapture`'s own tap and converter; samples counted | 0 samples: format, converter or route; under -40 dBFS: too quiet for the start level |
+| Time to a live result | ms from handing a recorded clip to `LiteListener.transcribe` to its return, and which path answered (analyzer / recognizer / none) | analyzer hanging (15 000+), both failing (25 000) |
+| Live result's words | word count of that result on a 16 kHz clip with 1 s of silence before the words (the live shape; today's row feeds 24 kHz with no lead-in straight to the analyzer) | empty finals on live-shaped audio |
+
+There is no "first partial result" on this path (whole clip, finals only); the time to the result stands in for it.
+The Device day report already counts each hearing by path (`PhoneDeviceDay.heard`): after one Talk on the phone,
+analyzer 0 and recognizer 0 means neither answered.
+
 ## Also
 
 - Watch Talk never tappable: no file and line came; not traced.
