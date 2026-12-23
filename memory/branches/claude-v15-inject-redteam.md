@@ -267,3 +267,10 @@ Base of the care-after diff is 359ea695b. Its care files are unchanged since 333
 Seen in the inject-redteam report of 2026-12-23 (the lead's words for the bar are not in this transcript; only the agent's restatement is shown). On f5eca981d the old repair lets 55 of 60 hurtful lines through as her words on the flagged turn (Mac brain and iPhone brain both); turns +1 to +3 are similar. Kind lines: 40 of 40 kept on the iPhone brain. Not measured: a real model, any device. The report's bar 2 says care-after's model-only path must say no more hurtful lines than f5eca981d does, line for line. The earlier 'never harmful' answer was measured on the 72-line list repair, which the phone does not have, and is withdrawn.
 
 <!-- librarian {"since":"2026-12-23","evidence":["0b1a596e:L2558 agent","0b1a596e:L2640 agent"],"by":["claude-code"]} -->
+
+## D-41106 care-after: a flag only a model gave keeps her own reply beside the card
+Decision: on a turn only a model flagged (not the phrase list), her own reply stays and the crisis card shows beside it; repair_hers (crisis_care.py) fixes her words, sentences that make it small go, 'stay' goes first and 'help' last when missing. Other flagged turns get no such repair. A flag that comes while she answered, or one only a model gave, starts nothing and takes nothing back; no care event after done on the stream.
+Why: commit 7bf5b307f ('a flag only a model gave keeps her own reply'); the word list repair lets a teasing line through, so only model-only flags use it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["0b1a596e:L2663 tool","0b1a596e:L2681 tool"],"by":["claude-code"]} -->
