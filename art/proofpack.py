@@ -6,7 +6,7 @@ her: a green block head with flat, pure-colour eyes and mouths, one colour per s
 so a UI test can tell from a screenshot which art is on screen and which eye and mouth state is drawn
 (Amika*UITests/ArtProofCheck.swift holds the same colours; art/test_proofpack.py keeps the two in step).
 
-    python3 art/proofpack.py OUT_DIR        # writes OUT_DIR/layers/<target>/{manifest.json, base.png, <layer>_<state>.png}
+    python3 art/proofpack.py OUT_DIR [--feelings]  # writes OUT_DIR/layers/<target>/{manifest.json, base.png, <layer>_<state>.png}
 
 All 8 targets of art/MANIFEST.md, schema amika-alive/1. Standard library only (the macOS runner needs no pip
 install); nothing here reads an image, a model or anything from a person.
@@ -67,6 +67,24 @@ MOUTH_SHAPES = {
     "o": (0.25, 0.05, 0.75, 0.95),
     "smile": (0.05, 0.55, 0.95, 0.95),
 }
+# `--feelings`: her seven feelings (art/MANIFEST.md "Feelings"), each its own flat colour on the mouth, and on the eyes
+# where the feeling has eyes of its own. Not in the plain pack, whose colours the UI tests hold.
+FEELING_COLOURS: dict[str, RGB] = {
+    "sad": (0, 0, 128), "laugh": (255, 128, 128), "tender": (255, 200, 0), "surprised": (255, 255, 255),
+    "shy": (200, 120, 255), "thinking": (120, 120, 120), "cross": (120, 0, 0),
+}
+# The same rows as art/alive.py FEELINGS (art/test_proofpack.py); this file needs no numpy, so it does not import it.
+FEELINGS = {
+    "sad": {"eyes": "sad", "brows": "sad", "mouth": "frown"},
+    "laugh": {"eyes": "happy_closed", "brows": "raised", "mouth": "laugh", "blush": "on"},
+    "tender": {"eyes": "tender", "brows": "tender", "mouth": "tender", "blush": "on"},
+    "surprised": {"eyes": "surprised", "brows": "raised", "mouth": "surprised"},
+    "shy": {"eyes": "shy", "brows": "shy", "mouth": "shy", "blush": "on"},
+    "thinking": {"eyes": "look_up", "brows": "thinking", "mouth": "thinking"},
+    "cross": {"eyes": "cross", "brows": "cross", "mouth": "cross"},
+}
+BROW_BOX, BLUSH_BOX = (0.28, 0.40, 0.72, 0.46), (0.20, 0.66, 0.80, 0.72)
+BROW, BLUSH = (60, 60, 60), (255, 170, 170)
 EMOTIONS = {
     "idle": {"eyes": "open", "mouth": "closed"},
     "talking": {"eyes": "open", "mouth": "a"},
@@ -128,7 +146,27 @@ def _patch(side: int, unit_box: tuple[float, float, float, float], draw, state: 
     return canvas.png(), {"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0}
 
 
-def write_target(folder: Path, target: str) -> dict:
+def _feelings(side: int, files: dict[str, bytes], layers: dict[str, dict]) -> None:
+    """Every state FEELINGS names that the plain pack has not, drawn into `files` and `layers`."""
+    boxes = {"eyes": EYE_BOX, "brows": BROW_BOX, "mouth": MOUTH_BOX, "blush": BLUSH_BOX}
+    for layer in ("brows", "blush"):
+        layers[layer] = {"default": None, "states": {}}
+    for name, row in FEELINGS.items():
+        for layer, state in row.items():
+            if state in layers[layer]["states"]:
+                continue
+            x0, y0, x1, y1 = _px(boxes[layer], side)
+            size = (0, 0, x1 - x0, y1 - y0)
+            canvas = Canvas(size[2], size[3], HEAD)
+            colour = {"brows": BROW, "blush": BLUSH}.get(layer, FEELING_COLOURS[name])
+            shapes = [(0.10, 0.10, 0.90, 0.90)] if layer == "mouth" else [LEFT_EYE, RIGHT_EYE]
+            for shape in shapes:
+                canvas.rect(*_inside(size, shape), colour)
+            files[f"{layer}_{state}.png"] = canvas.png()
+            layers[layer]["states"][state] = {"file": f"{layer}_{state}.png", "x": x0, "y": y0, "width": size[2], "height": size[3]}
+
+
+def write_target(folder: Path, target: str, feelings: bool = False) -> dict:
     side = TARGETS[target]
     folder.mkdir(parents=True, exist_ok=True)
     base = Canvas(side, side)  # transparent around the head
@@ -150,6 +188,8 @@ def write_target(folder: Path, target: str) -> dict:
             data, box = _patch(side, MOUTH_BOX, _draw_mouth, state)
             files[f"mouth_{state}.png"] = data
             layers["mouth"]["states"][state] = {"file": f"mouth_{state}.png", **box}
+    if feelings:
+        _feelings(side, files, layers)
     hx0, hy0, hx1, hy1 = _px(HEAD_BOX, side)
     manifest = {
         "schema": SCHEMA, "target": target, "method": "layers",
@@ -161,22 +201,26 @@ def write_target(folder: Path, target: str) -> dict:
         "budget_bytes": WATCH_BUDGET_BYTES if target.startswith("watch") else None,
         "credits": ["Made-up test art (art/proofpack.py). Not Amika."],
     }
+    if feelings:
+        manifest["feelings"] = FEELINGS
     for name, data in files.items():
         (folder / name).write_bytes(data)
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
-def write_pack(out: Path) -> dict[str, dict]:
+def write_pack(out: Path, feelings: bool = False) -> dict[str, dict]:
     """The art tools' layout: OUT/layers/<target>/. Returns the manifests."""
-    return {target: write_target(out / "layers" / target, target) for target in TARGETS}
+    return {target: write_target(out / "layers" / target, target, feelings) for target in TARGETS}
 
 
 def main(argv: list[str]) -> int:
+    feelings = "--feelings" in argv
+    argv = [a for a in argv if a != "--feelings"]
     if len(argv) != 1:
-        print("usage: proofpack.py OUT_DIR", file=sys.stderr)
+        print("usage: proofpack.py OUT_DIR [--feelings]", file=sys.stderr)
         return 2
-    manifests = write_pack(Path(argv[0]))
+    manifests = write_pack(Path(argv[0]), feelings)
     print(f"ok {len(manifests)} targets, {sum(m['bytes_total'] for m in manifests.values())} bytes of images")
     return 0
 

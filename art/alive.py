@@ -63,6 +63,33 @@ MOUTH_STATES = ("closed", "a", "i", "u", "e", "o", "smile", "frown")
 BROW_STATES = ("raised", "sad")
 BLUSH_STATES = ("on",)
 LAYER_STATES = {"eyes": EYE_STATES, "mouth": MOUTH_STATES, "brows": BROW_STATES, "blush": BLUSH_STATES}
+# Her feelings as a pack draws them (art/MANIFEST.md "Feelings"): name -> the state each layer is drawn in for it. A state
+# whose name ends in "closed" is eyes drawn shut: she does not blink over it. AmikaCore PackFeelings.swift reads them.
+FEELINGS = {
+    "sad": {"eyes": "sad", "brows": "sad", "mouth": "frown"},
+    "laugh": {"eyes": "happy_closed", "brows": "raised", "mouth": "laugh", "blush": "on"},
+    "tender": {"eyes": "tender", "brows": "tender", "mouth": "tender", "blush": "on"},
+    "surprised": {"eyes": "surprised", "brows": "raised", "mouth": "surprised"},
+    "shy": {"eyes": "shy", "brows": "shy", "mouth": "shy", "blush": "on"},
+    "thinking": {"eyes": "look_up", "brows": "thinking", "mouth": "thinking"},
+    "cross": {"eyes": "cross", "brows": "cross", "mouth": "cross"},
+}
+
+
+def drawn_for_a_feeling(layer: str, state: str) -> bool:
+    """A state a layer may have beyond LAYER_STATES: one named after a feeling (`shy`, `shy_closed` for shut eyes)."""
+    return layer in LAYER_STATES and state.removesuffix("_closed" if layer == "eyes" else "") in FEELINGS
+
+
+def feelings_of(layers: dict) -> dict[str, dict[str, str]]:
+    """The manifest's `feelings`: each feeling whose brows and mouth these layers have, with the states they have of it.
+    One without them is left out: the runtime then shows the nearest it has."""
+    def has(layer: str, state: str) -> bool:
+        return state in (layers.get(layer, {}).get("states") or {})
+    return {name: {la: s for la, s in row.items() if has(la, s)} for name, row in FEELINGS.items()
+            if has("brows", row["brows"]) and has("mouth", row["mouth"])}
+
+
 LAYER_ORDER = ("eyes", "brows", "mouth", "blush")  # composite order over the base
 LAYER_DEFAULTS = {"eyes": "open", "mouth": "closed", "brows": None, "blush": None}
 
@@ -879,6 +906,8 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
              "regions": {"face": face_t.to_dict()}, "layers": layers,
              "emotions": {k: {l: s for l, s in v.items() if s in layers.get(l, {}).get("states", {})}
                           for k, v in EMOTIONS.items()}}
+        if felt := feelings_of(layers):
+            m["feelings"] = felt
         if target in FULL_TARGETS:
             s_t = tw / crop_box.w
             waist_t = None
@@ -1565,7 +1594,7 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
             continue
         states = entry.get("states") or {}
         for s in states:
-            if s not in LAYER_STATES[layer]:
+            if s not in LAYER_STATES[layer] and not drawn_for_a_feeling(layer, s):
                 p.append(f"{layer}: unknown state {s!r}")
         d = entry.get("default")
         if d is not None and d not in states:
@@ -1581,6 +1610,15 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
         for layer, s in sel.items():
             if layer not in layers or s not in layers[layer].get("states", {}):
                 p.append(f"emotion {emo}: {layer}={s!r} is not in the manifest")
+    for name, sel in (m.get("feelings") or {}).items():
+        if name not in FEELINGS and name not in ("smile", "happy"):
+            p.append(f"unknown feeling {name!r}")
+        if not isinstance(sel, dict) or not sel:
+            p.append(f"feeling {name}: needs a state for at least one layer")
+            continue
+        for layer, s in sel.items():
+            if layer not in layers or s not in layers[layer].get("states", {}):
+                p.append(f"feeling {name}: {layer}={s!r} is not in the manifest")
     for name, seq in (m.get("sequences") or {}).items():
         if not (isinstance(seq.get("fps"), (int, float)) and seq["fps"] > 0):
             p.append(f"sequence {name}: fps must be positive")

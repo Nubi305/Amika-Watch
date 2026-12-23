@@ -94,6 +94,8 @@ States: eyes `open half closed happy_closed surprised look_up`; mouth `closed a 
 brows `raised sad`; blush `on`. A tool may leave out states it cannot make (the pose model makes no blush);
 `emotions` then names only states that exist.
 
+A layer may also have a state drawn for one feeling and named after it (`mouth.laugh`, `eyes.shy`): see "Feelings".
+
 Keep-out circles (`keep_out` in a tool's `regions.json`, image px: `[{cx, cy, r}]`) never reach the manifest:
 the tools cut them out of every mask, hard-edged and after feathering, so a facial mark such as a mole always
 shows the base.
@@ -103,6 +105,35 @@ as `amika_alive_<target>_<file stem>` images plus a data asset `amika_alive_<tar
 brow names `worried` -> `sad`, `focused` -> `raised`.
 
 Keys are snake_case. Unknown keys are ignored by readers, so fields can be added without a new schema.
+
+## Feelings (optional): how this pack draws what she feels
+
+Added 2026-12-23, additive: older packs are drawn as before and older apps ignore the field. `feelings` maps a feeling
+to one state per layer, so a new drawing of a feeling needs a new pack and no new app:
+
+```text
+"feelings": {
+  "sad":       {"eyes": "sad", "brows": "sad", "mouth": "frown"},
+  "laugh":     {"eyes": "happy_closed", "brows": "raised", "mouth": "laugh", "blush": "on"},
+  "tender":    {"eyes": "tender", "brows": "tender", "mouth": "tender", "blush": "on"},
+  "surprised": {"eyes": "surprised", "brows": "raised", "mouth": "surprised"},
+  "shy":       {"eyes": "shy", "brows": "shy", "mouth": "shy", "blush": "on"},
+  "thinking":  {"eyes": "look_up", "brows": "thinking", "mouth": "thinking"},
+  "cross":     {"eyes": "cross", "brows": "cross", "mouth": "cross"}
+}
+```
+
+- The feelings' names are fixed: these seven (and `smile`, `happy`). The states' names are the pack's own, as long as
+  `layers.<layer>.states` has them; the ones above are what `art/alive.py` (`FEELINGS`) writes by itself.
+- The layers are `eyes`, `brows`, `mouth` and `blush`, no others: draw cheeks into `blush`, a tear into `eyes`.
+- Leave out a layer the feeling does not change. A set is the whole feeling: nothing is added to it.
+- Eyes drawn shut need a state name that ends in `closed` (`happy_closed`, `laugh_closed`): she does not blink over
+  them, and they close and open through `half`. Any other eyes are taken as open, and she blinks over them.
+- A mouth drawn open (`laugh`, `surprised`) shows before and after her words. While she speaks her mouth is her
+  voice's, and between two sounds it rests in `smile` (laugh), closed (surprised) or the feeling's own mouth (the rest).
+- A feeling the pack leaves out, or a state it names and does not have, is shown with the nearest it has: laugh with
+  `happy_closed`, `raised`, `smile` and `on`; sad with `brows.sad` and `frown`; surprised with `mouth.o`; tender and shy
+  with `smile` and `on`; cross with `raised`; thinking with nothing of its own. A layer with none of them stays neutral.
 
 ## Groups (optional): her head moves on her shoulders
 

@@ -112,3 +112,49 @@ def test_the_ui_tests_hold_the_same_colours_in_both_targets():
     assert block("eyeColours") == proofpack.EYES
     assert block("mouthColours") == {k: v for k, v in proofpack.MOUTHS.items() if k != "closed"}
     assert int(re.search(r"static let tolerance = (\d+)", phone).group(1)) == 36
+
+
+@pytest.fixture(scope="module")
+def feeling_pack(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("feelings")
+    proofpack.write_pack(out, feelings=True)
+    return out
+
+
+def test_the_feelings_are_the_art_tools_own_and_the_pack_is_valid(feeling_pack):
+    assert proofpack.FEELINGS == alive.FEELINGS and set(proofpack.FEELING_COLOURS) == set(alive.FEELINGS)
+    for target in alive.TARGETS:
+        folder = feeling_pack / "layers" / target
+        manifest = json.loads((folder / "manifest.json").read_text())
+        assert alive.validate_manifest(manifest, folder) == []
+        assert manifest["feelings"] == alive.FEELINGS == alive.feelings_of(manifest["layers"])
+
+
+@pytest.mark.parametrize("target", ["phone", "watch-40"])
+def test_each_feeling_is_told_from_every_other_in_a_still(feeling_pack, target):
+    folder = feeling_pack / "layers" / target
+    for name, row in proofpack.FEELINGS.items():
+        still = alive.render_state(folder, row)
+        for other, colour in proofpack.FEELING_COLOURS.items():
+            assert (_share(still, colour) >= 0.008) == (other == name), (name, other)
+
+
+def test_a_feeling_that_names_what_is_not_there_is_reported(feeling_pack):
+    folder = feeling_pack / "layers" / "phone"
+    manifest = json.loads((folder / "manifest.json").read_text())
+    manifest["feelings"]["laugh"]["mouth"] = "laughing"
+    manifest["feelings"]["bored"] = {}
+    found = alive.validate_manifest(manifest)
+    assert "feeling laugh: mouth='laughing' is not in the manifest" in found
+    assert "unknown feeling 'bored'" in found and "feeling bored: needs a state for at least one layer" in found
+
+
+def test_a_pack_like_version_12_gets_the_one_feeling_it_draws():
+    states = {"eyes": alive.EYE_STATES, "mouth": alive.MOUTH_STATES, "brows": alive.BROW_STATES, "blush": alive.BLUSH_STATES}
+    layers = {layer: {"states": {s: {} for s in names}} for layer, names in states.items()}
+    assert alive.feelings_of(layers) == {"sad": {"brows": "sad", "mouth": "frown"}}
+
+
+def test_the_swift_tests_read_the_manifest_this_writes(feeling_pack):
+    kept = REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/alive/proof-feelings.json"
+    assert json.loads(kept.read_text()) == json.loads((feeling_pack / "layers/phone/manifest.json").read_text())

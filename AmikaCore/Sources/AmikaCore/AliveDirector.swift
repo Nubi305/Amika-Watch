@@ -94,6 +94,9 @@ public struct AliveFrame: Sendable, Equatable {
     /// How her whole drawn figure is bent this instant (BodyBend.Driver, set by the player that can draw it); nil:
     /// drawn as it always was, her head turned on her neck and the whole figure leaned about her feet.
     public var bend: BodyBend.Pose?
+    /// What she feels as she says this (FeltFaces), and the feeling it takes over from while that one goes.
+    public var felt: FeltShow?
+    public var feltBefore: FeltShow?
 }
 
 extension AliveFrame {
@@ -117,6 +120,7 @@ extension AliveFrame {
         old.lookReason = lookReason
         old.bend = bend
         old.body = body
+        (old.felt, old.feltBefore) = (felt, feltBefore)
         if !AliveDirector.eyesClosedFor(fromState) {
             old.eyes = eyes
             old.eyeOpenness = eyeOpenness

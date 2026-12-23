@@ -552,11 +552,11 @@ final class StreamingRelay {
             guard !stopped else { return }
             guard speakHere else {
                 // Written, or said on the Watch: her face here shows how the last of it is meant.
-                if let felt = sentences.compactMap({ Feeling.of(tone: $0.emotion, text: $0.text) }).last { AliveCue.feel(felt, for: 2) }
+                if let felt = sentences.compactMap({ relay.feeling(of: $0) }).last { AliveCue.feel(felt, for: 2) }
                 return
             }
             for sentence in sentences {
-                let feeling = Feeling.of(tone: sentence.emotion, text: sentence.text)
+                let feeling = relay.feeling(of: sentence)
                 // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
                 if let audio = sentence.audio {
                     voice.enqueue(audio, words: BrainHeard.words(sentence.text), text: sentence.text, feeling: feeling)

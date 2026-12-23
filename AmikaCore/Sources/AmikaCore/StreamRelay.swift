@@ -87,6 +87,16 @@ public struct StreamRelay: Sendable {
         return speech
     }
 
+    /// What her face shows as `sentence` is said: its feeling, but nothing on a turn any care stands on, and nothing
+    /// on the card's fixed line, whose words alone ("I'm sorry") would make her look sad.
+    public func feeling(of sentence: StreamSentence) -> Feeling? {
+        let words = userText ?? transcript
+        // Whatever the card's switch says: with it off she is as calm.
+        guard !careReplaced, care == nil, screened == nil,
+              words.isEmpty || CrisisBackstop.care(forUserText: words, cardEnabled: true) == nil else { return nil }
+        return Feeling.of(tone: sentence.emotion, text: sentence.text)
+    }
+
     /// Her words so far may stay beside a crisis card.
     public var wordsMayStay: Bool { tendedByHer || careReplaced || text.isEmpty || CareReply.passes(text, emergency: emergency) }
 

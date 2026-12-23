@@ -1,0 +1,312 @@
+{
+  "schema": "amika-alive/1",
+  "target": "phone",
+  "method": "layers",
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "base": "base.png",
+  "pivot": {
+    "x": 0.5,
+    "y": 0.92
+  },
+  "regions": {
+    "face": {
+      "x": 123,
+      "y": 102,
+      "width": 778,
+      "height": 881
+    }
+  },
+  "layers": {
+    "eyes": {
+      "default": "open",
+      "states": {
+        "open": {
+          "file": null
+        },
+        "half": {
+          "file": "eyes_half.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "closed": {
+          "file": "eyes_closed.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "happy_closed": {
+          "file": "eyes_happy_closed.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "sad": {
+          "file": "eyes_sad.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "tender": {
+          "file": "eyes_tender.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "surprised": {
+          "file": "eyes_surprised.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "shy": {
+          "file": "eyes_shy.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "look_up": {
+          "file": "eyes_look_up.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        },
+        "cross": {
+          "file": "eyes_cross.png",
+          "x": 287,
+          "y": 512,
+          "width": 450,
+          "height": 123
+        }
+      }
+    },
+    "mouth": {
+      "default": "closed",
+      "states": {
+        "closed": {
+          "file": null
+        },
+        "a": {
+          "file": "mouth_a.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "i": {
+          "file": "mouth_i.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "u": {
+          "file": "mouth_u.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "e": {
+          "file": "mouth_e.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "o": {
+          "file": "mouth_o.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "smile": {
+          "file": "mouth_smile.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "frown": {
+          "file": "mouth_frown.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "laugh": {
+          "file": "mouth_laugh.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "tender": {
+          "file": "mouth_tender.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "surprised": {
+          "file": "mouth_surprised.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "shy": {
+          "file": "mouth_shy.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "thinking": {
+          "file": "mouth_thinking.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        },
+        "cross": {
+          "file": "mouth_cross.png",
+          "x": 348,
+          "y": 778,
+          "width": 328,
+          "height": 144
+        }
+      }
+    },
+    "brows": {
+      "default": null,
+      "states": {
+        "sad": {
+          "file": "brows_sad.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        },
+        "raised": {
+          "file": "brows_raised.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        },
+        "tender": {
+          "file": "brows_tender.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        },
+        "shy": {
+          "file": "brows_shy.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        },
+        "thinking": {
+          "file": "brows_thinking.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        },
+        "cross": {
+          "file": "brows_cross.png",
+          "x": 287,
+          "y": 410,
+          "width": 450,
+          "height": 61
+        }
+      }
+    },
+    "blush": {
+      "default": null,
+      "states": {
+        "on": {
+          "file": "blush_on.png",
+          "x": 205,
+          "y": 676,
+          "width": 614,
+          "height": 61
+        }
+      }
+    }
+  },
+  "emotions": {
+    "idle": {
+      "eyes": "open",
+      "mouth": "closed"
+    },
+    "talking": {
+      "eyes": "open",
+      "mouth": "a"
+    },
+    "happy": {
+      "eyes": "happy_closed",
+      "mouth": "smile"
+    }
+  },
+  "bytes_total": 26607,
+  "budget_bytes": null,
+  "credits": [
+    "Made-up test art (art/proofpack.py). Not Amika."
+  ],
+  "feelings": {
+    "sad": {
+      "eyes": "sad",
+      "brows": "sad",
+      "mouth": "frown"
+    },
+    "laugh": {
+      "eyes": "happy_closed",
+      "brows": "raised",
+      "mouth": "laugh",
+      "blush": "on"
+    },
+    "tender": {
+      "eyes": "tender",
+      "brows": "tender",
+      "mouth": "tender",
+      "blush": "on"
+    },
+    "surprised": {
+      "eyes": "surprised",
+      "brows": "raised",
+      "mouth": "surprised"
+    },
+    "shy": {
+      "eyes": "shy",
+      "brows": "shy",
+      "mouth": "shy",
+      "blush": "on"
+    },
+    "thinking": {
+      "eyes": "look_up",
+      "brows": "thinking",
+      "mouth": "thinking"
+    },
+    "cross": {
+      "eyes": "cross",
+      "brows": "cross",
+      "mouth": "cross"
+    }
+  }
+}

@@ -245,15 +245,14 @@ struct FeelingTests {
     @Test func eachFeelingChangesHerFaceAndHeadAndEachIsItsOwn() {
         func eyes(_ f: Feeling) -> Set<AliveEyes> { Set((0..<50).compactMap { FeltFace(f, at: 0, for: 2).eyes(at: Double($0) / 10) }) }
         #expect(eyes(.happy).contains(.happyClosed) && eyes(.laughing).contains(.happyClosed) && eyes(.smile).contains(.happyClosed))
-        #expect(eyes(.tender) == [.half] && eyes(.sad).isEmpty && eyes(.surprised) == [.surprised])
+        #expect(eyes(.tender) == [.half] && eyes(.sad).isEmpty && eyes(.thinking).isEmpty && eyes(.surprised) == [.surprised])
         for feeling in Feeling.allCases {
             let (plain, felt) = face(feeling, at: 0.8)
-            #expect(felt != plain, "\(feeling)")
+            #expect(felt.felt?.feeling == feeling && felt.felt?.strength == 1 && plain.felt == nil, "\(feeling)")
+            if feeling == .thinking { continue }   // her state already looks up and leans
             #expect(felt.headRoll != plain.headRoll || felt.headY != plain.headY, "\(feeling) moves nothing")
             #expect(abs(felt.headRoll) <= 1.8 && abs(felt.headY) <= HeadMotion.yLimit && abs(felt.headX) <= HeadMotion.xLimit)
         }
-        #expect(face(.sad, at: 0.8).felt.mouth == .frown && face(.happy, at: 0.8).felt.mouth == .smile)
-        #expect(face(.surprised, at: 0.8).felt.mouth == .o)
     }
 
     @Test func herVoiceKeepsHerMouthAndCareAndCalmKeepHerStill() {
@@ -265,8 +264,8 @@ struct FeelingTests {
     }
 
     @Test func sadWordsAreNeverSaidThroughASmile() {
-        // Her open mouths are drawn as smiles (a, i, e); said sadly they are small, and between words her mouth is down.
-        let wide: Set<AliveMouth> = [.a, .i, .e, .smile, .closed], down: Set<AliveMouth> = [.closed, .smile, .frown]
+        // Her open mouths are drawn as smiles (a, i, e); said sadly they are small. At rest it is the drawing's own frown (PackFeelingsTests).
+        let wide: Set<AliveMouth> = [.a, .i, .e], rest: Set<AliveMouth> = [.closed, .smile, .frown]
         var plain = AliveDirector.still(.talking)
         plain.still = false
         plain.mouthOpen = 0.6
@@ -274,7 +273,7 @@ struct FeelingTests {
             (plain.mouth, plain.mouthFrom, plain.mouthMix) = (mouth, .a, 0.5)
             let sad = FeltFace(.sad, at: 0, for: 2).apply(to: plain, at: 1)
             #expect(!wide.contains(sad.mouth) && sad.mouthFrom == .o && sad.mouthMix == 0.5, "\(mouth)")
-            #expect((sad.mouth == .frown) == down.contains(mouth) && sad.jaw == (sad.mouth == .frown ? 0 : 0.6))
+            #expect((sad.mouth == mouth) == (rest.contains(mouth) || mouth == .o || mouth == .u), "\(mouth)")
             #expect(!wide.contains(FeltFace(.sad, at: 0, for: 2).apply(to: plain, at: 0.05).mouth), "the first word, \(mouth)")
             #expect(FeltFace(.tender, at: 0, for: 2).apply(to: plain, at: 1).mouth == mouth)
         }

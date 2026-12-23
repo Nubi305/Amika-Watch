@@ -151,12 +151,15 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
+    /// Her feelings as this pack draws them (art/MANIFEST.md "Feelings"): Feeling.packName -> a state for each layer
+    /// that is drawn for it. Optional and additive; what it leaves out is shown with the states the pack has.
+    public var feelings: [String: Emotion]?
     public var bytesTotal: Int?
     public var budgetBytes: Int?
     public var credits: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, credits
+        case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, feelings, credits
         case clips
         case fullBody = "full_body"
         case bytesTotal = "bytes_total"
@@ -478,6 +481,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     /// The patches to draw, in order, with the mouth's cross-fade: eyes, brows, the mouth being left, the mouth, blush.
     public func drawnPatches(for frame: AliveFrame) -> [DrawnPatch] {
+        if frame.felt != nil || frame.feltBefore != nil { return feltPatches(for: frame) }
         var out: [DrawnPatch] = []
         if let patch = eyes(frame.eyes) { out.append(DrawnPatch(patch: patch, opacity: 1)) }
         if let patch = brows(frame.brows) { out.append(DrawnPatch(patch: patch, opacity: min(1, max(0, frame.browMix)))) }
