@@ -22,6 +22,7 @@ public enum RoutineAsk {
     /// never asked: the table alone decides.
     public static let margins: [String: Double] = [
         "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": 12,
+        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": 12,
     ]
 
     public static func margin(forMindSHA256 sha256: String?) -> Double? { sha256.flatMap { margins[$0.lowercased()] } }
