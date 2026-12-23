@@ -66,6 +66,8 @@ public struct MindGovernorStats: Sendable, Equatable {
     public var idleUnloads = 0
     /// Loads made ahead of a message (`loadAhead`) that landed.
     public var loadsAhead = 0
+    /// Times her fixed prefix was read ahead of a message (`prime`) to its end.
+    public var primes = 0
     /// Loads the loadCheck refused (mind-up's memory guard): the model file was not loaded.
     public var refusedLoads = 0
 }
@@ -104,6 +106,10 @@ public final class MindGovernor: @unchecked Sendable {
     private var ahead = false
     /// A memory warning, or her mind being replaced, came during a load ahead: what lands is freed.
     private var aheadUnwanted = false
+    /// Nothing has been read since her model was loaded: set as a load lands, cleared as a reply (or a prime) reads.
+    private var nothingReadSinceLoad = false
+    /// `busy` is held by a prime (`prime`), nobody's reply: it never goes on in the background.
+    private var priming = false
     /// Tickets handed out and not yet ended (stop(ticket) does nothing for any other), the busy reply's, and those
     /// stopped before their reply got the engine.
     private var nextTicket = 0
@@ -200,7 +206,7 @@ public final class MindGovernor: @unchecked Sendable {
                 return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
             }
             TurnStages.mark("engine-in", "compute=\(compute) loadMs=\(loadMs.map { String(Int($0)) } ?? "none") attempt=\(attempt)")
-            cond.lock(); readingFrom = clock(); cond.unlock()
+            cond.lock(); readingFrom = clock(); nothingReadSinceLoad = false; cond.unlock()
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
@@ -292,6 +298,7 @@ public final class MindGovernor: @unchecked Sendable {
         }
         loadedNow = compute
         residentNow = bytes
+        nothingReadSinceLoad = true
         return clock().timeIntervalSince(start) * 1000
     }
 
@@ -429,6 +436,7 @@ public final class MindGovernor: @unchecked Sendable {
             loadCut = true
             engine.cancelLoad()
         }
+        if priming, inEngine == .cpu { engine.cancel() }  // a prime is nobody's reply: on the CPU too it ends as they leave
         resigning = true
         if inEngine == .gpu {
             cutByResign = true
@@ -542,6 +550,58 @@ public final class MindGovernor: @unchecked Sendable {
                 TurnStages.mark("ahead-load-cut")
             }
         }
+    }
+
+    /// Reads her fixed prefix ahead of their first message (the lead, D-27836): `request` is her prefix and one short
+    /// message of nobody's (BrainPersona.primeRequest), asked for one token. The engine builds her prefix's state and
+    /// saves it, or restores it, and the first real message then reads only its own words (on the product bar the
+    /// first turn after install read 2,664 tokens, 39 s on the simulator, Stability 51292323551).
+    /// Only on a model that is loaded and has read nothing since it was loaded (after `loadAhead`), so it never takes
+    /// a conversation her engine holds out of it; only while the app is active; it never loads, is never moved to the
+    /// CPU when resign-active cuts it, and resign-active cuts it on the CPU too. Returns at once, nil, when any of that
+    /// does not hold or a reply or a load holds the governor. A reply that comes during it waits for it. Cut before
+    /// its end, it may be asked again. Returns the engine's record of what it read.
+    @discardableResult
+    public func prime(_ request: MindRequest) throws -> MindTurnRecord? {
+        cond.lock()
+        guard appActive, !busy, !resigning, nothingReadSinceLoad, let compute = loadedNow,
+              compute == policy.compute(appActive: appActive, thermal: thermal) else { cond.unlock(); return nil }
+        busy = true
+        priming = true
+        nothingReadSinceLoad = false
+        inEngine = compute
+        cond.unlock()
+        defer {
+            cond.lock()
+            priming = false
+            stopAskedAt = nil
+            busy = false
+            stopPending = false
+            forgetIfPending()
+            lastUse = clock()
+            cond.broadcast()
+            cond.unlock()
+        }
+        TurnStages.mark("prime-in", "compute=\(compute)")
+        let read: (MindCounts, MindStop)
+        do {
+            read = try engine.reply(request) { _ in false }
+        } catch {
+            _ = leaveEngine()
+            throw error
+        }
+        let record = engine.lastTurn  // the engine is ours until leaveEngine
+        TurnStages.mark("prime-read", Self.promptReadDetail(record, compute: compute, attempt: 1))
+        _ = leaveEngine()
+        cond.lock()
+        if read.1 == .stopped && read.0.generatedTokens == 0 {
+            // cut while her prefix was being read: the engine holds nothing of it, so it may be asked again
+            if loadedNow == compute { nothingReadSinceLoad = true }
+        } else {
+            _stats.primes += 1
+        }
+        cond.unlock()
+        return record
     }
 
     /// Resign-active by another name (phone-pocket's leaveGPU): no GPU work of hers when it returns.

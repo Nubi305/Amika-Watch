@@ -294,6 +294,36 @@ struct MindLlamaEngineTests {
         #expect(after == cleanText)
     }
 
+    /// The lead, D-27836: her prefix read ahead of the first message (MindGovernor.prime: her prefix and one short
+    /// message, one token, stopped at once). The first real message then reads only its own words and says what an
+    /// engine that never primed says; a later launch restores the prefix the prime saved.
+    @Test func herPrefixReadAheadLeavesTheFirstMessageOnlyItsOwnWordsToRead() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prime = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Hi")], prefixCount: prefix.count,
+                                sampling: .greedy(maxTokens: 1))
+        let e = try engine(dir, reuse: true)
+        let (primeCounts, _) = try e.reply(prime) { _ in false }
+        #expect(e.lastPrefixUse == .built && primeCounts.generatedTokens == 1)
+        #expect(e.heldTokens == primeCounts.promptTokens && primeCounts.readTokens == primeCounts.promptTokens)  // her prefix and "Hi", read whole
+        let first = request("Who was Tom?")
+        let (text, counts, _) = try say(e, first)
+        #expect(e.lastPrefixUse == .reused && counts.cachedTokens > 0)
+        let cleanDir = folder()
+        defer { try? FileManager.default.removeItem(at: cleanDir) }
+        let clean = try engine(cleanDir, reuse: true)
+        let (cleanText, cleanCounts, _) = try say(clean, first)
+        #expect(clean.lastPrefixUse == .built && text == cleanText && !text.isEmpty)
+        #expect(counts.readTokens < cleanCounts.readTokens / 2)
+        print("prime: read \(primeCounts.readTokens) ahead; the first message read \(counts.readTokens) against \(cleanCounts.readTokens) unprimed")
+        // The next launch: a new engine on the same state folder restores the prefix the prime saved.
+        let later = try engine(dir, reuse: true)
+        _ = try later.reply(prime) { _ in false }
+        #expect(later.lastPrefixUse == .restored)
+        let (laterText, laterCounts, _) = try say(later, first)
+        #expect(later.lastPrefixUse == .reused && laterText == cleanText && laterCounts.readTokens == counts.readTokens)
+    }
+
     @Test func aRewoundReuseReadsTheSameSuffixAgainAndAForgottenOneRestores() throws {
         // MindBench reusecost's trials: rewind to the common prefix and read the same suffix again; forget and restore.
         let dir = folder()

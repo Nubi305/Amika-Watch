@@ -1085,6 +1085,11 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 
 ## Not measured
 
+- **Her prefix read ahead (the lead, D-27836, 2026-12-23).** `MindGovernor.prime` reads her fixed prefix once her
+  model has been loaded ahead. Tested on Linux with stand-in engines (its rules) and with llama.cpp itself on the tiny
+  model (38 tokens read by the first message against 204). Not measured: how long the read-ahead takes on an iPhone's
+  GPU the first time (2,466 tokens of her real prefix) and what it costs in battery; whether a first message sent
+  while it is still reading comes sooner (it waits for the read-ahead, which started earlier than the message).
 - **A cut reply and the next turn (the lead, D-27835, 2026-12-23).** Until this fix her engine dropped all it held
   whenever a reply was cut while a token was being read, which is how the app ends every reply of hers; on the product
   bar's simulator no turn reused the one before (42 of 42 restored her prefix). Fixed and tested on Linux with llama.cpp
