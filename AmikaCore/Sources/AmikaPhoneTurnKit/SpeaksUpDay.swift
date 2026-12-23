@@ -127,7 +127,8 @@ extension CoreTurn {
             if let key = b.threadKey { try? memory.store.markAsked(key: key, at: b.fireDate.timeIntervalSince1970) }
             day.ledger.filed(b.identifier)
             out.append(["kind": .string(b.kind.rawValue), "at": .string(fmt.string(from: b.fireDate)), "text": .string(b.text),
-                        "topic": .string(b.topic ?? ""), "about": .string(b.about ?? ""), "about_key": .string(b.aboutKey ?? "")])
+                        "topic": .string(b.topic ?? ""), "about": .string(b.about ?? ""), "about_key": .string(b.aboutKey ?? ""),
+                        "event_on": b.aboutOn.map(JSON.string) ?? .null, "hers": .bool(b.hers)])
         }
         self.day = day
         return ["rung": .array(out), "today": day.ledger.todaysLine(now: now, calendar: Self.utc).map(JSON.string) ?? .null]

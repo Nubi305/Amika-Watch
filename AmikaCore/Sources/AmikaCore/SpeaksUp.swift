@@ -256,11 +256,19 @@ public enum SpeaksUp {
 
     // MARK: does it still stand (her mind's one word)
 
-    /// Their words since they told her of it, for the question: the newest twelve, each cut to 200 characters.
+    /// Their words since they told her of it that can bear on it, for the question: a line that shares one of the
+    /// thing's words, or that speaks of a change without naming anything ("it's off", "that got moved"). The newest
+    /// eight, each cut to 200 characters. None: nothing they said since touches it, and it stands as told.
     public static func laterWords(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard]) -> [String] {
-        heard.filter { $0.at > source.at + 1 && $0.text != source.text && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
-            .sorted { $0.at < $1.at }.suffix(12).map { String(MemoryRules.oneLine($0.text).prefix(200)) }
+        let its = thingStems(source.text)
+        return heard.filter { $0.at > source.at + 1 && $0.text != source.text && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+            .filter { !MemoryRules.topic($0.text).isDisjoint(with: its) || found(change, $0.text) }
+            .sorted { $0.at < $1.at }.suffix(8).map { String(MemoryRules.oneLine($0.text).prefix(200)) }
     }
+
+    /// A change spoken of with no name: wide on purpose (a line it lets through is only read by her mind).
+    static let change = try! NSRegularExpression(pattern: #"\b(?:cancel\w*|call(?:ed|ing)? (?:it |that |this )?off|(?:it|that|this)(?:'s| is| was| got| has been|'s been)? (?:all )?(?:off|over|done|moved|pushed|postponed|delayed)|postpon\w*|resched\w*|delay\w*|moved|pushed (?:back|to)|not (?:going|doing|happening|coming)|isn'?t (?:happening|going|coming)|won'?t (?:be|happen|go|make|do)|can'?t (?:go|make|do)|pull(?:ed|ing) out|back(?:ed|ing) out|bail\w*|g[ai]ve (?:it |that |this )?up|giving (?:it |that |this )?up|quit\w*|dropp\w*|never ?mind|changed? my mind|no longer|not anymore|any ?more|instead|fell through|scrapp\w*|(?:it|that|this) went|went (?:well|badly|fine|great|ok\w*|terribl\w*|really)|got through it|nailed it|bombed|glad (?:it|that)(?:'s| is) over|forget (?:it|that|about))\b"#,
+                                                  options: [.caseInsensitive])
 
     public enum Standing: String, Sendable, Equatable { case on = "ON", off = "OFF", moved = "MOVED", done = "DONE", unsure = "UNSURE" }
 
@@ -284,8 +292,9 @@ public enum SpeaksUp {
                 + "they are not doing it, or it will not happen. Answer MOVED if its day or time changed. Answer DONE if it already happened."
         }
         let user = "A person told their companion on \(saidDay): \"\(MemoryRules.oneLine(s.text))\".\(its)\n"
-            + "Later they said, in order:\n\(list)\n\n\(ask) If you cannot tell, answer UNSURE. Most later lines are about other "
-            + "things: those change nothing. Answer with one word."
+            + "Later they said, in order:\n\(list)\n\n\(ask) A later line about something else, or one that only says how they "
+            + "feel about it, changes nothing: answer ON. If a later line touches it and you cannot tell what it means, answer UNSURE. "
+            + "Answer with one word."
         return [BrainMessage(role: "system", content: "You read short notes carefully and answer with exactly one word: ON, OFF, MOVED, DONE or UNSURE."),
                 BrainMessage(role: "user", content: user)]
     }
@@ -387,7 +396,7 @@ public enum SpeaksUp {
         if SpeaksFirstGate.found(SpeaksFirstGate.deed, text) { return .drop("deed") }
         if SpeaksFirstGate.found(SpeaksFirstGate.clock, text) { return .drop("clock time") }
         let theirs = pick.source?.text ?? ""
-        if SpeaksFirstGate.liveWords(text, own: theirs) { return .drop("live fact") }
+        if SpeaksFirstGate.liveWords(text, own: pick.asks ? theirs + " news" : theirs) { return .drop("live fact") }
         let questions = text.filter { $0 == "?" }.count
         if pick.asks ? questions != 1 : questions != 0 { return .drop(pick.asks ? "no single question" : "a question where a wish was asked") }
         // the day words: only the frame's, or one their own sentence holds for the same day
@@ -519,11 +528,25 @@ public enum SpeaksUpToday {
         return Array(out.prefix(4))
     }
 
-    public static let lead = "[What he told you that bears on today. You know it; he did not say it just now. If he greets you or asks what is on "
-        + "today, bring it up in your own words. It is all you know of his day: you cannot see his calendar.]"
+    public static let lead = "[What he told you earlier that bears on today. You know it; he did not say it just now. Use it only if it "
+        + "fits what he says. It is all you know of his day: you cannot see his calendar.]"
+    /// On a greeting or an ask about the day: she brings the first one up now. `%@`: "Today" or "Tomorrow", then their sentence.
+    static func leadAsked(_ day: String, _ text: String) -> String {
+        "[You remember: \(day.lowercased()) is a day he told you about. He said: \"\(text)\". He greets you or asks about his day, so "
+            + "answer like a friend who remembered: greet him back, then name the thing itself in his own words, say it is "
+            + "\(day.lowercased()), and wish him well with it. Two short sentences. Nothing about your own day in this reply. Add no "
+            + "detail he did not give. You cannot see his calendar.]"
+    }
 
-    /// The lines for her context, "" when nothing bears.
-    public static func block(_ bearing: [Bearing], now: Date, calendar: Calendar) -> String {
+    /// A greeting, or an ask about the day (closed): the turns on which she brings today's thing up herself.
+    static let opens = try! NSRegularExpression(
+        pattern: #"^\W*(?:good )?(?:morning|mornin|afternoon|evening)\b[^?]{0,24}$|^\W*(?:hi|hey|hello|heya|yo|hiya)\b[^?]{0,16}$|\bwhat(?:'s| is| do i have| have i got)(?: going)? (?:on|up|happening|planned)?\s*(?:for |with )?(?:me )?(?:today|tomorrow|this (?:morning|afternoon|evening)|tonight)\b|\bwhat(?:'s| is) (?:my|the) (?:day|plan)\b|\banything (?:on|planned|happening) (?:for )?(?:today|tomorrow)\b|\bwhat(?:'s| is) (?:today|tomorrow)(?: looking)? like\b"#,
+        options: [.caseInsensitive])
+
+    public static func opens(_ text: String) -> Bool { SpeaksUp.found(opens, text) }
+
+    /// The lines for her context, "" when nothing bears. `asked`: their turn greets her or asks about the day.
+    public static func block(_ bearing: [Bearing], now: Date, calendar: Calendar, asked: Bool = false) -> String {
         guard !bearing.isEmpty else { return "" }
         let today = SpeaksFirstOpening.iso(now.timeIntervalSince1970, calendar)
         let lines = bearing.map { b -> String in
@@ -533,11 +556,16 @@ public enum SpeaksUpToday {
             default: "- still open: \"\(b.text)\""
             }
         }
+        // a sore thing is never pressed on her: she knows it, and brings it up only if they do
+        if asked, let first = bearing.first, !first.sore, first.when != "open" {
+            let pressed = leadAsked(first.when == "today" ? "Today" : "Tomorrow", first.text)
+            return lines.count > 1 ? ([pressed, lead] + lines.dropFirst()).joined(separator: "\n") : pressed
+        }
         return ([lead] + lines).joined(separator: "\n")
     }
 
-    public static func block(_ store: MemoryStore, now: Date, calendar: Calendar) -> String {
-        block(bearing(store, now: now, calendar: calendar), now: now, calendar: calendar)
+    public static func block(_ store: MemoryStore, now: Date, calendar: Calendar, said: String = "") -> String {
+        block(bearing(store, now: now, calendar: calendar), now: now, calendar: calendar, asked: opens(said))
     }
 
     public static let calendarYet = "I can't see your calendar yet: you can allow it in the Settings app."
@@ -552,6 +580,9 @@ public enum SpeaksUpToday {
         return "\(day == "today" ? "Today" : "Tomorrow"), from what you told me: \(told) " + calendarYet
     }
 
+    /// A day that is neither today nor tomorrow, named in an ask.
+    static let otherDay = #"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|next|week|weekend|month|year|yesterday|january|february|march|april|may|june|july|august|september|october|november|december|\d+(?:st|nd|rd|th)?)\b"#
+
     /// The hands' calendar-permission line as it is said: when they asked about today or tomorrow and told her
     /// something of that day, that first and the permission as the second half; any other line or ask is unchanged.
     public static func said(_ line: String, asked: String, store: MemoryStore?, now: Date, calendar: Calendar) -> String {
@@ -559,8 +590,8 @@ public enum SpeaksUpToday {
         let words = asked.lowercased()
         let day: String
         if words.range(of: #"\btomorrow\b"#, options: .regularExpression) != nil { day = "tomorrow" }
-        else if words.range(of: #"\b(today|tonight|my day|this (morning|afternoon|evening))\b"#, options: .regularExpression) != nil { day = "today" }
-        else { return line }
+        else if words.range(of: otherDay, options: .regularExpression) != nil { return line }  // another day: the plain line
+        else { day = "today" }
         if (try? store.flaggedTimes().contains { now.timeIntervalSince1970 - $0 < SpeaksUp.lowFor }) == true { return line }
         return calendarAnswer(bearing(store, now: now, calendar: calendar), day: day) ?? line
     }

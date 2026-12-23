@@ -67,7 +67,7 @@ public protocol BrainMemory: AnyObject {
     /// speaks-up (D-27851): what they told her that bears on today, as lines for her context ("" when nothing does):
     /// the dated things of today and tomorrow and an open thread (SpeaksUpToday.block). A memory that keeps no
     /// dated things need not implement it.
-    func bearsToday() -> String
+    func bearsToday(_ said: String) -> String
     /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
     func careAsks() -> Bool
     /// The screen flagged turn `turnId`, about to be answered: what they said in the hour before is no fact (`flag_turn`).
@@ -80,7 +80,7 @@ public protocol BrainMemory: AnyObject {
 }
 
 extension BrainMemory {
-    public func bearsToday() -> String { "" }
+    public func bearsToday(_ said: String) -> String { "" }
 
     public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, calm: Bool) -> BrainRecalled {
         recall(text, maxTurns: maxTurns, note: note, mark: mark)
@@ -327,7 +327,7 @@ public final class BrainSession {
         if !proactive { cutNote = "" }
         // speaks-up (D-27851): what they told her that bears on today, on every turn of theirs; never on a note of
         // hers, a flagged turn or a turn of the care episode (nothing there raises a topic)
-        let bears = proactive || tended ? "" : memory.bearsToday()
+        let bears = proactive || tended ? "" : memory.bearsToday(text)
         let shown = [BrainContextGuard.guarded(context).pyStrip(), cut, bears, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")
         let fullContext = care ? [shown, BrainRules.careAfterNote].filter { !$0.isEmpty }.joined(separator: "\n\n") : shown
         let said0 = proactive ? BrainRules.noteLead + text : text

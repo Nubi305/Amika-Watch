@@ -58,7 +58,9 @@ public enum SpeaksUpWriter {
         for pick in picks.prefix(reads) {
             if let source = pick.source {
                 let later = SpeaksUp.laterWords(source, heard: heard)
-                if !later.isEmpty {
+                if later.isEmpty {
+                    standing.append("\(pick.topic.rawValue): ON, nothing later bears on it")
+                } else {
                     switch await ask(session.model, SpeaksUp.standingPrompt(pick, later: later, ring: slot.fireDate, calendar: calendar), limit: 24) {
                     case .cancelled: return nil
                     case .failed: standing.append("\(pick.topic.rawValue): not read"); continue  // not known to stand: silent
