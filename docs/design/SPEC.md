@@ -146,10 +146,16 @@ button in the composer; the second copy of the history.
 
 ### Motion on Home
 
-One spring for layout (`response 0.35, damping 0.86`): the stage's crop change, the strip arriving or leaving, the
-composer growing. It runs with the keyboard's own animation, so her face never pops between two sizes. A new bubble
-rises 12 pt and fades in over 0.25 s; her reply replaces its shimmer in place. A send gives a light haptic; her
-reply's first word a soft one; an error the system's warning. Nothing on Home moves on its own but her.
+Four named timings and no others (the motion reading's vocabulary; AUDIT, Motion): **press** (ease in-out, 0.15 s:
+buttons, the Talk/Send/Stop glyph swap), **arrive** (spring, response 0.35, damping 0.86: a bubble, the strip, a card,
+the status dot), **settle** (spring, response 0.5, damping 0.9: the stage's crop change, the composer growing, any
+scroll-to), **ambient** (ease in-out 2 s, back and forth: the glow while she thinks). The crop change runs with the
+keyboard's own animation, so her face never pops between two sizes. A new bubble rises 8 pt and fades in with
+*arrive*; her reply replaces its shimmer in place, same row identity, no jump. The crisis card arrives with *arrive*
+at damping 1.0 (no overshoot), then one animated scroll, not three jumps. Her state has one cue outside her art, the
+glow: steady and brighter while she listens, *ambient* while she thinks, following her voice level while she speaks;
+under Reduce Motion a change of tint only. Haptics: a send is a light impact, her first word a soft tick (none when
+she speaks aloud), an error the system's error, the crisis card none. Nothing on Home moves on its own but her.
 
 ### What a UI test measures (app-pro's bar, restated as frames)
 
@@ -160,4 +166,223 @@ card intersects the face's frame.
 
 ---
 
-*Chat, the tab set, Settings, first run, the crisis card in Chat, the Watch and the widgets follow in the next commit.*
+## The tab set
+
+Three tabs: **Amika** (Home), **Chat**, **Settings**. The system's tab bar, labels always shown, her accent on the
+selected one.
+
+| Was | Where it goes |
+|---|---|
+| Camera tab ("Eyes") | The Look button in the composer opens the camera sheet. Photos she took: Settings, Her abilities, Looking. "Desk Mode, Coming in v2" is not shown anywhere. |
+| Digest tab | Hidden until there is something real (a Mac added, or what reach and her-messages bring on the phone alone). Then it is a fourth tab between Chat and Settings, and its unread count is also a Today item. Never demo people. |
+| Demo Mode banner | Gone from every screen. If a Mac would add something, that is one row in Settings, Devices. |
+
+Why three and not a single screen with a gear: Chat as a tab is the system's fastest way back to the whole history
+with search, and two taps from anywhere; a tab bar with three real places is honest, one with five where two are
+empty is not. Why not keep Camera as a tab: looking is something she does in a conversation, and a tab that is a
+permission error most days teaches the person the bar lies.
+
+## Chat
+
+The whole history, searchable. She is not drawn here: Home is where she is; Chat is the record. Her presence in Chat
+is her name in the bar with a 28 pt face crop beside it (a tap goes to Home).
+
+```
++------------------------------------------+
+| (face) Amika                    ( search)|  inline bar, opaque app background, hairline when scrolled
++------------------------------------------+
+|              Tuesday, Dec 22             |  day separator, caption, centred
+|                     [ Did Kai call back? ]
+|  Amika                                   |  her name once per run of her lines
+|  [ Not yet. Want me to remind you at 4? ]|
+|  Kept: Kai is calling back. Undo         |  a learned thing: one caption line, not a card
+|                              [ Yes, 4. ] |
+|  [ Done. I'll tell you at 4. ]     3:12 PM   time once per group, trailing, caption
+|                                     ( v )|  "newest" button, only when scrolled up
++------------------------------------------+
+| ( Look )  [ Message Amika        ( Talk )]  the same composer as Home
++------------------------------------------+
+|        Amika      Chat      Settings     |
++------------------------------------------+
+```
+
+- **Bar.** Inline title (not a large title: the large one left half a screen empty above the search field,
+  `probe_phone-wiring-chat`). The bar is opaque in the app's background colour, so lines never ghost through the
+  title. Search is a button in the bar; a tap gives the system's search field in the bar, results highlight in place,
+  up and down arrows step through matches, "No lines match" when none.
+- **Grouping.** Lines within five minutes from the same side form a group: 2 pt between bubbles in a group, 12 pt
+  between groups. Her name once above her group. One time per group, trailing, caption type; a tap on any bubble
+  shows its exact time. Day separators between days.
+- **Bubbles.** Theirs trailing, on the accent tint; hers leading, on the card surface. At most 78% of the width (92%
+  at accessibility sizes). Body type; never a fixed line limit.
+- **A thing she learned** is a caption-size line under the bubble that taught it: "Kept: ... Undo". Undo forgets it
+  and the line reads "Forgotten" for the rest of the visit. No Keep button: keeping is what already happened.
+  (memory-max owns what is kept and the words; this is only how it shows.)
+- **She is answering:** her bubble with the shimmer, at the bottom; Stop is the composer's trailing control. No
+  separate "Amika is thinking... Stop" row that grows the bar and pushes the lines.
+- **Keyboard:** bottom-anchored, so the newest line stays in view when it rises. A downward drag puts it away.
+- **Empty (first day):** centred, her 96 pt face crop, "Everything you two say is kept here.", and nothing else.
+- **Scrolled up:** the "newest" button (44 pt, bottom trailing, above the composer) with a dot when a line arrived.
+- **Her mind downloading / Lite:** one caption line above the composer ("Lite for now. Her mind is downloading:
+  40%"), not a banner with a button across the top.
+
+### The crisis card in Chat
+
+The card is a row of the conversation directly after her care line, full width less the margins, on its own surface.
+When it arrives: the keyboard goes away, one animated scroll puts the card's top at the top of the list (under the
+bar), her care line just above it reachable by a small scroll. The composer stays pinned and usable. At the largest
+text the composer keeps to one line of field while the card is the newest row (today the field and Talk take 30% of
+the screen and two rows of the card show, `probe_audit-step8-crisis-largest`): the tab bar is hidden for as long as
+the card is the newest row at accessibility sizes, which gives the card 83 pt more. Every row is reached by
+scrolling the one list; nothing floats over the card (the "newest" button moves above the composer, not over a row).
+
+## Settings
+
+One list, the system's inset grouped style, searchable (the system's search field at the top of the list; it matches
+row titles and their footers). A person comes here to answer one of five questions, so there are five groups and
+then two that stay out of the way.
+
+```
++------------------------------------------+
+| Settings                                 |  large title
+| [ search ]                               |
+|                                          |
+| (face 64 pt)  Amika                      |  header row: her face, "Her mind: on this iPhone, ready"
+|               Her mind is ready        > |  tap: Her mind (model, download, checkup)
+|                                          |
+| HER                                      |
+|  Voice                            Aria > |
+|  How she speaks up            Sometimes > |
+|  Her look                              > |
+|                                          |
+| WHAT SHE CAN DO                          |  one row an ability, each with its true state
+|  Reminders                           On  |
+|  Looking (camera)     Needs permission > |
+|  Listening for her name             Off  |
+|  Calendar                            On  |
+|                                          |
+| WHAT SHE REMEMBERS                       |
+|  Memory                        212 kept >|
+|  Journal                               > |
+|                                          |
+| DEVICES                                  |
+|  Apple Watch            Not answering  > |
+|  Mac (optional)               Add a Mac >|
+|                                          |
+| SAFETY AND PRIVACY                       |
+|  Help lines country       United States >|
+|  Privacy                               > |
+|  Delete everything                     > |
+|                                          |
+|  About                                 > |
+|  Debug                                 > |  only when turned on (seven taps on the version in About)
++------------------------------------------+
+```
+
+- **Each ability's state is one of three words**, trailing, in secondary type: "On", "Off", "Needs permission" (with
+  a chevron: the row's screen has the one button that asks, or opens the system's Settings if it was denied). A
+  fourth, "Not on this phone", is used only where true, and such a row sits last in its group.
+- **Nothing dead.** A row for something that does not exist yet is not shown.
+- **Order inside a group** is by how often it is changed, not alphabetical.
+- **Footers** carry the limit or privacy fact in one sentence, in the words they have now.
+- **Destructive rows** ("Delete everything") are red, last in their group, and confirm with a sheet that names what
+  goes.
+- **Her checkup** (`pack-dark-large_iphone-checkup`) lives under Her mind. Its explanation is a footer, and "Run her
+  checkup" is a full-width button, not a link at the bottom of a paragraph.
+- **Moved here from Home:** "Add my Mac" (Devices), "Turn on everything" (a button at the top of What she can do,
+  shown while any ability is off), "Import her art" (Her look).
+
+## First run
+
+Today it counts "Step 1 of 10" and later "Step 4 of 11". The spec is **four screens before she is usable**, and
+everything else asked for at the moment it is first needed.
+
+```
++------------------------------------------+
+| [====------------]                       |  a progress bar, no numbers
+|                                          |
+|              (her figure, 40%)           |  she is on every first-run screen, same stage as Home
+|                                          |
+|  Hi, I'm Amika.                          |  title 1
+|  I live on this iPhone. What we say      |  body, two or three lines at most
+|  stays here.                             |
+|                                          |
+|                                          |
+|  [          Continue            ]        |  primary button pinned to the bottom safe area, 50 pt high
+|            Hear her say hi               |  secondary, plain
++------------------------------------------+
+```
+
+1. **Meet her.** Her figure, her greeting, the one privacy sentence. Continue.
+2. **Her mind.** What is downloading, how large, a progress bar; "Continue while it downloads" is allowed (Lite
+   answers meanwhile). Never an empty screen with a button at the top (`probe_setup-mind-here`).
+3. **Her voice and yours.** Microphone and speech asked here, with her saying why before the system's sheet; a
+   "Not now" that works.
+4. **Notifications,** asked with one made-up example of what she would send, and "Not now".
+
+Then Home, with her first line. The Watch, the camera, the calendar, a Mac, listening for her name and her art are
+asked when the person first uses them or found in Settings; pairing the Watch is a Today item on day one ("Put me on
+your Watch") that leaves when done or dismissed. The primary button is always in the same place (bottom), the screen
+never scrolls at default text, and at the largest text the copy scrolls under her while the button stays pinned.
+Step changes slide with *arrive*; under Reduce Motion they cross-fade.
+
+## The Watch
+
+The Watch is for three things, each within two seconds: **see her, talk to her, feel her tap.**
+
+```
+ main screen                talk                      she tapped
++------------------+   +------------------+   +------------------+
+|            10:09 |   | <          10:09 |   |            10:09 |
+|                  |   |                  |   |    (her face     |
+|   (her face,     |   |   (her face,     |   |      40%)        |
+|     55% of       |   |     40%)         |   |                  |
+|     height)      |   |                  |   | How did the      |
+|                  |   |   Listening      |   | interview go?    |
+|  "4 pm: call Kai"|   |  ||||| level     |   |                  |
+|  [    Talk     ] |   |  [    Stop     ] |   | [ Talk ] [ Later ]|
++------------------+   +------------------+   +------------------+
+```
+
+- **Main screen.** Her face holds the top 55%; under it one line (the same item the phone's today strip shows, or
+  nothing); at the bottom one full-width **Talk** button. Everything else (She sent, approvals, breathing, settings)
+  is below, reached with the Crown. The time stays in the system's corner.
+- **Talk.** One button, not two: while listening it is **Stop** (today a microphone and a stop square sit side by
+  side while it already listens, `probe-watch_watch-wrist-talk-listening`). Her face keeps one size from listening
+  through her reply (today it changes size when her words land); her words scroll under it.
+- **Not sent.** Say what happened and what she did about it, and never send the person to another device as the only
+  way out: "Not sent. I kept it and will try again." with **Try now**. When the Watch can answer alone, it does and
+  says so ("Answering from your Watch").
+- **Help lines on the wrist** keep their content. Their place: a list the Crown scrolls, with the title bar opaque so
+  rows do not show through "Talk" and the time (`probe-watch_watch-wrist-talk-helplines-close`); Close and Retry are
+  after the rows, not over them.
+- **She sent.** Messages first, newest at the top, each with a relative time in words ("3 weeks ago", not "23days
+  4hr"). "Pause her" is the last row, plain, not a wrist-wide orange button above the content.
+- **Her tap** (`probe-watch_watch-wrist-tap`): her face, her line, and two actions: Talk, Later.
+- **The face complication and Smart Stack** show her face and the today line; with no art they show her glow, never
+  an empty slot.
+
+## The widgets
+
+Every widget answers "what does she have for me now", with the same item and the same rules as the today strip.
+
+```
+ small                    medium                              lock screen (rectangular)
++----------------+   +----------------------------------+   +------------------------+
+| (her face)     |   | (her face)  4 pm: call Kai       |   | (face) 4 pm: call Kai  |
+|                |   |             "Thinking about your |   +------------------------+
+| 4 pm           |   |              interview."         |
+| call Kai       |   |             [ Talk ]  [ Remind ] |    lock screen (circular): her face
++----------------+   +----------------------------------+
+```
+
+- **Small:** her face (top leading, 40% of the height), and the today item in two lines. On a quiet day: her face
+  and her line for the day; if she has none, her face alone. Never "Open Amika / Here for you"
+  (`pack_iphone-widget`): a widget that only says "open me" is an icon.
+- **Medium:** the same, plus two buttons that act without opening the app where the system allows (Talk opens her
+  listening; Remind opens a new reminder).
+- **Lock screen:** rectangular is face and item in one line; circular is her face.
+- **Live Activity** (a timer, a reminder about to fire, her listening): her face leading, the thing and its
+  countdown trailing; in the Dynamic Island's compact form, face and time.
+- Her face in a widget follows the system's rendering mode (full colour, tinted, clear); the text meets contrast in
+  each. Times are relative to now and refresh on the timeline; nothing stale is shown.
