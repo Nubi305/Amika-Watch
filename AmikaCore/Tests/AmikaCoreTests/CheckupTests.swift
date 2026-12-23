@@ -189,7 +189,7 @@ struct CheckupTests {
     func sealedLearner() async throws {
         typealias T = BrainLearnTests
         let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try LearnQueueFileTests.folder())
-        let first = LearnQueueFileTests.learner(T.FakeLearnMind { T.answer($0) }, store, file, idle: .seconds(60))
+        let first = LearnQueueFileTests.learner(T.FakeLearnMind { T.answer($0) }, store, file, idle: .seconds(3600))  // never by itself, however slow the run
         await T.talk(T.sister, store, first)
         await T.talk(T.work, store, first)
         let mind = T.FakeLearnMind { T.answer($0) }
