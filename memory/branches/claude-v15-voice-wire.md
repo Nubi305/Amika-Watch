@@ -199,3 +199,24 @@ The weight-shift planner could loop forever because of rounding; the line predat
 The gate step `scripts pytest` (test_mac_app_workflow.py::test_the_mac_target_lists_every_shared_file_its_shared_files_use) fails with `AssertionError: AmikaMac uses Shared types from files project.yml does not list for it: {'AmikaLog': ['Shared/AmikaLog.swift']}` when AmikaMac code uses a Shared file that project.yml does not list for that target. Fix: add `- Shared/AmikaLog.swift` to the AmikaMac target in project.yml (commit 561303bbf); the scripts tests then passed (1121 passed, 1 skipped). Related: F-build-2801.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3297 tool","1063e2fc:L3308 tool","1063e2fc:L3311 agent","1063e2fc:L3329 agent"],"by":["claude-code"]} -->
+
+## D-42214 Voice-wire builds her head turn on live-bend's field
+Decision: merge origin/claude/v15-live-bend b8c1f8545 (live-bend step 1, the BodyBend field) into claude/v15-voice-wire and build her head turn on it.
+Why: The agent's stated reason: 'The live-bend field is solid, so I'll build the head turn on it.'
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3548 agent","1063e2fc:L3629 agent","1063e2fc:L3743 agent"],"by":["claude-code"]} -->
+
+## F-build-42202 A Swift regex literal in SpeaksFirstDeliveryTests does not parse
+AmikaCore/Tests/AmikaCoreTests/SpeaksFirstDeliveryTests.swift:375 has a regex literal inside matches(of:) that swiftc -frontend -parse rejects with 'error: expected ',' separator'. Fix that line before the test target builds.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3737 tool","1063e2fc:L3749 tool"],"by":["claude-code"]} -->
+
+## F-ci-42201 lint_one_look refuses an unlisted new shader
+lint_one_look (.github/scripts/lint_one_look.py) fails any new file not in its FILES list: 'AmikaPhone/Pet/BodyBend.metal: a file nobody listed in a shipping target; nothing of hers is bundled (D-009). If it is no picture or model of a character, list it in FILES with what it is'. Fix: add it to FILES with what it is.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3707 agent"],"by":["claude-code"]} -->
+
+## F-tests-42202 AMIKA_BODY_RIG_FRAMES writes the body-rig fixture
+Running swift test in AmikaCore with AMIKA_BODY_RIG_FRAMES=<file> makes the body-rig test write its frames to that file. The fixture AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json was then copied from it, and art/test_bodyrig.py compares against it (27 passed in 33.02s).
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L3547 agent","1063e2fc:L3707 agent"],"by":["claude-code"]} -->
