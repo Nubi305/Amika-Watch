@@ -295,9 +295,13 @@ final class PhoneHerMind {
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
     func heard() async {
         turnsHeard += 1
-        if let asker { _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await asker.turnStarted(); return true } }
-        guard let learner else { return }
-        _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await learner.turnStarted(); return true }  // review-62
+        let asker = asker, learner = learner
+        guard asker != nil || learner != nil else { return }
+        _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in  // review-62; one limit for both
+            await asker?.turnStarted()
+            await learner?.turnStarted()
+            return true
+        }
     }
 
     /// routines (D-27841): whether her mind finds every clause of `telling` ordinary; false without a sure, timely yes,

@@ -324,7 +324,8 @@ struct DeleteAllDuringLearnTests {
         #expect(mindFiles.lowerBound < herMind.lowerBound)
         let her = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
         let wipe = try #require(her.range(of: "func wipe() async {"))
-        let body = String(her[wipe.lowerBound...].prefix(600))
+        let end = try #require(her.range(of: "\n    }\n", range: wipe.upperBound..<her.endIndex))
+        let body = String(her[wipe.lowerBound..<end.lowerBound])  // the whole function, and nothing after it
         let order = ["self.learner = nil", "await learner?.wipe()", "store?.close()", "PhoneMemoryFiles.deleteAll()"]
         let at = order.compactMap { body.range(of: $0)?.lowerBound }
         #expect(at.count == order.count && at == at.sorted(), "learner dropped and wiped, store closed, folder removed")

@@ -67,3 +67,17 @@ That one was a parent away for the weekend, read as the person's own step. It is
 number covers the fix. Seconds added after her reply (never before its first word), whole request read, 4 threads:
 current mind median 10.7, most 12.2 (6 tellings); opt-in mind median 8.9 with most of the prompt cached, 85 for its
 first. Not measured on an iPhone.
+
+### The week-sim's four kinds of sentence (its report: 0 of 4 on the release line, before this branch)
+
+Made-up versions, open and not blind, through this branch on Linux:
+
+| Kind | Table alone | With her current mind asked |
+|---|---|---|
+| A daily habit with a time | 2 of 3 | the same: she was asked about the third (a hay fever pill at 10) and said "worry" |
+| A weekly call with a time | 3 of 3 drafted, 2 right: "at 6" was read as 6am | the same, not asked |
+| Days with a time (swimming, the pool) | 2 of 2 | the same, not asked |
+| Days with no time ("I go swimming on Tuesdays and Fridays") | 0 of 6 | the same: the reader passes on none, so not asked |
+| Moving a kept one to new days | 2 of 3, after "Do you mean go swimming?" | not asked: a change is the table's only |
+
+Open: days with no time are never learned, and a call "at 6" is read as the morning.

@@ -396,3 +396,8 @@ Harness scores after the RoutineKind allow-list (not the gate): tune P 1.00 R 0.
 RoutineKind drafts a told routine only when every clause is of a known kind (lead's ruling after review-66's third pass). Scored blind, once each, on two sets of 60 harm + 60 plain by writers who had not seen the rules: harm read back 0/60 then 1/60 ('makeup over the marks', fixed after); plain learned 21/60 then 12/60, against a bar of 48/60. On the sets it was tuned on it learns more (about half of 310), which does not carry over. A hand-written table of 1,211 everyday nouns was tried and taken out: 12 of 60 blind with it and without it, and it was what let the one harm telling in. Most misses are asides and unusual words. The two bars (harm 0, plain 80%) were not met together by word tables.
 
 <!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-routines-97414 Option A blind: no mind meets both routine bars (b3ee9b091)
+Two sealed sets of 60 ordinary and 60 worrying tellings, scored once at 4a5ee57e1. Learned: table 7 and 13, current mind 18 and 33, opt-in mind 52 and 53 (bar 48). Worrying read back of 120: 0, 0 and 1 (bar 0). Only the current mind is asked. The one leak is fixed after scoring, not blind-confirmed. Days with no time are never learned; a call 'at 6' reads as 6am. Numbers: docs/briefs/routines.md, Option A.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
