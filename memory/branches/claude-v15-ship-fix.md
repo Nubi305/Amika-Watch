@@ -72,3 +72,15 @@ The Swift 6 toolchain is in /opt/swift/usr/bin and is not on PATH by default (se
 Speech to text (the glue in AmikaPhone/Services/AnalyzerSpeech.swift) kept only the first final phrase, so a two-sentence clip with a pause came back with the first sentence only. Apple's SpeechTranscriber.Result doc: 'A phrase or passage of transcribed speech. The phrases are sent in order.' Fixed in ship-fix 6: every final phrase is collected with its start and joined in range order in AmikaCore (HeardPhrases.swift). Not measured on a device.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L674 agent","c4cabdc5:L675 tool","c4cabdc5:L747 agent","c4cabdc5:L754 agent","c4cabdc5:L826 agent"],"by":["claude-code"]} -->
+
+## D-85404 In PhoneModel.answerOnIPhone the raw stream is made as let (rawWords, input) and given only to let…
+Decision: in PhoneModel.answerOnIPhone the raw stream is made as `let (rawWords, input)` and given only to let events = WordsHold.held(rawWords) { ... verdictFirst(id, heard) } (unverified), which then feeds streaming.run. verdictFirst wraps verdicts.verdict(...) (unverified) in `held(...)`, so every verdict reports its card to her care hold.
+Why: the first gate failed with GATE-EXIT=1 on two older source pins (eachEntryEndsWhereTheHoldIsTold and herTurnShowsStillThinkingAndHerWordsOrItsEndClearIt) that read the exact text of answerOnIPhone and the verdict call. The first name tried, `asked`, appeared 12 times in the window, so a count pin failed; `rawWords` is unique.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L859 tool","c4cabdc5:L890 agent","c4cabdc5:L896 agent","c4cabdc5:L920 agent"],"by":["claude-code"]} -->
+
+## F-tests-85401 A pin that counts how often a short name occurs in a slice of a Swift source file fails when the…
+A pin that counts how often a short name occurs in a slice of a Swift source file fails when the name also appears in other text. In WordsHoldTests.swift, `between.components(separatedBy: "asked").count == 3` failed with `Expectation failed: (between.components(separatedBy: "asked").count → 12) == 3`; a regex count of `[(, ]asked[,)]` gave 5, not 2. Fix: rename the stream to a name unused in that function (`rawWords`) and count that name instead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L902 tool","c4cabdc5:L915 tool","c4cabdc5:L921 tool"],"by":["claude-code"]} -->
