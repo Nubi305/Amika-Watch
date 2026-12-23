@@ -272,3 +272,35 @@ Held-out quarter after the round-4 doubt rule: 19 of 19 right, silent 0, asks th
 Merging origin/claude/v15-batch68 (7b971b613) into claude/v15-her-sense with memory/.records.jsonl modified failed with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl` and `Please commit your changes or stash them before you merge.` What worked: `git add memory; git commit`, then the merge. The merge then conflicted in five files (BrainMemoryStore.swift, brain.json, evals.json, PhoneHands.swift, brain.py, docs/compile/REQUEST.md) and was resolved keeping both sides.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3138 tool","d044ffb1:L3155 agent","d044ffb1:L3157 tool","d044ffb1:L3170 agent"],"by":["claude-code"]} -->
+
+## D-28715 Her-sense round 4: a later line is doubt on a thing only when it is about that thing and says it changed
+Decision: a later line of theirs counts as doubt on a thing they told her only when it is about that thing AND says it changed (a word of change, or another day or time for it). A neutral word on the thing, or a line about anything else, is no doubt. The same rule now drives her calendar answers, her own first lines and her morning prompt.
+Why: review-69 round 4 (D-27843) asked for this; the earlier rule let unrelated later lines draw the question.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3267 agent","d044ffb1:L3291 agent","d044ffb1:L3510 agent"],"by":["claude-code"]} -->
+
+## D-28716 Her-sense round 4: on a locked screen a thing that is not on the everyday list is named only by its day
+Decision: a thing that is not on the one everyday list (PlainPlan) is not spoken by name on a locked screen; her line gives its day only. Everyday things keep their names.
+Why: review-69's round 4 item that her line stands on a locked screen, so private things must not be read out. Lock Screen bars: 0 of 40 private named, 20 of 20 everyday named.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3478 agent","d044ffb1:L3480 tool","d044ffb1:L3470 tool","d044ffb1:L3495 tool"],"by":["claude-code"]} -->
+
+## F-her-sense-28703 Her hands miss 'I have book club on Friday' (no 'a' or 'my'); and 'The plumber's coming tomorrow morning' stays unanswer
+Tried: the frames in SpeaksFirstOpening.frames needed 'a', 'an' or 'my' before the thing, so 'I have book club on Friday' was never read. Worked: a frame for 'I have <thing> on <day>' with no article, never 'I have to' or 'I have had'.
+Still not answered by her hands: 'The plumber's coming tomorrow morning'; it is left to her model. Changed plans said in words she does not know can still be missed (docs/KNOWN_ISSUES.md).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3493 agent","d044ffb1:L3494 agent","d044ffb1:L3510 agent"],"by":["claude-code"]} -->
+
+## F-memory-28703 Sentence split cut times at the dot: 'at 9.30' was read back as 'at 9'
+Tried: the sentence split `re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200))` in amika-brain/amika_brain/memory.py (`_sentences`), mirrored by MemoryRules.sentences in AmikaCore, cut 'The recital is on Friday at 9.30' at the dot. The fresh batch showed 3 answers saying 'at 9' for 'at 9.30'.
+Worked: the split was changed in both the Python and Swift ports so a dot inside a time is not a sentence end; test added in amika-brain/tests/test_memory.py (chunks_from, parametrized) and her-sense tests. Brain suite 6230 passed after the change.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3317 agent","d044ffb1:L3336 agent","d044ffb1:L3353 agent","d044ffb1:L3354 tool","d044ffb1:L3370 agent"],"by":["claude-code"]} -->
+
+## F-tests-28706 Her-sense round 4 mutation check: switching guards off one at a time
+A script (scratchpad mut.py, later mut2/mut3) turned each guard off in turn and ran the her-sense filter. First run: 33 of 39 guards bit (a test failed); 6 had no test behind them, so cases were added (roundFourWrittenOn, past-day and told-as-past, confirmed/negated, moved-and-said-again). The final commit and message say all 41 guards now bite.
+Run the same way when a guard is added to HandsMemory or SpeaksFirst.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3406 tool","d044ffb1:L3419 tool","d044ffb1:L3433 tool","d044ffb1:L3445 agent","d044ffb1:L3447 tool","d044ffb1:L3453 agent","d044ffb1:L3458 tool","d044ffb1:L3499 agent"],"by":["claude-code"]} -->
