@@ -94,3 +94,22 @@ Decision: the 'Her mind is ready' notice shows once per download and stays hidde
 node .context-librarian/cli.mjs checkpoint --summary "..." --next "..." (unverified) failed with unknown flag --summary for checkpoint; see node .context-librarian/cli.mjs checkpoint --help (unverified). Retried with the text as a positional argument and `--next`; it exited 1 and printed the command's usage text, and nothing was saved. The worker recorded its state in the reply file and the commit message instead.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L981 tool","c4cabdc5:L985 agent","c4cabdc5:L986 tool"],"by":["claude-code"]} -->
+
+## D-85406 Home's Morning card: morning window or pending day line only, and time words come from the clock on each read, never aft
+Decision: Home's Morning card (MorningHomeCard) shows only in the morning window or while her day line waits. Its time words are made on each read by the clock, so a stale time is not kept. The card never shows from noon on. Pinned in AmikaCore/Sources/AmikaCore/MorningCard.swift and MorningCardTests.swift (commit cd39924).
+Why: the user's cross-session message: "The Morning card read 'Good morning. It's 8am.' at about 11:10 ... a morning card after noon is wrong either way."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1111 agent","c4cabdc5:L1193 agent","c4cabdc5:L1207 agent"],"by":["claude-code"]} -->
+
+## D-85407 Setup on Home folds to one line once her mind is ready
+Decision: once her mind is ready, the Setup card on Home is one line (what is left, the Watch) that opens the whole card, where the row can be acted on. Commit 7a5a056. Tests in AmikaCore/Tests/AmikaCoreTests/SetupHomeLineTests.swift.
+Why: the code comment states the card was filling half of Home for days, and the Watch row's action sits only in the full card.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1232 agent","c4cabdc5:L1256 agent"],"by":["claude-code"]} -->
+
+## F-tools-85404 send_message from a worker session is refused with elevated_session_untrusted_device
+A worker session's send_message to the lead's session was refused with `elevated_session_untrusted_device`; nothing was sent. It was asked for twice and tried once. Worked: the report goes into a file in the repo (docs/briefs/ship-fix-reply.md) and into the commit subjects, pushed on the worker's branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1318 tool"],"by":["claude-code"]} -->

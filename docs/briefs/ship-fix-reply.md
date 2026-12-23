@@ -3,10 +3,7 @@
 To the lead. Sent as a file because `send_message` to your session was refused from here
 (`elevated_session_untrusted_device`: nothing was sent, twice asked for, once tried).
 
-Gate: `.github/scripts/check_all.sh` exit 0 on the tree of 7cf25bb (ALL PASSED). AmikaCore 5752 tests in 915 suites,
-1 known issue (as before); MindLlama 19 in 6; Python 6198 passed 2 skipped 1 xfailed; 411; 292; 45; 536; 47;
-4479 passed 24 skipped. The first full run exited 1 (two older source pins on PhoneModel, SpeaksFirstDeliveryTests
-and StillThinkingTests); the code was changed to satisfy both, no pin was touched.
+Gate: see the last commit's subject for the exit code on the final tree (the count lines are in its body).
 
 Nothing here was compiled or run on a Mac, a simulator or a device. Apple-only files were parsed only.
 
@@ -65,6 +62,15 @@ Evidence, to check against job 158556315892's log:
   covers it with its own colour on purpose: `AmikaPhone/Views/PhoneViews.swift:108-111`
   (`.background { Color(palette.background).ignoresSafeArea() }`, the comment says nobody ever sees that square).
   So no wait can make the pack appear there: nothing on the simulator's screen shows her window's picture.
+- What proves it from the log alone: the walker says so itself. Lines 449 and 476:
+  `SCREENS-NOT-MEASURED surface=float device=iphone pass=pack reason=no-picture-in-picture-window-on-this-simulator`,
+  and the summary, line 886: `never-seen-here=float,watch-complication`. Her window (`float`) was never on that
+  simulator's screen; `float-layer` is a second surface, the inline layer behind Home, and it is the one line 489
+  reads `seen=none` on. So line 489 is not a reading of her window.
+- What the log cannot prove: that the inline layer is covered on purpose (that is the source,
+  `PhoneViews.swift:108-111`), and that her window draws the pack. The second is proven by a run of
+  `OneLookSurfacesTests.testWithAPackEverySurfaceShowsThePack` on a Mac: its line `MEASURE ONE-LOOK float ...`
+  and its sheet. It is not in job 158556315892; Compile's probe can carry it. Not run by me.
 - Where it is measured: hosted test `OneLookSurfacesTests.testWithAPackEverySurfaceShowsThePack` draws her
   window's frame with the made-up pack and asserts its green share (`MEASURE ONE-LOOK float ...`, sheet
   `fullres-onelook-surfaces-<look>`). For release-gate: take the float picture from that test. No app change.
@@ -115,41 +121,20 @@ that is why 30 drags never reached `artPackStatus`; it must open `.appearance`. 
   one-minute first reply after a return. An inference from the code: not measured; why iOS ends the app that
   fast (her mind's memory in the background?) was not looked at.
 
-## 8 (sent later). Home with the keyboard up: the app
+## 8, 9, 10: handed to app-pro, taken out of this branch
 
-- Cause, by code: with her whole figure her page kept its resting height while the keyboard was up
-  (`bodyHeight: keyboardUp && restHeight > 0 ? restHeight : visible`), so the message field at its foot was a
-  screen below what the keyboard left and the page scrolled to it: her head off the top. Nothing brought the
-  page back after a send.
-- Fix: `PhoneViews.swift` HomeView: her page is the visible height with the keyboard up too (she is drawn smaller
-  above it: shrink, not pin); the page rests on the message field (`HomeCare.rest`, `HomeStageViews.swift`) when
-  the keyboard comes up and after each line of theirs; in care the page follows the card (fix 3); the app going
-  to the background puts the keyboard away.
-- Bites: `ShipFixHomeKeyboardTests` (2). Mac: `HomeKeyboardUITests`, 2 tests, three text sizes each, with and
-  without the card.
-- Not changed: her portrait page (accessibility text sizes, or full body off): her face there is 0.6 of the
-  window and is still pushed up by the keyboard; the field is kept above it. Build 51 had no fix 3: whether the
-  crisis-card case on the phone is now right is not measured.
+Written and pushed before your 18:36 message reached me, then reverted here (b3880c3, 338d31d, 74ca54f) so this
+branch changes nothing of Home's layout beyond fix 3. For app-pro, if of use, the three commits are in this
+branch's history, none run on a Mac:
+- 116569d (8): her page is the visible height with the keyboard up too; the page rests on the message field when
+  the keyboard comes up and after each line of theirs; `HomeKeyboardUITests`.
+- 7a5a056 (9): `SetupStatus.homeLine`: with her mind ready the Setup card on Home is one line that opens the card.
+- cd39924 (10): the finding stands whoever fixes it: not a wrong clock. The card makes its time when Home is
+  drawn (`let now = Date()` in MorningHomeCard's body, `HeartRelay.swift`) and nothing draws it again; the time
+  text carries minutes when there are any, so "8am" was drawn at 8:00 exactly; at 11:10 the morning window (four
+  hours after quiet hours end) was still open.
 
-## 9 (sent later). The Setup card stays on Home: the app
-
-- Cause: the card leaves Home only when her mind and the Watch are both done; a Watch "not answering now" kept
-  the whole card for days.
-- Fix: `SetupStatus.homeLine` (AmikaCore): her mind done and the Watch not: one line, "Apple Watch: Amika is on
-  your Watch but not answering now", with Hide. A tap opens the whole card (the sheet Show all already used),
-  where Try again is. `SetupViews.swift` SetupCard / foldedLine. With her mind not ready the whole card stays.
-- Bites: `SetupHomeLineTests` (4). The line keeps the identifiers `setupCardShowAll` and `setupCardHide`, which
-  EasySetupUITests' audit walks look for with her mind ready; whether those walks still pass is not run.
-
-## 10 (sent later). "Good morning. It's 8am." at 11:10: the app, a line never replaced
-
-- Not a wrong clock: the card made its time when Home was last drawn (`let now = Date()` in the card's body) and
-  nothing drew it again. The time text carries minutes when there are any, so "8am" was drawn at 8:00 exactly.
-  At 11:10 the morning window (four hours after quiet hours end) was still open, so the card stayed.
-- Fix: Home hands the card the time, renewed every 30 s and on each return to the front (`PhoneViews.swift`
-  clockTick; `HeartRelay.swift` MorningHomeCard `now`); `MorningCard.shows` (AmikaCore) ends the card at noon,
-  her line for the day or not. The slot is unchanged: one text, `morningHomeText`.
-- Bites: `MorningCardTests` (4). No Mac test: the card is off under `-AmikaUITest`.
+`HomeCareLineUITests` (fix 3) is the pin app-pro keeps green.
 
 ## Also
 
@@ -157,7 +142,6 @@ that is why 30 drags never reached `artPackStatus`; it must open `.appearance`. 
 - No app crash or hang was found behind the tests that print "started" and never end; settings-art's is the
   walker looking under Her Mind. checkup and the pack pass: not traced.
 
-Mac tests to probe (8): HeardWholeClipTests (1), HomeKeyboardUITests (2), HomeCareLineUITests (2),
-CrisisUITests testTheCardIsUpWhileHerReplyIsStillStreaming, FirstDayUITests
-test05ImportHerArtFromAFileReplacesTheStandIn, OneLookSurfacesTests testWithAPackEverySurfaceShowsThePack.
-Also at risk from 8 and 9, if a slot is free: HomeFullBodyUITests, EasySetupUITests' audit walks.
+Mac tests to probe (6): HeardWholeClipTests (1), HomeCareLineUITests (2), CrisisUITests
+testTheCardIsUpWhileHerReplyIsStillStreaming, FirstDayUITests test05ImportHerArtFromAFileReplacesTheStandIn,
+OneLookSurfacesTests testWithAPackEverySurfaceShowsThePack.
