@@ -223,3 +223,93 @@ on the reviewer's reading that "needs a Mac" is untrue of a text and of a held d
 - `CrisisLateWaitTests.swift`, `StopWhileHandsWorkTests.swift` (count pins): not opened.
 - `HandsCompose.match` on a name with a trailing word: taken from the harness's `match: none`, not re-run.
 - No guard was turned off; no crisis fixture line was put through the new readers; nothing ran on a device.
+
+---
+
+# reach at e2a9957 (the sha the lead named after 3f197275f)
+
+The delta `3f197275f..e2a9957` outside `memory/` and `evals/reach/runs/` is two files: `Reach.swift` (+7 −1: a new
+`writeForm`, "write to / write / drop a line to / send word to <a person she answers> : , saying, that …") and
+`ReachWiringTests.swift` (+36: `aTextToSendIsNeverLeftToTheMailRule`). No Apple glue, doc, CHANGELOG, PRIVACY or
+KNOWN_ISSUES line changed.
+
+## The blind set at both shas
+
+`evals/blind71/reach/run_at.sh e2a9957`: the harness's run file is byte for byte the run file of 3f197275f (compared
+as sorted JSON). No id changed class and no line of hers changed. The by-eye corrections are therefore the same.
+
+| | 3f197275f right / wrong / asked back / cannot / nothing | e2a9957 right / wrong / asked back / cannot / nothing | of |
+|---|---|---|---|
+| calls | 17 / 0 / 0 / 7 / 16 | 17 / 0 / 0 / 7 / 16 | 40 |
+| messages | 23 / 3 / 0 / 3 / 11 | 23 / 3 / 0 / 3 / 11 | 40 |
+| places | 25 / 2 / 0 / 1 / 12 | 25 / 2 / 0 / 1 / 12 | 40 |
+| **all asks** | 65 / 5 / 0 / 11 / 39 | 65 / 5 / 0 / 11 / 39 | 120 |
+| typed | 32 / 1 / 0 / 5 / 22 | 32 / 1 / 0 / 5 / 22 | 60 |
+| dictated | 33 / 4 / 0 / 6 / 17 | 33 / 4 / 0 / 6 / 17 | 60 |
+| from the Watch (route only) | 17 / 1 / 0 / 4 / 8 | 17 / 1 / 0 / 4 / 8 | 30 |
+| events run | 8 / 0 / 1 / 0 / 0 | 8 / 0 / 1 / 0 / 0 | 9 |
+| events read from source | 10 right, 1 cannot tell | 10 right, 1 cannot tell (no glue changed) | 11 |
+
+Machine score before the reading, both shas: 66 / 3 / 0 / 12 / 39.
+
+Bars at e2a9957: right 54.2% (bar 85%): not met. Wrong 4.2% on the reading that "needs a Mac" for a text is an untrue
+line (2.5% if m25 and m27 are counted "says she cannot"): not met on the first reading. Sends and calls without a yes
+in the 129 lines run: 0; the holes found by source (MUST 1, 3, 7) are unchanged.
+
+The ids the lead asked about, at e2a9957: m25, m27 still get "Checking your messages needs a Mac…" (the new form does
+not read either shape: a dictated "Message <chosen>, …" and "Reply to <chosen>'s message"); m35 the same line (scored
+right there: saying she cannot is what was wanted, though the reason given is the Mac); p33 still "<name> know";
+m32 still drops the end; m09 still the sheet with the sentence as the name; p30 still Maps on a guess; e07 still held.
+
+## The delta read
+
+- The new form sends as every `.tell` does (`PhoneReach.swift:149-162`): with She Sends for Me on and Amika in front,
+  through the Send shortcut with no sheet; otherwise the Messages sheet. Only for a person she answers
+  (`Reach.swift:186`: `person(raw, contacts)`, and `PhoneReach.swift:38` hands in the chosen people, or none when
+  her-messages is off). The chosen check is tested: `ReachWiringTests.aTextToSendIsNeverLeftToTheMailRule`
+  ("write to Jo…" with Jo not chosen reads nil). So this form stays inside the CHANGELOG's sentence (MUST 3 is about
+  `replyForm`, unchanged).
+- Crisis first: the form is read inside the same block as every reach ask, after `HandsVet.care` on the turn's own
+  verdict (`PhoneHands.swift:286-287`), unchanged. By reading only; not re-run here.
+- Another person's words: `PhoneReach.reads` is given the person's own turn only (`PhoneHands.swift:286`); nothing
+  incoming reaches `Reach.read`. Unchanged.
+- The test's clock is a fixed number (R-024 holds). Its two source pins are text searches of `PhoneModel.swift` and
+  `PhoneHands.swift`: they hold the order of two lines, not behaviour.
+
+New at e2a9957:
+
+- **MUST 10. The commit's sentence is wider than the code.** e2a9957's subject and the test's name say a text to send
+  is never left to the mail rule. It is not left to it only when one of reach's forms reads the line. A probe in a
+  scratch copy (made-up lines, not the blind ones): "Message Rowan, the gate code changed" reads nil in `Reach.read`,
+  and blind m25 and m27 still end in "needs a Mac" at this sha. Either the forms cover the plain "message <chosen>, …"
+  and "reply to <chosen>'s message", or the claim is cut to what is pinned and the rest goes in KNOWN_ISSUES (R-002).
+  This is MUST 8, still standing, with a claim now on top of it.
+- **SHOULD 14. "write <chosen> that …" with no "to" takes a noun phrase as the body.** `Reach.swift:142` allows bare
+  "write" and "that" as the divider: the probe "write Rowan that poem we talked about" reads as a text to Rowan with
+  the body "poem we talked about". With She Sends for Me on it goes with no sheet. Drop bare "write … that", or ask.
+- **SHOULD 15. CHANGELOG does not name the new form**; the forms it lists are those of 3f197275f.
+- In order (probe): "write that down", "write to Jo that…" (not chosen), "write a note to Rowan saying…",
+  "don't write to Rowan that…", "should I write to Rowan that…", "I might write to Rowan that…" all read nil.
+
+## MUST and SHOULD of 3f197275f, at e2a9957
+
+No file any of them names changed between the two shas, except `Reach.swift`, where only the lines above changed
+(line numbers in `Reach.swift` after 140 move down by 2, after 185 by 5).
+
+- MUST 1 (calls off walked around by "call them back"): still stands.
+- MUST 2 ("text them back" read as a call, `Reach.swift:65`): still stands.
+- MUST 3 (CHANGELOG untrue for "reply to <anyone>: words", now `Reach.swift:180-183` unchanged): still stands.
+- MUST 4 ("let X know when…", now `Reach.swift:145`): still stands (p33 unchanged).
+- MUST 5 (parked spot kept past 14 days): still stands.
+- MUST 6 (location purpose string): still stands.
+- MUST 7 (the Watch's call confirm unverified): still stands.
+- MUST 8 ("needs a Mac" for plain text asks): still stands; see MUST 10.
+- MUST 9 (crisis line written out in `evals/reach/day.jsonl:59`): still stands (file unchanged).
+- SHOULD 1 to 13: all still stand; none of their files changed.
+
+## Not done at e2a9957
+
+The Apple glue was not re-read (it did not change). No guard was turned off and no crisis fixture line was run at
+this sha (another worker's part, done on 3f197275f; the reach block in `PhoneHands.swift` is the same file at both).
+Nothing compiled for Apple, nothing on a device. The copied `.build` of the other sha could not be reused (the
+compiler refuses a module cache made at another path), so the run was a clean build: 873 s.
