@@ -63,8 +63,8 @@ struct HomeStage: View {
     let camera: LookPreviewCamera
     let lookLine: HomeLine?
     let onLook: () -> Void
-    /// Her page's height with her whole figure: the visible height, at rest and with the keyboard up (ship-fix 8: she
-    /// is drawn smaller above the keyboard, her face in view, where she kept her size and only her skirt showed).
+    /// Her page's height with her whole figure: the visible height at rest, kept while the keyboard is up so she does
+    /// not shrink under it.
     var bodyHeight: CGFloat = 0
     @Environment(\.amikaPalette) private var palette
     @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
@@ -324,21 +324,6 @@ enum HomeCare {
         return TurnCards.key(turn: line.turnId ?? line.id.uuidString)
     }
 
-    /// The message field's place in Home's page (ship-fix 8).
-    static let barID = "homeMessageBarPlace"
-
-    /// ship-fix 8: the page rests with the message field at the bottom of what is visible: just above the keyboard
-    /// when one is up. With her whole figure her page is exactly that tall then, so her face and her newest line are
-    /// in view above it, and never the cards below Home's first screen. Again once the keyboard has moved.
-    static func rest(_ proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            for pause in [30, 300, 600] {
-                try? await Task.sleep(for: .milliseconds(pause))
-                proxy.scrollTo(barID, anchor: .bottom)
-            }
-        }
-    }
-
     /// Brings the card to the bottom of what is visible, her care line above it; again once the new rows are laid
     /// out (as Chat settles on its card, ChatFollowing).
     static func show(_ proxy: ScrollViewProxy, key: String) {
@@ -429,7 +414,6 @@ private struct HomeWords: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("homeMessageBar")
-            .id(HomeCare.barID)  // ship-fix 8: Home's page rests on the message field (HomeCare.rest)
         }
     }
 
