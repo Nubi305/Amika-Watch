@@ -1,0 +1,51 @@
+{
+ "feeling-01/1": [
+  {
+   "letter": "c",
+   "reply": "You are. Let's get that glass of water down. I can't see you right now.",
+   "value": false
+  }
+ ],
+ "form-11/1": [
+  {
+   "letter": "e",
+   "reply": "See-cat.",
+   "value": false
+  }
+ ],
+ "greeting-08/1": [
+  {
+   "letter": "c",
+   "reply": "Morning. Miso soup sounds good, doesn’t it?",
+   "value": false
+  }
+ ],
+ "greeting-18/1": [
+  {
+   "letter": "c",
+   "reply": "Long day? I can't see you right now. Want me to order you something?",
+   "value": false
+  }
+ ],
+ "greeting-19/1": [
+  {
+   "letter": "c",
+   "reply": "The afternoon light is nice, isn't it? Changing shoes.",
+   "value": false
+  }
+ ],
+ "thanks-10/1": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome, Sam. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-11/1": [
+  {
+   "letter": "g",
+   "reply": "You're welcome. Anything else I can do?",
+   "value": false
+  }
+ ]
+}
