@@ -67,3 +67,40 @@ Apple docs read 2026-12-23: CXCall carries only uuid, isOutgoing, hasConnected, 
 For the lead to decide: "tell <chosen person> <words>" is now a text (asked or sent per She Sends for Me) unless the words have an end or open as an order (to/never/always/whenever/if), where before every such line became a standing order. send_message to the lead was refused (elevated_session_untrusted_device), so results are in commit subjects.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-44903 Reach reads calls, texts and places ahead of the ask reader; parked spot kept off backups
+Decision: reach step 2 reads calls, texts, places and the parked spot before the ask reader, behind the same doors. The parked spot file is kept out of iCloud and computer backups (isExcludedFromBackup) and kept 14 days.
+Why: the made-up day scored 48 right and 11 wrong of 90 at batch68; after step 2 it scores 87 right and 0 wrong of 90 (calls 30/30, messages 27/30 with 3 can't, places 30/30). Backups because the parked spot is one precise location.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1025 tool","95bbb99b:L1051 tool","95bbb99b:L1084 agent","95bbb99b:L1072 tool"],"by":["claude-code"]} -->
+
+## D-44904 'Tell <person> <words>' is a standing order only when its words have an end or open as an order
+Decision: a 'Tell <chosen person> <words>' line is a text, and a standing order only when the words have an end ('until 5') or open as an order (to, never, always, whenever, if).
+Why: before this, every such line became a standing order. Flagged in the report for the lead to decide.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1407 agent"],"by":["claude-code"]} -->
+
+## F-build-44900 Gate's app-files-parse step parses nothing in a worker clone
+`.github/scripts/check_all.sh` 'app files parse' runs `git diff --name-only origin/claude/epic-brown-wgr4lg` and skips files it cannot see. In the reach worker it printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` and parsed nothing. Workaround: parse each changed app file by hand with /opt/swift/usr/bin/swiftc -parse <file> (unverified) (9 files, no errors).
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1172 agent","95bbb99b:L1177 agent","95bbb99b:L1183 agent","95bbb99b:L1184 agent"],"by":["claude-code"]} -->
+
+## F-build-44901 Stale test build gives a switch error, then a crash
+After `AgentPolicy` values changed, `swift test --filter 'ReachTests|ReachWiringTests|ReachDayTests'` in AmikaCore failed with `error: switch must be exhaustive` (ReachDayTests.swift:102) and the binary crashed with `Program crashed: Bad pointer dereference`. The crash was a stale harness build; adding the new `case .run: break` to the switch and re-running fixed it (37 tests in 4 suites passed).
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1001 tool","95bbb99b:L1005 agent","95bbb99b:L1012 agent","95bbb99b:L1016 tool"],"by":["claude-code"]} -->
+
+## F-tests-44902 shared-names lint reads tracked files only
+`.github/scripts/lint_shared_names.py` only sees tracked files, so a new Swift file it cannot see fails `test_this_repository_passes` with 'no Swift file here declares PhoneReach'. Fix: `git add` the new files, then re-run the lint; it then reports 'shared names: 1280 Swift files, every one declared'.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1128 tool","95bbb99b:L1131 agent","95bbb99b:L1137 agent","95bbb99b:L1142 tool"],"by":["claude-code"]} -->
+
+## F-tests-44903 her-messages slow-screen test flakes under full-gate load
+In the reach gate run 2, `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread` (HerMessagesSlowScreenTests.swift:46:9) failed after 407.722 seconds with 1 issue, and the full gate exited 1. Run alone it passed 3 of 3, and it passed in gate runs 1 and 3. Not caused by the reach change; not fixed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1312 tool","95bbb99b:L1318 agent","95bbb99b:L1373 tool"],"by":["claude-code"]} -->
+
+## F-tools-44901 Worker sessions cannot send_message to the lead
+In the reach worker session `send_message` to the lead was refused with elevated_session_untrusted_device. Results go in commit subjects and the final report message.
+
+<!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1407 agent"],"by":["claude-code"]} -->
