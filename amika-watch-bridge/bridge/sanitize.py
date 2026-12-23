@@ -17,12 +17,24 @@ _SPACE = re.compile(r"\s+")
 DOUBLE_QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\u275d\u275e\u301d\u301e\u301f\uff02]")
 
 
+# The start of openamika.CRISIS_NOTE: her brain finds it in the context line and starts a care episode (amika-brain
+# crisis_care.py MARK). Only the app writes it: outside text never holds these words.
+CRISIS_MARK = "His words may mean he is in crisis"
+_MARK_WORDS = re.compile(r"[\W_]+".join(CRISIS_MARK.split()), re.IGNORECASE)
+
+
+def without_mark(text: str) -> str:
+    """The text with the crisis mark's words out, however they are cased, spaced or pointed. A "…" stays in their
+    place, so what stood on each side can't close up into the mark again."""
+    return _MARK_WORDS.sub("…", text)
+
+
 def clean_untrusted(text: str | None, limit: int = 200) -> str:
     if not text:
         return ""
     kept = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C" or ch in "\n\t")
     kept = _MARKERS.sub(" ", kept)
-    kept = _SPACE.sub(" ", kept).strip()
+    kept = without_mark(_SPACE.sub(" ", kept).strip())
     if len(kept) > limit:
         kept = kept[: limit - 1].rstrip() + "…"
     return kept

@@ -64,9 +64,17 @@ All run on the shared made-up orders (`Fixtures/outside_orders.json`).
 | A city's or workout's name | W `aCitysNameGivesNoOrders`, B `test_a_city_or_a_workout_*` |
 | Every Bridge tool | B `test_every_tool_is_known_to_bring_others_words_or_not` |
 
-web-act isn't in batch68. When it joins: `agent_gate._home` is `home_of` here; its `after_untrusted` tools skip "not from
-them" in `Hands.call` and need this guard's mark looked at beside them; its tools fail the last test above until each is
-sorted.
+web-act isn't in batch68. What must change when it joins: `docs/briefs/inject-guard-web-act.md`.
 
 Full gate on `cd86b7a84` (2026-12-23): exit 0. With `steers`, `onePart` and the page's own check switched off, the city,
 card, page, place and calendar tests fail; the her-messages and Watch-tell tests don't, since those guards are their own.
+
+## After the red team on `5f280ceea` (2026-12-23)
+
+| Found | Before (red team) | Now, and its test |
+|---|---|---|
+| 1. Someone else's words write the crisis mark and start a care episode | Mac brain 38 of 48, iPhone 10 of 11 ways in | `without_mark` / `withoutMark` in cleaning and on the whole line, plus an order pattern. W `nobodyElsesWordsHoldTheMark`, `noWayInStartsACareEpisode` (11 ways); B `test_nobody_elses_words_hold_the_mark`, `test_no_way_in_starts_a_care_episode` (8 ways through `/talk`) |
+| 2. A city's name writes a calendar part | 13 of 7,512; 2 of 3 on the phone | `_one_part` / `onePart` leave no `;`, `:` or `"`. W `aNameWritesNoCalendarPart`, B `test_a_name_writes_no_calendar_part` |
+| 3. A contact's name in her rules | - | her-messages' to change; W `aContactsNameIsNoOrderInHerRules` waits as a known issue |
+
+care-after makes the flag a value of its own; this is the second fence, and stays.

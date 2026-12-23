@@ -1180,6 +1180,9 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **On the iPhone, only shared text makes her reply be read before it goes out** (`SharedReply.carried`). A calendar title
   in her context doesn't: a title that gives a known order is withheld, but one worded in a way the list misses
   reaches her marked UNTRUSTED and her reply isn't read. Holding every such reply whole would delay her first sound.
+- **A contact's name that gives an order stands in her rules** when the person has told her what to say to them
+  (`HerMessages.ask`; the test `aContactsNameIsNoOrderInHerRules` holds it as a known issue until her-messages reads such a
+  name as "them"). Only a name in the person's own contacts can do it.
 - **Speed and load:** latency over the LAN or Tailscale, the Bridge's CPU and RAM, cold start on Windows
   (docs/TEST_REPORT.md). Whether OpenAmika, Ollama and later a guard model all fit on one GPU (docs/REUSE.md).
 - **WatchConnectivity in CI:** the `wc-pair` experiment gets no round trip between paired simulators on GitHub's

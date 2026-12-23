@@ -8,13 +8,20 @@ import Foundation
 
 /// Outside text (a camera description, mail, a calendar title) made safe to put in her prompt (sanitize.py).
 public enum BrainSanitize {
+    static let markWords = PyRe(BrainRules.crisisMark.split(separator: " ").joined(separator: #"[\W_]+"#), [.i])
+
+    /// `without_mark`: the text with the crisis mark's words out (her brain starts a care episode where it finds them,
+    /// BrainCrisisCare.flagged), however they are cased, spaced or pointed. A "…" stays in their place, so what stood on
+    /// each side can't close up into the mark again.
+    static func withoutMark(_ text: String) -> String { markWords.sub(text, "…") }
+
     /// `clean_untrusted`: one line, no control characters or bracket markers, at most `limit` code points.
     public static func cleanUntrusted(_ text: String?, limit: Int = 200) -> String {
         guard let text, !text.isEmpty else { return "" }
         var kept = String.UnicodeScalarView()
         for scalar in text.unicodeScalars where !isOther(scalar) || scalar == "\n" || scalar == "\t" { kept.append(scalar) }
         var out = BrainRules.sanitizeMarkers.sub(String(kept), " ")
-        out = PyRe(#"\s+"#).sub(out, " ").pyStrip()
+        out = withoutMark(PyRe(#"\s+"#).sub(out, " ").pyStrip())
         if out.pyLen > limit { out = out.pyPrefix(limit - 1).pyRStrip() + "…" }
         return out
     }
@@ -277,9 +284,9 @@ public enum BrainContextLine {
     /// `build_context_line`: never raw photo, audio, GPS or message bodies; health only with Health Context on.
     /// `medicalQuestion`: `MedicalRule.isMedical` of his words; `crisis`: the phrase backstop matched them.
     /// `_one_part`: a name from outside with no label of its own can't end its part of the line and open another ("Nice;
-    /// weather where he is: ..."), which her plain care answers read (CarePlain).
+    /// weather where he is: ..."), nor write a label or a quote inside it, which her plain care answers read (CarePlain).
     static func onePart(_ name: String, limit: Int) -> String {
-        BrainSanitize.cleanUntrusted(name.replacingOccurrences(of: ";", with: ","), limit: limit)
+        PyRe("[;:]").sub(BrainSanitize.cleanUntrusted(name, limit: limit), ",").replacingOccurrences(of: "\"", with: "'", options: .literal)
     }
 
     public static func build(_ ctx: BrainTalkContext, includeHealth: Bool, extra: [String] = [], medicalQuestion: Bool = false,
@@ -304,7 +311,8 @@ public enum BrainContextLine {
         let outside = [BrainSanitize.untrusted("last thing you saw through his phone camera", ctx.lastLookDescription, limit: 200),
                        BrainSanitize.untrusted("messages waiting for him", ctx.digestSummary, limit: 200)].filter { !$0.isEmpty }
         parts += outside
-        var line = "[Context: " + parts.joined(separator: "; ") + "]"
+        // `crisis` alone writes the crisis mark: nothing in the parts, whoever made them, can (her brain reads it as a flag)
+        var line = BrainSanitize.withoutMark("[Context: " + parts.joined(separator: "; ") + "]")
         if !outside.isEmpty || extra.contains(where: { $0.pyHas("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
         if !health.isEmpty || medicalQuestion { line += " " + BrainRules.bridgeMedicalNote }
         if crisis { line += " " + BrainRules.bridgeCrisisNote }
