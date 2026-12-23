@@ -76,6 +76,8 @@ struct HomeView: View {
     @Environment(\.amikaPalette) var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
+    /// The time Home's dated lines are drawn for (the Morning card): moved on each half minute and on coming back.
+    @State private var clock = Date()
     @State private var look = LookWithMe()
     @State private var camera = LookPreviewCamera()
     /// A Look answered on this screen that did not reach the model's lastLook (Demo Mode, a camera problem).
@@ -83,9 +85,6 @@ struct HomeView: View {
     /// Her page's visible height: the scroll view's own, above the pinned message bar (and the keyboard).
     @State private var pageHeight: CGFloat = 0
     @State private var keyboardUp = false
-    /// The time Home's dated lines are drawn for (the Morning card): moved on each half minute and on coming back.
-    @State private var clock = Date()
-    private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { outer in
@@ -147,7 +146,14 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { look.close() } else { clock = Date() }
         }
-        .onReceive(tick) { clock = $0 }
+        // One task for as long as Home is on screen (a timer held by the view was made again, and its half minute
+        // started again, each time the root view was drawn).
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                clock = Date()
+            }
+        }
     }
 
     /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
@@ -263,7 +269,8 @@ struct ChatView: View {
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
         // app-pro step 3 (AmikaCore ChatGrouping): each line's place in its group, by its id.
-        let marks = Dictionary(uniqueKeysWithValues: zip(lines.map(\.id), ChatGrouping.marks(lines.map { ($0.fromAmika, $0.at) }, calendar: .current)))
+        let marks = Dictionary(zip(lines.map(\.id), ChatGrouping.marks(lines.map { ($0.fromAmika, $0.at) }, calendar: .current)),
+                               uniquingKeysWith: { first, _ in first })  // two lines with one id must not stop Chat
         NavigationStack {
             ScrollViewReader { proxy in  // following the newest line, and the crisis card brought into view
             ScrollView {

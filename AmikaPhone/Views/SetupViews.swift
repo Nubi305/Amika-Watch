@@ -82,16 +82,19 @@ struct SetupCard: View {
 struct SetupSheets: ViewModifier {
     let model: PhoneModel
     let onHome: Bool
+    /// Off: no sheet from here (Home's page at the accessibility sizes, where the short card carries them).
+    let on: Bool
     @Bindable private var setup = PhoneSetup.shared
 
-    init(model: PhoneModel, onHome: Bool) {
+    init(model: PhoneModel, onHome: Bool, on: Bool = true) {
         self.model = model
         self.onHome = onHome
+        self.on = on
     }
 
     private var shownSheet: Binding<SetupSheet?> {
         let mine: PhoneTab = onHome ? .amika : .settings
-        return Binding(get: { AppNavigator.shared.tab == mine ? setup.sheet : nil },
+        return Binding(get: { on && AppNavigator.shared.tab == mine ? setup.sheet : nil },
                        set: { setup.sheet = $0 })
     }
 
@@ -272,7 +275,8 @@ struct SetupHomeRow: View {
                 .accessibilityIdentifier("setupCardHide")
             }
             .background(palette.colors.surface, in: shape)
-            .modifier(SetupSheets(model: model, onHome: true))
+            // Its sheets are on HomeStage, not here: this row leaves the page when the keyboard comes up, and a sheet
+            // on a view that leaves is closed (the passphrase field in Keep her memory could not be typed in).
         }
     }
 }

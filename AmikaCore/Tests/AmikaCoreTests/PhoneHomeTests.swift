@@ -389,3 +389,35 @@ struct ChatGroupingTests {
         #expect(AmikaChat.gapInGroup < AmikaChat.gapBetweenGroups && AmikaChat.bubbleShare < AmikaChat.bubbleShareLargeText)
     }
 }
+
+@Suite("app-pro: Home's wiring that no Linux test can run, pinned in the source")
+struct PhoneHomeWiringPinTests {
+    private static func source(_ path: String) throws -> String { try AppReviewRound5FixTests.source(path) }
+
+    /// The row in the header leaves when the keyboard comes up (HomeStage's `if !compact { header }`); a sheet on a
+    /// view that leaves is closed, so Keep her memory's passphrase field could not be typed in.
+    @Test func setupsSheetsAreHeldByTheStageNotByTheRowThatLeaves() throws {
+        let setup = try Self.source("AmikaPhone/Views/SetupViews.swift")
+        let from = try #require(setup.range(of: "struct SetupHomeRow: View"))
+        let to = try #require(setup.range(of: "struct SetupScreen: View"))
+        #expect(!setup[from.upperBound..<to.lowerBound].contains(".modifier(SetupSheets("))
+        let stage = try Self.source("AmikaPhone/Views/HomeStageViews.swift")
+        #expect(stage.components(separatedBy: ".modifier(SetupSheets(model: model, onHome: true, on: stage.overlays))").count == 2)
+        // Off means no sheet at all (the accessibility sizes' short card has its own).
+        #expect(setup.contains("get: { on && AppNavigator.shared.tab == mine ? setup.sheet : nil }"))
+    }
+
+    /// Chat's marks by id: a second line with the same id must not stop the app.
+    @Test func chatsMarksDoNotTrapOnARepeatedID() throws {
+        let views = try Self.source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(!views.contains("Dictionary(uniqueKeysWithValues: zip(lines.map(\\.id)"))
+        #expect(views.contains("uniquingKeysWith: { first, _ in first }"))
+    }
+
+    /// Home's half-minute clock is one task of the view, not a timer made again each time the view is.
+    @Test func homesClockIsOneTask() throws {
+        let views = try Self.source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(!views.contains("Timer.publish(every: 30"))
+        #expect(views.contains("try? await Task.sleep(for: .seconds(30))\n                clock = Date()"))
+    }
+}

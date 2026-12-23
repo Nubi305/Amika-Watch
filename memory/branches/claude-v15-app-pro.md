@@ -41,3 +41,53 @@ Why: docs/briefs/app-pro.md step 2: two of five tabs were dead on a phone with n
 No Swift string in AmikaPhone, Shared, AmikaCore or the widgets produces 'Amika <n> ms'. It matches iOS's own Developer > Hang Detection readout (a main-thread hang of about half a second after a send). Not confirmed on a device; the hang's cause was not found. The other readout the design audit saw ('idle 0.00 / none 0') is HomeWanderProbe: DEBUG builds with the -AmikaWander launch argument only.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-14803 app-pro steps 2 and 3 built in a separate worktree so the step-1 gate judges step 1's tree alone
+Decision: step 2 was built in a git worktree at scratchpad step2 (branch app-pro-step2), with its edits stashed out of the main tree while the step-1 gate ran; step 3 followed in the same worktree. Why: the agent moved the step-2 edits out so the gate judged step 1's tree alone. Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L647 agent","996d217a:L649 tool","996d217a:L654 agent"],"by":["claude-code"]} -->
+
+## F-ci-14800 Same-branch Compile runs cancel each other; a Mac job queued about 15 minutes can be dropped unstarted
+compile.yml's concurrency group is per ref (compile-${{ github.ref }}) with cancel-in-progress: true. On claude/v15-app-pro, Compile 51431071862 (c266e9a) had its jobs cancelled after Compile 51439425749 (ba0c0d7) was requested. Its Mac jobs were also dropped unstarted after about 15 minutes in the queue, twice. Re-asking once with rerun-failed-jobs got the apple job of 51439425749 to start; that job was then cancelled four minutes in, while fetching a dependency and before any build, so the cause is not confirmed. The lead's batch69 Compile 51440908558 also had its apple job cancelled at the same time, so the shared Mac runners were under pressure.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1178 tool","996d217a:L1222 tool","996d217a:L1231 tool","996d217a:L1264 agent","996d217a:L1265 tool","996d217a:L1288 agent","996d217a:L1289 agent","996d217a:L1290 tool","996d217a:L1296 agent","996d217a:L1297 tool"],"by":["claude-code"]} -->
+
+## F-design-14800 Design audit files are on origin claude/v15-design-audit at 61fb46e, under docs/design
+AUDIT, REFERENCES, RUBRIC and SPEC are in docs/design on origin claude/v15-design-audit (61fb46e). Read them with git fetch origin claude/v15-design-audit, then git show FETCH_HEAD:docs/design/<file>.md. AUDIT's MUST 2 reads: In the worst moment the reply and the field are both off screen. Its SHOULD 9 names the Amika 551 ms timing pill; the app's code does not draw that pill (see F-app-pro-14800). The other readout the audit saw (idle 0.00 / none 0) is HomeWanderProbe, which only DEBUG builds with the -AmikaWander launch argument draw.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L770 agent","996d217a:L774 tool","996d217a:L779 agent","996d217a:L780 tool","996d217a:L995 agent","996d217a:L996 tool","996d217a:L998 agent","996d217a:L999 tool","996d217a:L1062 agent","996d217a:L1137 tool"],"by":["claude-code"]} -->
+
+## F-tests-14800 ChatFollowsWiringTests counts proxy.scrollTo( in Chat's file, so Home's page scroll must live elsewhere
+The test oneScrollerAndAWayBack in ChatFollowsWiringTests.swift:33:9 expects one proxy.scrollTo( call in AmikaPhone/Views/PhoneViews.swift. Home's page scroll (pageTop) sat in that file, and the step-1 gate failed on it with Expectation failed on the count. Fix: Home's page scroll moved to HomeCare's file and the ShipFixHomeCareTests pin was updated; the full gate then ended ALL PASSED with GATE-EXIT 0, and the squashed commit went up as c0ea35c.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L883 tool","996d217a:L885 agent","996d217a:L903 agent","996d217a:L914 tool","996d217a:L919 agent","996d217a:L1095 tool","996d217a:L1101 agent"],"by":["claude-code"]} -->
+
+## D-14804 app-pro review fixes: Setup sheets hosted by HomeStage, Home's clock as a view task, Chat marks keep the first duplicate
+Decision: SetupSheets is attached at HomeStage (with an on flag) rather than inside SetupHomeRow; Home's half-minute clock is a view task rather than a Timer.publish; Chat's marks use uniquingKeysWith keeping the first entry. Why: the compile-error review (L1535) reported a likely regression: a Setup sheet opened from Home, such as the KeepMemory passphrase, closes when the keyboard comes up, because SetupHomeRow sits in the header that 'if !compact { header }' removes; the timer's 30 s count restarts whenever PhoneRootView.body runs; Dictionary(uniqueKeysWithValues:) traps if two ChatLines share an id, and no path gives that today but it would still trap if one appears. Pinned by PhoneHomeWiringPinTests in AmikaCore/Tests/AmikaCoreTests/PhoneHomeTests.swift. Not measured: no Xcode build, no UI test run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1535 subagent","996d217a:L1569 agent","996d217a:L1591 agent","996d217a:L1597 agent","996d217a:L1610 agent"],"by":["claude-code"]} -->
+
+## F-build-14802 HomeHerFaceUITests poll helper takes its limit first; a closure in parentheses does not compile
+In AmikaPhoneUITests/HomeHerFaceUITests.swift the helper is `private func poll(_ limit: TimeInterval = 600, _ what: () -> Bool)`. Calling it as poll({ ... }) fails to compile; the lead reported three such errors. Fixed by passing the limit first (poll(600, ...)) at lines 56, 61 and 76. HomeCareLineUITests.swift has its own poll(_ what:) and was not affected.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1478 tool","996d217a:L1483 tool","996d217a:L1490 agent","996d217a:L1503 agent","996d217a:L1470 tool"],"by":["claude-code"]} -->
+
+## F-build-14803 A gate run in a side worktree stops at GATE-EXIT 2 when the Bridge venv is missing
+The check_all.sh run in the scratchpad side worktree step2 (trial merge 52e12f4) stopped with GATE-EXIT 2 and printed 'The Bridge venv lacks packages. Run: cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt'. ls showed amika-watch-bridge/.venv does not exist in that worktree; the main checkout /home/user/Amika-Watch has one. The gate was rerun in the main checkout (L1452); its result is not read in this transcript.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1431 tool","996d217a:L1434 agent","996d217a:L1436 tool","996d217a:L1452 agent"],"by":["claude-code"]} -->
+
+## F-build-14804 Linux swiftc typechecks plain Swift only; SwiftUI and XCTest are read by hand
+On this Linux box /opt/swift/usr/bin/swiftc -typecheck -swift-version 6 (Swift 6.2.4) accepted plain-Swift questions: an unlabelled-tuple closure into a labelled array type, a switch expression into a labelled tuple, and memberwise inits that skip a private wrapped var from another file. It cannot check SwiftUI or XCTest. Xcode is not available here, so those files were reviewed by hand and no Xcode build, simulator run or UI test run was done.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1535 subagent"],"by":["claude-code"]} -->
+
+## F-tools-14800 git merge --ff-only is refused while notes files are modified
+Tried: git merge --ff-only 52e12f4 with memory/.records.jsonl and memory/branches/claude-v15-app-pro.md modified. Error: 'Please commit your changes or stash them before you merge.' Worked: git stash -q, then git merge --ff-only 52e12f4, then git stash pop, which kept the notes edits.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1444 tool","996d217a:L1448 agent"],"by":["claude-code"]} -->
+
+## R-14800 Parse-check every Swift file touched before a push
+Lead's instruction, relayed in the cross-session message: "parse-check every Swift file you touch (`swiftc -frontend -parse`), and merge origin/claude/v15-batch69". Run the parse check on each Swift file changed before committing.
+
+<!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1470 tool"],"by":["claude-code"]} -->

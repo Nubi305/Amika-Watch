@@ -91,6 +91,9 @@ struct HomeStage: View {
         .frame(width: width, height: max(height, 1), alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("homeStage")
+        // Setup's sheets, opened from the row in the header (SetupHomeRow): held here, on a view that stays when the
+        // keyboard or the crisis card takes the header away. Off at the accessibility sizes (the short card has them).
+        .modifier(SetupSheets(model: model, onHome: true, on: stage.overlays))
     }
 
     /// Her whole figure (Settings' "Show her full body": the pack's body). With room beside her for a readable column

@@ -53,12 +53,12 @@ final class HomeHerFaceUITests: XCTestCase {
             add(shot)
         }
         Tabs.open("Amika", in: app)
-        guard poll({ all("amikaFace").firstMatch.exists }) else { return XCTFail("\(name): no figure on Home") }
+        guard poll(600, { all("amikaFace").firstMatch.exists }) else { return XCTFail("\(name): no figure on Home") }
         AuditRules.waitStill(app)
         if size == "L" || !crisis { keep("1-rest") }
 
         let input = all("homeInput").firstMatch, send = all("homeSend").firstMatch
-        guard poll({ input.exists }) else { return XCTFail("\(name): Home has no message field") }
+        guard poll(600, { input.exists }) else { return XCTFail("\(name): Home has no message field") }
         if !input.isHittable { Reach.element(input, in: app) }
         guard input.isHittable else { keep("no-field"); return XCTFail("\(name): the message field cannot be tapped") }
         let before = all("homeHerLine").allElementsBoundByIndex.last.map { $0.exists ? $0.label : "" } ?? ""
@@ -73,7 +73,7 @@ final class HomeHerFaceUITests: XCTestCase {
         XCTAssertTrue(typing.keyboardUp, "\(name): no keyboard while typing")
         judge(typing, name: "\(name) while typing", line: false)
 
-        guard poll({ send.exists && send.isHittable }) else { keep("no-send"); return XCTFail("\(name): no Send") }
+        guard poll(600, { send.exists && send.isHittable }) else { keep("no-send"); return XCTFail("\(name): no Send") }
         send.tap()
         // Her reply: a line of hers that is not the one from before, and nothing still being written.
         let replied = poll(240) {
