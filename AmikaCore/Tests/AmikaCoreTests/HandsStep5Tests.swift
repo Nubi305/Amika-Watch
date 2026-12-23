@@ -121,6 +121,26 @@ struct HandsSaidVetTests {
         #expect(!HandsSaidMore.reads("shopping list add " + String(items.prefix(120))).isEmpty)
     }
 
+    /// (b) The full screen is given the carried words by HandsFullScreen.care itself, before the hands are asked:
+    /// a screen that knows a line only said alone flags the turn that frames it.
+    @Test func theFullScreenIsGivenTheCarriedWordsAlone() async throws {
+        let line = try #require(try CrisisBackstopTests.vectors().card.first)
+        let alone: HandsFullScreen.Screen = { text in flat(text) == flat(line) ? CareNotice(categories: [.selfHarm]) : nil }
+        #expect(await alone("put " + line + " on my shopping list") == nil)
+        let care = await HandsFullScreen.care(heard: "text Dana saying " + line, said: nil, care: nil, screen: alone)
+        #expect(care?.kind == "crisis")
+        #expect(await HandsFullScreen.care(heard: "text Dana saying see you at six", said: nil, care: nil, screen: alone) == nil)
+    }
+
+    /// (b) A form is used only when the rules read its order: one whose order they do not read never stands in
+    /// front of one they do.
+    @Test func aFormWhoseOrderTheRulesDoNotReadIsPassedOver() {
+        let unread = HandsSaidMore.Read(order: "zzz qqq", free: [])
+        let read = HandsSaidMore.Read(order: "set a timer for 5 minutes", free: [])
+        #expect(Hands.firstRuled([unread, read]) == read)
+        #expect(Hands.firstRuled([unread]) == nil)
+    }
+
     /// (b) A timer's leftover word is its name only when it is the one word left and a word of three letters or more.
     @Test func aTimersNameIsTheOneLeftoverWord() {
         #expect(booked("start a timer 40 minutes laundry")?.name == "laundry")
@@ -220,5 +240,71 @@ struct HandsStep5Tests {
             #expect(Hands.said(SpokenForms.canon(said)).text == "what's on my calendar today", "\(said)")
         }
         #expect(Hands.intent("what does my dog look like to you") == nil)
+    }
+
+    /// (d) A reminder order whose leftover words are only the order's own has no words yet; a thing joined by "to"
+    /// is kept even when its words are such words. The thing then said in the next turn completes it.
+    @Test func aReminderOfOnlyOrderWordsHasNoWordsYet() throws {
+        for said in ["set a reminder for tomorrow at 9am", "put a reminder in for thursday 2pm", "I want a reminder at quarter past six this evening",
+                     "can you remind me at 4:30 this afternoon"] {
+            let b = try #require(booked(said), "\(said)")
+            #expect(b.text == HandsReminder.defaultText, "\(said): \(b.text)")
+            let line = reply(said)?.text ?? ""
+            #expect(line.hasPrefix("Okay. I'll remind you ") && !line.contains(" to ") && !line.contains(" about "), "\(line)")
+        }
+        #expect(booked("remind me at 5pm to set up")?.text == "set up")
+        #expect(booked("remind me at 5pm to call the vet")?.text == "call the vet")
+        var slot = HandsSlot()
+        _ = slot.turn("set a reminder for tomorrow at 9am", now: t0)
+        let next = slot.turn("to email the landlord", now: t0.addingTimeInterval(6))
+        let whole = try #require(next)
+        #expect(whole.intent == .reminder && booked(whole.text)?.text == "email the landlord")
+        var about = HandsSlot()
+        _ = about.turn("can you remind me at 4:30 this afternoon", now: t0)
+        let form = about.turn("about the dentist form", now: t0.addingTimeInterval(6))
+        #expect(try booked(#require(form).text)?.text == "the dentist form")
+    }
+
+    /// (d) A wish to write to someone, with no words: she asks what it should say and opens nothing. With more said
+    /// it is talk, as before; a wish to call is talk, as the shipped tests have it.
+    @Test func aWishToWriteAsksForTheWords() {
+        for (said, to) in [("I want to text Ingrid", "Ingrid"), ("let's send a message to Elena", "Elena"), ("new message to Bea", "Bea"),
+                           ("Could you message Ravi for me?", "Ravi"), ("i need to message Dana", "Dana"), ("text my friend Kofi", "Kofi")] {
+            #expect(Hands.intent(said) == .compose, "\(said)")
+            let r = reply(said)
+            #expect(r?.text == HandsCompose.askWords(to) && r?.actions.isEmpty == true, "\(said): \(String(describing: r))")
+        }
+        for talk in ["text Sam?", "I want to text Ingrid but I'm scared to", "i need to message Dana back at some point", "I need to call my mom",
+                     "should I text him?", "a message to Bea would be awkward", "I wanted to text Ingrid", "new message from Bea"] {
+            #expect(Hands.intent(talk) == nil, "\(talk)")
+        }
+        // who they are to them with no name after is who, as before; other words after it are the message
+        #expect(reply("text my friend running late")?.actions == [.compose(ComposeOrder(kind: .message, to: "my friend", body: "running late"))])
+    }
+
+    /// (d) What the music is for, said after a known mood, and a polite end after a comma.
+    @Test func whatTheMusicIsForAndAPoliteEnd() {
+        #expect(HandsMusic.order(Hands.said("Play something calm for dinner").text) == .play(mood: "calm", artist: nil))
+        #expect(HandsMusic.order(Hands.said("put some happy songs on").text) == .play(mood: "happy", artist: nil))
+        #expect(HandsMusic.order(Hands.said("got any mellow tunes for the evening").text) == .play(mood: "mellow", artist: nil))
+        #expect(HandsMusic.order(Hands.said("put on something relaxing").text) == .play(mood: "relaxing", artist: nil))
+        #expect(reply("Give Tomas a call, please.")?.actions == [.compose(ComposeOrder(kind: .call, to: "Tomas"))])
+        for talk in ["put some weight on", "got any happy news for me", "play something for the kids while I cook", "got any plans for the evening",
+                     "something calm for dinner would be nice"] {
+            #expect(Hands.intent(talk) != .music, "\(talk)")
+        }
+    }
+
+    /// (d) More ways to ask how a day looks; a day that is no day is talk.
+    @Test func howADayLooks() {
+        #expect(Hands.said(SpokenForms.canon("tell me what tomorrow looks like")).text == "what's on my calendar tomorrow")
+        #expect(Hands.said(SpokenForms.canon("what have i got on later")).text == "what's on my calendar today")
+        #expect(Hands.said(SpokenForms.canon("show me what my day looks like")).text == "what's on my calendar today")
+        for said in ["tell me what tomorrow looks like", "what have i got on later", "what's friday looking like"] {
+            #expect(Hands.intent(said) == .calendar, "\(said)")
+        }
+        for talk in ["tell me what love looks like", "what have i got on my shirt", "tell me what tomorrow looks like in your dreams"] {
+            #expect(Hands.intent(talk) == nil, "\(talk)")
+        }
     }
 }

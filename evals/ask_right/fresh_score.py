@@ -43,6 +43,7 @@ for r,g in zip(rows,got):
             a,b=norm(have),norm(v)
             if key=='kind' and a=='umbrella': a='rain'
             if key=='title': a=a.removeprefix('the '); b=b.removeprefix('the ')
+            if key=='mood': a=a.replace('-',''); b=b.replace('-','')  # lo-fi is lofi
             if key=='items': a,b=set(a.replace('|',' | ').split(' | ')),set(b.replace('|',' | ').split(' | '))
             if key=='list': a=a.replace('groceries','grocery'); b=b.replace('groceries','grocery')
             if a!=b: why.append(f'{key}: {have!r} != {v!r}')

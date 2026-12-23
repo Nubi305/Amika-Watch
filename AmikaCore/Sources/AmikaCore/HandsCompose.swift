@@ -139,12 +139,25 @@ public enum HandsCompose {
             }
             // ask-right step 4: "text Dana the keys are under the mat" with no "that" or "saying": the name is
             // Dana and the rest is the message, never a name of seven words with nothing to say.
+            // Step 5: "text my friend Kofi": who they are to them, then their name. The name is who; nothing is said yet.
+            if kind == .message, body == nil, let named = relationThenName(name) { return ComposeOrder(kind: .message, to: named) }
             if kind == .message, body == nil, let parts = nameThenWords(name) { return ComposeOrder(kind: .message, to: parts.to, body: String(parts.body.prefix(maxBody))) }
             // the lead's review, NIT 8: "facetime Sam" opens FaceTime, not a phone call
             let asked = kind == .call && low.range(of: #"\b(?:facetime|video (?:call|chat))\b"#, options: .regularExpression) != nil ? .facetime : kind
             return ComposeOrder(kind: asked, to: name, body: body.map { String($0.prefix(maxBody)) })
         }
         return nil
+    }
+
+    static let relations: Set<String> = ["friend", "sister", "brother", "mom", "mum", "mother", "dad", "father", "wife", "husband", "partner", "boss",
+        "cousin", "aunt", "uncle", "neighbour", "neighbor", "colleague", "coworker", "girlfriend", "boyfriend", "son", "daughter", "roommate", "flatmate",
+        "mate", "buddy", "pal", "landlord", "manager", "doctor", "dentist", "nephew", "niece", "grandma", "grandpa"]
+    /// "my friend Kofi": Kofi. Only "my", one of the closed set, and one word with a capital that is not theirs ("I'm").
+    static func relationThenName(_ who: String) -> String? {
+        let words = who.split(separator: " ").map(String.init)
+        guard words.count == 3, words[0].lowercased() == "my", relations.contains(words[1].lowercased()), words[2].first?.isUppercase == true,
+              !["i", "i'm", "i'll", "i've", "i'd"].contains(words[2].lowercased()), words[2].allSatisfy({ $0.isLetter }) else { return nil }
+        return words[2]
     }
 
     /// A "who" that is more than a name: the name (one word; two when both carry a capital; "my" and one word) and

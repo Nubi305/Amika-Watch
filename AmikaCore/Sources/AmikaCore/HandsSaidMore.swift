@@ -35,7 +35,7 @@ enum HandsSaidMore {
     /// The ask said, never left out: "tell Dana the joke was bad" is talk, "can you tell Dana I'm late" is an order.
     static let asked = String(ask.dropLast())
     static let want = #"(?:(?:can|could|may)\s+i\s+(?:get|have)|let\s+me\s+(?:get|have)|lemme\s+(?:get|have)|give\s+me|get\s+me|gimme|i\s+need|i\s+want|i'd\s+like|i\s+would\s+like|i'll\s+need|we\s+need|need)"#
-    static let end = #"(?:\s+(?:please|pls|plz|for\s+me|thanks|thank\s+you|real\s+quick|quickly|now|right\s+now))*\W*$"#
+    static let end = #"(?:[\s,]+(?:please|pls|plz|for\s+me|thanks|thank\s+you|real\s+quick|quickly|now|right\s+now))*\W*$"#
     static let length = HandsSaidOrders.length
     /// A clock time they can only mean one way: am or pm is said.
     static let clockNC = #"\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)"#
@@ -179,6 +179,10 @@ enum HandsSaidMore {
         Form(pattern: lead + #"how\s+(?:busy|booked|full|packed)\s+(?:am\s+i|is\s+my\s+day|is\s+my\s+calendar)\s+(?:on\s+)?"# + dayPart + end, order: "what's on my calendar $1", days: [1]),
         Form(pattern: lead + #"how(?:\s+does|\s+is|'s)\s+(?:my\s+)?"# + dayPart + #"\s+look(?:ing)?"# + end, order: "what's on my calendar $1", days: [1]),
         Form(pattern: lead + #"what\s+does\s+(?:my\s+)?"# + dayPart + #"\s+look\s+like"# + end, order: "what's on my calendar $1", days: [1]),
+        Form(pattern: lead + ask + #"(?:(?:tell|show)\s+me\s+)?what\s+(?:my\s+)?"# + dayPart + #"\s+looks\s+like"# + end, order: "what's on my calendar $1", days: [1]),
+        Form(pattern: lead + #"what(?:'?s|\s+is)\s+(?:my\s+)?"# + dayPart + #"\s+looking\s+like"# + end, order: "what's on my calendar $1", days: [1]),
+        Form(pattern: lead + #"what\s+(?:do\s+i\s+have|have\s+i\s+got|am\s+i\s+doing|i\s+got)(?:\s+(?:on|going\s+on|planned|scheduled|lined\s+up|booked|coming\s+up))?\s+(?:later|later\s+on|later\s+today|for\s+the\s+rest\s+of\s+(?:the|my)\s+day)"# + end,
+             order: "what's on my calendar today"),
         Form(pattern: lead + #"anything\s+(?:on|planned|happening|going\s+on|booked)\s+(?:for\s+|on\s+)?"# + dayPart + end, order: "what's on my calendar $1", days: [1]),
         Form(pattern: lead + #"what(?:'?s|\s+is)\s+(?:happening|going\s+on|planned|coming\s+up|on)\s+(?:for\s+|on\s+)?"# + dayPart + end, order: "what's on my calendar $1", days: [1]),
         Form(pattern: lead + ask + #"(?:show|read|tell|give)\s+(?:me\s+)?(?:my|the)\s+(?:calendar|schedule|agenda|diary)(?:\s+for)?(?:\s+"# + dayPart + ")?" + end,
@@ -235,19 +239,24 @@ enum HandsSaidMore {
 
     // MARK: music
 
-    static let musicWord = "(?:music|songs|tunes)"
+    static let musicWord = "(?:music|songs|tunes|stuff)"
+    /// What the music is for, said after it: "while I cook", "for dinner", "in the background". Short, and only
+    /// after a play verb and a known mood.
+    static let musicFor = #"(?:\s+on)?(?:\s+(?:while|for|in|as|during)\s+[a-z' ]{1,30}?)?"#
     static let musicThing = "(?:music|song|track|tune|tunes|playlist|album|audio)"
     /// The moods and genres the music reader knows (HandsMusic.moodWords): a closed set, so "put on some weight" and
     /// "play some football" are read by no form.
     static let mood = "(" + HandsMusic.moodAlternatives + ")"
-    static let playVerb = #"(?:play|put\s+on|throw\s+on|stick\s+on|pop\s+on|queue\s+up|cue\s+up|spin|blast|let'?s\s+(?:hear|have)|can\s+(?:we|i)\s+(?:have|hear)|i\s+(?:want|wanna|would\s+like|'d\s+like)\s+to\s+(?:hear|listen\s+to))"#
+    static let playVerb = #"(?:play|put\s+on|throw\s+on|stick\s+on|pop\s+on|queue\s+up|cue\s+up|spin|blast|let'?s\s+(?:hear|have)|(?:can|could)\s+(?:we|i)\s+(?:have|hear)|i\s+(?:want|wanna|would\s+like|'d\s+like)\s+to\s+(?:hear|listen\s+to))"#
     static let music: [Form] = [
-        // play verb × some / something × a known mood
-        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?(?:some|a\s+bit\s+of|a\s+little)\s+"# + mood + #"(?:\s+"# + musicWord + ")?" + end, order: "play some $1 music"),
-        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?something\s+"# + mood + end, order: "play something $1"),
-        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?"# + mood + #"\s+"# + musicWord + end, order: "play some $1 music"),
+        // play verb × some / something × a known mood × what it is for
+        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?(?:some|a\s+bit\s+of|a\s+little)\s+"# + mood + #"(?:\s+"# + musicWord + ")?" + musicFor + end, order: "play some $1 music"),
+        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?something\s+"# + mood + musicFor + end, order: "play something $1"),
+        Form(pattern: lead + ask + playVerb + #"\s+(?:me\s+)?"# + mood + #"\s+"# + musicWord + musicFor + end, order: "play some $1 music"),
+        Form(pattern: lead + ask + #"(?:put|stick|throw|pop|get)\s+(?:some\s+|a\s+bit\s+of\s+)?"# + mood + #"\s+"# + musicWord + #"\s+on"# + musicFor + end, order: "play some $1 music"),
+        Form(pattern: lead + #"(?:(?:have\s+you\s+)?got|do\s+you\s+have)\s+any\s+"# + mood + #"\s+"# + musicWord + musicFor + end, order: "play some $1 music"),
         // a wish × a known mood × "music"
-        Form(pattern: lead + "(?:" + want + #"|i'?m\s+in\s+the\s+mood\s+for|i\s+fancy|how\s+about|start)\s+(?:some\s+|a\s+bit\s+of\s+|a\s+little\s+)?"# + mood + #"\s+"# + musicWord + end, order: "play some $1 music"),
+        Form(pattern: lead + "(?:" + want + #"|i'?d\s+love|i'?m\s+in\s+the\s+mood\s+for|i\s+fancy|how\s+about|start)\s+(?:some\s+|a\s+bit\s+of\s+|a\s+little\s+)?"# + mood + #"\s+"# + musicWord + musicFor + end, order: "play some $1 music"),
         // controls: verb × the music (a bare "pause", "stop", "next" or "skip" is never read)
         Form(pattern: lead + ask + #"(?:stop|pause|halt|kill|cut|hold|turn\s+off|shut\s+off|switch\s+off)\s+(?:the|this|that|my)\s+"# + musicThing + end, order: "pause the music"),
         Form(pattern: lead + ask + #"turn\s+(?:the|this|that|my)\s+"# + musicThing + #"\s+off"# + end, order: "pause the music"),
@@ -280,6 +289,12 @@ enum HandsSaidMore {
         // no words yet: she asks what it should say
         Form(pattern: lead + ask + #"(?:send|shoot|drop|write|fire\s+off)\s+"# + person + #"\s+"# + msgSize + msgWord + end, order: "text $1"),
         Form(pattern: lead + ask + #"(?:send|shoot|drop|write|fire\s+off|type)\s+"# + msgSize + msgWord + #"\s+to\s+"# + person + end, order: "text $1"),
+        // "can you message Ravi for me?" is asked; with no ask a question mark makes it a question ("text Sam?")
+        Form(pattern: lead + asked + #"(?:text|txt|message|msg)\s+"# + person + end, order: "text $1"),
+        Form(pattern: lead + #"(?:text|txt|message|msg)\s+"# + person + #"(?:[\s,]+(?:please|pls|for\s+me|now|real\s+quick))+[\s.!]*$"#, order: "text $1"),
+        // a wish to write to someone, with no words: she asks what it should say and opens nothing
+        Form(pattern: lead + #"(?:i\s+(?:want|need|wanna|gotta|have)\s+to|i\s+(?:'d|would)\s+like\s+to|i'd\s+like\s+to|let'?s|let\s+me)\s+(?:text|txt|message|msg|(?:send|write)\s+"# + msgSize + msgWord + #"\s+to)\s+"# + person + end, order: "text $1"),
+        Form(pattern: lead + #"(?:new|a)\s+"# + msgWord + #"\s+(?:to|for)\s+"# + person + end, order: "text $1"),
         // calls
         Form(pattern: lead + ask + #"give\s+"# + person + #"\s+a\s+(?:quick\s+)?(?:call|ring|bell|buzz|phone\s+call)"# + end, order: "call $1"),
         Form(pattern: lead + ask + #"(?:call|ring|phone)\s+"# + person + #"\s+up"# + end, order: "call $1"),
@@ -318,7 +333,7 @@ enum HandsSaidMore {
     /// like" is today, not the next 24 hours. Read before them.
     static let firsts: [(pattern: HandsPattern, order: String)] = [
         (HandsPattern(lead + ask + #"unpause\s+(?:the|my|that|this)\s+"# + musicThing + end), "resume the music"),
-        (HandsPattern(lead + #"(?:what\s+does\s+my\s+day\s+look\s+like|how\s+does\s+my\s+day\s+look|how(?:'?s|\s+is)\s+my\s+day\s+looking)"# + end), "what's on my calendar today"),
+        (HandsPattern(lead + #"(?:(?:(?:tell|show)\s+me\s+)?what\s+my\s+day\s+looks\s+like|what\s+does\s+my\s+day\s+look\s+like|what(?:'?s|\s+is)\s+my\s+day\s+looking\s+like|how\s+does\s+my\s+day\s+look|how(?:'?s|\s+is)\s+my\s+day\s+looking)(?:\s+today)?"# + end), "what's on my calendar today"),
     ]
 
     static let forms: [Form] = timers + reminders + alarms + calendar + lists + weather + music + compose + health + other

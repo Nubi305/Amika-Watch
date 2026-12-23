@@ -155,9 +155,12 @@ public enum Hands {
         if let first = HandsSaidMore.firsts.first(where: { $0.pattern.matches(canon) }) { return (first.order, []) }
         let plain = HandsSaidTimes.plain(canon)
         if let found = ruled(plain) { return (HandsSaidTimes.days(plain, intent: found), []) }
-        for read in HandsSaidMore.reads(plain) where ruled(read.order) != nil { return (read.order, read.free) }
+        if let read = firstRuled(HandsSaidMore.reads(plain)) { return (read.order, read.free) }
         return (canon, [])
     }
+
+    /// The first reading whose order the rules read: a form never stands in for the rules.
+    static func firstRuled(_ reads: [HandsSaidMore.Read]) -> HandsSaidMore.Read? { reads.first { ruled($0.order) != nil } }
 
     /// What the rules read in a turn already in their forms.
     static func ruled(_ text: String) -> HandsIntent? {
@@ -974,9 +977,17 @@ extension Hands {
                 return HandsSlot.untimedThing(text) != nil ? HandsReply(text: HandsReminder.askWhen) : nil
             }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
-            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text,
+            // Step 5: leftover words that are only the order's own ("for", "put a") are no thing: it has no words yet.
+            var thing = r.text, line = answer.text
+            if thing != HandsReminder.defaultText, HandsSaidTimes.thing(of: words) == HandsReminder.defaultText {
+                for join in ["to", "about"] where line.hasSuffix(" \(join) \(HandsReminder.you(thing)).") {
+                    line = String(line.dropLast(" \(join) \(HandsReminder.you(thing)).".count)) + "."
+                }
+                thing = HandsReminder.defaultText
+            }
+            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: thing,
                                        strength: strength, every: every)
-            let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
+            let said = [line, strength.confirmation].compactMap { $0 }.joined(separator: " ")
             // ask-right step 4: the day they named is the day she rings, or she asks.
             var made = HandsSaidTimes.checked(HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed), said: text, clock: clock)
             // Step 5: "remind me at 5pm", then "to pick up the parcel": the one with no words yet, set for that same

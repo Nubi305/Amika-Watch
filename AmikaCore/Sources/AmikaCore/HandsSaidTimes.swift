@@ -58,6 +58,26 @@ enum HandsSaidTimes {
         }
     }
 
+    /// Step 5: words that are the order itself or its when, never a thing to be reminded of. "set a reminder for
+    /// tomorrow at 9am" leaves "for", "i want a reminder at 6 this evening" leaves "i": the reminder has no words yet.
+    static let orderOnly: Set<String> = ["i", "i'd", "we", "want", "need", "would", "like", "can", "could", "will", "you", "please", "just", "set",
+        "put", "make", "create", "add", "get", "have", "give", "me", "a", "an", "another", "new", "quick", "one", "reminder", "remind", "in", "for", "up",
+        "the", "this", "afternoon", "evening", "morning", "tonight", "today", "later", "night", "at", "on", "by"]
+    /// What a reminder order is for, or the default when the leftover words are only the order's own and no
+    /// "to / about / that" joins them to the order.
+    static func thing(of order: String) -> String {
+        // read as HandsReminder.answer reads it (the spoken clock first), whatever the day
+        let clock = HandsClock(now: Date(timeIntervalSince1970: 0), timeZone: TimeZone(secondsFromGMT: 0) ?? .current)
+        let rest = HandsReminder.whenSlotted(HandsReminder.clockWords(HandsReminder.ownClause(SpokenForms.canon(order))), clock, dayRule: true).1
+        let what = HandsReminder.what(rest).what
+        guard what != HandsReminder.defaultText else { return what }
+        let words = what.lowercased().split(whereSeparator: { !($0.isLetter || $0 == "'") }).map(String.init)
+        guard !words.isEmpty, words.allSatisfy(orderOnly.contains) else { return what }
+        let low = SpokenForms.oneSpace(order).lowercased()
+        for join in ["to", "about", "that", "of"] where low.contains(" \(join) \(what.lowercased())") { return what }
+        return HandsReminder.defaultText
+    }
+
     /// An add order's rest with its when cut off the end: what stays is the title's words.
     static func title(of rest: String) -> String {
         HandsPattern(#"(?:\s+(?:on|this|for|at))?\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|tonight)(?:\s+(?:at\s+)?"# + clockish + #")?\W*$"#).sub("", rest)

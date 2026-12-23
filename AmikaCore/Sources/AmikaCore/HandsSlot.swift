@@ -122,7 +122,7 @@ public struct HandsSlot: Sendable, Equatable {
         }
         if read == nil, asked == nil, let order = follow?.wordless, Self.goesOn.matches(said) {
             let whole = order + " " + said.trimmingCharacters(in: .whitespacesAndNewlines)
-            if Hands.intent(whole) == .reminder, HandsReminder.askedFor(whole) != HandsReminder.defaultText { read = (.reminder, whole, nil) }
+            if Hands.intent(whole) == .reminder, HandsSaidTimes.thing(of: whole) != HandsReminder.defaultText { read = (.reminder, whole, nil) }
         }
         if read == nil, asked == nil, let kind = follow?.booked, let order = Self.changeFollowUp(said, kind: kind), let intent = Hands.intent(order) {
             read = (intent, order, nil)
@@ -149,7 +149,7 @@ public struct HandsSlot: Sendable, Equatable {
         if let r = read, r.intent == .compose, let o = HandsCompose.order(Hands.said(r.text).text), o.kind == .message, o.body == nil {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, composeTo: o.to)
         }
-        if let r = read, r.intent == .reminder, Self.bareOrder(r.text) != .reminder, HandsReminder.askedFor(r.text) == HandsReminder.defaultText {
+        if let r = read, r.intent == .reminder, Self.bareOrder(r.text) != .reminder, HandsSaidTimes.thing(of: r.text) == HandsReminder.defaultText {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, wordless: Self.flat(r.text))
         }
         if let r = read, r.intent == .timer || r.intent == .alarm {
@@ -447,11 +447,11 @@ public struct HandsSlot: Sendable, Equatable {
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil && placeAgain.regex != nil
             && otherOne.regex != nil && pronoun.regex != nil && factQuestion.regex != nil && musicBack.regex != nil && musicNext.regex != nil }
 
-    /// What an untimed errand reminder is for ("to water the plants"), or nil.
     /// A turn that goes on with a reminder's thing: "to pick up the parcel", "about the rent".
     /// "To be honest…", "about time" and "to me that's…" go on with nothing: talk.
     static let goesOn = HandsPattern(#"^\W*(?:to\s+(?!be\b|me\b|you\b|him\b|her\b|them\b|us\b|think\b)[a-z]+\s+\S|about\s+(?!time\b|right\b|it\b|that\b|to\b)[a-z]+)"#)
 
+    /// What an untimed errand reminder is for ("to water the plants"), or nil.
     static func untimedThing(_ said: String) -> String? {
         let flat = SpokenForms.canon(MemoryRules.straight(said))
         guard let thing = untimed.search(flat)?.group(1), !untimedNot.matches(thing),

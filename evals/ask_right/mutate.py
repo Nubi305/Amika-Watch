@@ -19,7 +19,7 @@ ROWS = [
      "for words in HandsSaidVet.readings(HandsSaidVet.words(said ?? heard), short: false) {", "for words in [String]() {"),
     ("rules first", "Hands.swift", "if let found = ruled(plain) {", "if false, let found = ruled(plain) {"),
     ("a form's order must be one the rules read", "Hands.swift",
-     "where ruled(read.order) != nil {", "where ruled(read.order) != nil || true {"),
+     "reads.first { ruled($0.order) != nil }", "reads.first { ruled($0.order) != nil || true }"),
     ("wordless reminder only is replaced", "Hands.swift",
      "$0.text == HandsReminder.defaultText && abs(", "abs("),
     ("longest turn a form reads", "HandsSaidMore.swift", "guard text.count <= longest else", "guard text.count <= 1_000_000 else"),
