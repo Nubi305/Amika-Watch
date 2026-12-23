@@ -6,6 +6,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her first word, later in a conversation (the lead, 2026-12-23; docs/PHONE_FIRST.md "The learn call beside her turn")
+- On an iPhone with 6.5 GB of memory or more, her learn call (what to remember, after each turn) now runs in a small
+  context of its own, so her next turn reads only what is new and not the whole conversation again. It was a Lab
+  switch, off; the switch still decides once touched. Measured before on Linux: peak memory 1.0313x, every reply the
+  same. Why now: on the product bar's simulator her first word came 7 s after Send on turn 3 and 26 s on turn 35.
+  Not measured: any iPhone.
+
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
   one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
