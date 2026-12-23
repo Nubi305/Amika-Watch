@@ -53,7 +53,7 @@ final class LiteVoice {
     @ObservationIgnored private var running = false
 
     /// Downloaded voice files (her Kokoro voice, and the VAD in a build without it), with their record (LiteVoiceRecord).
-    static let downloadFolder: URL = {
+    nonisolated static let downloadFolder: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("LiteModels", isDirectory: true)
     }()
