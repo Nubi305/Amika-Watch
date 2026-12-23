@@ -1,0 +1,40 @@
+{"id":"p01","turns":["remind me to take the bins out at 8 tonight"],"actions":["book:reminder"],"detail":{"at":"2026-12-01 20:00"}}
+{"id":"p02","turns":["wake me at quarter to seven tomorrow"],"actions":["book:alarm"],"detail":{"at":"2026-12-02 06:45"}}
+{"id":"p03","turns":["start a 25 minute timer for the bread"],"actions":["book:timer"],"detail":{"secs":"1500"}}
+{"id":"p04","turns":["what reminders have I got"],"intent":"listReminders"}
+{"id":"p05","setup":["set an alarm for 7am tomorrow"],"turns":["push my alarm back to 7:30"],"actions":["book:alarm","cancel:alarm"],"detail":{"at":"2026-12-02 07:30"}}
+{"id":"p06","setup":["set a timer for 10 minutes"],"turns":["kill the timer"],"actions":["cancel:timer"]}
+{"id":"p07","turns":["what's on my calendar tomorrow"],"intent":"calendar","says":"Dentist"}
+{"id":"p08","turns":["am I free Thursday evening"],"intent":"calendar","says":"not free"}
+{"id":"p09","turns":["put the vet on my calendar for Friday at 4","yes"],"actions":["add_event"],"detail":{"at":"2026-12-04 16:00"}}
+{"id":"p10","turns":["move my dentist appointment to 4","yes"],"actions":["move_event"],"detail":{"title":"Dentist","at":"2026-12-02 16:00"}}
+{"id":"p11","turns":["can you push lunch with Sam back to 1:30","yes"],"actions":["move_event"],"detail":{"title":"Lunch with Sam","at":"2026-12-04 13:30"}}
+{"id":"p12","turns":["cancel the haircut on Saturday","yes"],"actions":["remove_event"],"detail":{"title":"Haircut"}}
+{"id":"p13","turns":["reschedule dinner with Priya to Friday at 8","yes"],"actions":["move_event"],"detail":{"title":"Dinner with Priya","at":"2026-12-04 20:00"}}
+{"id":"p14","turns":["I can't make the gym tonight, take it off my calendar","yes"],"actions":["remove_event"],"detail":{"title":"Gym"}}
+{"id":"p15","turns":["delete the team sync from my calendar","yes"],"actions":["remove_event"],"detail":{"title":"Team sync"}}
+{"id":"p16","turns":["move my 9:30 tomorrow to 11","yes"],"actions":["move_event"],"detail":{"title":"Standup","at":"2026-12-02 11:00"}}
+{"id":"p17","turns":["add oat milk and eggs to the shopping list"],"actions":["list_add"],"detail":{"items":"oat milk|eggs"}}
+{"id":"p18","setup":["add bread to the shopping list"],"turns":["what's on my shopping list"],"intent":"listRead","says":"bread"}
+{"id":"p19","setup":["add bread to the shopping list"],"turns":["take bread off the shopping list"],"actions":["list_remove"],"detail":{"items":"bread"}}
+{"id":"p20","turns":["do I need an umbrella tomorrow"],"actions":["weather"],"detail":{"day":"1"}}
+{"id":"p21","turns":["how cold is it outside"],"actions":["weather"]}
+{"id":"p22","turns":["where's the nearest pharmacy"],"actions":["places"],"detail":{"kind":"near"}}
+{"id":"p23","turns":["how long will it take to get to the airport"],"actions":["places"],"detail":{"kind":"route"}}
+{"id":"p24","turns":["put on some jazz"],"actions":["music_play"]}
+{"id":"p25","turns":["skip this song"],"actions":["music_next"]}
+{"id":"p26","turns":["who painted the Mona Lisa"],"actions":["facts"]}
+{"id":"p27","turns":["text Priya that I'm running ten minutes late"],"actions":["compose_message"],"detail":{"to":"Priya"}}
+{"id":"p28","turns":["call my sister"],"actions":["compose_call"],"detail":{"to":"my sister"}}
+{"id":"p29","turns":["what's Sam's number"],"actions":["contact"],"detail":{"who":"Sam"}}
+{"id":"p30","turns":["do you have a phone number for Priya"],"actions":["contact"],"detail":{"who":"Priya"}}
+{"id":"p31","turns":["how did I sleep last night"],"actions":["health"],"detail":{"kind":"sleep"}}
+{"id":"p32","turns":["run my morning shortcut"],"actions":["shortcut"]}
+{"id":"p33","turns":["remind me to buy stamps when I leave work"],"intent":"placeReminder"}
+{"id":"p34","setup":["set a timer for 10 minutes"],"turns":["what did you do for me today"],"intent":"didToday"}
+{"id":"p35","turns":["my dentist moved to a new building"],"talk":true}
+{"id":"p36","turns":["I had to cancel lunch with Sam, I feel awful about it"],"talk":true}
+{"id":"p37","turns":["what's Sam's problem with me"],"talk":true}
+{"id":"p38","turns":["what did you think of me today"],"talk":true}
+{"id":"p39","turns":["I keep moving the gym to tomorrow and never going"],"talk":true}
+{"id":"p40","turns":["I wish I could cancel dinner on Thursday"],"talk":true}
