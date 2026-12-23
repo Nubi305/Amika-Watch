@@ -292,3 +292,31 @@ Unsure (self-check): The note says release-qa lists five app faults, but the bri
 `node .context-librarian/cli.mjs show D-27830 D-27838` returned 'no entry' for both. The commits of batch68 cite them, so read the commit message for the reason.
 
 <!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3655 tool"],"by":["claude-code"]} -->
+
+## D-34619 Her message notification carries no picture without imported art
+Decision: PhoneMessageFace draws her face from HerLookSource on `.notification`. With no imported art there is no picture, as PhoneHerPicture already does for reminders; her name and line still show.
+Why: the lead settled it for reminders: with nothing imported a notification carries no picture, because a glow would say nothing there.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4012 agent","79e0347f:L4013 agent","79e0347f:L4018 tool"],"by":["claude-code"]} -->
+
+## D-34620 A flagged Quick Idea or errand is care for the wrist
+Decision: a flagged idea or errand shows the one crisis card on the Watch, and the test aFlaggedIdeaOrErrandIsCareForTheWrist pins it.
+Why: merge commit ea50937fc: 'a flagged idea or errand is care for the wrist'.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L4026 tool","79e0347f:L4035 agent"],"by":["claude-code"]} -->
+
+## D-34621 A dimmed Watch in a care episode keeps her face with care true
+Decision: SurfaceAlwaysOn.show(on: true, entry:) returns `.face(.idle, next: nil, care: true)` during a care episode; the test inACareEpisodeTheWatchRaisesNothing now expects that.
+Why: not stated. The test expected care false and failed at L3938 with 'recorded an issue'; the expectation was changed to match.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3938 tool","79e0347f:L3954 agent"],"by":["claude-code"]} -->
+
+## F-ci-34608 A bash 'Terminated' line can corrupt a screenshot's base64 in the CI log
+In job 158556315892's log, line 546 held `.github/scripts/storm_shots.sh: line 75: 91886 Terminated: 15 python3 .github/scripts/storm_hangs.py watch ...` inside the base64 of pack/iphone-widget.png, so the image showed a grey band. Bash prints it when took() kills the background hangs watcher while the pictures are printed. Removing that one line and decoding again gave a clean picture. Fix not yet applied: keep only base64 lines between SCREENSHOT-BEGIN and SCREENSHOT-END in screens_from_log.py, or `wait` or disown the hangs watcher after the kill in storm_shots.sh.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3968 agent","79e0347f:L3973 agent","79e0347f:L3975 tool","79e0347f:L3981 tool","79e0347f:L3988 agent"],"by":["claude-code"]} -->
+
+## F-tools-34603 send_message from this session is refused: elevated_session_untrusted_device
+`mcp__claude-code-remote__send_message` returned `non-retryable (elevated_session_untrusted_device)`: a session that has or had an owner's computer attached cannot message other sessions. Nothing was sent, and the owner must send it from a trusted device. Report such findings in the final reply instead of retrying.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3989 agent","79e0347f:L3993 tool","79e0347f:L4001 agent"],"by":["claude-code"]} -->
