@@ -217,6 +217,8 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
                      f"slow-tenth={s.tenth} last={then.tenth if then else 'not-measured'} late={s.late}/{s.turns} last={f'{then.late}/{then.turns}' if then else 'not-measured'}")
     lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
               f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
+    lines += [f"RELEASE-CHECK this build closes '{what}': {by}" for what, by in record.device.fixed]
+    lines += release_device.only_there(record.device)
     if why:
         lines += [f"RELEASE-CHECK refused: {w}" for w in why]
         lines.append(f"RELEASE-CHECK HOLD {record.sha[:9]}: {FOLDER}/{record.build}.md does not allow an upload "

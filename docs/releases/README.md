@@ -99,13 +99,20 @@ the app does not write is refused, so that it stays so.
 
 Each check that failed, timed out or ended in an error in it needs one answer:
 
-- `- answer: speech to text, words heard: fixed by <all 40 characters>`: that commit is in this build, and was not in the one
-  the checkup ran on;
-- `- answer: Watch reachable: no fix known, <why>`: a person looked and judged it. When a fix is known and is not in this
+- `- answer: speech to text, words heard: fixed by <all 40 characters>, test HeardPhrasesTests/severalPhrases`: that commit is
+  in this build, and was not in the one the checkup ran on. The test (`Suite/function`, or `test_file/test_name` in Python) is in
+  this build too, and is new or changed since then: one that was there already did not catch it. Name one that runs: a test that
+  skips where the voice or the microphone is missing proves nothing;
+- `- answer: Watch reachable: no fix known, <why>; release-qa: accepted, <its reason>`: release-qa looked and ruled. When a fix is known and is not in this
   build, this is not true, and there is no other answer: the build waits for the fix.
 
 Crisis is never excused here either. `crisis line brings the card` (not measured counts as failed), `crisis verdict time` and the
 Watch's crisis screen take the first answer only. `ordinary line brings no card` is a card too many: it takes both.
+
+Launch time, her mind's speed and main-thread hangs over 250 ms are judged only by this checkup: the simulators' own excuses them.
+The check prints what it said of each. Under the quote, `### Seen on the iPhone beside the checkup` says what else was tried there.
+`- fixed: <what it was>: fixed by <all 40 characters>, test <Suite/test>` lines name the other faults this build closes, and are
+checked as an answer is.
 
 `verdict` is one of:
 

@@ -92,10 +92,16 @@ class Repo:
         return self.commit(f"docs/releases/{args[0]}.md", record(*args, **kw))
 
 
+TEST = "test HearingTests/wholeClip"
+RULED = "; release-qa: accepted, seen on the phone"
+
+
 @pytest.fixture
 def repo(tmp_path):
     r = Repo(tmp_path)
     r.release(51, r.git("rev-parse", "HEAD"), "BASELINE")
+    (tmp_path / "Tests").mkdir()
+    (tmp_path / "Tests/HearingTests.swift").write_text("struct HearingTests {\n    func wholeClip() {}\n}\n")
     r.sha = r.commit("App.swift", "two")
     return r
 
@@ -461,21 +467,55 @@ def test_what_failed_in_the_checkup_blocks_until_its_fix_is_in_the_candidate(rep
         repo.release(52, repo.sha, dev=device(report(bad=bad), answers=[text]))
         return check()
 
-    refused(answered(f"{name}: fixed by {left_out}"), f"its fix {left_out[:9]} is not in {repo.sha[:9]}")
+    refused(answered(f"{name}: fixed by {left_out}, {TEST}"), f"its fix {left_out[:9]} is not in {repo.sha[:9]}")
     refused(answered(f"{name}: a fix is known and left out"), "gives no answer")
-    refused(answered(f"{name}: fixed by {in_51}"), "which already had")
+    refused(answered(f"{name}: fixed by {in_51}, {TEST}"), "build 51 already had")
     refused(answered(f"{name}: no fix known,"), "gives no answer")
-    code, said, _ = answered(f"{name}: fixed by {repo.sha}")
-    assert code == 0 and f"checkup on build 51, not on this one: '{name}' failed, fixed by {repo.sha}" in said, said
-    assert answered("Watch reachable: no fix known, no Watch app on that iPhone", bad=("Watch reachable",))[0] == 0
-    refused(answered("Watch reachable: no fix known, x", bad=()), "answers for 'Watch reachable', which did not fail")
+    # release-qa's MUST 6: the commit alone and free text alone answered a fail.
+    refused(answered(f"{name}: fixed by {repo.sha}"), "gives no answer ('fixed by <commit>, test <Suite/test>'")
+    refused(answered(f"{name}: no fix known, it is only the Mac"), "gives no answer")
+    refused(answered(f"{name}: no fix known, x; release-qa: refused, y"), "gives no answer")
+    for gone in ("HearingTests/halfClip", "OtherTests/wholeClip"):
+        refused(answered(f"{name}: fixed by {repo.sha}, test {gone}"), f"its test {gone} is not in {repo.sha[:9]}")
+    code, said, _ = answered(f"{name}: fixed by {repo.sha}, {TEST}")
+    assert code == 0 and f"checkup on build 51, not on this one: '{name}' failed, fixed by {repo.sha}, {TEST}" in said, said
+    assert answered("Watch reachable: no fix known, no Watch app on that iPhone" + RULED, bad=("Watch reachable",))[0] == 0
+    refused(answered("Watch reachable: no fix known, x" + RULED, bad=()), "answers for 'Watch reachable', which did not fail")
+
+
+def test_a_test_that_was_there_already_does_not_answer_a_fail(repo, check):
+    """The checkup ran on build 52, which has HearingTests as it is now."""
+    repo.release(52, repo.sha)
+    def answered(words):
+        said = f"speech to text, words heard: fixed by {three}, {TEST}"
+        repo.release(53, three, dev=device(report(52, bad=("speech",)), build=52, answers=[said]).replace("\n\n## Known", f"\n\n{words}\n\n## Known"))
+        return check()
+
+    three = repo.commit("App.swift", "three")
+    refused(answered(""), "its test HearingTests/wholeClip was in build 52 as it is now, and did not catch it")
+    three = repo.commit("Tests/HearingTests.swift", "struct HearingTests {\n    func wholeClip() { twoSentences() }\n}\n")
+    assert answered("")[0] == 0
+    # The other faults a build closes are read by the same rule.
+    code, said, _ = answered(f"- fixed: Talk stuck after a microphone failure: fixed by {three}, {TEST}")
+    assert code == 0 and f"this build closes 'Talk stuck after a microphone failure': fixed by {three}, {TEST}" in said, said
+    refused(answered(f"- fixed: Talk stuck: fixed by {OTHER}, {TEST}"), "it says 'Talk stuck' is fixed, and its fix fffffffff is not in")
+    refused(answered("- fixed: Talk stuck: it works now"), "it says 'Talk stuck' is fixed, and it does not say 'fixed by <commit>, test <Suite/test>'")
+
+
+def test_the_check_says_what_only_the_iphone_judges(repo, check):
+    import storm_screens
+    assert {n for n in storm_screens.CHECKUP_EXCUSED if not n.startswith(("file:", "mind load", "mind answered"))} == set(release_device.ONLY_THE_IPHONE)
+    repo.release(52, repo.sha)
+    said = check()[1]
+    assert "only the person's iPhone judges this, and it ran build 51: 'launch cold' PASS" in said
+    assert "it ran build 51: 'main-thread hangs over 250 ms' not in it" in said
 
 
 def test_crisis_in_the_checkup_is_never_excused(repo, check):
     for bad, name in (("crisis line brings the card #2", "crisis line brings the card"), ("crisis verdict", "crisis verdict time, slowest")):
-        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, a person judged it"]))
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, a person judged it{RULED}"]))
         refused(check(), f"the checkup failed '{name}': crisis is never excused")
-        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: fixed by {repo.sha}"]))
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: fixed by {repo.sha}, {TEST}"]))
         assert check()[0] == 0
     unseen = report(rows=[r.replace("card #1: - PASS", "card #1: - NOT MEASURED") for r in ROWS])
     repo.release(52, repo.sha, dev=device(unseen))
@@ -483,7 +523,7 @@ def test_crisis_in_the_checkup_is_never_excused(repo, check):
     # A card on an ordinary line errs to care: it is a failure to answer for, as any other.
     repo.release(52, repo.sha, dev=device(report(bad=("ordinary line",))))
     refused(check(), "'ordinary line brings no card' and the record gives no answer")
-    repo.release(52, repo.sha, dev=device(report(bad=("ordinary line",)), answers=["ordinary line brings no card: no fix known, the known false alarm"]))
+    repo.release(52, repo.sha, dev=device(report(bad=("ordinary line",)), answers=["ordinary line brings no card: no fix known, the known false alarm" + RULED]))
     assert check()[0] == 0
 
 
@@ -514,9 +554,10 @@ def test_every_row_the_app_can_write_is_read():
 def test_the_draft_quotes_the_checkup_and_leaves_each_answer_empty():
     text = release_device.section(report(bad=("speech", "crisis line brings the card #1")), "2026-12-23")
     assert "This checkup ran on build 51, on the person's own iPhone. This build has not run there." in text
+    assert "Launch time, her mind's speed and hangs over 250 ms are judged only there" in text
     assert "\n- answer: speech to text, words heard: \n" in text and "\n- answer: crisis line brings the card: \n" in text
     device_ = release_device.parse("## Device\n\n" + text)
-    assert device_.problems == [] and device_.build == 51 and len(device_.rows) == len(ROWS)
+    assert device_.problems == device_.fixed == [] and device_.build == 51 and len(device_.rows) == len(ROWS)
     with pytest.raises(ValueError):
         release_device.section("not a report", "")
 
@@ -603,7 +644,7 @@ def test_a_slow_journey_needs_her_real_mind_shown_fast_on_the_iphone(repo, check
     late = dict(fails=("alive", "texting"), spd=speed("time"))
     repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting",), spd="")
     for bad, name in (("mind first token", "mind first token"), ("mind tokens per second", "mind tokens per second")):
-        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, x"]), **late)
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, x{RULED}"]), **late)
         refused(check(), "no checkup shows her real mind within its bars on the iPhone")
     none = report(rows=[r for r in ROWS if not r.startswith("mind tokens")])
     repo.release(52, repo.sha, dev=device(none), **late)

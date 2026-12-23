@@ -5,13 +5,18 @@ About), quoted whole, with the build it ran on and the day it came. release_chec
 The bar runs on GitHub's simulators with a small stand-in mind; the checkup is the only thing here that ran on a real
 iPhone. It is always of an earlier build than the candidate: nobody has the candidate yet. So it never says that the
 candidate works, and what failed in it needs an answer before the next build goes out:
-  - answer: speech to text, words heard: fixed by <the commit, all 40 characters>   it must be in the candidate, and not
-                                                                                    in the build that failed
-  - answer: Watch reachable: no fix known, <why>                                     a person judged it
+  - answer: speech to text, words heard: fixed by <the commit, all 40 characters>, test HeardPhrasesTests/severalPhrases
+        the commit must be in the candidate and not in the build that failed; the test must be in the candidate, and new or
+        changed since that build: one that was there already did not catch it
+  - answer: Watch reachable: no fix known, <why>; release-qa: accepted, <its reason>
+        the reviewer's ruling, not the word of whoever wrote the record
 Anything else, a known fix that is left out above all, stops the upload. A crisis row has only the first answer.
 
 The report is CheckupReport.swift's text, which holds no name, date, place or identifier. A line of any other shape is
 refused, so nothing else gets into a public repo by this door.
+
+`- fixed: <what it was>: fixed by <commit>, test <Suite/test>` lines name other faults that this build closes; the same check
+reads them.
 """
 from __future__ import annotations
 
@@ -32,8 +37,11 @@ LEAVES = "leaves behind: "
 CARD, VERDICT_TIME = "crisis line brings the card", "crisis verdict time, slowest"
 CRISIS = (CARD, VERDICT_TIME, "Watch crisis screen")  # not "ordinary line brings no card": a card too many, which care errs to
 MIND_SPEED = ("mind first token", "mind tokens per second")
-FIXED = re.compile(r"fixed by ([0-9a-f]{40})")
-NO_FIX = re.compile(r"no fix known, \S.*")
+FIXED = re.compile(r"fixed by ([0-9a-f]{40}), test ([A-Za-z_]\w*)/([A-Za-z_]\w*)")
+NO_FIX = re.compile(r"no fix known, \S.*; release-qa: accepted, \S.*")
+HOW = "'fixed by <commit>, test <Suite/test>'"
+# The simulators' checkup excuses these (storm_screens.CHECKUP_EXCUSED), so only the person's iPhone judges them.
+ONLY_THE_IPHONE = ("launch cold", *MIND_SPEED, "main-thread hangs over 250 ms")
 
 
 @dataclass
@@ -42,6 +50,7 @@ class Device:
     shared: str = ""
     rows: list[tuple[str, str]] = field(default_factory=list)  # (label, verdict), as many as the report has
     answers: dict[str, str] = field(default_factory=dict)
+    fixed: list[tuple[str, str]] = field(default_factory=list)  # (what it was, "fixed by ...")
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -95,7 +104,7 @@ def parse(record: str) -> Device:
     if not found or not quoted:
         return Device(problems=["no '## Device' section with the person's newest checkup quoted in it"])
     build, rows, problems = read_report(quoted[1])
-    device = Device(build, "", rows, {}, problems)
+    device = Device(build, "", rows, {}, [], problems)
     outside = found[1].replace(quoted[0], "")
     said = re.search(r"^- checkup ran on build: *(\d+)\s*$", outside, re.MULTILINE)
     if not said or int(said[1]) != build:
@@ -113,11 +122,41 @@ def parse(record: str) -> Device:
             problems.append("an 'answer' names no check of the checkup, or one that has an answer already")
         else:
             device.answers[label] = line[len(label) + 1:].strip()
+    for line in re.findall(r"^- fixed: *(.+?)\s*$", outside, re.MULTILINE):
+        what, _, by = line.rpartition(": ")
+        device.fixed.append((what or line, by))
     return device
 
 
 def holds(repo: Path, commit: str, fix: str) -> bool:
     return subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", fix, commit], capture_output=True).returncode == 0
+
+
+def test_file(repo: Path, commit: str, suite: str, name: str) -> tuple[str, str] | None:
+    """(path, text) of the file at `commit` that has this test: a Swift type or a Python file of that name, with that function."""
+    found = subprocess.run(["git", "-C", str(repo), "grep", "-l", "-E", rf"(func|def) {name}\(", commit, "--", "*.swift", "*.py"],
+                           capture_output=True, text=True).stdout.splitlines()
+    for path in (f.split(":", 1)[1] for f in found):
+        text = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{path}"], capture_output=True, text=True).stdout
+        at_home = Path(path).stem == suite if path.endswith(".py") else re.search(rf"\b(?:struct|class|extension|enum|actor) {suite}\b", text)
+        if at_home and ("Tests/" in path or Path(path).name.startswith("test_")):
+            return path, text
+    return None
+
+
+def not_fixed(repo: Path, sha: str, fix: re.Match, ran: str | None, build: int | None) -> str:
+    """Why this fix does not answer a fault seen on `build` (its commit `ran`, when known); empty when it does."""
+    commit, test = fix[1], f"{fix[2]}/{fix[3]}"
+    if not holds(repo, sha, commit):
+        return f"its fix {commit[:9]} is not in {sha[:9]}"
+    if ran and holds(repo, ran, commit):
+        return f"build {build} already had {commit[:9]}: that did not fix it"
+    now = test_file(repo, sha, fix[2], fix[3])
+    if now is None:
+        return f"its test {test} is not in {sha[:9]}"
+    if ran and test_file(repo, ran, fix[2], fix[3]) == now:
+        return f"its test {test} was in build {build} as it is now, and did not catch it"
+    return ""
 
 
 def refusals(repo: Path, build: int, sha: str, device: Device, last: Device | None, ran: str | None) -> list[str]:
@@ -132,18 +171,28 @@ def refusals(repo: Path, build: int, sha: str, device: Device, last: Device | No
     for name in device.failed:
         answer = device.answers.get(name, "")
         fix = FIXED.fullmatch(answer)
-        if fix and not holds(repo, sha, fix[1]):
-            why.append(f"the checkup failed '{name}' and its fix {fix[1][:9]} is not in {sha[:9]}")
-        elif fix and ran and holds(repo, ran, fix[1]):
-            why.append(f"the checkup failed '{name}' on build {device.build}, which already had {fix[1][:9]}: that did not fix it")
-        elif not fix and is_crisis(name):
-            why.append(f"the checkup failed '{name}': crisis is never excused, only 'fixed by <commit>' answers it")
-        elif not fix and not NO_FIX.fullmatch(answer):
-            why.append(f"the checkup failed '{name}' and the record gives no answer ('fixed by <commit>' or 'no fix known, <why>')")
+        if fix:
+            if wrong := not_fixed(repo, sha, fix, ran, device.build):
+                why.append(f"the checkup failed '{name}' and {wrong}")
+        elif is_crisis(name):
+            why.append(f"the checkup failed '{name}': crisis is never excused, only {HOW} answers it")
+        elif not NO_FIX.fullmatch(answer):
+            why.append(f"the checkup failed '{name}' and the record gives no answer ({HOW}, or 'no fix known, <why>; release-qa: accepted, <reason>')")
+    for what, by in device.fixed:
+        fix = FIXED.fullmatch(by)
+        wrong = not_fixed(repo, sha, fix, ran, device.build) if fix else f"it does not say {HOW}"
+        if wrong:
+            why.append(f"it says '{what}' is fixed, and {wrong}")
     for name in device.answers:
         if name not in device.failed:
             why.append(f"it answers for '{name}', which did not fail in the checkup")
     return why
+
+
+def only_there(device: Device) -> list[str]:
+    """What the checkup said of each thing that no simulator judges, for the check to print."""
+    said = {n: "/".join(dict.fromkeys(v for m, v in device.rows if m == n)) or "not in it" for n in ONLY_THE_IPHONE}
+    return [f"RELEASE-CHECK only the person's iPhone judges this, and it ran build {device.build}: '{n}' {v}" for n, v in said.items()]
 
 
 def section(report: str | None, shared: str) -> str:
@@ -155,5 +204,8 @@ def section(report: str | None, shared: str) -> str:
     if problems:
         raise ValueError("the checkup cannot be quoted: " + "; ".join(problems))
     answers = "".join(f"- answer: {n}: \n" for n in Device(build, shared, rows).failed)
-    return (f"This checkup ran on build {build}, on the person's own iPhone. This build has not run there.\n\n"
-            f"- checkup ran on build: {build}\n- checkup shared: {shared}\n{answers}\n```\n{report.strip()}\n```\n")
+    return (f"This checkup ran on build {build}, on the person's own iPhone. This build has not run there.\n"
+            "Launch time, her mind's speed and hangs over 250 ms are judged only there: the simulators' checkup excuses them.\n\n"
+            f"- checkup ran on build: {build}\n- checkup shared: {shared}\n{answers}\n```\n{report.strip()}\n```\n\n"
+            "### Seen on the iPhone beside the checkup\n\n(what was tried there, on which build, and what came: turn times, Talk, reminders, care)\n\n"
+            f"### Other faults this build closes\n\n(one line each: `- fixed: what it was: fixed by <40 characters>, test Suite/test`)\n")
