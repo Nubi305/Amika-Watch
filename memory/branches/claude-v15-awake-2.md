@@ -96,3 +96,27 @@ Gate 1 failed AmikaCore's DeleteAllTests `everyStoringCallInTheAppsIsAListedStor
 Changing the planner's `spent` count to `takesRoom` kinds failed `aCheckInIsAskedForAndPassesTheGateEveryDay` at HabitsTests.swift:148 with `(ledger.spent(on: at(2027, 3, 1, 12), calendar: cal, now: at(2027, 3, 1, 8)) → 1) == 0`. Reverted (L905). The gate rule change alone broke none of 350 related tests (L853).
 
 <!-- librarian {"since":"2026-12-23","evidence":["a3106984:L853 tool","a3106984:L897 tool","a3106984:L905 agent"],"by":["claude-code"]} -->
+
+## D-84906 Awake-2 step 6: a reminder says its own words (D-27852)
+Decision: a reminder the person asked for shows its own words in the banner by default. When it comes due with the app open, she says it in Chat as a line of hers, spoken when her voice is on and kept in Chat. With the app closed, the banner's tap opens her on that line. A reminder whose words the crisis screen flags keeps today's care.
+Why: on the person's iPhone (build 51) a reminder set for 11:20 came due with Amika open and only the banner 'Amika has a reminder for you.' showed. The lead's ruling was relayed by message.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1038 tool","a3106984:L1114 agent","a3106984:L1145 agent"],"by":["claude-code"]} -->
+
+## D-84907 Awake-2: a line the person asked for takes room in its day
+Decision: ProactiveGate.check counts only her own lines against the budget of 4. A line the person asked for now takes room in its day, and her own counted lines still to ring that day give way, latest first. What the person asked for is never held.
+Why: over 200 made-up days per seed, days over 4 (counting every line that rang) were 66, 62 and 70 before the change and 36, 35 and 39 after; the most in one day was 7 both times. Cost: about 15% fewer of her own lines ring.
+Rejected: holding the remaining over-4 days, which would drop something the person asked for; left to the user.
+Why: the day reached 8 because the budget of 4 in ProactiveGate.check counts only her own lines. Habit check-ins, leave nudges, recaps, asked-for notes and the wind-down are not counted, by D-66001 and review-53.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["a3106984:L1013 agent"],"by":["claude-code"]} -->
+
+## F-phone-84900 Awake-2 timing bar not met on 200 made-up days
+On 200 made-up days, a kept line rang within 2 minutes when a wake came in the hour before on 135 of 184, 155 of 206 and 153 of 204 (seeds 27, 3, 1009). Every miss has a named cause (care episode, quiet hours, calendar not answering or changing, no wake seeing where they were, person already moving). A kept line already booked rang after a change no wake saw 3, 2 and 5 times: a booked notification rings whether or not the app runs again. Not measured on a real iPhone in the background.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1013 agent"],"by":["claude-code"]} -->
+
+## F-phone-84901 Reminder banner text when iOS hides the body
+When iOS's Show Previews hides a reminder's body, the banner shows the placeholder 'Amika has a reminder for you.' (HerReminder.hiddenPreviewsPlaceholder in AmikaCore/Sources/AmikaCore/RemindMe.swift). Lock Screen words follow the switch HerReminder.wordsKey; with them shown, iOS's own Show Previews still applies.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1048 tool"],"by":["claude-code"]} -->
