@@ -17,3 +17,8 @@ speed-root, measured 2026-12-23 on a Linux cloud container (4 x86 cores, llama.c
 Not measured: any Mac, the simulator slice's own speed, an iPhone's CPU or GPU, the engine thread's QoS on iOS.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-speed-40101 speed-root: the full gate exits 0 at eed740d on Linux
+check_all.sh at eed740d (claude/v15-speed-root), 2026-12-23, Linux cloud container, Swift 6.2.4: exit 0, 30 steps, ALL PASSED. AmikaCore swift test 5,731 tests in 912 suites with 1 known issue; Bridge pytest 4,479 passed, 24 skipped; amika-brain 6,198 passed; MindLlama on the real engine 44 tests in 5 suites (run apart from the gate). No macOS job was run or asked for: the app files were only parsed.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
