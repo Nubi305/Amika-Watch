@@ -221,3 +221,94 @@ struct PhoneHome3DBodyTests {
         #expect(fit.w == 335 && fit.h == 335)
     }
 }
+
+// app-pro step 1 (docs/briefs/app-pro.md): Home is her. The rules behind "her face stays on screen while they talk".
+@Suite("app-pro: her page keeps her face on screen whatever her words need")
+struct PhoneHomePageTests {
+    /// Every iPhone in portrait (points), and the room her page has: at rest, with the keyboard up, and with the
+    /// keyboard up at the largest text (a taller bar).
+    static let windows: [(Double, Double)] = [(375, 667), (375, 812), (393, 852), (402, 874), (420, 912), (440, 956)]
+    static func rooms(_ h: Double) -> [Double] { [h - 210, h - 420, h - 520].filter { $0 > 0 } }
+
+    @Test("She keeps her floor whatever her words need: the crisis card, the largest text, the keyboard up")
+    func sheKeepsHerFloor() {
+        for (_, h) in Self.windows {
+            for room in Self.rooms(h) {
+                for words in [0.0, 60, 130, 400, 900, 4000] {
+                    let page = PhoneHomeLayout.page(height: room, words: words)
+                    let floor = min(room, max(PhoneHomeLayout.figureFloor, room * PhoneHomeLayout.figureFloorShare))
+                    #expect(page.figure >= floor - 0.001, "room \(room) words \(words)")
+                    #expect(page.words <= words + 0.001)
+                    #expect(page.words >= 0)
+                    #expect(abs(page.figure + page.words - room) < 0.001)  // nothing of the first screen is lost
+                }
+            }
+        }
+    }
+
+    @Test("Short words get all the height they need; long ones get what her floor leaves, and scroll there")
+    func wordsGetWhatTheyNeedUpToHerFloor() {
+        let short = PhoneHomeLayout.page(height: 690, words: 130)
+        #expect(short.words == 130 && short.figure == 560 && !short.close)
+        let long = PhoneHomeLayout.page(height: 690, words: 2000)
+        #expect(long.figure == max(PhoneHomeLayout.figureFloor, 690 * PhoneHomeLayout.figureFloorShare))
+        #expect(long.words == 690 - long.figure)
+        #expect(!long.close)  // at rest her whole figure still shows in her floor
+        #expect(PhoneHomeLayout.page(height: 690, words: 2000, tight: true).close)  // with the card up: her head and shoulders
+        #expect(PhoneHomeLayout.page(height: 420, words: 130, tight: true).close)   // with the keyboard up too
+        #expect(!PhoneHomeLayout.page(height: 420, words: 130).close)
+        #expect(PhoneHomeLayout.page(height: 300, words: 130).close)  // a slot too short for her whole figure
+        // The greeting above her takes its height from the room first.
+        let withHeader = PhoneHomeLayout.page(height: 690, header: 60, words: 130)
+        #expect(withHeader.figure == 500 && withHeader.words == 130)
+        // A page with no room at all gives her what there is and never a negative band.
+        let none = PhoneHomeLayout.page(height: 100, header: 0, words: 300)
+        #expect(none.figure == 100 && none.words == 0)
+        #expect(PhoneHomeLayout.page(height: 0, words: 300) == PhoneHomeLayout.Page(figure: 0, words: 0, close: true))
+    }
+
+    @Test("Her head is never smaller than a finger's width in her slot, close or whole, on every iPhone")
+    func herHeadIsNeverASpeck() {
+        for (w, h) in Self.windows {
+            for room in Self.rooms(h) {
+                for words in [0.0, 130, 900] {
+                    for aspect in [0.3, 0.4, 0.5, 0.75] {
+                        for tight in [false, true] {
+                        let page = PhoneHomeLayout.page(height: room, words: words, tight: tight)
+                        let head = PhoneHomeLayout.head(slot: page.figure, width: w, aspect: aspect, close: page.close)
+                        if page.close {
+                            // A close slot shows her from her hair to her chest: her head is about half of it.
+                            #expect(abs(head.drawn * PhoneHomeLayout.closeShare - page.figure) < 0.001)
+                            #expect(head.headHeight <= page.figure)  // her head is inside what is shown
+                        } else {
+                            #expect(head.drawn <= page.figure)  // her whole figure fits her slot
+                        }
+                        if page.figure >= PhoneHomeLayout.figureFloor {
+                            #expect(head.headHeight >= 44, "window \(w)x\(h) room \(room) words \(words) aspect \(aspect): \(head.headHeight)")
+                        }
+                        #expect(head.headWidth <= w)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("Her square is the stage's at rest and never past her slot; words over her start below her chin")
+    func herSquareFitsHerSlot() {
+        let stage = PhoneHomeLayout.stage(windowWidth: 440, windowHeight: 956, accessibilityText: false)
+        // At rest on the judge's phone with two short lines she is still at least 0.6 of the window.
+        let rest = PhoneHomeLayout.page(height: 690, words: 130)
+        #expect(PhoneHomeLayout.square(stage: stage, slot: rest.figure) / 956 >= 0.6)
+        // With the keyboard up she shrinks to her slot; her chin (0.88 of her square) stays above her words.
+        let typing = PhoneHomeLayout.page(height: 420, words: 130)
+        let side = PhoneHomeLayout.square(stage: stage, slot: typing.figure)
+        #expect(side * 0.88 <= typing.figure)
+        #expect(side * PhoneHomeLayout.wordsStart <= typing.figure + 0.001)
+        // At the accessibility sizes nothing lies over her: her square is inside her slot.
+        let large = PhoneHomeLayout.stage(windowWidth: 440, windowHeight: 956, accessibilityText: true)
+        let slot = PhoneHomeLayout.page(height: 348, words: 3000)
+        #expect(PhoneHomeLayout.square(stage: large, slot: slot.figure) <= slot.figure)
+        #expect(PhoneHomeLayout.square(stage: large, slot: slot.figure) >= 100)
+    }
+}

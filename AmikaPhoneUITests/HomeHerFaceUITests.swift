@@ -38,7 +38,7 @@ final class HomeHerFaceUITests: XCTestCase {
     private func check(size: String, crisis: Bool, wholeFigure: Bool, scheme: String = "light") {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain", "-AmikaPetState", "idle", "-AmikaHour", "14",
-                               "-AmikaScheme", scheme,
+                               "-AmikaScheme", scheme, "-AmikaUITestFaceMarker",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
             + (wholeFigure ? ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"] : ["-amika.fullBody.enabled", "NO"])
         app.launch()

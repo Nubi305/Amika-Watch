@@ -48,91 +48,102 @@ enum HomeTestSize {
     }
 }
 
-/// Her page: the greeting, her (as big as the layout says), and the words over her lower part (or below her at the
-/// accessibility text sizes). Read by VoiceOver as: her state, her last line, Talk, Look, chat.
+/// Her page, Home's first screen (app-pro step 1, docs/briefs/app-pro.md): the greeting, her, and her newest lines
+/// under her. It is exactly as tall as what is visible above the pinned message bar (HomeBar) and the keyboard, and
+/// she keeps a floor of it (PhoneHomeLayout.page): her face is on screen at every moment of a conversation, and longer
+/// words (the crisis card, the largest text) scroll in their own band under her. Read by VoiceOver as: her state, her
+/// last line, Talk, Look, chat.
 struct HomeStage: View {
     @Bindable var model: PhoneModel
     let stage: PhoneHomeLayout.Stage
     /// The page's width (the screen's, less nothing: she runs edge to edge).
     let width: CGFloat
-    /// At least this tall (the visible height of Home's scroll view): she owns the first screen, so the status chips
-    /// and cards below start under the tab bar at rest, never in the band above it where the bar's scroll edge effect
-    /// fades them (the audit named the chips at y 769 above a bar at 791, CI run 47296620287).
-    let minHeight: CGFloat
+    /// The first screen's height: what is visible above the message bar. The status chips and cards below start
+    /// under it, never in the band above the tab bar where the bar's scroll edge effect fades them (CI run 47296620287).
+    let height: CGFloat
+    /// The keyboard is up or the crisis card shows: the greeting leaves, and she and her words take its room.
+    let compact: Bool
     @Binding var look: LookWithMe
     let camera: LookPreviewCamera
     let lookLine: HomeLine?
     let onLook: () -> Void
-    /// Her page's height with her whole figure: the visible height at rest, kept while the keyboard is up so she does
-    /// not shrink under it.
-    var bodyHeight: CGFloat = 0
     @Environment(\.amikaPalette) private var palette
     @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
     @AppStorage(Live2DSwitch.key) private var live2d = false
-    /// Her words' own height with her whole figure (`words`), measured.
+    /// Her words' own height, measured (HomeWordsBand).
     @State private var wordsHeight: CGFloat = 0
 
-    var body: some View {
-        if stage.overlays, fullBody, !live2d {
-            wholeFigure
-        } else {
-            portrait
-        }
-    }
+    /// Her words' height for the plan; before the first measure, two short lines' worth.
+    private var wordsNeed: Double { wordsHeight > 0 ? Double(wordsHeight) : 120 }
 
-    /// Her whole figure (Settings' "Show her full body": the pack's body; the lead's round of
-    /// 2026-12-19): head to shoes in the space between the greeting and the message bar, a margin around her, her
-    /// words beside her when there is room for them, else above her, scrolling in their band when long
-    /// (PhoneHomeLayout.fullBodyPlan). Nothing lies over her. The accessibility text sizes keep `portrait`.
-    private var wholeFigure: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            GeometryReader { geo in
-                let aspect = AliveBodyView.aspect(framing: .threeQuarter)
-                let plan = PhoneHomeLayout.fullBodyPlan(width: Double(geo.size.width), height: Double(geo.size.height),
-                                                        aspect: aspect, care: careShown)
-                if plan.beside {
-                    HStack(alignment: .center, spacing: AmikaSpacing.s) {
-                        // Her words beside her: she keeps to her own column (no wander lane).
-                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight), lane: 0)
-                        words(maxHeight: geo.size.height)
-                            .frame(width: CGFloat(plan.besideWidth))
-                    }
-                    .padding(.horizontal, AmikaSpacing.phonePadding)
-                    .frame(width: geo.size.width, height: geo.size.height)
+            if !compact { header }
+            GeometryReader { room in
+                if stage.overlays, fullBody, !live2d {
+                    wholeFigure(room.size)
                 } else {
-                    VStack(spacing: 0) {
-                        words(maxHeight: CGFloat(plan.aboveHeight))
-                            .padding(.horizontal, AmikaSpacing.phonePadding)
-                        GeometryReader { rest in
-                            let fit = PhoneHomeLayout.fullBodyFit(width: Double(rest.size.width),
-                                                                  height: Double(rest.size.height), aspect: aspect)
-                            // She wanders her band below her words, across the screen and back
-                            // (HomeWander): never over the person's text.
-                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h),
-                                   lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
-                                .frame(width: rest.size.width, height: rest.size.height)
-                        }
-                        .zIndex(-1)  // her light passes behind her words above, never over them
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                    portrait(room.size)
                 }
             }
-            .zIndex(-1)  // and behind the greeting
-            HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
-                      part: .bar)
-                .padding(.horizontal, AmikaSpacing.phonePadding)
-                .padding(.bottom, AmikaSpacing.s)
+            .zIndex(-1)  // her light passes behind the greeting above, never over it
         }
-        .frame(width: width, height: max(bodyHeight, minHeight), alignment: .top)
+        .frame(width: width, height: max(height, 1), alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("homeStage")
     }
 
-    /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open.
-    private func figure(width: CGFloat, height: CGFloat, lane: CGFloat) -> some View {
+    /// Her whole figure (Settings' "Show her full body": the pack's body). With room beside her for a readable column
+    /// (a short page: the keyboard is up) her words go there and she stays whole; else she is above and her words
+    /// under her. Nothing lies over her. The accessibility text sizes keep `portrait`.
+    @ViewBuilder private func wholeFigure(_ size: CGSize) -> some View {
+        let aspect = AliveBodyView.aspect(framing: .threeQuarter)
+        let plan = PhoneHomeLayout.fullBodyPlan(width: Double(size.width), height: Double(size.height), aspect: aspect)
+        if plan.beside, !careShown {
+            HStack(alignment: .center, spacing: AmikaSpacing.s) {
+                // Her words beside her: she keeps to her own column (no wander lane).
+                figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight), lane: 0,
+                       head: CGSize(width: plan.figureWidth, height: plan.figureHeight * PhoneHomeLayout.headShare))
+                words(maxHeight: size.height)
+                    .frame(width: CGFloat(plan.besideWidth))
+            }
+            .padding(.horizontal, AmikaSpacing.phonePadding)
+            .frame(width: size.width, height: size.height)
+        } else {
+            // ship-fix 3 and app-pro: in care too she keeps her floor, and the card scrolls in the band under her.
+            let page = PhoneHomeLayout.page(height: Double(size.height), words: wordsNeed, tight: compact)
+            let head = PhoneHomeLayout.head(slot: page.figure, width: Double(size.width), aspect: aspect, close: page.close)
+            VStack(spacing: 0) {
+                Group {
+                    if page.close {
+                        // A short slot: her head and shoulders, her figure drawn bigger and cut at the slot's bottom.
+                        figure(width: CGFloat(min(Double(size.width), head.drawn * aspect)), height: CGFloat(head.drawn), lane: 0,
+                               head: CGSize(width: head.headWidth, height: head.headHeight))
+                            .frame(width: size.width, height: CGFloat(page.figure), alignment: .top)
+                            .clipped()
+                    } else {
+                        let fit = PhoneHomeLayout.fullBodyFit(width: Double(size.width), height: page.figure, aspect: aspect)
+                        // She wanders her band above her words, across the screen and back (HomeWander).
+                        figure(width: CGFloat(fit.w), height: CGFloat(fit.h),
+                               lane: max(0, size.width / 2 - CGFloat(fit.w) * 0.3),
+                               head: CGSize(width: fit.w, height: fit.h * PhoneHomeLayout.headShare))
+                            .frame(width: size.width, height: CGFloat(page.figure))
+                    }
+                }
+                .zIndex(-1)  // her light passes behind her words below, never over them
+                words(maxHeight: CGFloat(page.words))
+                    .padding(.horizontal, AmikaSpacing.phonePadding)
+            }
+            .frame(width: size.width, height: size.height, alignment: .top)
+        }
+    }
+
+    /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open. `head`: her
+    /// head's box from her figure's top (HomeFaceMarker).
+    private func figure(width: CGFloat, height: CGFloat, lane: CGFloat, head: CGSize) -> some View {
         HomeFace(model: model, size: height, windowWidth: width, bodyWidth: width)
             .frame(width: width, height: height)
+            .overlay(alignment: .top) { HomeFaceMarker(size: head) }
             .homeWander(lane: lane, state: model.petState)
             .background { HomeGlow(size: height) }
             .overlay(alignment: .top) { HomeBringHerLookIn(size: height) }
@@ -145,37 +156,27 @@ struct HomeStage: View {
             .accessibilitySortPriority(PhoneHomeOrder.face.priority)
     }
 
-    /// Their and her last lines, at most `maxHeight` tall: as tall as they are when they fit, else scrolling in that
-    /// band (one copy, measured: no ViewThatFits, whose unchosen copy would stay in the accessibility tree).
-    private func words(maxHeight: CGFloat) -> some View {
-        let band = max(0, maxHeight)
-        return ScrollView {
-            lines.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        // ship-fix 3: in care, words taller than all the room there is rest on their end: "call 911" and the card.
-        .defaultScrollAnchor(careShown ? .bottom : nil)
-        .frame(height: wordsHeight > 0 ? min(band, wordsHeight) : band)
+    /// Their and her newest lines in a band at most `maxHeight` tall: as tall as they are when they fit, else
+    /// scrolling there (one copy, measured: no ViewThatFits, whose unchosen copy would stay in the accessibility tree).
+    private func words(maxHeight: CGFloat, stacked: Bool = false) -> some View {
+        HomeWordsBand(model: model, look: $look, camera: camera, stacked: stacked, lookLine: lookLine, onLook: onLook,
+                      maxHeight: max(0, maxHeight), wordsHeight: $wordsHeight)
     }
 
-    /// ship-fix 3: the crisis card is on Home (before her line, or beside it): her words get all the room (fullBodyPlan).
+    /// The crisis card is on Home (before her line, or beside it).
     private var careShown: Bool { HomeCare.key(model) != nil }
 
-    private var lines: some View {
-        HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
-                  part: .lines)
-    }
-
-    /// The page with her bust-sized square: her words over her lower part, or below her at the accessibility sizes.
-    private var portrait: some View {
-        let face = CGFloat(stage.face)
-        return VStack(alignment: .leading, spacing: 0) {
-            header
-
+    /// The page with her bust-sized square: her words from below her chin, under her at the accessibility sizes.
+    private func portrait(_ size: CGSize) -> some View {
+        let page = PhoneHomeLayout.page(height: Double(size.height), words: wordsNeed, tight: compact)
+        let face = CGFloat(PhoneHomeLayout.square(stage: stage, slot: page.figure))
+        return VStack(spacing: 0) {
             HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
-                // Her bust glides along her band too (HomeWander), behind the words over her lower part. Only
-                // where the words lie over her: at the accessibility sizes the words stack below and she stays.
+                // Her face is within 0.19 to 0.81 of her square, her chin at 0.88 at the lowest (PhoneHomeLayout).
+                .overlay(alignment: .top) { HomeFaceMarker(size: CGSize(width: min(face, width) * 0.62, height: face * 0.88)) }
+                // Her bust glides along her band too (HomeWander). Only where her words lie over her lower part: at
+                // the accessibility sizes she stays.
                 .homeWander(lane: stage.overlays ? max(0, width / 2 - min(face, width) * 0.3) : 0, state: model.petState)
                 .background { HomeGlow(size: face) }
                 .overlay(alignment: .top) { HomeBringHerLookIn(size: face) }
@@ -188,17 +189,13 @@ struct HomeStage: View {
                     }
                 }
                 .accessibilitySortPriority(PhoneHomeOrder.face.priority)
-                .zIndex(-1)  // her light passes behind the greeting above, never over it
-
-            HomeWords(model: model, look: $look, camera: camera, stacked: !stage.overlays, lookLine: lookLine, onLook: onLook)
+                // Her slot: her square may run past its bottom, under her words, from below her chin (wordsStart).
+                .frame(width: width, height: CGFloat(page.figure), alignment: .top)
+                .zIndex(-1)
+            words(maxHeight: CGFloat(page.words), stacked: !stage.overlays)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
-                // Over her lower part, from just below her chin (PhoneHomeLayout.wordsStart): her words never cover her face.
-                .padding(.top, stage.overlays ? -CGFloat(stage.wordsOverlap) : AmikaSpacing.l)
         }
-        .frame(width: width, alignment: .leading)
-        .frame(minHeight: minHeight, alignment: .top)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("homeStage")
+        .frame(width: size.width, height: size.height, alignment: .top)
     }
 
     /// The greeting, the date and the link banners.
@@ -213,8 +210,11 @@ struct HomeStage: View {
                 TimelineView(.everyMinute) { context in
                     VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
                         Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
-                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
-                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                        // The day, not the clock (the status bar has it); at the accessibility sizes the greeting alone.
+                        if stage.overlays {
+                            Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                                .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                        }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
@@ -227,6 +227,8 @@ struct HomeStage: View {
                 LinkBanners(macPaired: model.macPaired)
                 // No art pack: "Bring her to life: import her art", once (alive-phone step 5). Nothing otherwise.
                 HomeArtCard()
+                // What still needs them, as one row (SetupViews.swift); under her page at the accessibility sizes.
+                if stage.overlays { SetupHomeRow(model: model) }
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.bottom, AmikaSpacing.s)
@@ -304,10 +306,36 @@ private struct HomeGlow: View {
     }
 }
 
-/// What Home's page follows (HomeCare): the card, and each line that lands while it is up (her line comes in above it).
+/// Where her head is on Home, for HomeHerFaceUITests (`-AmikaUITestFaceMarker`, DEBUG builds only): a clear box
+/// over her head with its own identifier, so the test measures her face's frame and not her whole figure's. Nothing
+/// without the switch, and nothing in a Release build.
+private struct HomeFaceMarker: View {
+    let size: CGSize
+    #if DEBUG
+    private static let on = ProcessInfo.processInfo.arguments.contains("-AmikaUITestFaceMarker")
+    #else
+    private static let on = false
+    #endif
+
+    var body: some View {
+        if Self.on {
+            Color.clear
+                .frame(width: max(1, size.width), height: max(1, size.height))
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel("Her face")
+                .accessibilityIdentifier("homeHerFace")
+        }
+    }
+}
+
+/// What her words' band follows (HomeWordsBand): the card, each line that lands, who said the newest, and the band's
+/// own height (the keyboard coming and going).
 struct HomeCareFollow: Equatable {
     let key: String?
     let lines: Int
+    var newestIsHers = false
+    var band = 0
 }
 
 /// ship-fix 3 (docs/briefs/ship-fix.md): the crisis card on Home. Her fixed care line and the card's numbers are never
@@ -324,45 +352,87 @@ enum HomeCare {
         return TurnCards.key(turn: line.turnId ?? line.id.uuidString)
     }
 
-    /// Brings the card to the bottom of what is visible, her care line above it; again once the new rows are laid
-    /// out (as Chat settles on its card, ChatFollowing).
+    /// The id of the end of Home's lines, and of her newest line (HomeWords).
+    static let endID = "homeWordsEnd"
+    static let newestID = "homeNewestLine"
+
+    /// Brings the card's first number to the middle of her words' band: the end of her care line above it, the
+    /// card's other rows below, one drag away; again once the new rows are laid out (as Chat settles on its card).
     static func show(_ proxy: ScrollViewProxy, key: String) {
         Task { @MainActor in
             for pause in [30, 250, 600] {
                 try? await Task.sleep(for: .milliseconds(pause))
-                proxy.scrollTo(Optional(key), anchor: .bottom)  // the card's id is the optional key (HomeWords)
+                proxy.scrollTo(ChatScroll.numbersID(key), anchor: .center)
+            }
+        }
+    }
+
+    /// Her page's id on Home's scroll, and the way back to it: when a line lands or the keyboard comes up she is
+    /// never left scrolled away while they talk (app-pro step 1).
+    static let pageID = "homePageTop"
+    static func page(_ proxy: ScrollViewProxy) { proxy.scrollTo(pageID, anchor: .top) }
+
+    /// No card: her newest line from its top (a line taller than the band is read from its start; a shorter one
+    /// rests on the band's end), or, while her reply is still to come, the end of what they just sent.
+    static func newest(_ proxy: ScrollViewProxy, hers: Bool) {
+        Task { @MainActor in
+            for pause in [30, 250, 600] {
+                try? await Task.sleep(for: .milliseconds(pause))
+                if hers { proxy.scrollTo(newestID, anchor: .top) } else { proxy.scrollTo(endID, anchor: .bottom) }
             }
         }
     }
 }
 
-/// Their and her last lines, the composer, and Talk / Look / Chat.
+/// Her words' band on Home: their and her newest lines (and the crisis card), scrolling when taller than the band,
+/// and following the newest by itself.
+private struct HomeWordsBand: View {
+    @Bindable var model: PhoneModel
+    @Binding var look: LookWithMe
+    let camera: LookPreviewCamera
+    let stacked: Bool
+    let lookLine: HomeLine?
+    let onLook: () -> Void
+    let maxHeight: CGFloat
+    @Binding var wordsHeight: CGFloat
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                HomeWords(model: model, look: $look, camera: camera, stacked: stacked, lookLine: lookLine, onLook: onLook)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.bottom)
+            .frame(height: wordsHeight > 0 ? min(maxHeight, wordsHeight) : maxHeight)
+            .onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count,
+                                         newestIsHers: model.chat.last?.fromAmika ?? true, band: Int(maxHeight)),
+                      initial: true) { _, now in
+                if let key = now.key { HomeCare.show(proxy, key: key) } else { HomeCare.newest(proxy, hers: now.newestIsHers) }
+            }
+        }
+    }
+}
+
+/// Their and her newest lines, with the crisis card beside her reply.
 private struct HomeWords: View {
     @Bindable var model: PhoneModel
     @Binding var look: LookWithMe
     let camera: LookPreviewCamera
-    /// True at the accessibility text sizes: below her, the Look window full width among them.
+    /// True at the accessibility text sizes: the Look window full width among them.
     let stacked: Bool
     let lookLine: HomeLine?
     let onLook: () -> Void
-    /// What it shows: everything, or (her whole figure, HomeStage.wholeFigure) only the lines or only the bar.
-    var part: Part = .all
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    enum Part { case all, lines, bar }
 
     var body: some View {
         let chat = model.chat.map { HomeLine(fromAmika: $0.fromAmika, text: $0.text, at: $0.at) }
-        let lines = part == .bar ? [] : PhoneHomeLines.last(chat: chat, look: newestLook)
+        let lines = PhoneHomeLines.last(chat: chat, look: newestLook)
         let herChatLine = model.chat.last(where: \.fromAmika)
         VStack(alignment: .leading, spacing: AmikaSpacing.s) {
-            if part != .bar {
-                linesPart(lines, herChatLine: herChatLine)
-            }
-            if part != .lines {
-                barPart
-            }
+            linesPart(lines, herChatLine: herChatLine)
+            Color.clear.frame(height: 1).id(HomeCare.endID).accessibilityHidden(true)  // what the band rests on
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func linesPart(_ lines: [HomeLine], herChatLine: ChatLine?) -> some View {
@@ -375,10 +445,11 @@ private struct HomeWords: View {
                 .accessibilityIdentifier("homeHerLine")
                 .accessibilitySortPriority(PhoneHomeOrder.herLine.priority)
         }
-        ForEach(Array((HomeBisect.hides("lines") ? [] : lines).enumerated()), id: \.offset) { _, line in
+        ForEach(Array((HomeBisect.hides("lines") ? [] : lines).enumerated()), id: \.offset) { offset, line in
             ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                 .accessibilityIdentifier(line.fromAmika ? "homeHerLine" : "homeHisLine")
                 .accessibilitySortPriority(line.fromAmika ? PhoneHomeOrder.herLine.priority : PhoneHomeOrder.hisLine.priority)
+                .id(offset == lines.count - 1 ? HomeCare.newestID : "homeLine-\(offset)")
         }
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {
@@ -389,31 +460,8 @@ private struct HomeWords: View {
         let landed = lines.last.flatMap { last in herChatLine.flatMap { $0.text == last.text ? $0 : nil } }
         if let card = CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings) {
             let key = model.earlyCard?.key ?? landed.map { TurnCards.key(turn: $0.turnId ?? $0.id.uuidString) }
-            CrisisCardView(card: card, announceKey: key).id(key)
-        }
-    }
-
-    @ViewBuilder private var barPart: some View {
-        if typeSize.isAccessibilitySize {
-            // The accessibility sizes: full buttons with words, one under another, then the composer.
-            if !HomeBisect.hides("actions") {
-                VStack(alignment: .leading, spacing: AmikaSpacing.s) { actions(compact: false) }
-            }
-            if !HomeBisect.hides("composer") {
-                HomeComposer(model: model)
-                    .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
-            }
-        } else {
-            // A messaging bar: the composer, then Talk, Look with me and Chat history as named icon buttons, so
-            // her bubbles and the bar fit under her chin on one screen (PhoneTalkProblem says what went wrong).
-            PhoneTalkProblem(model: model)
-            HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
-                HomeComposer(model: model)
-                    .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
-                actions(compact: true)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("homeMessageBar")
+            // Its first number carries the id her words' band settles on (HomeCare.show).
+            CrisisCardView(card: card, announceKey: key, firstRowID: key.map { ChatScroll.numbersID($0) }).id(key)
         }
     }
 
@@ -424,17 +472,58 @@ private struct HomeWords: View {
         guard let kept else { return lookLine }
         return lookLine.at > kept.at ? lookLine : kept
     }
+}
 
-    @ViewBuilder private func actions(compact: Bool) -> some View {
-        PhoneTalkButton(model: model, compact: compact)  // phone-wiring: Talk on the iPhone (HomeWiringViews.swift)
+/// Home's message bar (app-pro step 1), pinned under her page and above the keyboard: the field, Send, Talk, Look
+/// with me and Chat history. One row of named icon buttons at the default sizes; at the accessibility sizes the field
+/// on its own row and the buttons, bigger, under it (away while they type, so her words keep their room).
+struct HomeBar: View {
+    @Bindable var model: PhoneModel
+    @Binding var look: LookWithMe
+    let keyboardUp: Bool
+    @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+            PhoneTalkProblem(model: model)  // what went wrong with the last Talk, above the bar
+            if typeSize.isAccessibilitySize {
+                if !HomeBisect.hides("composer") {
+                    HomeComposer(model: model)
+                        .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
+                }
+                if !keyboardUp, !HomeBisect.hides("actions") {
+                    HStack(spacing: AmikaSpacing.m) { actions(side: 56) }
+                }
+            } else {
+                HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
+                    if !HomeBisect.hides("composer") {
+                        HomeComposer(model: model)
+                            .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
+                    }
+                    if !HomeBisect.hides("actions") { actions(side: AmikaSpacing.minTap) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AmikaSpacing.phonePadding)
+        .padding(.top, AmikaSpacing.xs)
+        .padding(.bottom, AmikaSpacing.s)
+        .background(Color(palette.background))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("homeMessageBar")
+    }
+
+    @ViewBuilder private func actions(side: CGFloat) -> some View {
+        PhoneTalkButton(model: model, compact: true, side: side)  // phone-wiring: Talk on the iPhone (HomeWiringViews.swift)
             .accessibilitySortPriority(PhoneHomeOrder.talk.priority)
         HomeActionButton(title: look.isOpen ? LookWithMe.closeTitle : LookWithMe.openTitle,
-                         systemImage: look.isOpen ? "xmark" : AmikaSymbol.look, compact: compact) {
+                         systemImage: look.isOpen ? "xmark" : AmikaSymbol.look, side: side) {
             if look.isOpen { look.close() } else { look.open() }
         }
         .accessibilityIdentifier("lookWithMeButton")
         .accessibilitySortPriority(PhoneHomeOrder.look.priority)
-        HomeActionButton(title: "Chat history", systemImage: AmikaSymbol.chat, compact: compact) {
+        HomeActionButton(title: "Chat history", systemImage: AmikaSymbol.chat, side: side) {
             AppNavigator.shared.tab = .chat
         }
         .accessibilityHint("Opens the whole conversation")
@@ -443,44 +532,29 @@ private struct HomeWords: View {
     }
 }
 
-/// A button over her: opaque palette surface with palette text (a contrast-tested pair), not glass, which would let
-/// her picture show through behind the words.
+/// A round icon button in Home's bar, named for VoiceOver and for the large content viewer: opaque palette surface
+/// with palette text (a contrast-tested pair).
 private struct HomeActionButton: View {
     let title: String
     let systemImage: String
-    /// A 44 pt round icon button named for VoiceOver (the messaging bar); false: icon and words, full width.
-    var compact = false
+    /// Its side: 44 pt, bigger at the accessibility sizes.
+    var side: CGFloat = AmikaSpacing.minTap
     let action: () -> Void
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         let colors = palette.colors
         Button(action: action) {
-            if compact {
-                Image(systemName: systemImage)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(colors.text)
-                    .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
-                    .background(colors.surface, in: Circle())
-                    .contentShape(Circle())
-            } else {
-                let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-                HStack(spacing: AmikaSpacing.xs) {
-                    Image(systemName: systemImage).accessibilityHidden(true)
-                    Text(title).fixedSize(horizontal: false, vertical: true)
-                }
-                .amikaFont(AmikaType.phoneHeadline)
+            Image(systemName: systemImage)
+                .font((side > 50 ? Font.title2 : Font.body).weight(.semibold))
                 .foregroundStyle(colors.text)
-                .multilineTextAlignment(.leading)
-                .padding(.horizontal, AmikaSpacing.l)
-                .padding(.vertical, AmikaSpacing.m)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .background(colors.surface, in: shape)
-                .contentShape(shape)
-            }
+                .frame(width: side, height: side)
+                .background(colors.surface, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
     }
 }
 

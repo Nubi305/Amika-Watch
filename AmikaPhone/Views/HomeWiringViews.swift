@@ -10,6 +10,8 @@ struct PhoneTalkButton: View {
     /// Home's messaging bar (phone-amika): a 44 pt round mic named for VoiceOver; its problem line is
     /// PhoneTalkProblem, above the bar. False: the full button with its title, and the problem under it.
     var compact = false
+    /// The compact button's side: 44 pt, bigger at the accessibility sizes (app-pro: Home's bar).
+    var side: CGFloat = AmikaSpacing.minTap
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -19,15 +21,16 @@ struct PhoneTalkButton: View {
             if compact {
                 Button { model.wiring.talkTapped() } label: {
                     Image(systemName: symbol)
-                        .font(.body.weight(.semibold))
+                        .font((side > 50 ? Font.title2 : Font.body).weight(.semibold))
                         .foregroundStyle(Color(palette.onAccent))
-                        .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+                        .frame(width: side, height: side)
                         .background(Color(palette.accentFill).opacity(talk.canTap ? 1 : 0.45), in: Circle())
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!talk.canTap)
                 .accessibilityLabel(talk.buttonTitle)
+                .accessibilityShowsLargeContentViewer { Label(talk.buttonTitle, systemImage: symbol) }
                 .accessibilityIdentifier("phoneTalkButton")
             } else {
                 VStack(alignment: .leading, spacing: AmikaSpacing.xs) {

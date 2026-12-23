@@ -50,15 +50,6 @@ struct SetupCard: View {
     @Environment(\.amikaPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Home's card stays alive in its tab while Settings > Setup shows another: both bound to `setup.sheet`, the
-    /// hidden tab's card presented too and Settings' Add my Mac opened nothing (probe 47610355484). Only the card in
-    /// the selected tab shows the sheet.
-    private var shownSheet: Binding<SetupSheet?> {
-        let mine: PhoneTab = onHome ? .amika : .settings
-        return Binding(get: { AppNavigator.shared.tab == mine ? setup.sheet : nil },
-                       set: { setup.sheet = $0 })
-    }
-
     var body: some View {
         let status = setup.status
         AmikaCard {
@@ -81,7 +72,31 @@ struct SetupCard: View {
                     .accessibilityIdentifier("setupCardHide")
             }
         }
-        .sheet(item: shownSheet) { sheet in
+        .modifier(SetupSheets(model: model, onHome: onHome))
+    }
+}
+
+/// Setup's sheets (her mind's card, the Mac, renewing, the whole card, her memory, her abilities), shown by the one
+/// Setup view of the selected tab: Home's stays alive in its tab while Settings > Setup shows another, both bound to
+/// `setup.sheet`, and the hidden tab's presented too, so Settings' Add my Mac opened nothing (probe 47610355484).
+struct SetupSheets: ViewModifier {
+    let model: PhoneModel
+    let onHome: Bool
+    @Bindable private var setup = PhoneSetup.shared
+
+    init(model: PhoneModel, onHome: Bool) {
+        self.model = model
+        self.onHome = onHome
+    }
+
+    private var shownSheet: Binding<SetupSheet?> {
+        let mine: PhoneTab = onHome ? .amika : .settings
+        return Binding(get: { AppNavigator.shared.tab == mine ? setup.sheet : nil },
+                       set: { setup.sheet = $0 })
+    }
+
+    func body(content: Content) -> some View {
+        content.sheet(item: shownSheet) { sheet in
             NavigationStack {
                 Group {
                     switch sheet {
@@ -184,7 +199,8 @@ private struct MindProgressBar: View {
     }
 }
 
-/// Home: the card until her mind and the Watch are done (or Hide), and "Her mind is ready" once when it lands.
+/// Home, under her page: "Her mind is ready" once when it lands, and at the accessibility sizes Setup's short card.
+/// At the other sizes what still needs them is SetupHomeRow, one row under the greeting.
 struct SetupHomeCard: View {
     let model: PhoneModel
     private var setup: PhoneSetup { .shared }
@@ -201,8 +217,62 @@ struct SetupHomeCard: View {
                 .accessibilityHint(typeSize.isAccessibilitySize ? OnboardingText.mindReadyBody : "")
                 .accessibilityIdentifier("mindReadyNoticeHome")
         }
-        if setup.showsOnHome {
+        // The accessibility sizes: the short card (one row, Show all, Hide), under her page. The other sizes: one row
+        // under the greeting (SetupHomeRow).
+        if setup.showsOnHome, typeSize.isAccessibilitySize {
             SetupCard(model: model, onHome: true)
+        }
+    }
+}
+
+/// Home (app-pro step 1, docs/briefs/app-pro.md): Setup as one row. What still needs the person (her mind not here
+/// yet, the Watch not answering) in one tappable line that opens the whole card in a sheet, and a way to put it
+/// away; nothing at all once her mind and the Watch are done. Settings > Setup always has the card. (At the
+/// accessibility sizes Home keeps the short card under her page, SetupHomeCard: one row there is a screen's height.)
+struct SetupHomeRow: View {
+    let model: PhoneModel
+    @Bindable private var setup = PhoneSetup.shared
+    @Environment(\.amikaPalette) private var palette
+
+    init(model: PhoneModel) { self.model = model }
+
+    var body: some View {
+        if setup.showsOnHome, let row = setup.status.firstUnfinished {
+            let shape = RoundedRectangle(cornerRadius: AmikaRadius.watchCard, style: .continuous)
+            HStack(alignment: .center, spacing: 0) {
+                Button { setup.sheet = .all } label: {
+                    HStack(alignment: .center, spacing: AmikaSpacing.s) {
+                        Image(systemName: "checklist").accessibilityHidden(true)
+                        Text("\(row.title): \(row.line)")
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .amikaFont(AmikaType.phoneCallout)
+                    .foregroundStyle(palette.colors.text)
+                    .padding(.leading, AmikaSpacing.m)
+                    .padding(.vertical, AmikaSpacing.xs)
+                    .frame(minHeight: AmikaSpacing.minTap)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens Setup")
+                .accessibilityIdentifier("setupCardShowAll")
+                Button { setup.dismissedFromHome = true } label: {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(palette.colors.text)
+                        .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hide")
+                .accessibilityHint("Settings, Setup still has it")
+                .accessibilityIdentifier("setupCardHide")
+            }
+            .background(palette.colors.surface, in: shape)
+            .modifier(SetupSheets(model: model, onHome: true))
         }
     }
 }

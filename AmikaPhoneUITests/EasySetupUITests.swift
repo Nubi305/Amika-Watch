@@ -801,11 +801,16 @@ final class EasySetupUITests: XCTestCase {
         tap(app, "onboardingDemo", counts: false)
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "Later sends nothing")
-        let action = app.buttons["setupAction-mind"].firstMatch
-        XCTAssertTrue(reveal(app, action), "the Setup card offers her mind")
+        // app-pro step 1: Home's Setup is one row (what still needs them); it opens the whole card, whose row offers her mind.
+        let row = app.buttons["setupCardShowAll"].firstMatch
+        XCTAssertTrue(reveal(app, row), "Home's Setup row")
+        XCTAssertTrue(row.label.contains("Her mind"), "the row is the one the user is on: '\(row.label)'")
+        XCTAssertFalse(app.buttons["setupAction-mac"].firstMatch.exists, "one row on Home, not the card")
+        row.tap()
+        guard let action = inSheet(app, "setupAction-mind") else { return XCTFail("the Setup card offers her mind") }
         action.tap()
-        XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10), "her mind's card opens")
-        app.buttons["setupSheetDone"].tap()
+        XCTAssertTrue(element(app, "mindDownloadStatus").waitForExistence(timeout: 10), "her mind's card opens")
+        app.buttons["setupSheetDone"].firstMatch.tap()
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card requests nothing")
     }
 
@@ -1131,8 +1136,10 @@ final class EasySetupUITests: XCTestCase {
             try withinBudget("\(tag)-done")
             return
         }
-        let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
-            .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
+        // The accessibility sizes: Home's short card. The other sizes (app-pro step 1): Setup's one row, itself the anchor.
+        let anchors: [XCUIElement] = largest
+            ? ["Setup", "Her mind", "Apple Watch", "Mac (optional)"].map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
+            : [app.buttons["setupCardShowAll"].firstMatch].filter { $0.exists }
         if largest {
             XCTAssertTrue(app.buttons["setupCardShowAll"].firstMatch.exists, "the short card at the largest size")
         }

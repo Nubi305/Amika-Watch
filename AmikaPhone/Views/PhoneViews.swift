@@ -58,9 +58,11 @@ struct PhoneRootView: View {
     }
 }
 
-/// Screen 1 (spec 4.2, 13; docs/briefs/phone-amika.md): Amika is the screen. Her page (HomeStage, HomeStageViews.swift)
-/// fills the first screenful: her, at least 0.6 of the window's height, with his and her last lines, a composer and
-/// Talk / Look with me / Chat history over her lower part. Below it, the rest of Home: links, digest, helpers, Our Story.
+/// Screen 1 (spec 4.2, 13; docs/briefs/phone-amika.md, docs/briefs/app-pro.md): Amika is the screen. Her page
+/// (HomeStage, HomeStageViews.swift) is the first screenful: the greeting, her, and their and her newest lines under
+/// her, with the message bar (HomeBar: the field, Talk, Look with me, Chat history) pinned under it, above the
+/// keyboard. Her face stays on screen while they talk. Below her page, one scroll away, the rest of Home: links,
+/// digest, helpers, Our Story.
 struct HomeView: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) var palette
@@ -70,8 +72,8 @@ struct HomeView: View {
     @State private var camera = LookPreviewCamera()
     /// A Look answered on this screen that did not reach the model's lastLook (Demo Mode, a camera problem).
     @State private var lookLine: HomeLine?
-    /// Home's visible height with no keyboard up: her whole figure keeps it while one is (she must not shrink).
-    @State private var restHeight: CGFloat = 0
+    /// Her page's visible height: the scroll view's own, above the pinned message bar (and the keyboard).
+    @State private var pageHeight: CGFloat = 0
     @State private var keyboardUp = false
 
     var body: some View {
@@ -80,27 +82,33 @@ struct HomeView: View {
             let window = HomeTestSize.window ?? PhoneWindow.size(fallback: geo)
             let stage = PhoneHomeLayout.stage(windowWidth: Double(window.width), windowHeight: Double(window.height),
                                               accessibilityText: typeSize.isAccessibilitySize)
-            let visible = max(0, geo.height - AmikaSpacing.s)
-            ScrollViewReader { proxy in  // ship-fix 3: the crisis card is brought into view, with her care line's end
-            ScrollView {
-                VStack(alignment: .leading, spacing: AmikaSpacing.l) {
-                    HomeStage(model: model, stage: stage, width: geo.width,
-                              minHeight: visible, look: $look, camera: camera,
-                              lookLine: lookLine, onLook: lookFromWindow,
-                              bodyHeight: keyboardUp && restHeight > 0 ? restHeight : visible)
-                    more.padding(.horizontal, AmikaSpacing.phonePadding)
+            // Before the first measure: the view's height less a bar's worth.
+            let visible = max(0, (pageHeight > 0 ? pageHeight : geo.height - 64) - AmikaSpacing.s)
+            let care = HomeCare.key(model)
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in  // ship-fix 3 and app-pro: her page is brought back when a line or the card lands
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+                        HomeStage(model: model, stage: stage, width: geo.width, height: visible,
+                                  compact: keyboardUp || care != nil, look: $look, camera: camera,
+                                  lookLine: lookLine, onLook: lookFromWindow)
+                            .id(HomeCare.pageID)
+                        more.padding(.horizontal, AmikaSpacing.phonePadding)
+                    }
+                    .padding(.top, AmikaSpacing.s)
+                    .padding(.bottom, AmikaSpacing.l)
                 }
-                .padding(.top, AmikaSpacing.s)
-                .padding(.bottom, AmikaSpacing.l)
+                .scrollDismissesKeyboard(.interactively)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+                .onChange(of: HomeCareFollow(key: care, lines: model.chat.count, band: keyboardUp ? 1 : 0)) { _, _ in
+                    HomeCare.page(proxy)  // the scroll itself is HomeCare's: this file's only scroller is Chat's (ChatFollowsWiringTests)
+                }
+                }  // ScrollViewReader
+                // The message bar, pinned: under her page, above the tab bar and the keyboard.
+                HomeBar(model: model, look: $look, keyboardUp: keyboardUp)
             }
-            .scrollDismissesKeyboard(.interactively)
             .frame(width: geo.width, height: geo.height)
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
-            .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
-            .onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in
-                if let key = now.key { HomeCare.show(proxy, key: key) }
-            }
-            }  // ScrollViewReader
         }
         #if DEBUG || targetEnvironment(simulator)  // the Release probe runs on the simulator; never a device build
         .task { ArtPackSync.shared.installUITestFullBodyPack() }  // -AmikaUITestFullBodyPack only
@@ -153,7 +161,9 @@ struct HomeView: View {
     @ViewBuilder private var more: some View {
         let colors = palette.colors
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
-            SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
+            // easy setup: "Her mind is ready", once; and at the accessibility sizes Setup's short card (the row they are
+            // on, Show all, Hide). At the other sizes Setup is one row under the greeting (SetupHomeRow, HomeStage).
+            SetupHomeCard(model: model)
             FloatOfferCard()  // docs/briefs/float.md: let her float over the screen (once)
             FloatProbeLine()  // DEBUG, -AmikaFloatProbe only
             MorningHomeCard(model: model)  // speaks-first: the morning with no Mac (HeartRelay.swift)

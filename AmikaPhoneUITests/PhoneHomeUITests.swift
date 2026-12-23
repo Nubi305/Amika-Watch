@@ -2,8 +2,8 @@
 import XCTest
 
 /// phone-amika (docs/briefs/phone-amika.md, spec 13 "the Phone app shows full Amika, full chat and camera view"):
-/// Amika is Home. Her face's frame is at least 0.6 of the window's height; his and her last lines lie over her lower
-/// part, never over her face; "Look with me" opens a camera window over her (a placeholder with the same identifier
+/// Amika is Home. Her face keeps her page (app-pro step 1: one screen with her words and the pinned message bar; she
+/// takes what they leave, never less than her floor); his and her last lines start below her chin, never over her face; "Look with me" opens a camera window over her (a placeholder with the same identifier
 /// on the simulator) and Look works from it in Demo Mode; at the largest text size everything is reachable and no
 /// text is clipped; Apple's audit passes under the shared rules (AuditRules.swift: D-122, D-167, D-168, D-174).
 final class PhoneHomeUITests: XCTestCase {
@@ -87,7 +87,7 @@ final class PhoneHomeUITests: XCTestCase {
 
     // MARK: - She is the screen
 
-    func testHerFaceFillsSixTenthsOfTheWindowAndHerWordsStayBelowHerFace() {
+    func testHerFaceKeepsHerPageAndHerWordsStayBelowHerFace() {
         let app = launch(["-AmikaSeedLite"])
         let face = element(app, "amikaFace")
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
@@ -95,7 +95,16 @@ final class PhoneHomeUITests: XCTestCase {
         let frame = face.frame
         let ratio = frame.height / max(1, window.height)
         print("AUDIT-HOME-FACE face=\(frame) window=\(window) heightShare=\(String(format: "%.3f", ratio))")
-        XCTAssertGreaterThanOrEqual(ratio, 0.6, "her face is \(frame.height) pt of a \(window.height) pt window")
+        // app-pro step 1 (docs/briefs/app-pro.md) replaced phone-amika's "0.6 of the window, the rest one scroll
+        // away": her page is now one screen with her words and the pinned message bar on it, and she takes what the
+        // greeting and her words leave of it, never less than her floor (AmikaCore PhoneHomeLayout.page: 0.34 of the
+        // room between her top and the bar). The share of the window is printed above for the record.
+        let messageBar = element(app, "homeMessageBar")
+        XCTAssertTrue(messageBar.exists, "no message bar on Home")
+        let room = messageBar.frame.minY - frame.minY
+        XCTAssertGreaterThanOrEqual(frame.height, room * 0.34 - 1, "her face is \(frame.height) pt of the \(room) pt between her top and the bar")
+        XCTAssertGreaterThanOrEqual(frame.height, 150, "her face is \(frame.height) pt")
+        XCTAssertLessThanOrEqual(frame.minY + frame.height * Self.chin, messageBar.frame.minY, "her chin is under the message bar")
         shot(app, "stage")
 
         // The chat overlay: his and her last lines (the seeded made-up exchange), over her lower part.
@@ -113,14 +122,15 @@ final class PhoneHomeUITests: XCTestCase {
         }
         // Over her: the first words start inside her square, not below a card.
         XCTAssertLessThan(his.frame.minY, frame.maxY, "the words do not lie over her")
-        // She owns the first screen: what comes after her page (the status chips) starts under the tab bar at rest,
-        // never in the faded band just above it (CI run 47296620287 named a chip at y 769 above a bar at 791).
+        // She owns the first screen: what comes after her page (the status chips) starts under the pinned message
+        // bar at rest (cut off by the page's edge there), never in the faded band just above the tab bar (CI run
+        // 47296620287 named a chip at y 769 above a bar at 791).
         let chip = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'Watch not connected' OR label == 'Watch connected'")).firstMatch
-        let bar = app.tabBars.firstMatch.frame
-        print("AUDIT-HOME-CHIP chip=\(chip.frame) tabBar=\(bar)")
+        let bar = messageBar.frame
+        print("AUDIT-HOME-CHIP chip=\(chip.frame) messageBar=\(bar) tabBar=\(app.tabBars.firstMatch.frame)")
         if chip.exists, bar.height > 0 {
-            XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.minY, "a status chip sits above the tab bar at rest")
+            XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.minY, "a status chip shows above the message bar at rest")
         }
     }
 

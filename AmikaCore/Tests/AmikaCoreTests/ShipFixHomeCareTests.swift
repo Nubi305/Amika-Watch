@@ -42,20 +42,28 @@ struct ShipFixHomeCareTests {
         #expect(WatchHomeLayout.lastTextLimit(care: false, accessibilityText: true) == WatchHomeLayout.lastTextLines * 2)
     }
 
-    @Test("Home: the plan is asked with the card's state, the words rest on their end in care, and the page follows the card")
+    @Test("Home: her words' band settles on the card's first number, and her page comes back when the card lands")
     func homeWiring() throws {
+        // app-pro step 1 moved the card into her words' band under her (she keeps her floor, PhoneHomePageTests): the
+        // band, not the page, now brings the card's numbers into view, and no band is ever shorter than the card needs
+        // without scrolling.
         let stage = try Self.source("AmikaPhone/Views/HomeStageViews.swift")
-        #expect(stage.contains("aspect: aspect, care: careShown)"))
-        #expect(stage.contains(".defaultScrollAnchor(careShown ? .bottom : nil)"))
         #expect(stage.contains("private var careShown: Bool { HomeCare.key(model) != nil }"))
-        #expect(stage.contains("proxy.scrollTo(Optional(key), anchor: .bottom)"))
-        // the id the page scrolls to is the one the card is drawn under
-        #expect(stage.contains("CrisisCardView(card: card, announceKey: key).id(key)"))
+        #expect(stage.contains("if plan.beside, !careShown {"))  // never the narrow column beside her in care
+        #expect(stage.contains("proxy.scrollTo(ChatScroll.numbersID(key), anchor: .center)"))
+        // the id the band scrolls to is the one the card's first number is drawn under
+        #expect(stage.contains("CrisisCardView(card: card, announceKey: key, firstRowID: key.map { ChatScroll.numbersID($0) }).id(key)"))
+        let band = try #require(stage.range(of: "private struct HomeWordsBand: View {"))
+        let reader = try #require(stage.range(of: "ScrollViewReader { proxy in", range: band.upperBound..<stage.endIndex))
+        let show = try #require(stage.range(of: "if let key = now.key { HomeCare.show(proxy, key: key) }", range: band.upperBound..<stage.endIndex))
+        #expect(reader.lowerBound < show.lowerBound)
         let home = try Self.source("AmikaPhone/Views/PhoneViews.swift")
-        let reader = try #require(home.range(of: "ScrollViewReader { proxy in  // ship-fix 3"))
-        let follow = try #require(home.range(of: ".onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in"))
-        let show = try #require(home.range(of: "if let key = now.key { HomeCare.show(proxy, key: key) }"))
-        #expect(reader.lowerBound < follow.lowerBound && follow.lowerBound < show.lowerBound)
+        let page = try #require(home.range(of: "ScrollViewReader { proxy in  // ship-fix 3 and app-pro"))
+        let follow = try #require(home.range(of: ".onChange(of: HomeCareFollow(key: care, lines: model.chat.count, band: keyboardUp ? 1 : 0)) { _, _ in"))
+        let top = try #require(home.range(of: "HomeCare.page(proxy)"))
+        #expect(page.lowerBound < follow.lowerBound && follow.lowerBound < top.lowerBound)
+        #expect(home.contains(".id(HomeCare.pageID)"))
+        #expect(stage.contains("static func page(_ proxy: ScrollViewProxy) { proxy.scrollTo(pageID, anchor: .top) }"))
     }
 
     @Test("Home's and the Watch's views of her line carry no line limit of their own in care")

@@ -123,6 +123,61 @@ public enum PhoneHomeLayout {
         return h * aspect > room ? (room, room / aspect) : (h * aspect, h)
     }
 
+    // MARK: app-pro step 1 (docs/briefs/app-pro.md): Home is her
+
+    /// Home's first screen, top to bottom: the greeting, her, her newest lines. The message bar is pinned under it,
+    /// above the keyboard, so `height` is what is left between the top of Home and the bar. She keeps a floor of that
+    /// height whatever her words need (the crisis card, the largest text): her face is on screen at every moment of a
+    /// conversation, and longer words scroll in their band under her.
+    public struct Page: Equatable, Sendable {
+        /// Her slot's height: she is drawn in it, head at its top.
+        public let figure: Double
+        /// The band her words scroll in, under her.
+        public let words: Double
+        /// Her slot is too short for her whole figure to be more than a speck: her head and shoulders are shown in it
+        /// (her figure drawn `1 / closeShare` times the slot's height, cut at the slot's bottom).
+        public let close: Bool
+    }
+
+    /// Her slot's least height, in points and as a share of the room: the greater of the two.
+    public static let figureFloor = 150.0
+    public static let figureFloorShare = 0.34
+    /// A slot shorter than this shows her head and shoulders, not her whole figure: at rest (the smallest iPhone
+    /// still shows her whole), and while the page is tight (the keyboard is up or the crisis card shows), when a
+    /// whole figure in what is left would make her face small.
+    public static let closeBelow = 220.0
+    public static let closeBelowTight = 320.0
+    /// The share of her whole figure, from its top, that a close slot shows (head to chest).
+    public static let closeShare = 0.45
+    /// Her head as a share of her whole figure, from its top (the art's own margin above her hair included).
+    public static let headShare = 0.22
+
+    /// `height`: Home's first screen, less the greeting above her when it shows (`header`). `words`: her words' own
+    /// height. `tight`: the keyboard is up or the crisis card shows. She gets what the words leave, never less than her
+    /// floor; the words get the rest, never more than they need.
+    public static func page(height: Double, header: Double = 0, words: Double, tight: Bool = false) -> Page {
+        let room = max(0, height - max(0, header))
+        let floor = min(room, max(figureFloor, room * figureFloorShare))
+        let band = min(max(0, words), room - floor)
+        let figure = room - band
+        return Page(figure: figure, words: band, close: figure < (tight ? closeBelowTight : closeBelow))
+    }
+
+    /// Her head's box in a whole-figure slot `slot` points tall, her figure `aspect` wide over tall: the height of
+    /// what is drawn (her figure, taller than the slot when `close`), and her head's width and height from its top.
+    public static func head(slot: Double, width: Double, aspect: Double, close: Bool,
+                            padding: Double = AmikaSpacing.phonePadding) -> (drawn: Double, headWidth: Double, headHeight: Double) {
+        let aspect = max(aspect, 0.05)
+        let drawn = close ? max(1, slot) / closeShare : fullBodyFit(width: width, height: slot, aspect: aspect, padding: padding).h
+        return (drawn, min(max(1, width), drawn * aspect), drawn * headShare)
+    }
+
+    /// Her square's side in a head-and-shoulders slot: as big as the stage says, never past the slot. Where words lie
+    /// over her lower part (`overlays`) her square runs under them from below her chin (`wordsStart`).
+    public static func square(stage: Stage, slot: Double) -> Double {
+        max(1, min(stage.face, stage.overlays ? slot / wordsStart : slot))
+    }
+
     /// The part of her square's width that is on screen (1 when she fits).
     public static func visibleWidthShare(face: Double, windowWidth: Double) -> Double {
         guard face > 0 else { return 1 }
