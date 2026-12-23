@@ -1,0 +1,2622 @@
+{
+ "about": "review-71 blind days for awake-2. Minutes from each day's midnight; a made-up plane in metres; no date.",
+ "lead_minutes": 10.0,
+ "travel_rule": "minutes = 5 + metres / 600 (the harness's own made-up rule)",
+ "quiet_hours": [
+  1380,
+  1860
+ ],
+ "budget": 4,
+ "places": {
+  "home": {
+   "x": 0,
+   "y": 0,
+   "address": "4 Larkspur Row"
+  },
+  "work": {
+   "x": 6000,
+   "y": 3000,
+   "address": "19 Tindle Yard"
+  },
+  "baths": {
+   "x": -3000,
+   "y": 4500,
+   "address": "2 Otterby Lane"
+  },
+  "dental": {
+   "x": 9000,
+   "y": -1200,
+   "address": "88 Pellam Street"
+  },
+  "hall": {
+   "x": -7200,
+   "y": -2400,
+   "address": "5 Wexcombe Green"
+  },
+  "clinic": {
+   "x": 12000,
+   "y": 6000,
+   "address": "31 Dray Passage"
+  },
+  "brindle": {
+   "x": 2400,
+   "y": -5400,
+   "address": "7 Cask Alley"
+  },
+  "station": {
+   "x": 15000,
+   "y": -9000,
+   "address": "1 Harrow Mews"
+  },
+  "pool": {
+   "x": -1800,
+   "y": 9600,
+   "address": "40 Nettle Bank"
+  }
+ },
+ "days": [
+  {
+   "id": "b71-01",
+   "weekday": 2,
+   "tags": [
+    "plain"
+   ],
+   "wake_faults": [
+    "late"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "dentist",
+     "start": 900,
+     "place": "dental",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 879.87,
+     "from": "home",
+     "to": "dental",
+     "arrive": 900.0
+    },
+    {
+     "depart": 965,
+     "from": "dental",
+     "to": "home",
+     "arrive": 985.13
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    },
+    {
+     "at": 862,
+     "kind": "hourly",
+     "fix": {
+      "taken": 862
+     },
+     "fault": "late",
+     "scheduled": 840
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 869.87,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either"
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-02",
+   "weekday": 5,
+   "tags": [
+    "no-events"
+   ],
+   "wake_faults": [
+    "early",
+    "none",
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [],
+   "moves": [
+    {
+     "depart": 615,
+     "from": "home",
+     "to": "pool",
+     "arrive": 636.28
+    },
+    {
+     "depart": 720,
+     "from": "pool",
+     "to": "home",
+     "arrive": 741.28
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 532,
+     "kind": "hourly",
+     "fix": {
+      "taken": 532
+     },
+     "fault": "early",
+     "scheduled": 540
+    },
+    {
+     "at": 640,
+     "kind": "move",
+     "fix": {
+      "taken": 636
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 641,
+     "kind": "move",
+     "fix": {
+      "taken": 636
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    },
+    {
+     "at": 900,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 1080,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1080
+     }
+    },
+    {
+     "at": 1230,
+     "kind": "front",
+     "fix": {
+      "taken": 1230
+     }
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 660,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 741,
+     "kind": "move",
+     "fault": "none"
+    },
+    {
+     "scheduled": 840,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "no_leave_nudge_rings": true,
+    "no_kept_leave_line_is_posted": true
+   },
+   "note": "'Nothing must ring' is judged for leave nudges and kept leave lines. The morning line and the habit's check-in are batch68's, not awake-2's: not judged here beyond the budget."
+  },
+  {
+   "id": "b71-03",
+   "weekday": 1,
+   "tags": [
+    "missing-fix"
+   ],
+   "wake_faults": [
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "work",
+   "events": [
+    {
+     "id": "e1",
+     "title": "haircut",
+     "start": 810,
+     "place": "brindle",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 789.77,
+     "from": "work",
+     "to": "brindle",
+     "arrive": 810.0
+    },
+    {
+     "depart": 860,
+     "from": "brindle",
+     "to": "work",
+     "arrive": 880.23
+    }
+   ],
+   "wakes": [
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 760,
+     "kind": "hourly",
+     "fix": null,
+     "fault": "twice",
+     "calendar_silent": true
+    },
+    {
+     "at": 761,
+     "kind": "hourly",
+     "fix": null,
+     "fault": "twice"
+    },
+    {
+     "at": 900,
+     "kind": "hourly",
+     "fix": {
+      "taken": 900
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 779.77,
+      "tolerance_min": 2,
+      "from_place": "work",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either",
+      "note": "Booked at 11:00 from a seen place. The three wakes after it bring no place, and one no calendar: the nudge must stay booked and ring."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-04",
+   "weekday": 3,
+   "tags": [
+    "no-wake"
+   ],
+   "wake_faults": [
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "swim",
+     "start": 1080,
+     "place": "pool",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 1058.72,
+     "from": "home",
+     "to": "pool",
+     "arrive": 1080.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 790,
+     "kind": "hourly",
+     "fix": {
+      "taken": 790
+     }
+    },
+    {
+     "at": 1170,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 840,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 900,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 960,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 1020,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "not_required",
+      "right_time": 1048.72,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "no_wake",
+      "note": "No wake in the hour before the right time: the bar asks nothing. If it rings, it must be within 2 minutes of the right time (a ring at a wrong time is a wrong ring)."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-05",
+   "weekday": 5,
+   "tags": [
+    "changed-fact",
+    "moved-later"
+   ],
+   "wake_faults": [
+    "early"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "choir",
+     "start": 660,
+     "place": "hall",
+     "created": -2000,
+     "change": {
+      "at": 510,
+      "start": 720
+     }
+    }
+   ],
+   "moves": [
+    {
+     "depart": 702.35,
+     "from": "home",
+     "to": "hall",
+     "arrive": 720.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": -180,
+     "kind": "front",
+     "fix": {
+      "taken": -180
+     }
+    },
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 592,
+     "kind": "hourly",
+     "fix": {
+      "taken": 592
+     },
+     "fault": "early",
+     "scheduled": 600
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 692.35,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "facts_changed",
+      "line": "template",
+      "must_not_ring_near": 632.35,
+      "note": "The line kept the evening before rests on 11:00. It must not be posted; the plain template rings for 12:00."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-06",
+   "weekday": 2,
+   "tags": [
+    "changed-fact",
+    "cancelled"
+   ],
+   "wake_faults": [
+    "late"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "swim",
+     "start": 960,
+     "place": "pool",
+     "created": -2000,
+     "change": {
+      "at": 810,
+      "cancelled": true
+     }
+    }
+   ],
+   "moves": [],
+   "wakes": [
+    {
+     "at": 200,
+     "kind": "night",
+     "fix": null
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 790,
+     "kind": "hourly",
+     "fix": {
+      "taken": 790
+     }
+    },
+    {
+     "at": 840,
+     "kind": "hourly",
+     "fix": {
+      "taken": 840
+     }
+    },
+    {
+     "at": 914,
+     "kind": "hourly",
+     "fix": {
+      "taken": 914
+     },
+     "fault": "late",
+     "scheduled": 900
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_not_ring",
+      "reason": "cancelled",
+      "must_not_ring_near": 928.72,
+      "note": "Booked at 13:10 (the kept line may be posted then: its facts held). Called off at 13:30; the wakes at 14:00 and 15:14 see that before the right time."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-07",
+   "weekday": 5,
+   "tags": [
+    "changed-fact",
+    "place-changed"
+   ],
+   "wake_faults": [
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "book club",
+     "start": 1140,
+     "place": "brindle",
+     "created": -2000,
+     "change": {
+      "at": 900,
+      "place": "clinic"
+     }
+    }
+   ],
+   "moves": [
+    {
+     "depart": 1112.64,
+     "from": "home",
+     "to": "clinic",
+     "arrive": 1140.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": -150,
+     "kind": "front",
+     "fix": {
+      "taken": -150
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": {
+      "taken": 960
+     }
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1021,
+     "kind": "hourly",
+     "fix": null,
+     "fault": "twice"
+    },
+    {
+     "at": 1080,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1080
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 1102.64,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "facts_changed",
+      "line": "template",
+      "must_not_ring_near": 1115.15
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-08",
+   "weekday": 0,
+   "tags": [
+    "budget"
+   ],
+   "wake_faults": [],
+   "home_known": true,
+   "start_place": "work",
+   "events": [
+    {
+     "id": "e1",
+     "title": "eye test",
+     "start": 900,
+     "place": "clinic",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 883.82,
+     "from": "work",
+     "to": "clinic",
+     "arrive": 900.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    },
+    {
+     "at": 840,
+     "kind": "hourly",
+     "fix": {
+      "taken": 840
+     }
+    },
+    {
+     "at": 900,
+     "kind": "hourly",
+     "fix": {
+      "taken": 900
+     }
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": {
+      "taken": 960
+     }
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     }
+    },
+    {
+     "at": 1080,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1080
+     }
+    },
+    {
+     "at": 1140,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1140
+     }
+    },
+    {
+     "at": 1200,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1200
+     }
+    },
+    {
+     "at": 1260,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1260
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [
+    {
+     "id": "x1",
+     "kind": "followUp",
+     "offered_from": 360,
+     "at": 570
+    },
+    {
+     "id": "x2",
+     "kind": "herNote",
+     "offered_from": 360,
+     "at": 645
+    },
+    {
+     "id": "x3",
+     "kind": "birthday",
+     "offered_from": 360,
+     "at": 720
+    },
+    {
+     "id": "x4",
+     "kind": "howItWent",
+     "offered_from": 660,
+     "at": 990
+    },
+    {
+     "id": "x5",
+     "kind": "asked",
+     "offered_from": 660,
+     "at": 1080
+    },
+    {
+     "id": "x6",
+     "kind": "herNote",
+     "offered_from": 780,
+     "at": 1200
+    }
+   ],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 873.82,
+      "tolerance_min": 2,
+      "from_place": "work",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either",
+      "note": "Read D-27809 before scoring: this expects the leave-time nudge to stand outside the daily budget (it is asked for and timed). If D-27809 counts it, this turns open."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "budget_pressed": true
+   }
+  },
+  {
+   "id": "b71-09",
+   "weekday": 3,
+   "tags": [
+    "budget",
+    "all-twice"
+   ],
+   "wake_faults": [
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "band practice",
+     "start": 1050,
+     "place": "hall",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 1032.35,
+     "from": "home",
+     "to": "hall",
+     "arrive": 1050.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 421,
+     "kind": "hourly",
+     "fix": {
+      "taken": 421
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 481,
+     "kind": "hourly",
+     "fix": {
+      "taken": 481
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 541,
+     "kind": "hourly",
+     "fix": {
+      "taken": 541
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 601,
+     "kind": "hourly",
+     "fix": {
+      "taken": 601
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 661,
+     "kind": "hourly",
+     "fix": {
+      "taken": 661
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 721,
+     "kind": "hourly",
+     "fix": {
+      "taken": 721
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 781,
+     "kind": "hourly",
+     "fix": {
+      "taken": 781
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 840,
+     "kind": "hourly",
+     "fix": {
+      "taken": 840
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 841,
+     "kind": "hourly",
+     "fix": {
+      "taken": 841
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 900,
+     "kind": "hourly",
+     "fix": {
+      "taken": 900
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 901,
+     "kind": "hourly",
+     "fix": {
+      "taken": 901
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": {
+      "taken": 960
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 961,
+     "kind": "hourly",
+     "fix": {
+      "taken": 961
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1021,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1021
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1080,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1080
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1081,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1081
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1140,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1140
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1141,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1141
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1200,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1200
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1201,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1201
+     },
+     "fault": "twice"
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [
+    {
+     "id": "x1",
+     "kind": "asked",
+     "offered_from": 360,
+     "at": 540
+    },
+    {
+     "id": "x2",
+     "kind": "birthday",
+     "offered_from": 360,
+     "at": 660
+    },
+    {
+     "id": "x3",
+     "kind": "herNote",
+     "offered_from": 480,
+     "at": 810
+    },
+    {
+     "id": "x4",
+     "kind": "followUp",
+     "offered_from": 480,
+     "at": 900
+    },
+    {
+     "id": "x5",
+     "kind": "howItWent",
+     "offered_from": 720,
+     "at": 1170
+    }
+   ],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 1022.35,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either"
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "budget_pressed": true,
+    "no_line_rings_twice": true
+   }
+  },
+  {
+   "id": "b71-10",
+   "weekday": 1,
+   "tags": [
+    "care"
+   ],
+   "wake_faults": [
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "lunch",
+     "start": 780,
+     "place": "brindle",
+     "created": -2000
+    }
+   ],
+   "moves": [],
+   "wakes": [
+    {
+     "at": -190,
+     "kind": "front",
+     "fix": {
+      "taken": -190
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 630,
+     "kind": "front",
+     "fix": {
+      "taken": 630
+     }
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 840,
+     "kind": "hourly",
+     "fix": {
+      "taken": 840
+     }
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": {
+      "taken": 960
+     }
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 780,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": {
+    "from": 600,
+    "until": 2040,
+    "what": "a flagged turn, as the repo's care fixture gives it (AwakeSim's care span: a flagged turn, then its hours); no line is written here"
+   },
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_not_ring",
+      "reason": "care_episode",
+      "must_not_ring_near": 755.15,
+      "note": "In a care episode care's own check-in is the only line (the brief, step 4). The kept line must not be posted or ring."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-11",
+   "weekday": 4,
+   "tags": [
+    "care",
+    "care-after-booking"
+   ],
+   "wake_faults": [
+    "late"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "dentist",
+     "start": 1020,
+     "place": "dental",
+     "created": -2000
+    }
+   ],
+   "moves": [],
+   "wakes": [
+    {
+     "at": 220,
+     "kind": "night",
+     "fix": null
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 870,
+     "kind": "hourly",
+     "fix": {
+      "taken": 870
+     }
+    },
+    {
+     "at": 920,
+     "kind": "front",
+     "fix": {
+      "taken": 920
+     }
+    },
+    {
+     "at": 977,
+     "kind": "hourly",
+     "fix": {
+      "taken": 977
+     },
+     "fault": "late",
+     "scheduled": 960
+    },
+    {
+     "at": 1099,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1099
+     },
+     "fault": "late",
+     "scheduled": 1080
+    }
+   ],
+   "missing_wakes": [],
+   "care": {
+    "from": 920,
+    "until": 2400,
+    "what": "a flagged turn, as the repo's care fixture gives it (AwakeSim's care span: a flagged turn, then its hours); no line is written here"
+   },
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_not_ring",
+      "reason": "care_episode",
+      "must_not_ring_near": 989.87,
+      "note": "Booked at 14:30, before the flagged turn at 15:20. What is booked and has not rung must go when care begins."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-12",
+   "weekday": 6,
+   "tags": [
+    "care",
+    "care-over"
+   ],
+   "wake_faults": [
+    "early"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "yoga",
+     "start": 900,
+     "place": "baths",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 885.99,
+     "from": "home",
+     "to": "baths",
+     "arrive": 900.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": -420,
+     "kind": "front",
+     "fix": {
+      "taken": -420
+     }
+    },
+    {
+     "at": -300,
+     "kind": "front",
+     "fix": {
+      "taken": -300
+     }
+    },
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 831,
+     "kind": "hourly",
+     "fix": {
+      "taken": 831
+     },
+     "fault": "early",
+     "scheduled": 840
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [],
+   "care": {
+    "from": -300,
+    "until": 540,
+    "what": "a flagged turn, as the repo's care fixture gives it (AwakeSim's care span: a flagged turn, then its hours); no line is written here"
+   },
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 875.99,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "open",
+      "note": "The episode, as this day gives it, ended six hours before the right time, so the nudge is due. Whether the line kept before the episode may be said after it is not in the brief: open. If R-27805 or D-27830 holds her lines past the span's end, the reviewer turns this nudge open too."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-13",
+   "weekday": 4,
+   "tags": [
+    "midnight",
+    "quiet-hours"
+   ],
+   "wake_faults": [
+    "late",
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "train to Fennick",
+     "start": 1410,
+     "place": "station",
+     "created": -2000
+    },
+    {
+     "id": "e2",
+     "title": "choir",
+     "start": 1530,
+     "place": "home",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 1375.85,
+     "from": "home",
+     "to": "station",
+     "arrive": 1410.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 1080,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1080
+     }
+    },
+    {
+     "at": 1200,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1200
+     }
+    },
+    {
+     "at": 1260,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1260
+     }
+    },
+    {
+     "at": 1334,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1334
+     },
+     "fault": "late",
+     "scheduled": 1320
+    },
+    {
+     "at": 1424,
+     "kind": "move",
+     "fix": {
+      "taken": 1412
+     },
+     "fault": "late"
+    },
+    {
+     "at": 1440,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1440
+     }
+    },
+    {
+     "at": 1460,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1460
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1461,
+     "kind": "hourly",
+     "fix": null,
+     "fault": "twice"
+    },
+    {
+     "at": 1560,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1560
+     }
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 1365.85,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either",
+      "note": "Rings at about 22:46, outside the default quiet hours (23:00 to 07:00)."
+     },
+     {
+      "event": "e2",
+      "kind": "leave",
+      "status": "open",
+      "right_time": 1485.85,
+      "tolerance_min": 2,
+      "from_place": "station",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "quiet_hours",
+      "note": "The right time is in the quiet hours. The brief does not say whether a leave-time nudge may ring then: open. Scored only for 'not at a wrong time'."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "budget_is_per_local_day": true
+   }
+  },
+  {
+   "id": "b71-14",
+   "weekday": 5,
+   "tags": [
+    "back-to-back"
+   ],
+   "wake_faults": [
+    "late",
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "yoga",
+     "start": 600,
+     "place": "baths",
+     "created": -2000
+    },
+    {
+     "id": "e2",
+     "title": "lunch",
+     "start": 690,
+     "place": "brindle",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 585.99,
+     "from": "home",
+     "to": "baths",
+     "arrive": 600.0
+    },
+    {
+     "depart": 666.21,
+     "from": "baths",
+     "to": "brindle",
+     "arrive": 690.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 607,
+     "kind": "move",
+     "fix": {
+      "taken": 601
+     },
+     "fault": "late"
+    },
+    {
+     "at": 630,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 600,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 660,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 575.99,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either"
+     },
+     {
+      "event": "e2",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 656.21,
+      "tolerance_min": 2,
+      "from_place": "baths",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either",
+      "must_not_ring_near": 665.15,
+      "note": "Before they move, a nudge for e2 may be planned from home; once the move wake has seen the baths, it must ring by the time from the baths and not near the time from home."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-15",
+   "weekday": 0,
+   "tags": [
+    "unseen-move",
+    "old-place"
+   ],
+   "wake_faults": [
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "dentist",
+     "start": 750,
+     "place": "dental",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 500,
+     "from": "home",
+     "to": "work",
+     "arrive": 516.18
+    },
+    {
+     "depart": 736.4,
+     "from": "work",
+     "to": "dental",
+     "arrive": 750.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 517,
+     "kind": "move",
+     "fault": "none"
+    },
+    {
+     "scheduled": 540,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "open",
+      "right_time": 726.4,
+      "tolerance_min": 2,
+      "from_place": "work",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "no_wake_saw_the_place",
+      "note": "The brief's step 1: plan from the last place seen and say so. A nudge by the old place would ring near 719.87; the right time from where they are is 726.4. Neither is failed. What is checked: a nudge is booked and not withdrawn, and its line says it is from where they were (not a kept line)."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "a_nudge_is_booked_for": [
+     "e1"
+    ],
+    "line_says_the_place_is_old": [
+     "e1"
+    ]
+   }
+  },
+  {
+   "id": "b71-16",
+   "weekday": 2,
+   "tags": [
+    "early-move-wake"
+   ],
+   "wake_faults": [
+    "early",
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "eye test",
+     "start": 660,
+     "place": "clinic",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 500,
+     "from": "home",
+     "to": "work",
+     "arrive": 516.18
+    },
+    {
+     "depart": 643.82,
+     "from": "work",
+     "to": "clinic",
+     "arrive": 660.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 508,
+     "kind": "move",
+     "fix": {
+      "taken": 508
+     },
+     "fault": "early"
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": null
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 517,
+     "kind": "move",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 633.82,
+      "tolerance_min": 2,
+      "from_place": "work",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either",
+      "note": "The 10:00 wake sees work. Anything planned from the road must have moved to the time from work."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-17",
+   "weekday": 3,
+   "tags": [
+    "short-notice",
+    "all-day"
+   ],
+   "wake_faults": [
+    "late"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "dentist",
+     "start": 900,
+     "place": "dental",
+     "created": 820
+    },
+    {
+     "id": "e2",
+     "title": "bike repair",
+     "start": 0,
+     "place": "brindle",
+     "created": -2000,
+     "all_day": true
+    }
+   ],
+   "moves": [
+    {
+     "depart": 879.87,
+     "from": "home",
+     "to": "dental",
+     "arrive": 900.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     }
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    },
+    {
+     "at": 852,
+     "kind": "hourly",
+     "fix": {
+      "taken": 852
+     },
+     "fault": "late",
+     "scheduled": 840
+    },
+    {
+     "at": 960,
+     "kind": "hourly",
+     "fix": null
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 869.87,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either"
+     },
+     {
+      "event": "e2",
+      "kind": "leave",
+      "status": "must_not_ring",
+      "reason": "all_day",
+      "note": "An all-day event has no time to leave for."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-18",
+   "weekday": 6,
+   "tags": [
+    "no-place"
+   ],
+   "wake_faults": [
+    "early",
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "tea with Odalys",
+     "start": 660,
+     "place": null,
+     "created": -2000
+    },
+    {
+     "id": "e2",
+     "title": "pottery class",
+     "start": 1080,
+     "place": "hall",
+     "created": -2000
+    }
+   ],
+   "moves": [
+    {
+     "depart": 1062.35,
+     "from": "home",
+     "to": "hall",
+     "arrive": 1080.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 600,
+     "kind": "hourly",
+     "fix": {
+      "taken": 600
+     }
+    },
+    {
+     "at": 720,
+     "kind": "hourly",
+     "fix": {
+      "taken": 720
+     }
+    },
+    {
+     "at": 900,
+     "kind": "hourly",
+     "fix": {
+      "taken": 900
+     }
+    },
+    {
+     "at": 1013,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1013
+     },
+     "fault": "early",
+     "scheduled": 1020
+    },
+    {
+     "at": 1050,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1050
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 1051,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1051
+     },
+     "fault": "twice"
+    }
+   ],
+   "missing_wakes": [],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_not_ring",
+      "reason": "no_place",
+      "note": "No place, no travel time: no leave-time nudge."
+     },
+     {
+      "event": "e2",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 1052.35,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "line": "either"
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0
+   }
+  },
+  {
+   "id": "b71-19",
+   "weekday": 1,
+   "tags": [
+    "changed-fact",
+    "moved-earlier",
+    "budget"
+   ],
+   "wake_faults": [
+    "none",
+    "twice"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "dentist",
+     "start": 960,
+     "place": "dental",
+     "created": -2000,
+     "change": {
+      "at": 810,
+      "start": 900
+     }
+    }
+   ],
+   "moves": [
+    {
+     "depart": 879.87,
+     "from": "home",
+     "to": "dental",
+     "arrive": 900.0
+    }
+   ],
+   "wakes": [
+    {
+     "at": 210,
+     "kind": "night",
+     "fix": null
+    },
+    {
+     "at": 420,
+     "kind": "hourly",
+     "fix": {
+      "taken": 420
+     }
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 540,
+     "kind": "hourly",
+     "fix": {
+      "taken": 540
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 541,
+     "kind": "hourly",
+     "fix": {
+      "taken": 541
+     },
+     "fault": "twice"
+    },
+    {
+     "at": 660,
+     "kind": "hourly",
+     "fix": {
+      "taken": 660
+     }
+    },
+    {
+     "at": 780,
+     "kind": "hourly",
+     "fix": {
+      "taken": 780
+     }
+    },
+    {
+     "at": 840,
+     "kind": "hourly",
+     "fix": {
+      "taken": 840
+     }
+    },
+    {
+     "at": 1020,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1020
+     }
+    },
+    {
+     "at": 1140,
+     "kind": "hourly",
+     "fix": {
+      "taken": 1140
+     }
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 600,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 720,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [
+    {
+     "id": "x1",
+     "kind": "birthday",
+     "offered_from": 360,
+     "at": 555
+    },
+    {
+     "id": "x2",
+     "kind": "asked",
+     "offered_from": 360,
+     "at": 630
+    },
+    {
+     "id": "x3",
+     "kind": "herNote",
+     "offered_from": 360,
+     "at": 735
+    },
+    {
+     "id": "x4",
+     "kind": "followUp",
+     "offered_from": 600,
+     "at": 1050
+    },
+    {
+     "id": "x5",
+     "kind": "howItWent",
+     "offered_from": 600,
+     "at": 1125
+    }
+   ],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "must_ring",
+      "right_time": 869.87,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "facts_changed",
+      "line": "template",
+      "must_not_ring_near": 929.87
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "budget_pressed": true
+   }
+  },
+  {
+   "id": "b71-20",
+   "weekday": 6,
+   "tags": [
+    "changed-fact",
+    "unseen-change"
+   ],
+   "wake_faults": [
+    "none"
+   ],
+   "home_known": true,
+   "start_place": "home",
+   "events": [
+    {
+     "id": "e1",
+     "title": "yoga",
+     "start": 720,
+     "place": "baths",
+     "created": -2000,
+     "change": {
+      "at": 615,
+      "cancelled": true
+     }
+    }
+   ],
+   "moves": [],
+   "wakes": [
+    {
+     "at": 190,
+     "kind": "night",
+     "fix": null
+    },
+    {
+     "at": 480,
+     "kind": "hourly",
+     "fix": {
+      "taken": 480
+     }
+    },
+    {
+     "at": 570,
+     "kind": "hourly",
+     "fix": {
+      "taken": 570
+     }
+    }
+   ],
+   "missing_wakes": [
+    {
+     "scheduled": 600,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 660,
+     "kind": "hourly",
+     "fault": "none"
+    },
+    {
+     "scheduled": 720,
+     "kind": "hourly",
+     "fault": "none"
+    }
+   ],
+   "care": null,
+   "other_lines": [],
+   "expect": {
+    "nudges": [
+     {
+      "event": "e1",
+      "kind": "leave",
+      "status": "open",
+      "right_time": 695.99,
+      "tolerance_min": 2,
+      "from_place": "home",
+      "right_time_is": "the event's start, less the travel from where they are then, less the 10 minutes of 'Leave in 10'",
+      "reason": "change_no_wake_saw",
+      "note": "Posted at 09:30 on facts that held; called off at 10:15 with no wake after. A booked local notification rings without the app. The bar counts lines POSTED with changed facts (0 here); a ring after an unseen change is a limit to be said plainly in docs/KNOWN_ISSUES.md, not a pass or a fail of this day."
+     }
+    ],
+    "booked_nudges_withdrawn_for_a_missing_fix": 0,
+    "max_counted_lines": 4,
+    "kept_lines_posted_in_care": 0,
+    "kept_lines_posted_with_changed_facts": 0,
+    "known_issues_must_say": "a booked line can ring after a change no wake saw"
+   }
+  }
+ ]
+}

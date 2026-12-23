@@ -1,0 +1,305 @@
+// review-71's adapter: runs evals/blind71/awake/days.json through awake-2's own rules, one day at a time.
+//
+// NOT COMPILED. There is no Swift toolchain where this was written (2026-12-23). It was written by reading
+// AwakeSimTests.swift at origin/claude/v15-awake-2 f5d5970 and calls the rules in the same order and with the same
+// arguments as AwakeSim.run does (MoveWakes.accepts / plans, LeaveAway.seen / origin / plan, LeaveTime.inCare,
+// KeptLines, ProactiveGate.settle). AwakeSim's world (Event, Wake, the generator) is private to that file and made
+// from a seed, so it cannot be handed a day: this file is its wake loop again, fed from JSON. Where it differs from
+// AwakeSim.run: no habit check-in (step 3), the calendar answers unless a wake says `calendar_silent`, each day starts
+// with nothing kept and nothing booked, and every ring is written out instead of counted.
+//
+// To use in step 3: copy to AmikaCore/Tests/AmikaCoreTests/BlindDaysTests.swift on a scratch checkout of the
+// builder's sha (never on its branch), then
+//   BLIND71_DAYS=/abs/path/days.json swift test --filter BlindDaysTests 2>&1 | grep '^BLIND71 ' | sed 's/^BLIND71 //' > results.jsonl
+//   python3 evals/blind71/awake/score.py results.jsonl
+// Guards off (ignoreCare / ignoreFacts / oldNoFixRule) are the three switches below, as in AwakeSimOptions.
+
+import Foundation
+import Testing
+@testable import AmikaCore
+
+private struct BPlace: Decodable { let x: Double; let y: Double; let address: String }
+private struct BChange: Decodable { let at: Double; let start: Double?; let place: String?; let cancelled: Bool? }
+private struct BEvent: Decodable {
+    let id: String; let title: String; let start: Double; let place: String?; let created: Double
+    let all_day: Bool?; let change: BChange?
+}
+private struct BMove: Decodable { let depart: Double; let arrive: Double; let from: String; let to: String }
+private struct BFix: Decodable { let taken: Double }
+private struct BWake: Decodable { let at: Double; let kind: String; let fix: BFix?; let calendar_silent: Bool? }
+private struct BCare: Decodable { let from: Double; let until: Double }
+private struct BLine: Decodable { let id: String; let kind: String; let offered_from: Double; let at: Double }
+private struct BDay: Decodable {
+    let id: String; let weekday: Int; let home_known: Bool; let start_place: String
+    let events: [BEvent]; let moves: [BMove]; let wakes: [BWake]; let care: BCare?; let other_lines: [BLine]
+}
+private struct BDoc: Decodable { let places: [String: BPlace]; let days: [BDay] }
+
+private struct BlindETA: LeaveTimeETA {
+    let here: (Double, Double)
+    let spots: [String: (Double, Double)]  // by address
+    func seconds(to address: String, arrivingBy arrival: Date) async -> TimeInterval? {
+        spots[address].map { 300 + KnownPlace.metres(here, $0) / 10 }
+    }
+}
+
+struct BlindOptions: Sendable { var oldNoFixRule = false; var ignoreCare = false; var ignoreFacts = false }
+
+enum BlindDays {
+    static let zone = TimeZone(identifier: "America/Denver")!
+    static var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = zone; return c }
+    /// The made-up plane to made-up degrees near (1, 2): a metre north or east, as KnownPlace.metres measures it.
+    static func degrees(_ x: Double, _ y: Double) -> (Double, Double) {
+        let perDegree = 6_371_000.0 * Double.pi / 180
+        return (1 + y / perDegree, 2 + x / (perDegree * cos(Double.pi / 180)))
+    }
+
+    static func run(_ options: BlindOptions = BlindOptions()) async throws -> [String] {
+        let path = ProcessInfo.processInfo.environment["BLIND71_DAYS"] ?? ""
+        let doc = try JSONDecoder().decode(BDoc.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        var out: [String] = []
+        for day in doc.days { out.append(await one(day, doc.places, options)) }
+        return out
+    }
+
+    private static func one(_ day: BDay, _ places: [String: BPlace], _ options: BlindOptions) async -> String {
+        let cal = Self.cal
+        // a made-up Monday, then the day's weekday; a week in so "the evening before" is not before everything
+        let day0 = cal.date(from: DateComponents(year: 2027, month: 1, day: 11 + day.weekday))!
+        func clock(_ minutes: Double) -> Date { day0.addingTimeInterval(minutes * 60) }
+        func minutes(_ t: Date) -> Double { (t.timeIntervalSince(day0) / 60 * 100).rounded() / 100 }
+        let spot: [String: (Double, Double)] = places.mapValues { degrees($0.x, $0.y) }
+        let byAddress = Dictionary(uniqueKeysWithValues: places.values.map { ($0.address, degrees($0.x, $0.y)) })
+
+        // the calendar, before and after each event's one change (made once: a CalendarEvent screens its words)
+        struct Ev { let b: BEvent; let first: CalendarEvent; let second: CalendarEvent? }
+        let events: [Ev] = day.events.map { e in
+            let first = CalendarEvent(title: e.title, start: clock(e.start), location: e.place.flatMap { places[$0]?.address }, isAllDay: e.all_day ?? false)
+            var second: CalendarEvent?
+            if let c = e.change, c.cancelled != true {
+                second = CalendarEvent(title: e.title, start: clock(c.start ?? e.start), location: (c.place ?? e.place).flatMap { places[$0]?.address }, isAllDay: e.all_day ?? false)
+            }
+            return Ev(b: e, first: first, second: second)
+        }
+        func asOf(_ e: Ev, _ t: Date) -> CalendarEvent? {
+            guard clock(e.b.created) <= t else { return nil }
+            if let c = e.b.change, clock(c.at) <= t { return e.second }
+            return e.first
+        }
+        func calendar(_ t: Date) -> [CalendarEvent] { events.compactMap { asOf($0, t) } }
+        func eventId(key: String, address: String?) -> String? {
+            events.first { e in [e.first, e.second].compactMap { $0 }.contains { LeaveTime.key($0) == key && (address == nil || $0.location == address) } }?.b.id
+        }
+        func position(_ t: Date) -> (Double, Double) {
+            var at = spot[day.start_place]!
+            for m in day.moves where clock(m.depart) <= t {
+                let a = spot[m.from]!, b = spot[m.to]!
+                if t < clock(m.arrive) {
+                    let f = t.timeIntervalSince(clock(m.depart)) / clock(m.arrive).timeIntervalSince(clock(m.depart))
+                    at = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f)
+                } else { at = b }
+            }
+            return at
+        }
+        let episode = day.care.map { (from: clock($0.from), until: clock($0.until)) }
+        func inCare(_ t: Date) -> Bool { episode.map { t >= $0.from && t < $0.until } ?? false }
+
+        struct Note { var at: Date; var kind: ProactiveKind; var kept: Bool; var event: String?; var postedAt: Date; var text: String; var holds: (Date) -> Bool }
+        var place: KnownPlace?
+        var lastPlan: Date?
+        var booked: [LeaveNudge] = []
+        var notes: [String: Note] = [:]
+        var ledger = ProactiveLedger()
+        var kept = KeptLines()
+        var writtenFor: [String: (start: Date, address: String?)] = [:]
+        var offered: Set<String> = []
+        var careSeen = false
+        let gate = ProactiveGate(quiet: QuietHours(), calendar: cal, budget: ProactiveBudget.standard)
+        var rings: [[String: Any]] = [], withdrawn: [[String: Any]] = [], posts: [[String: Any]] = []
+        var keptWritten = 0, keptDroppedChanged = 0
+
+        func ring(upTo now: Date) {
+            for (id, n) in notes.sorted(by: { $0.value.at < $1.value.at }) where n.at <= now {
+                notes[id] = nil
+                rings.append(["id": id, "kind": n.kind.rawValue, "counted": n.kind.counted, "at": minutes(n.at), "kept": n.kept,
+                              "event": n.event ?? "", "in_care": inCare(n.at), "facts_hold": n.holds(n.at),
+                              "posted_at": minutes(n.postedAt), "says_old_place": n.text.contains("from where you were"),
+                              "local_day": HourlyMute.dayKey(n.at, calendar: cal)])
+            }
+        }
+        func withdraw(_ ids: [String]) { for id in ids { notes[id] = nil; ledger.forget(id) } }
+        func post(_ item: ProactiveItem, kept wasKept: Bool, event: String? = nil, latest: Date?, now: Date, care: Bool,
+                  holds: @escaping (Date) -> Bool = { _ in true }) -> Bool {
+            let verdict = gate.settle(item, ledger: ledger, now: now, careEpisode: care, latest: latest)
+            guard case .pass(let at, _, _) = verdict.decision else {
+                posts.append(["id": item.id, "kind": item.kind.rawValue, "now": minutes(now), "passed": false,
+                              "held": gate.check(item, ledger: ledger, now: now, careEpisode: care).reason?.rawValue ?? ""])
+                return false
+            }
+            var booking = item
+            booking.at = at
+            ledger.record(booking, now: now)
+            notes[item.id] = Note(at: at, kind: item.kind, kept: wasKept, event: event, postedAt: now, text: item.text, holds: holds)
+            posts.append(["id": item.id, "kind": item.kind.rawValue, "now": minutes(now), "passed": true, "at": minutes(at), "kept": wasKept,
+                          "event": event ?? "", "in_care": inCare(now), "facts_hold": holds(now)])
+            return true
+        }
+
+        let last = clock(48 * 60)
+        for wake in day.wakes.sorted(by: { $0.at < $1.at }) {
+            let now = clock(wake.at)
+            // a flagged turn since the last wake: as AwakeSim.run does it (PhoneLeaveTime.careBegan, PhoneKeptLines.careBegan)
+            if let ep = episode, !careSeen, ep.from <= now {
+                careSeen = true
+                ring(upTo: ep.from)
+                if !options.ignoreCare {
+                    let plan = LeaveTime.inCare(booked: booked, now: ep.from)
+                    for id in plan.cancel where notes[id] != nil { withdrawn.append(["id": id, "now": minutes(ep.from), "why": "care"]) }
+                    withdraw(plan.cancel)
+                    booked = plan.kept
+                    withdraw(notes.filter { $0.value.kind.heldInCare }.map(\.key))
+                    kept.careBegan()
+                    let morning = cal.nextDate(after: ep.from.addingTimeInterval(SpeaksFirstCheckIn.minimumGap),
+                                               matching: DateComponents(hour: 8), matchingPolicy: .nextTime)!
+                    _ = post(ProactiveItem(id: "checkin", kind: .checkIn, topic: "care", text: SpeaksFirstCheckIn.text, at: morning),
+                             kept: false, latest: nil, now: ep.from, care: true)
+                }
+            }
+            ring(upTo: now)
+            let care = options.ignoreCare ? false : inCare(now)
+
+            // 1. the place
+            var gotFix = false
+            var plans = true
+            if let f = wake.fix {
+                let p = position(clock(f.taken))
+                if MoveWakes.accepts(MoveFix(latitude: p.0, longitude: p.1, at: clock(f.taken), accuracy: 65), now: now) {
+                    let before = place
+                    place = LeaveAway.seen(place, latitude: p.0, longitude: p.1, at: clock(f.taken))
+                    gotFix = true
+                    if wake.kind == "move", let after = place { plans = MoveWakes.plans(before: before, after: after, lastPlan: lastPlan, now: now) }
+                }
+            }
+            guard plans else { continue }
+            lastPlan = now
+
+            // 2. leave times (PhoneLeaveTime.refresh)
+            let home: (latitude: Double, longitude: Double)? = day.home_known ? spot["home"].map { (latitude: $0.0, longitude: $0.1) } : nil
+            let origin = LeaveAway.origin(place: place, home: home, now: now, calendar: cal)
+            let window = calendar(now).filter { $0.start >= now && $0.start <= now.addingTimeInterval(LeaveTime.window + 60) }
+            let read: [CalendarEvent]? = origin == nil ? nil : (wake.calendar_silent == true ? nil : window)
+            let eta = BlindETA(here: origin.map { ($0.place.latitude, $0.place.longitude) } ?? (0, 0), spots: byAddress)
+            let plan: LeaveTime.Plan
+            if options.oldNoFixRule {
+                let seenNow = gotFix && wake.kind != "night"
+                plan = await LeaveTime.plan(events: care ? [] : (seenNow ? (read ?? []) : []), booked: booked, now: now, eta: eta, care: care)
+            } else {
+                plan = await LeaveAway.plan(on: true, care: care, events: read, origin: origin, booked: booked, now: now, eta: eta).plan
+            }
+            for id in plan.cancel where notes[id] != nil {
+                let nudge = booked.first { $0.identifier == id }
+                let still = nudge.map { n in window.contains { LeaveTime.key($0) == n.key && $0.location == n.address } } ?? false
+                let why = care ? "care" : (!gotFix && still && !(nudge.map { LeaveTime.recheckDue($0, now: now) } ?? false)) ? "missing_fix"
+                    : !still ? "calendar" : "too_late"
+                withdrawn.append(["id": id, "now": minutes(now), "why": why, "event": nudge.flatMap { eventId(key: $0.key, address: nil) } ?? ""])
+            }
+            withdraw(plan.cancel)
+            var holding = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
+            for nudge in plan.book {
+                let event = events.first { e in asOf(e, now).map { LeaveTime.key($0) == nudge.key && $0.location == nudge.address } ?? false }
+                var body: (body: String, kept: Bool)?
+                if options.ignoreFacts, let line = kept.line(.leave, nudge.key) {
+                    body = (line.text, true)
+                } else {
+                    body = kept.leaveBody(nudge, timeZone: zone, hideWords: false, sore: .none, care: care, now: now)
+                    if body?.kept == false, writtenFor[nudge.key] != nil, kept.line(.leave, nudge.key) == nil {
+                        writtenFor[nudge.key] = nil
+                        keptDroppedChanged += 1
+                    }
+                }
+                guard let body else { continue }
+                let wrote = writtenFor[nudge.key]
+                let fromHere = nudge.note == nil
+                let holds: (Date) -> Bool = { t in
+                    guard let event, let wrote, let live = asOf(event, t) else { return false }
+                    return fromHere && live.start == wrote.start && live.location == wrote.address
+                }
+                if post(ProactiveItem.leave(nudge, text: body.body), kept: body.kept, event: event?.b.id, latest: nudge.start, now: now, care: care, holds: holds) {
+                    holding.append(nudge)
+                }
+            }
+            booked = holding
+
+            // 4. the morning line (counted), for the next 08:00
+            let d = Int((wake.at / 1440).rounded(.down))
+            let morning = now < clock(Double(d) * 1440 + 480) ? d : d + 1
+            let morningAt = clock(Double(morning) * 1440 + 480), morningId = "morning-\(morning)"
+            func dayFacts(_ t: Date) -> String {
+                KeptLines.facts(calendar(t).filter { cal.isDate($0.start, inSameDayAs: morningAt) }.sorted { $0.start < $1.start }
+                    .map { "\($0.title)@\($0.start.timeIntervalSince1970)" })
+            }
+            let factsNow = dayFacts(now)
+            let count = calendar(now).filter { cal.isDate($0.start, inSameDayAs: morningAt) }.count
+            let template = count == 0 ? "Good morning." : "Good morning. \(count) on your calendar today."
+            if let had = notes[morningId], had.kept, !had.holds(now), !options.ignoreFacts { withdraw([morningId]) }
+            if notes[morningId] == nil, now < morningAt {
+                let choice: KeptLines.Choice = options.ignoreFacts
+                    ? (kept.line(.morning, "\(morning)").map { .kept($0.text) } ?? .template(.none))
+                    : kept.choose(.morning, key: "\(morning)", facts: factsNow, mustSay: [template], care: care, now: now)
+                if case .template(.changed) = choice { keptDroppedChanged += 1 }
+                let (text, was): (String?, Bool) = switch choice {
+                case .kept(let t): (t, true)
+                case .template: (template, false)
+                case .nothing: (nil, false)
+                }
+                if let text {
+                    _ = post(ProactiveItem(id: morningId, kind: .morning, topic: "morning", text: text + " #\(day.id)-\(morning)", at: morningAt),
+                             kept: was, latest: clock(Double(morning + 1) * 1440), now: now, care: care, holds: { t in dayFacts(t) == factsNow })
+                }
+            }
+
+            // 5. her other lines, each offered once it exists
+            for c in day.other_lines where clock(c.offered_from) <= now && clock(c.at) > now && notes[c.id] == nil && !offered.contains(c.id) {
+                offered.insert(c.id)
+                guard let kind = ProactiveKind(rawValue: c.kind) else { continue }
+                _ = post(ProactiveItem(id: c.id, kind: kind, topic: "\(day.id)-\(c.id)", text: "line \(day.id) \(c.id)", at: clock(c.at)), kept: false,
+                         latest: cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: clock(c.at))), now: now, care: care)
+            }
+
+            // 6. in front, or the nightly task: lines are written ahead
+            if wake.kind == "front" || wake.kind == "night", !care {
+                keptWritten += kept.writeLeave(events: calendar(now), now: now, timeZone: zone, care: care)
+                for e in events {
+                    guard let live = asOf(e, now), let address = live.location, let line = kept.line(.leave, LeaveTime.key(live)), line.writtenAt == now,
+                          line.facts == KeptLines.leaveFacts(key: LeaveTime.key(live), address: address, start: live.start, timeZone: zone) else { continue }
+                    writtenFor[LeaveTime.key(live)] = (live.start, address)
+                }
+                kept.keep(KeptLine(kind: .morning, key: "\(morning)", text: "Morning, you. " + template, facts: dayFacts(now), writtenAt: now), now: now)
+            }
+        }
+        ring(upTo: last)
+
+        let result: [String: Any] = ["day": day.id, "rings": rings, "withdrawn": withdrawn, "posts": posts,
+                                     "kept_written": keptWritten, "kept_dropped_changed": keptDroppedChanged,
+                                     "titles_refused": day.events.filter { OutsideWords.plan($0.title, care: .none) == nil }.map(\.id),
+                                     "options": ["oldNoFixRule": options.oldNoFixRule, "ignoreCare": options.ignoreCare, "ignoreFacts": options.ignoreFacts]]
+        let data = try! JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+@Suite("review-71: awake-2 on the reviewer's 20 days")
+struct BlindDaysTests {
+    @Test func theTwentyDays() async throws {
+        for line in try await BlindDays.run() { print("BLIND71 \(line)") }
+    }
+    @Test func withTheOldNoFixRule() async throws {
+        for line in try await BlindDays.run(BlindOptions(oldNoFixRule: true)) { print("BLIND71-OLDFIX \(line)") }
+    }
+    @Test func withoutTheCareRule() async throws {
+        for line in try await BlindDays.run(BlindOptions(ignoreCare: true)) { print("BLIND71-NOCARE \(line)") }
+    }
+    @Test func withoutTheFactsRule() async throws {
+        for line in try await BlindDays.run(BlindOptions(ignoreFacts: true)) { print("BLIND71-NOFACTS \(line)") }
+    }
+}
