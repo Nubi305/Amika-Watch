@@ -101,7 +101,7 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     first, last, count = seen["turns"]
     assert count == 60  # every exchange archived by her brain, each on its own day
     assert date.fromtimestamp(first).isoformat() == "2026-10-19" and date.fromtimestamp(last).isoformat() == "2026-11-17"
-    assert ("His dog is called Biscuit.",) in seen["facts"]
+    assert ("Their dog is called Biscuit.",) in seen["facts"]
     learn_calls = [b for b in fake_ollama.bodies if b.get("format") == "json"]
     assert len(learn_calls) == (60 if learn == "on" else 0)
     assert result["summary"]["seeded"]["learn_calls"] == (60 if learn == "on" else 0)

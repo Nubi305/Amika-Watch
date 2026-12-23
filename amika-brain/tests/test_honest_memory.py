@@ -126,7 +126,7 @@ def test_on_her_own_note_his_threads_wait_for_their_time(store):
 
 
 def test_say_in_a_note_does_not_bring_up_what_he_said(store):
-    # his words are kept as He said: "..."; a note's "Say nothing about his life" fits none of them by "said"
+    # his words are kept as They said: "..."; a note's "Say nothing about his life" fits none of them by "said"
     tell(store, MON, "I'm allergic to shellfish, by the way.")
     tell(store, MON, "My uncle Petr is in hospital, he had a fall.", "20:00")
     note = ("Greet him warmly. Do not say the clock time. Say nothing about his life that your memory does not give "

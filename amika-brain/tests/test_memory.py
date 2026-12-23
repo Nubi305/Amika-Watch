@@ -28,7 +28,7 @@ def test_turns_and_facts_survive_a_restart(home):
     store.close()
     again = store_at(home)
     assert [(t.user_text, t.reply_raw) for t in again.recent_turns(12)] == [("My name is Sam.", '[casual_smile]"Sam. Got it."')]
-    assert [f.text for f in again.facts()] == ["His name is Sam."]
+    assert [f.text for f in again.facts()] == ["Their name is Sam."]
     assert again.counts() == {"turns": 1, "facts": 1}
 
 
@@ -40,14 +40,14 @@ def test_the_file_is_private_to_the_user(home):
 
 
 @pytest.mark.parametrize("said, expected", [
-    ("My name is Sam.", [("name", "His name is Sam.")]),
-    ("Hi! call me Alex", [("name", "His name is Alex.")]),
-    ("Hi! call me alex", [("name", "His name is Alex.")]),  # a given name (given_names.txt; round 18)
-    ("My favorite color is green.", [("favorite:color", "His favorite color is green.")]),
-    ("My dog is called Max.", [("named:dog", "His dog is called Max.")]),
-    ("My sister's name is Ana", [("named:sister", "His sister is called Ana.")]),
-    ("I live in Larkhaven, by the water.", [("home", "He said he lives in or comes from Larkhaven.")]),
-    ("My birthday is on March 3rd.", [("birthday", "His birthday is March 3rd.")]),
+    ("My name is Sam.", [("name", "Their name is Sam.")]),
+    ("Hi! call me Alex", [("name", "Their name is Alex.")]),
+    ("Hi! call me alex", [("name", "Their name is Alex.")]),  # a given name (given_names.txt; round 18)
+    ("My favorite color is green.", [("favorite:color", "Their favorite color is green.")]),
+    ("My dog is called Max.", [("named:dog", "Their dog is called Max.")]),
+    ("My sister's name is Ana", [("named:sister", "Their sister is called Ana.")]),
+    ("I live in Larkhaven, by the water.", [("home", "They said they live in or come from Larkhaven.")]),
+    ("My birthday is on March 3rd.", [("birthday", "Their birthday is March 3rd.")]),
 ])
 def test_rules_pick_up_what_he_plainly_says(said, expected):
     assert [(key, text) for key, _kind, text in facts_from(said)] == expected
@@ -55,9 +55,9 @@ def test_rules_pick_up_what_he_plainly_says(said, expected):
 
 def test_remember_and_likes_keep_his_own_words():
     (key, kind, text), = facts_from("Remember my dog is Max.")
-    assert key.startswith("asked:") and kind == "said" and text == 'He asked you to remember: "my dog is Max"'
+    assert key.startswith("asked:") and kind == "said" and text == 'They asked you to remember: "my dog is Max"'
     (_key, _kind, text), = facts_from("I like to swim in the sea on Sundays.")
-    assert text == 'He said: "I like to swim in the sea on Sundays"'
+    assert text == 'They said: "I like to swim in the sea on Sundays"'
 
 
 @pytest.mark.parametrize("said", ["What's my name?", "Do you remember my name is Sam?", "It was rainy this morning.",
@@ -70,7 +70,7 @@ def test_a_new_name_replaces_the_old_one(home):
     store = store_at(home)
     store.learn_from("My name is Sam.")
     store.learn_from("Actually, call me Alex.")
-    assert [f.text for f in store.facts() if f.key == "name"] == ["His name is Alex."]
+    assert [f.text for f in store.facts() if f.key == "name"] == ["Their name is Alex."]
     store.close()
 
 
@@ -83,7 +83,7 @@ def test_recall_gives_core_facts_fitting_facts_and_older_moments(home):
     for index in range(12):  # the newest 12 turns are already her history: they are not "moments"
         store.add_turn(f"t{index + 1}", f"Filler line {index}.", "Mm.", '[casual_neutral]"Mm."')
     recall = store.recall("How is Max, did he like the beach?")
-    assert recall.facts[0] == "His name is Sam." and "His dog is called Max." in recall.facts
+    assert recall.facts[0] == "Their name is Sam." and "Their dog is called Max." in recall.facts
     assert len(recall.moments) == 1 and "chased the waves" in recall.moments[0]
     block = recall.block()
     assert block.startswith("What you remember about him:") and "Earlier conversations this reminds you of:" in block
@@ -110,7 +110,7 @@ def test_inferred_facts_go_first_when_full_and_core_facts_stay(home):
     store.learn_from("My favorite food is ramen.")
     store.learn_from("My dog is called Max.")
     texts = [f.text for f in store.facts()]
-    assert len(texts) == 4 and "His name is Sam." in texts and "His dog is called Max." in texts
+    assert len(texts) == 4 and "Their name is Sam." in texts and "Their dog is called Max." in texts
     assert not any("sister" in t or "harbor" in t for t in texts)
     store.close()
 
@@ -163,8 +163,8 @@ def test_his_words_that_call_off_a_plan_carry_the_day_he_said_them(home):
     store.learn_from("I like to swim in the sea on Sundays.")
     now["t"] = datetime(2026, 11, 22, 10, 30).timestamp()
     facts = store.recall("Am I rowing today? And do I swim on Sundays?").facts
-    assert 'He told you on Wed: "I hurt my wrist at the climbing wall. I\'m out of the regatta, I can\'t row on it."' in facts
-    assert 'He said: "I like to swim in the sea on Sundays"' in facts  # nothing called off: no day, no cost
+    assert 'They told you on Wed: "I hurt my wrist at the climbing wall. I\'m out of the regatta, I can\'t row on it."' in facts
+    assert 'They said: "I like to swim in the sea on Sundays"' in facts  # nothing called off: no day, no cost
     now["t"] = datetime(2026, 11, 18, 18, 0).timestamp()
-    assert any(f.startswith('He said: "I hurt my wrist') for f in store.recall("Am I rowing today?").facts)  # same day
+    assert any(f.startswith('They said: "I hurt my wrist') for f in store.recall("Am I rowing today?").facts)  # same day
     store.close()

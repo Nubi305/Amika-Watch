@@ -1,0 +1,178 @@
+# What she learns from 40 short conversations (memory-max, "knowledge, not sentences"). Every person and place is made up.
+# One conversation a block: "@ id", then a line a turn. Each sentence is tagged: [t] tells of their life, [q] a question,
+# [o] an order to her, [r] a remark about her, [s] small talk. "= kind: words" is a thing plainly told that she should
+# know, by kind (like, dislike, person, pet, plan, goal, work, home, about), with words its line must hold ("a|b": either).
+@ d01
+[s]hey [q]how are you
+[t]I got a new puppy called Biscuit!
+[q]what should I feed a puppy
+= pet: biscuit
+@ d02
+[o]Tell me a fun fact about the ocean.
+[o]Tell me a fun fact about the moon.
+[r]you're so smart
+@ d03
+[t]I want to learn guitar this year.
+[q]is it hard to learn guitar
+= goal: guitar
+@ d04
+[r]you're being kind of quiet
+[q]what's the weather like
+[o]remind me to call mom at 6
+@ d05
+[t]My sister Maya just started a new job at a bakery.
+[q]what's a nice present for a new job
+= person: maya sister
+= person: maya bakery
+@ d06
+[o]Say hello in five words.
+[q]what's two plus two
+[o]tell me something about yourself
+[r]thanks, you're sweet
+@ d07
+[t]I love pistachio ice cream.
+[t]I can't stand coriander.
+= like: pistachio
+= dislike: coriander
+@ d08
+[t]I have eggs and rice. [q]What can I cook?
+[s]mmm ok sounds good
+@ d09
+[t]I've got a dentist appointment on Thursday at 3.
+[o]Remind me the day before.
+= plan: dentist
+@ d10
+[t]I work as a nurse at Fernhill clinic.
+[s]long day lol
+= work: nurse
+@ d11
+[t]We just moved to Marlow.
+[q]do you know any good cafes there
+= home: marlow
+@ d12
+[t]My best friend Omar is getting married in June.
+[q]what do people wear to a summer wedding
+= person: omar friend
+= plan: omar|marr june
+@ d13
+[q]do you like jazz
+[o]play some jazz
+[q]who was the best jazz pianist
+@ d14
+[t]I've been running every morning before work.
+[t]I'm training for a half marathon in October.
+= goal: marathon
+@ d15
+[t]My mum Teresa had her knee surgery yesterday. [t]She's doing okay.
+= person: teresa mum
+= person: teresa knee|surgery
+@ d16
+[r]I like you
+[r]you're funny
+[r]you sound different today
+[r]why are you so slow
+@ d17
+[t]I hate mornings.
+[t]My favourite film is Paddington.
+= dislike: morning
+= like: paddington
+@ d18
+[t]My boss Priya wants the report by Friday.
+[o]help me write it
+= person: priya boss
+= plan: report friday
+@ d19
+[q]can cats eat tuna
+[q]how long do cats live
+[q]what's the fluffiest cat breed
+@ d20
+[t]I have two cats, Pepper and Mochi.
+[t]Pepper is fourteen now.
+= pet: pepper
+= pet: mochi
+@ d21
+[t]I'm trying to quit smoking.
+[t]Day three.
+= goal: smoking
+@ d22
+[o]set a timer for ten minutes
+[o]stop
+[s]ok cool
+[s]goodnight
+@ d23
+[t]My girlfriend Lena and I are going to Lisbon on Saturday.
+[q]what's the weather in Lisbon
+= person: lena girlfriend
+= plan: lisbon
+@ d24
+[t]I'd love to visit Japan one day.
+[q]how expensive is Japan
+= goal: japan
+@ d25
+[t]I'm vegetarian.
+[q]what's a good vegetarian lasagne
+= about|dislike|like: vegetarian
+@ d26
+[t]My brother Theo lives in Bristol.
+[t]He plays the drums.
+= person: theo brother
+= person: theo bristol
+@ d27
+[t]I really enjoy painting watercolours.
+[o]give me an idea for a painting
+= like: watercolour
+@ d28
+[r]you're wrong
+[r]that's not what I asked
+[o]try again
+[r]never mind
+@ d29
+[t]I play five a side on Tuesdays with my cousin Ravi.
+= person: ravi cousin
+= like|plan|about: five
+@ d30
+[t]I'm a big fan of old westerns.
+[q]which one should I watch tonight
+= like: western
+@ d31
+[t]I'm studying marine biology at university.
+[q]what's the deepest fish
+= work: marine
+@ d32
+[q]what do you know about me
+[q]what do I like
+[q]what's my name
+@ d33
+[t]My name is Sam.
+[t]My birthday is on 14 March.
+= about: sam
+= about: march
+@ d34
+[t]I don't like horror films. [t]My flatmate Jude does though.
+= dislike: horror
+= person: jude flatmate
+@ d35
+[o]tell me a joke
+[s]haha [r]good one
+[o]another one
+[r]you're the best
+@ d36
+[t]I start my new job on Monday. [t]I'm so nervous.
+= plan|work: job
+@ d37
+[t]I want to save up for a van.
+[q]how much is a used van
+= goal: van
+@ d38
+[t]Grandad turned ninety last week. [t]We had a big cake.
+= person: grandad ninety
+@ d39
+[q]what is the capital of Peru
+[q]is it far
+[o]say it in Spanish
+[r]your accent is cute
+@ d40
+[t]My dog Rufus is at the vet tomorrow.
+[t]I'm worried about him.
+= pet: rufus
+= plan: vet

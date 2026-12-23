@@ -9,7 +9,7 @@
       [
        "name",
        "core",
-       "His name is Jake."
+       "Their name is Jake."
       ]
      ],
      "name": "Jake"
@@ -23,7 +23,7 @@
       [
        "name",
        "core",
-       "His name is Megan."
+       "Their name is Megan."
       ]
      ],
      "name": "Megan"
@@ -37,7 +37,7 @@
       [
        "name",
        "core",
-       "His name is Lucy."
+       "Their name is Lucy."
       ]
      ],
      "name": "Lucy"
@@ -51,7 +51,7 @@
       [
        "name",
        "core",
-       "His name is Ryan."
+       "Their name is Ryan."
       ]
      ],
      "name": "Ryan"
@@ -65,7 +65,7 @@
       [
        "name",
        "core",
-       "His name is Emily."
+       "Their name is Emily."
       ]
      ],
      "name": "Emily"
@@ -87,7 +87,7 @@
       [
        "name",
        "core",
-       "His name is Beth."
+       "Their name is Beth."
       ]
      ],
      "name": "Beth"
@@ -101,7 +101,7 @@
       [
        "name",
        "core",
-       "His name is Kevin."
+       "Their name is Kevin."
       ]
      ],
      "name": "Kevin"
@@ -115,7 +115,7 @@
       [
        "name",
        "core",
-       "His name is Sarah."
+       "Their name is Sarah."
       ]
      ],
      "name": "Sarah"
@@ -129,7 +129,7 @@
       [
        "name",
        "core",
-       "His name is Josh."
+       "Their name is Josh."
       ]
      ],
      "name": "Josh"
@@ -143,7 +143,7 @@
       [
        "name",
        "core",
-       "His name is Amanda."
+       "Their name is Amanda."
       ]
      ],
      "name": "Amanda"
@@ -157,7 +157,7 @@
       [
        "name",
        "core",
-       "His name is Tyler."
+       "Their name is Tyler."
       ]
      ],
      "name": "Tyler"
@@ -171,7 +171,7 @@
       [
        "name",
        "core",
-       "His name is Hannah."
+       "Their name is Hannah."
       ]
      ],
      "name": "Hannah"
@@ -185,7 +185,7 @@
       [
        "name",
        "core",
-       "His name is Brandon."
+       "Their name is Brandon."
       ]
      ],
      "name": "Brandon"
@@ -199,7 +199,7 @@
       [
        "name",
        "core",
-       "His name is Jessica."
+       "Their name is Jessica."
       ]
      ],
      "name": "Jessica"
@@ -213,7 +213,7 @@
       [
        "name",
        "core",
-       "His name is Mike."
+       "Their name is Mike."
       ]
      ],
      "name": "Mike"
@@ -227,7 +227,7 @@
       [
        "name",
        "core",
-       "His name is Katie."
+       "Their name is Katie."
       ]
      ],
      "name": "Katie"
@@ -241,7 +241,7 @@
       [
        "name",
        "core",
-       "His name is Chris."
+       "Their name is Chris."
       ]
      ],
      "name": "Chris"
@@ -255,7 +255,7 @@
       [
        "name",
        "core",
-       "His name is Laura."
+       "Their name is Laura."
       ]
      ],
      "name": "Laura"
@@ -269,7 +269,7 @@
       [
        "name",
        "core",
-       "His name is Dave."
+       "Their name is Dave."
       ]
      ],
      "name": "Dave"
@@ -283,7 +283,7 @@
       [
        "name",
        "core",
-       "His name is Rachel."
+       "Their name is Rachel."
       ]
      ],
      "name": "Rachel"
@@ -297,7 +297,7 @@
       [
        "name",
        "core",
-       "His name is Matt."
+       "Their name is Matt."
       ]
      ],
      "name": "Matt"
@@ -311,7 +311,7 @@
       [
        "name",
        "core",
-       "His name is Nicole."
+       "Their name is Nicole."
       ]
      ],
      "name": "Nicole"
@@ -325,7 +325,7 @@
       [
        "name",
        "core",
-       "His name is Steve."
+       "Their name is Steve."
       ]
      ],
      "name": "Steve"
@@ -339,7 +339,7 @@
       [
        "name",
        "core",
-       "His name is Amy."
+       "Their name is Amy."
       ]
      ],
      "name": "Amy"
@@ -353,7 +353,7 @@
       [
        "name",
        "core",
-       "His name is Jack."
+       "Their name is Jack."
       ]
      ],
      "name": "Jack"
@@ -383,7 +383,7 @@
       [
        "name",
        "core",
-       "His name is Dan."
+       "Their name is Dan."
       ]
      ],
      "name": "Dan"
@@ -397,7 +397,7 @@
       [
        "name",
        "core",
-       "His name is Olivia."
+       "Their name is Olivia."
       ]
      ],
      "name": "Olivia"
@@ -506,13 +506,7 @@
    {
     "said": "call me mad, but i like it",
     "got": {
-     "facts": [
-      [
-       "likes:e3b0c44298fc1c14",
-       "said",
-       "He said: \"I like it\""
-      ]
-     ],
+     "facts": [],
      "name": ""
     }
    },

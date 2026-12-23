@@ -86,10 +86,10 @@ def test_people_by_name_and_relation():
 
 def test_a_relation_word_brings_the_person_to_mind(life):
     tell(life, "2026-10-22", "My sister Nora is a nurse in Denver.", "Nora has a baby boy called Leo. He's eight months old.")
-    assert "Leo is his nephew." in life.people().get("leo", "") or life.people()["leo"] == "nephew"
+    assert "Leo is their nephew." in life.people().get("leo", "") or life.people()["leo"] == "nephew"
     block = life.recall("What's my nephew's name?").block()
     assert "Leo" in block
-    assert "Nora is his sister." in life.recall("What does my sister do for a living?").facts
+    assert "Nora is their sister." in life.recall("What does my sister do for a living?").facts
 
 
 # ------------------------------------------------------------------------------------------------ events
@@ -142,7 +142,7 @@ def test_a_correction_replaces_what_it_corrects_and_the_old_one_is_history_only(
     block = life.recall("Where do I work, and which night is football?").block()
     assert "Cedar Labs" in block and "Thursday" in block
     assert "Harbor Books, the bookshop" not in block and "Tuesdays" not in block
-    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Cedar Labs now (a new job)."]
+    assert [f.text for f in life.facts() if f.key == "work"] == ["They work at Cedar Labs now (a new job)."]
     gone = [f.text for f in life.history()]
     assert any("Tuesdays" in t for t in gone) and any("Harbor Books, the bookshop" in t for t in gone)
     assert any("chess" in f.text for f in life.facts())  # "nights" alone did not retire it
@@ -151,8 +151,8 @@ def test_a_correction_replaces_what_it_corrects_and_the_old_one_is_history_only(
 def test_i_moved_to_leeds_replaces_where_he_lives(life):
     tell(life, "2026-10-20", "I live in Portland, near the river.")
     tell(life, "2026-11-20", "I moved to Leeds last month.")
-    assert [f.text for f in life.facts() if f.key == "home"] == ["He lives in Leeds last month (he moved there)."] or \
-        [f.text for f in life.facts() if f.key == "home"][0].startswith("He lives in Leeds")
+    assert [f.text for f in life.facts() if f.key == "home"] == ["They live in Leeds last month (they moved there)."] or \
+        [f.text for f in life.facts() if f.key == "home"][0].startswith("They live in Leeds")
     assert "Portland" not in life.recall("Where do I live?").block()
     assert any("Portland" in f.text for f in life.history())
 
@@ -191,7 +191,7 @@ def test_a_learned_fact_that_repeats_his_own_words_takes_no_room(life):
     life.learn_inferred(["He says his mum Linda lives in Spokane.", "His mum Linda is a retired teacher in Spokane."])
     life.learn_inferred(["He drives an old red Volvo."])
     lines = life.recall("Where does my mother live?").facts
-    assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("He said:") for line in lines)
+    assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("They said:") for line in lines)
 
 
 def test_a_learned_fact_that_only_adds_the_day_takes_no_room(life):
@@ -254,7 +254,7 @@ def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     for index in range(80):
         tell(life, "2026-10-20", f"My running club met at the park number {index} and we ran the river loop.")
     recall = life.recall("How was running club?", budget_tokens=120)
-    assert recall.facts[0] == "His name is Sam."
+    assert recall.facts[0] == "Their name is Sam."
     assert tokens(recall.block()) <= 120 + 10  # the header and line marks are not counted
     assert 2 <= len(recall.facts) <= 8
 
@@ -401,9 +401,9 @@ def test_a_new_job_makes_the_boss_he_named_before_his_old_boss(life):
     tell(life, "2026-11-02", "My team lead is called Marco.")
     people = life.people()
     assert people["priya"] == "old boss" and people["marco"] == "team lead"
-    assert any(f.text == "Priya is his boss." for f in life.history())
+    assert any(f.text == "Priya is their boss." for f in life.history())
     life.test_clock.set("2026-11-18")
-    assert "Priya is his old boss." in life.recall("Who's my boss at the new job?").facts
+    assert "Priya is their old boss." in life.recall("Who's my boss at the new job?").facts
 
 
 # ------------------------------------------------------------------------------------------------ F-parity-1404
@@ -479,7 +479,7 @@ def test_forget_that_after_a_new_job_brings_the_old_job_and_boss_back(life):
     assert any("Halden" in f.text for f in life.facts() if f.key == "work")
     tell(life, "2026-10-20", "Forget that.")
     after = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
-    assert after == before  # "I work at Harbor Books", and "Priya is his boss." again
+    assert after == before  # "I work at Harbor Books", and "Priya is their boss." again
     assert not _words(life, "Halden", "first day")
     assert not [h for h in life.history() if h.key in ("work", "person:priya")]
 
@@ -506,7 +506,7 @@ def test_forget_that_after_a_newer_job_takes_the_newer_one(life):
     tell(life, "2026-10-20", NEW_JOB)
     tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
     tell(life, "2026-10-21", "Forget that.")
-    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Halden now (a new job)."]
+    assert [f.text for f in life.facts() if f.key == "work"] == ["They work at Halden now (a new job)."]
     assert not _words(life, "Marlow")
     assert any("Harbor Books" in h.text for h in life.history())  # replaced before by Halden, which is still so
 
@@ -527,25 +527,25 @@ def test_forget_that_takes_a_move_said_in_the_same_message(life):
 
 
 @pytest.mark.parametrize("said, fact", [
-    ("I moved to Leeds last week and the new flat is lovely.", "He lives in Leeds (he moved there)."),
-    ("I've moved to Porto on Friday.", "He lives in Porto (he moved there)."),
-    ("I moved to The Hague.", "He lives in The Hague (he moved there)."),
-    ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
-    ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
-    ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
-    ("I am from Leeds and proud of it.", "He said he lives in or comes from Leeds."),
-    ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
-    ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+    ("I moved to Leeds last week and the new flat is lovely.", "They live in Leeds (they moved there)."),
+    ("I've moved to Porto on Friday.", "They live in Porto (they moved there)."),
+    ("I moved to The Hague.", "They live in The Hague (they moved there)."),
+    ("I moved to Stoke on Trent.", "They live in Stoke on Trent (they moved there)."),
+    ("I live in Leeds with my girlfriend.", "They said they live in or come from Leeds."),
+    ("I live in Newcastle upon Tyne now.", "They said they live in or come from Newcastle upon Tyne."),
+    ("I am from Leeds and proud of it.", "They said they live in or come from Leeds."),
+    ("I'm starting at Halden and I'm scared.", "They work at Halden now (a new job)."),
+    ("I'm starting at Marlow Foods in two weeks.", "They work at Marlow Foods now (a new job)."),
     # round 14-4: "and" and "on the" join names too; they end the place only before a word in lower case or "I"
-    ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),
-    ("I moved to Stow on the Wold last week.", "He lives in Stow on the Wold (he moved there)."),
-    ("I live in Trinidad and Tobago.", "He said he lives in or comes from Trinidad and Tobago."),
-    ("I'm starting at Marks and Spencer next Monday.", "He works at Marks and Spencer now (a new job)."),
-    ("I'm starting at Bed Bath and Beyond in two weeks.", "He works at Bed Bath and Beyond now (a new job)."),
-    ("I moved to Leeds and the flat is tiny.", "He lives in Leeds (he moved there)."),
-    ("I moved to Leeds and I love it.", "He lives in Leeds (he moved there)."),
-    ("I moved to Porto on the 5th.", "He lives in Porto (he moved there)."),
-    ("I live in Leeds and", "He said he lives in or comes from Leeds."),
+    ("I've moved to Brighton and Hove.", "They live in Brighton and Hove (they moved there)."),
+    ("I moved to Stow on the Wold last week.", "They live in Stow on the Wold (they moved there)."),
+    ("I live in Trinidad and Tobago.", "They said they live in or come from Trinidad and Tobago."),
+    ("I'm starting at Marks and Spencer next Monday.", "They work at Marks and Spencer now (a new job)."),
+    ("I'm starting at Bed Bath and Beyond in two weeks.", "They work at Bed Bath and Beyond now (a new job)."),
+    ("I moved to Leeds and the flat is tiny.", "They live in Leeds (they moved there)."),
+    ("I moved to Leeds and I love it.", "They live in Leeds (they moved there)."),
+    ("I moved to Porto on the 5th.", "They live in Porto (they moved there)."),
+    ("I live in Leeds and", "They said they live in or come from Leeds."),
 ])
 def test_a_place_or_a_new_employer_ends_at_the_place(said, fact):
     # lead, 2026-12-06: the move rule filed "Leeds last week and the new flat is lovel" as his home.
@@ -558,9 +558,9 @@ _I_HAVE = ["I've", "I have", "i 've", "I’ve"]
 
 
 @pytest.mark.parametrize("said, key, fact", [
-    ("{} from York.", "home", "He said he lives in or comes from York."),
-    ("{} starting at Halden next Monday.", "work", "He works at Halden now (a new job)."),
-    ("{} called Sam.", "name", "His name is Sam."),
+    ("{} from York.", "home", "They said they live in or come from York."),
+    ("{} starting at Halden next Monday.", "work", "They work at Halden now (a new job)."),
+    ("{} called Sam.", "name", "Their name is Sam."),
 ])
 @pytest.mark.parametrize("i_am", _I_AM)
 def test_every_rule_that_reads_i_am_takes_each_way_of_writing_it(said, key, fact, i_am):
@@ -571,12 +571,12 @@ def test_every_rule_that_reads_i_am_takes_each_way_of_writing_it(said, key, fact
 @pytest.mark.parametrize("i_have", _I_HAVE)
 def test_a_move_takes_each_way_of_writing_i_have(i_have):
     kept = [text for k, _kind, text in memory.facts_from(f"{i_have} moved to Leeds.") if k == "home"]
-    assert kept == ["He lives in Leeds (he moved there)."]
+    assert kept == ["They live in Leeds (they moved there)."]
 
 
 @pytest.mark.parametrize("name_is", ["My name is", "My name's", "My name’s", "my name 's"])
 def test_his_name_takes_each_way_of_writing_name_is(name_is):
-    assert [t for k, _kind, t in memory.facts_from(f"{name_is} Sam.") if k == "name"] == ["His name is Sam."]
+    assert [t for k, _kind, t in memory.facts_from(f"{name_is} Sam.") if k == "name"] == ["Their name is Sam."]
 
 
 @pytest.mark.parametrize("i_am", _I_AM)
@@ -628,18 +628,18 @@ def test_talk_is_not_filed(said):
 
 
 @pytest.mark.parametrize("said,fact", [
-    ("Call me Sam.", "His name is Sam."), ("my name is sam", "His name is Sam."), ("My name is Sam Taylor.", "His name is Sam."),
-    ("call me zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
-    ("Im from Leeds.", "He said he lives in or comes from Leeds."), ("Ive moved to Porto.", "He lives in Porto (he moved there)."),
-    ("my names Tobin.", "His name is Tobin."), ("Im starting at Halden next Monday.", "He works at Halden now (a new job)."),
-    ("I`m from Leeds.", "He said he lives in or comes from Leeds."), ("I´ve moved to Porto.", "He lives in Porto (he moved there)."),
-    ("my name‘s Tobin.", "His name is Tobin."), ("I‘m starting at Halden next Monday.", "He works at Halden now (a new job)."),
-    ("I'm from the UK.", "He said he lives in or comes from the UK."),
-    ("I live in Bosnia and Herzegovina.", "He said he lives in or comes from Bosnia and Herzegovina."),
-    ("I live in Leeds and Work is close.", "He said he lives in or comes from Leeds."),
-    ("I've moved to Dover and The flat is tiny.", "He lives in Dover (he moved there)."),
-    ("I've moved to Leeds and Nora helped.", "He lives in Leeds (he moved there)."),
-    ("I've moved to Brighton and Hove and the movers come back on Friday.", "He lives in Brighton and Hove (he moved there)."),
+    ("Call me Sam.", "Their name is Sam."), ("my name is sam", "Their name is Sam."), ("My name is Sam Taylor.", "Their name is Sam."),
+    ("call me zoë please", "Their name is Zoë."), ("Hi! My name is sam, by the way.", "Their name is Sam."),
+    ("Im from Leeds.", "They said they live in or come from Leeds."), ("Ive moved to Porto.", "They live in Porto (they moved there)."),
+    ("my names Tobin.", "Their name is Tobin."), ("Im starting at Halden next Monday.", "They work at Halden now (a new job)."),
+    ("I`m from Leeds.", "They said they live in or come from Leeds."), ("I´ve moved to Porto.", "They live in Porto (they moved there)."),
+    ("my name‘s Tobin.", "Their name is Tobin."), ("I‘m starting at Halden next Monday.", "They work at Halden now (a new job)."),
+    ("I'm from the UK.", "They said they live in or come from the UK."),
+    ("I live in Bosnia and Herzegovina.", "They said they live in or come from Bosnia and Herzegovina."),
+    ("I live in Leeds and Work is close.", "They said they live in or come from Leeds."),
+    ("I've moved to Dover and The flat is tiny.", "They live in Dover (they moved there)."),
+    ("I've moved to Leeds and Nora helped.", "They live in Leeds (they moved there)."),
+    ("I've moved to Brighton and Hove and the movers come back on Friday.", "They live in Brighton and Hove (they moved there)."),
 ])
 def test_what_he_says_is_filed(said, fact):
     assert _filed(said) == [fact]
@@ -685,8 +685,8 @@ def test_the_same_without_an_apostrophe(said):
 
 
 def test_what_she_keeps_stays_as_he_wrote_it():
-    assert ("work", "core", "About his work, he said: \"I work at Joe’s Café\"") in memory.facts_from("I work at Joe’s Café.")
-    assert any(text == "He said: \"I can’t eat gluten.\"" for _, _, text in memory.facts_from("I can’t eat gluten."))
+    assert ("work", "core", "About their work, they said: \"I work at Joe’s Café\"") in memory.facts_from("I work at Joe’s Café.")
+    assert any(text == "They said: \"I can’t eat gluten.\"" for _, _, text in memory.facts_from("I can’t eat gluten."))
     assert memory._WORK.search("I work at Joe’s Café").group(1) == "Joe’s Café"
     assert memory.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm"
 

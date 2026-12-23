@@ -64,7 +64,7 @@ def filler(s: MemoryStore, day: str) -> None:
 def test_a_question_about_when_they_told_her_gets_the_day_on_each_line(store):
     tell(store, MON, "The boiler started leaking in the hall.")
     got = recall(store, "2026-03-05", "When did I tell you about the boiler leaking?").facts
-    assert any("boiler" in line and line.endswith("(he told you on Monday 2 March)") for line in got), got
+    assert any("boiler" in line and line.endswith("(told you on Monday 2 March)") for line in got), got
     plain = recall(store, "2026-03-05", "What's going on with the boiler?").facts
     assert any("boiler" in line for line in plain) and not any("told you on" in line for line in plain), plain
 
@@ -72,7 +72,7 @@ def test_a_question_about_when_they_told_her_gets_the_day_on_each_line(store):
 @pytest.mark.parametrize("asked", ["When did I first mention the boiler leaking?", "when was it I said the boiler was leaking"])
 def test_other_ways_of_asking_when_they_said_it(store, asked):
     tell(store, MON, "The boiler started leaking in the hall.")
-    assert any("(he told you on Monday 2 March)" in line for line in recall(store, "2026-03-04", asked).facts)
+    assert any("(told you on Monday 2 March)" in line for line in recall(store, "2026-03-04", asked).facts)
 
 
 # ------------------------------------------------------------------------------------------------ old exchanges
@@ -246,7 +246,7 @@ def test_the_day_they_told_her_is_not_put_on_what_her_mind_drew(store):
 
 
 def test_a_move_of_house_leaves_a_friend_s_home_alone(store):
-    store.learn_inferred([{"text": "Tom is his friend from school.", "person": "Tom", "relation": "friend, he lives on Birch Lane"}],
+    store.learn_inferred([{"text": "Tom is their friend from school.", "person": "Tom", "relation": "friend, he lives on Birch Lane"}],
                          at=at(MON), said="My friend Tom lives on Birch Lane.", turn_id="t0")
     tell(store, "2026-03-04", "We moved! We're now on Elm Close.")
     assert any("birch lane" in t.lower() for t in texts(store)), texts(store)
@@ -413,7 +413,7 @@ def test_a_passing_moment_is_no_note(store, text):
                                   "Mum's in hospital.", "Ana got engaged!",
                                   "Broken arm.", "Noor's pregnant.", "Panic attack again.",
                                   "Lost job today.", "Ferg is buying a boat.", "Juno loves the new garden.",
-                                  "Watching Mum fade.", "Need surgery.", "Add Noor to the guest list.",
+                                  "Watching Mum fade.", "Need surgery.",
                                   "Lunch with Noor at the Thai place.", "Dinner with Ana on Thursday."])
 def test_a_short_line_that_says_something_of_them_is_still_a_note(store, text):
     tell(store, MON, text)

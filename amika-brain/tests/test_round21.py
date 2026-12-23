@@ -16,7 +16,7 @@ _spec = importlib.util.spec_from_file_location("round21_sets", ROOT / "tools/rou
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 SETS = json.loads(R.FIXTURE.read_text())
-HIS = ("He ", "His favourite", "His favorite")
+HIS = ("He ", "Their favorite", "Their favorite")
 
 
 def test_each_line_gives_what_was_recorded():

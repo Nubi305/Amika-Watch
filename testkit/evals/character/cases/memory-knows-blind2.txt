@@ -1,0 +1,242 @@
+# What she learns from 40 short conversations, second blind set (memory-max). Every person and place is made up.
+# Written by a separate writer who had not seen the rules, the code or the other sets (only the first 40 lines of the
+# dev set, for the format). Do not tune on it: read the score, not the lines.
+# One conversation a block: "@ id", then a line a turn. Each sentence is tagged: [t] tells of their life, [q] a question,
+# [o] an order to her, [r] a remark about her, [s] small talk. "= kind: words" is a thing plainly told that she should
+# know, by kind (like, dislike, person, pet, plan, goal, work, home, about), with words its line must hold ("a|b": either).
+@ c01
+[s]ugh so bored rn
+[t]my bday is in october btw
+[t]i rly hate dodgeball
+[q]whats the capital of peru
+= about: bday|birthday october
+= dislike: dodgeball
+@ c02
+[t]I worked at the post office for thirty one years before I retired.
+[t]I have a budgie named Pipkin and he never shuts up
+[s]Well, the kettle is boiling.
+= work: post office
+= pet: pipkin
+@ c03
+[t]im a nurse on the night shift
+[s]so tired right now cant feel my feet
+[o]wake me up at 4pm
+[r]your voice is nice and calm
+= work: nurse night
+@ c04
+[t]I live in Leeds now, in a student house.
+[t]I dont like black pudding, is terrible
+[q]how do I ask for a receipt in a polite way?
+= home: leeds
+= dislike: black pudding
+@ c05
+[s]shes finally asleep shhh
+[t]our baby Wren is 7 weeks old now [q]how many hours do newborns sleep
+[o]play some white noise
+= person: wren baby
+@ c06
+[t]I work in kitchen of hotel, I wash the plates
+[o]speak more slow please
+[t]I want to learn english good for speak with customer
+= work: kitchen|hotel
+= goal: english
+@ c07
+[q]who invented chess
+[q]is chess older than checkers
+[s]lol ok
+[r]you know a lot
+@ c08
+[o]text Dorian that im running late
+[s]traffic is awful today
+[q]how long til 6
+@ c09
+[t]so on saturday I'm driving up to see the old lighthouse with my cousin Tobias and we're staying two nights
+[q]what should I pack for two nights
+= plan: lighthouse
+= person: tobias cousin
+@ c10
+[r]u didnt answer me last time
+[t]im allergic to penicillin
+[t]and the doctor says i have low iron too
+= about: penicillin
+= about: iron
+@ c11
+[t]My brother Callum is mad about steam trains.
+[q]What do I get him for Christmas?
+[s]hmm maybe
+= person: callum brother
+= person: callum trains
+@ c12
+[s]if i won the lottery id buy a castle
+[s]imagine having a pet otter
+[q]would you live in a castle
+[o]pick one, castle or beach house
+@ c13
+[t]we live in a flat above a laundrette
+[s]its raining again
+[t]I love old jazz records
+= home: flat laundrette
+= like: jazz
+@ c14
+[t]i wanna make the varsity volleyball team this yr
+[t]i got a lizard called Nacho
+[o]tell me a joke
+[r]that was so bad lol
+= goal: volleyball
+= pet: nacho
+@ c15
+[t]My name is Harriet but everybody calls me Hattie.
+[q]Did you hear me dear?
+[t]I can't abide noisy restaurants.
+= about: hattie
+= dislike: restaurants
+@ c16
+[t]i drive a truck long haul
+[t]my dog rides with me shes called Diesel
+[s]coffees gone cold
+[q]how far is 200 miles in km
+= work: truck
+= pet: diesel dog
+@ c17
+[t]next friday im getting my wisdom teeth out [q]does it hurt
+[s]bit nervous now
+[r]thx ur good at this
+= plan: wisdom teeth
+@ c18
+[s]im so hungry i could eat a horse
+[q]is sushi always raw
+[q]how many calories in a bagel
+[o]find me a pizza place
+@ c19
+[t]im saving up for a campervan, got about half so far
+[o]add batteries to my list
+[t]I really enjoy birdwatching
+= goal: campervan
+= like: birdwatching
+@ c20
+[r]You talk too fast.
+[t]My neighbour Oluwaseun waters my plants when I'm away.
+[t]I live in a little cottage by the canal.
+= person: oluwaseun neighbour
+= home: cottage
+@ c21
+[t]i have two cats Mochi and Bandit
+[t]bandit is diabetic poor thing
+[q]can cats eat tuna
+= pet: mochi
+= pet: bandit
+= pet: bandit diabetic
+@ c22
+[r]you're wrong about that
+[r]you always say the same thing
+[o]stop saying sorry
+[s]whatever im just grumpy today
+@ c23
+[t]I go for a run every morning before breakfast
+[t]my goal is to finish a half marathon
+[q]is it ok to run with a cold
+= about: run morning
+= goal: half marathon
+@ c24
+[t]I teach year four at a primary school and I absolutely love gardening
+[s]one of the kids hates broccoli so that was lunch today
+= work: teach
+= like: gardening
+@ c25
+[t]in june were flying to Crete for a week
+[t]i hate flying
+[q]whats the sea like in june there
+= plan: crete
+= dislike: flying
+@ c26
+[t]My girlfriend Saoirse plays the cello.
+[o]Call Saoirse.
+[s]she's not picking up
+= person: saoirse girlfriend
+= person: saoirse cello
+@ c27
+[t]My mother she live in Manila
+[q]what time is now in Manila?
+[t]my house is near the harbour
+[r]you are very kind Amika
+= person: mother manila
+= home: harbour
+@ c28
+[t]cant stand marmite
+[t]im left handed [q]do lefties live shorter lol
+= dislike: marmite
+= about: left handed
+@ c29
+[s]omg what a goal
+[q]who won last year
+[s]everyone in this bar loves karaoke apparently
+[r]ok youre fun
+@ c30
+[t]i work as a barista now
+[t]one day i want to open my own cafe
+[o]wish me luck
+= work: barista
+= goal: cafe
+@ c31
+[t]We keep six hens in the back garden.
+[q]Why do hens stop laying?
+[o]Remind me to ring Winifred at noon.
+= pet: hens
+@ c32
+[t]im 16 and my little sister Juno is 9
+[t]i love skateboarding like so much
+[r]dont be cringe
+= about: 16
+= person: juno sister
+= like: skateboarding
+@ c33
+[s]Oh I do feel cheerful this morning.
+[t]On Thursday evening I'm singing with the choir at the church hall
+[q]Can you sing?
+= plan: choir
+@ c34
+[t]i live on the 9th floor and the lift is always broken
+[s]so out of breath lol
+[t]i want to quit smoking by summer
+[q]how many calories do stairs burn
+= home: 9th|ninth floor
+= goal: smoking
+@ c35
+[t]im lactose intolerant but i love cheese
+[o]dont tell anyone haha
+[r]youre a good listener
+= about: lactose
+= like: cheese
+@ c36
+[t]I'm a self employed electrician
+[s]back hurts today
+[t]My apprentice Jarek just got engaged [q]whats a decent present
+= work: electrician
+= person: jarek apprentice
+= person: jarek engaged
+@ c37
+[t]im painting the spare room next weekend
+[t]i dont like yellow at all
+[q]what goes with grey
+[o]show me some greens
+= plan: spare room
+= dislike: yellow
+@ c38
+[t]im moving to Bristol in september for uni
+[t]at the mo i live at my nans in a tiny village
+[q]is bristol expensive
+= plan: bristol
+= home: nan|nans village
+@ c39
+[q]do you dream
+[q]whats your fav colour
+[r]youre not a real person tho
+[s]if i was a robot id just sleep all day
+@ c40
+[t]my husband Anselm and I have a sausage dog named Pretzel
+[s]ha he just stole my sock
+[t]i like doing crosswords
+[o]give me a five letter word for sly
+= person: anselm husband
+= pet: pretzel
+= like: crosswords

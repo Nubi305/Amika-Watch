@@ -1,0 +1,212 @@
+# Blind set for "knowledge, not sentences": 40 short conversations. A separate writer, who had not seen the rules, the code or
+# the dev cases past their first lines, wrote it. Every person and place is made up. Do not tune on it.
+# Same format as memory-knows-dev.txt: "@ id", then a line a turn. Each sentence is tagged: [t] tells of their life,
+# [q] a question, [o] an order to her, [r] a remark about her, [s] small talk or a passing moment (moods, what-ifs, other people's
+# tastes in passing). "= kind: words" is a thing plainly told that she should know (like, dislike, person, pet, plan, goal, work,
+# home, about), with words its line must hold ("a|b": either).
+@ b01
+[s]morning love
+[t]im a night porter at the infirmary, been doin it eleven year now
+[q]what time do the clocks go back
+= work: porter infirmary
+@ b02
+[q]whats the best way to grow orchids
+[s]ugh so tired today
+[o]set a timer for ten minutes
+@ b03
+[t]My granddaughter Odette is starting nursery in September. [q]Do they still have naps there?
+[s]Goodness, the kettle's boiling, one moment.
+= person: odette granddaughter
+@ b04
+[t]ok so i got my own place finally its a studio above a chip shop in Wexcombe
+[r]ur the first one i told lol
+= home: wexcombe
+@ b05
+[t]I'm allergic to penicillin, just so you know.
+[o]Read me something short and cheerful.
+[r]You've a lovely voice, you know.
+= about: allergic penicillin
+@ b06
+[o]text Priyanka that im running late
+[s]omg this bus is not moving
+[q]how long would it take to walk three miles
+@ b07
+[t]we've two cats, Tuppence and Gravy, and Gravy's the bad yin
+[q]why do cats knock things aff the table
+= pet: tuppence
+= pet: gravy
+@ b08
+[t]cant stand karaoke, never have
+[s]everyone at the pub was singing tonight
+[s]my ears are ringing haha
+[t]give me a quiet night with a jigsaw, i love a jigsaw
+= dislike: karaoke
+= like: jigsaw
+@ b09
+[t]I'm fixing to run my first half marathon, that's the big goal y'all
+[q]how many miles is that anyhow
+[r]you ain't much of a coach are ya
+= goal: half marathon
+@ b10
+[s]if i won the lottery id buy a boat and sail off
+[q]how much is a boat even
+[s]nah id only sink it
+@ b11
+[t]Me and Tobiah are going to Lisbon in March, flights are booked!!
+[o]teach me how to say thank you in portuguese
+= plan: lisbon march
+@ b12
+[t]call me Fitz, nobody uses Fitzgerald except my nan
+[s]hiya anyway
+= about: fitz
+@ b13
+[r]you never listen to me
+[r]that last answer was rubbish
+[o]try again but shorter
+@ b14
+[t]i love old steam trains me, could watch em all day
+[t]my mate Desmond drives one at weekends as a volunteer
+[q]how fast did they go
+= like: steam trains
+= person: desmond
+@ b15
+[t]My husband Anselm had his knee replaced on Tuesday and he's home now, grumbling.
+[q]How long before he can drive?
+[s]He's shouting for tea again.
+= person: anselm husband
+= person: anselm knee
+@ b16
+[s]bored bored bored
+[o]tell me a riddle
+[s]lol i dont get it
+[q]do u ever get bored
+@ b17
+[t]i work at a garden centre on saturdays but i wanna be a vet eventually
+[q]what a levels do u need for that
+= work: garden centre
+= goal: vet
+@ b18
+[s]The woman next to me on the train is mad about crochet, she's not stopped.
+[q]Is crochet the same as knitting?
+[o]Give me a polite way to end a chat.
+@ b19
+[t]my birthdays in november, the week after bonfire night
+[r]bet you forget it
+[t]my lad Caspian forgot it last year the little sod
+= person: caspian
+= about: birthday|birthdays november
+@ b20
+[t]Hate mushrooms. Slimy things.
+[q]what can i put in a stroganoff instead
+[s]starving here
+[t]love a proper hot curry tho
+= dislike: mushrooms
+= like: curry
+@ b21
+[t]we just moved to Port Calloway last month, still living out of boxes
+[t]my son Ignacio starts at the new school monday and hes nervous
+[q]any tips for first day nerves
+= home: port calloway
+= person: ignacio son
+@ b22
+[o]Remind me to ring Mr Oduya about the boiler.
+[r]Thank you, dear, you are good to me.
+[q]Did you get that?
+@ b23
+[t]Bin the dentist on Thursday, two fillings, so that's me week ruined
+[s]it's chuckin it down out there
+[o]play summat loud
+= plan: dentist thursday
+@ b24
+[t]i dont drink anymore, two years sober in june
+[r]its nice telling you stuff
+= about: sober
+@ b25
+[t]got a tortoise called Admiral hes like 40
+[q]do they no who you are
+[t]and i really like chess, play online most nights
+= pet: tortoise admiral
+= like: chess
+@ b26
+[q]who invented the zip
+[q]and what about velcro
+[s]huh never knew that
+[r]ur like a proper encyclopedia
+@ b27
+[t]I am saving up for a pottery wheel, I have about half of it now.
+[q]Is a second-hand one a bad idea?
+[t]I live in a tiny flat in Osterlow, so it will have to go in the kitchen.
+= goal: pottery wheel
+= home: osterlow
+@ b28
+[t]My flatmate Zuleika loves horror films, me I hide behind the cushion
+[o]recommend her one that came out ages ago
+[s]she just screamed at a moth lmao
+= person: zuleika flatmate
+@ b29
+[t]i teach year four, thirty two kids, send help
+[s]my feet are killing me
+[q]whats a quick game for a wet playtime
+[t]class hamster comes home with me every weekend but my own pet is a gecko, Mr Pemberton
+= work: teach year four
+= pet: pemberton gecko
+@ b30
+[s]what if i just moved to iceland and herded sheep
+[s]joking
+[o]say something nice about mondays
+@ b31
+[t]Been a type 1 diabetic since I was nine so I'm always carrying sweeties.
+[t]My wife Mairead does the cooking, thank God.
+[q]What's a good pudding with not much sugar?
+= about: diabetic
+= person: mairead wife
+@ b32
+[t]started new job today!! im a receptionist at a tattoo studio
+[s]so nervous i said good evening to someone at 9am
+[r]dont laugh at me
+= work: receptionist tattoo
+@ b33
+[t]Our dog Pickwick passed in the spring and I still leave the back door open for him.
+[s]The house is quiet tonight.
+[o]Talk to me about something else.
+= pet: pickwick
+@ b34
+[q]do you like jazz
+[q]why does everyone say its hard to listen to
+[r]you didnt answer me properly
+[o]stop saying absolutely
+@ b35
+[t]having my cousin Leocadia over for dinner on sunday n shes vegetarian [q]what do i make
+[s]my fridge is a disgrace right now
+= plan: leocadia sunday
+= person: leocadia vegetarian
+@ b36
+[t]I go swimming every morning before work, half six, rain or shine.
+[t]Can't abide loud music in the changing rooms though.
+[r]You'd hate it, you'd short circuit.
+= about: swimming morning
+= dislike: loud music
+@ b37
+[t]I'm learning Welsh cos I want to talk to my gran in it before the summer
+[o]quiz me on numbers
+[s]oh I'm useless today
+= goal: welsh
+@ b38
+[t]i share a house with four other nurses in Dunmarrow its chaos
+[t]nothing beats a good crossword after a shift tho i love them
+[q]whats a five letter word for angry
+= work: nurse|nurses
+= home: dunmarrow
+= like: crossword
+@ b39
+[o]tell Bartholomew happy birthday when he gets on
+[s]he says he likes your hat haha
+[q]are you wearing a hat
+[s]right we're off out, ta-ra
+@ b40
+[t]Retired from the post office in April, thirty years behind that counter.
+[t]We're taking the caravan up to Loch Fennary in August.
+[r]You're better company than the telly.
+[q]Is it midgie season then?
+= work: retired post office
+= plan: caravan fennary august

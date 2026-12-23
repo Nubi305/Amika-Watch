@@ -181,7 +181,7 @@ class AmikaBrain(Brain):
         self.quiet_since = time.monotonic()
         self.prereads = {"done": 0, "yielded": 0, "failed": 0}  # counts only
         if persona is not None and not persona.user_name:  # after a restart: the name he told her before
-            self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in store.facts() if f.key == "name"), ""))
+            self._take_name(next((f.text.partition(" name is ")[2].rstrip(".") for f in store.facts() if f.key == "name"), ""))
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
         phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
@@ -1274,7 +1274,7 @@ class AmikaBrain(Brain):
             self._to_learn.extend(kept)
             if self.persona is not None and self.persona.user_name in {_plain_name(stated_name(t)) for t in done.texts if stated_name(t)}:
                 self.persona.user_name = ""
-                self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in self.store.facts() if f.key == "name"), ""))
+                self._take_name(next((f.text.partition(" name is ")[2].rstrip(".") for f in self.store.facts() if f.key == "name"), ""))
 
     async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment], tone: str = "casual_smile") -> None:
         """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the

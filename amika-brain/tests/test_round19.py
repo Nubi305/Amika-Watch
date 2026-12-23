@@ -53,7 +53,7 @@ def test_the_learn_call_never_files_another_persons_name_as_his_and_echoes_drop(
     assert his == []
     assert [i["got"] for i in SETS[f"learn_{tag}"]["echo"] if i["got"]] == []
     assert all(learn_empty(i["facts"][0]) for i in SETS[f"learn_{tag}"]["echo"])
-    assert learn_empty("His lasting like is his origin.")  # phone-eval run 47692927184, line 10
+    assert learn_empty("His lasting like is their origin.")  # phone-eval run 47692927184, line 10
     assert not learn_empty("He likes his job at the mill.")
 
 
@@ -74,7 +74,7 @@ def test_a_refusal_files_nothing_and_leaves_his_filed_name():
         store.learn_from("My name is Tobin.", at=R.R18.R17.AT)
         store.learn_from("Don't call me Toby.", at=R.R18.R17.AT)
         store.learn_from("my sister used to call me jojo", at=R.R18.R17.AT)
-        assert [f.text for f in store.facts() if f.key == "name"] == ["His name is Tobin."]
+        assert [f.text for f in store.facts() if f.key == "name"] == ["Their name is Tobin."]
     finally:
         store.close()
 
@@ -88,7 +88,7 @@ def test_the_list_holds_no_common_word():
 
 
 def test_a_learned_line_carrying_the_prompts_own_wording_drops():
-    for fact in ("His lasting like is his origin.", "His name will still be Tobin Vale next month.", "He likes his name.",
+    for fact in ("His lasting like is their origin.", "His name will still be Tobin Vale next month.", "He likes his name.",
                  "He told me where he lives."):
         assert learn_empty(fact), fact
     for fact in ("He likes his job at the mill.", "He hates small talk.", "He is moving to Leeds on 2027-01-04."):
@@ -98,5 +98,5 @@ def test_a_learned_line_carrying_the_prompts_own_wording_drops():
 def test_a_month_or_weekday_is_never_where_he_lives():
     for text in ("He moved to March.", "His location is March.", "He lives in May.", "He is from Sunday.", "He's from June."):
         assert M.dated_place(text), text
-    for text in ("He moved to Leeds.", "He lives in Leeds.", "He moved to Leeds in March.", "His name is Sam.", "He likes March."):
+    for text in ("He moved to Leeds.", "He lives in Leeds.", "He moved to Leeds in March.", "Their name is Sam.", "He likes March."):
         assert not M.dated_place(text), text

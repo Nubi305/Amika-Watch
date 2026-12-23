@@ -51,10 +51,10 @@ def test_the_voice_map_covers_every_key_with_the_shipped_voices_tags():
 
 def test_the_prompt_has_her_character_the_moment_the_context_and_the_format():
     persona = Persona(user_name="Sam", city="Larkhaven")
-    prompt = persona.system_prompt(MONDAY_3PM, "[Context: Time 3pm, on the Watch]\n\nWhat you remember about him:\n- His name is Sam.")
+    prompt = persona.system_prompt(MONDAY_3PM, "[Context: Time 3pm, on the Watch]\n\nWhat you remember about him:\n- Their name is Sam.")
     assert "Sakurai Mika" in prompt and "Sam calls you Amika" in prompt and "Larkhaven" in prompt
     assert "{user_name}" not in prompt and "{city}" not in prompt
-    assert "It is Monday, 15:00." in prompt and "[Context: Time 3pm, on the Watch]" in prompt and "His name is Sam." in prompt
+    assert "It is Monday, 15:00." in prompt and "[Context: Time 3pm, on the Watch]" in prompt and "Their name is Sam." in prompt
     assert '[register_emotion]"one or two short spoken sentences"' in prompt
     assert prompt.index("[RIGHT NOW]") < prompt.index("[Context:") < prompt.index("[HOW YOU WRITE WHAT YOU SAY]")
     for register, emotions in EMOTION_SETS.items():  # the prompt lists exactly the vocabulary

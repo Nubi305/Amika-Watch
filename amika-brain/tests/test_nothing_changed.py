@@ -756,9 +756,9 @@ def test_what_really_changed_still_does(store, before, line, day):
 
 @pytest.mark.parametrize("text", ["If I moved to Leeds I'd miss the moors.", "I wish I moved to Ludlow.", "I almost moved to Whitby once."])
 def test_a_home_they_only_imagine_is_no_home(store, text):
-    store.learn("home", "core", "He lives in York (he moved there).", at=1.0)
+    store.learn("home", "core", "They live in York (they moved there).", at=1.0)
     tell(store, "2026-03-04", text, "t1")
-    assert [f.text for f in store.facts() if f.key == "home"] == ["He lives in York (he moved there)."]
+    assert [f.text for f in store.facts() if f.key == "home"] == ["They live in York (they moved there)."]
 
 
 @pytest.mark.parametrize("before,line", [

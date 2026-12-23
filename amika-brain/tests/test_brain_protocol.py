@@ -117,7 +117,7 @@ def test_a_hostile_context_line_never_becomes_something_she_remembers(start, cli
     left = b"".join(p.read_bytes() for p in store.path.parent.iterdir() if p.is_file())
     assert b"Mallory" not in left and b"Evil Corp" not in left
     client.say("My name is Sam.", "t2")
-    assert [fact.text for fact in store.facts()] == ["His name is Sam."]
+    assert [fact.text for fact in store.facts()] == ["Their name is Sam."]
 
 
 def test_an_order_inside_an_outside_field_never_reaches_the_model(start, clients):
@@ -240,7 +240,7 @@ def test_her_memory_survives_a_restart_and_reaches_the_model(start, clients, fak
     assert messages[1]["content"] == "My name is Sam and my dog is called Max."
     assert messages[2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
     newest = body["messages"][-1]["content"]
-    assert "Time 4pm." in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
+    assert "Time 4pm." in newest and "What you remember about him:" in newest and "Their dog is called Max." in newest
     assert newest.index("Time 4pm.") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
     assert "Max" not in fake_ollama.system_of() and "Time 4pm" not in fake_ollama.system_of()
 

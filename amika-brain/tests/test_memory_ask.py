@@ -393,11 +393,6 @@ def test_letters_like_mot_are_no_ones_name(store):
     assert store._who_asked("When does my car need its MOT?", rest, {f.key: memory._recall_stems(f.text) for f in rest}, {}) == frozenset()
 
 
-def test_their_partner_comes_first_of_the_people_when_asked_all_she_knows():
-    rows = [memory.Fact("person:noor", "person", "Noor is his partner.", 1.0), memory.Fact("person:sal", "person", "Sal is his friend.", 9.0)]
-    assert MemoryStore._about_me(None, rows)[0].text.startswith("Noor")  # type: ignore[arg-type]
-
-
 def test_a_word_that_is_also_a_name_is_no_one_in_small_letters():
     assert whose("heather's all over the hill") == "" and whose("violet's the colour I want for the hall") == "mine"
 

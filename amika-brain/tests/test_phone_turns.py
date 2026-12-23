@@ -35,8 +35,8 @@ def test_recall_through_the_route_is_recall_in_her_brain(start, clients):
         assert (tuple(got["facts"]), tuple(got["moments"]), got["block"]) == (mine.facts, mine.moments, mine.block())
     got = recall(url, "Remember that Appalachian trail last summer?")
     # what he said then is what she knows now (a fact in his words), not only an old exchange
-    assert any("Diego" in line for line in got["facts"] + got["moments"]) and "His name is Sam." in got["facts"]
-    assert got["core"] == ["His name is Sam."]  # what the iPhone keeps for when the Mac is away
+    assert any("Diego" in line for line in got["facts"] + got["moments"]) and "Their name is Sam." in got["facts"]
+    assert got["core"] == ["Their name is Sam."]  # what the iPhone keeps for when the Mac is away
 
 
 def test_recall_is_what_her_own_turn_gets_for_the_same_message(start, clients):
@@ -68,13 +68,13 @@ def test_a_turn_filed_through_the_route_is_hers_on_the_next_turn(start, clients,
     response = file(url, ("phone-1", "My name is Sam and my dog is called Max.", 'Max. "Good" name.'))
     assert response.status_code == 200 and response.json() == {"ok": True, "filed": 1, "skipped": 0}
     assert store.counts()["turns"] == 2
-    assert "His dog is called Max." in [f.text for f in store.facts()]  # the facts his words state, as for her own turns
+    assert "Their dog is called Max." in [f.text for f in store.facts()]  # the facts his words state, as for her own turns
     client.say("What's my dog's name?", "t2")
     body = fake_ollama.chats[-1]
     said = [m["content"] for m in body["messages"]]
     assert "My name is Sam and my dog is called Max." in said  # in the conversation her model is given
     assert "[casual_neutral]\"Max. 'Good' name.\"" in said  # her reply in her own format, quotes made safe
-    assert "His dog is called Max." in said[-1] and "What you remember about him:" in said[-1]
+    assert "Their dog is called Max." in said[-1] and "What you remember about him:" in said[-1]
 
 
 def test_a_filed_turn_comes_back_as_a_moment_and_survives_a_restart(start, clients, host):
