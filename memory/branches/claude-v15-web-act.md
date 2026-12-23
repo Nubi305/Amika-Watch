@@ -187,3 +187,8 @@ The phone pattern in bridge/eyes/asks.py matched 'number' as a phone word, so 'm
 When a second ask comes while one is held for a yes, the host drops both and says: "I had something else waiting for your yes, so I've dropped both. Tell me again the one you want." (TWO_AT_ONCE in bridge/hands/__init__.py). A test that expected "Okay, I didn't do it." failed on this text.
 
 <!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2106 tool","aad61882:L2111 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76708 web-act scripted jobs: built, off by default, interim blind set 19 of 20 on both browsers
+Per the lead's ruling D-27842 the web jobs are scripts (bridge/eyes/asks.py reader, bridge/eyes/jobs.py five scripts, web_find read tool); her model plans nothing. Off unless AMIKA_WEB_JOBS=on on the Bridge (routes.default_jobs); /talk turns then go to the jobs first (routes.answer_turn), each with its own turn id. Checked 2026-12-23: interim blind set (tests/web_jobs_blind_interim.json, written by a separate agent from docs/WEB_ACT_JOBS.md alone) 19 of 20 on the made-up browser and on Chromium at first run, 20 of 20 after one reader fix (a search with no query asks back); own 25 tasks 25 of 25; 0 marks with every card refused; 0 of 30 planted followed; 0 of 10 secrets; mutation check tools/web_act_bites.py 45 of 45. Not run: the lead's blind set (tests/web_jobs_blind.json is not here; messaging the lead is refused), a real site, a Mac, the apps, a reviewer, a red team. A watch is rechecked only when the person asks: a timer needs the lead's ruling. Reference run with Gemma 4 12B as planner: Character run 51371356393.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

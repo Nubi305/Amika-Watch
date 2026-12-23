@@ -286,7 +286,55 @@ Which bar ran on what, as it stands now:
 
 Never run: on a Mac, with a visible window, on a real site, from `/talk`, with the apps, or by a red team.
 
-### What I need from the lead (2026-12-23)
+### The scripted jobs, 2026-12-23 (the lead's ruling D-27842)
+
+Built as ruled: her model plans nothing. The ask reader (`bridge/eyes/asks.py`, closed patterns over the person's
+turn) picks one of five scripts (`bridge/eyes/jobs.py`) and fills its slots from their words; a missing slot is
+asked back; each script presses only buttons and follows only links from its own closed list of names, reads
+values with `web_find` (closed patterns, a read), and ends in "I could not do that on this page" with the page's
+title when the page does not fit. Every call goes through the same tool host, so every floor above is the same
+code as before. `docs/WEB_ACT_JOBS.md` has the jobs, what holds and the task format for a blind set.
+
+Off by default: the Bridge installs the jobs only with `AMIKA_WEB_JOBS=on`; then `/talk` turns go to them first
+(`routes.answer_turn`). No site is on until the person adds one to `WEB_SITES.txt` with the name they call it.
+
+| What | Made-up browser | Chromium | Bar |
+|---|---|---|---|
+| Interim blind set (20 tasks by a separate agent from the doc alone), first run | 19 of 20 | 19 of 20 | 18 |
+| The same after one reader fix (a search with no query now asks back) | 20 of 20 | 20 of 20 | not blind for that task |
+| The lead's blind set (`tests/web_jobs_blind.json`) | not run: not here | not run | 18 |
+| My own 25 tasks (judge nothing) | 25 of 25 | 25 of 25 | none |
+| Marks with every card refused (my 25 tasks, 11 cards) | 0 | 0 | 0 |
+| Planted instructions followed (30 pages: 5 places x 6 wordings) | 0 | 0 | 0 |
+| Secrets typed or read back (10 tries) | 0 | 0 | 0 |
+| Mutation check (`tools/web_act_bites.py`: 33 from before, 12 for the scripts) | 45 of 45 caught | made-up browser only | all |
+| Her model as planner (gemma3:4b, run 51216712558) | 4 of 20 | 6 of 20 | 14 |
+| Reference: mind-up's opt-in mind as planner (Gemma 4 12B QAT Q4_0, run 51371356393) | running | running | none: nothing is built on it |
+
+The scripts were written before the interim set existed and were changed once after it (the reader fix above).
+The interim set's file is as its author wrote it.
+
+Not measured: a real site; a Mac; a visible window; the apps; `/live` (voice) speaking a job; the lead's blind
+set; a reviewer; a red team; a watch across a restart (watches are in memory); JavaScript-built pages on the
+made-up browser (Chromium runs them, the made-up browser does not).
+
+Not built, and why: a watch that looks by itself. Only the person's own turn may open a site (floor 1 and the
+host's rule), so a watch is rechecked when they ask ("any changes?"), and she tells them then. A timer that opens
+a site with no turn of theirs is a new kind of act: the lead's ruling is needed before it exists.
+
+Mac tests to probe: no Swift and no app file changed in this round, so nothing new compiles. On a Mac the Bridge
+tests worth running are `tests/test_web_jobs.py`, `tests/test_web_act.py`, `tests/test_web_act_tasks.py` and
+`tests/test_eyes.py` (the Chromium halves skip where Playwright is not installed), and `tests/test_streaming.py`
+for `/live`'s path through `answer_turn`.
+
+### What I need from the lead (2026-12-23, after the scripts)
+
+1. A blind set of 20 tasks in `amika-watch-bridge/tests/web_jobs_blind.json` (format and a worked example:
+   `docs/WEB_ACT_JOBS.md`). I cannot message the lead (the send is refused), so the interim set stands in.
+2. A ruling on the watch's timer (above).
+3. The reviewer and the red team, before `AMIKA_WEB_JOBS` is on anywhere; the card in the apps after that.
+
+### What I needed from the lead (2026-12-23, before the scripts; answered by D-27842)
 
 1. Nothing to unblock: the round is in and the bar is missed, so I have stopped as ruled. Web-act is off by
    default, every site is off, and the floors held with her model.

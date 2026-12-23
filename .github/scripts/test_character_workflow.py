@@ -34,7 +34,14 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     web = jobs["web-act"]
     assert web["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'web-act'"
     assert "web-act" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
-    assert "--model gemma3:4b" in str(web["steps"]) and "qwen" not in str(web["steps"])
+    # her model unless `models` names one pinned free GGUF (a reference run: the yes pass only, SHA-256 checked)
+    steps_text = str(web["steps"])
+    assert '--model "$PLANNER_NAME"' in steps_text and "qwen" not in steps_text
+    assert 'echo "PLANNER_NAME=gemma3:4b"' in steps_text and "gguf_model.py create" in steps_text and "--sha256" in steps_text
+    assert web["env"]["PLANNER"] == "${{ inputs.models }}"
+    matrix = web["strategy"]["matrix"]["run"]
+    assert "inputs.models == 'gemma3:4b'" in matrix and matrix.count('"pass"') == 8 and matrix.count('"card"') == 2
+    assert matrix.split("||")[1].count('"pass":"yes"') == 2 and "card" not in matrix.split("||")[1]
     # learn-shapes: one job a brain (pick's), the Swift brain built from the frozen tree's own script, not this checkout's
     learn = jobs["learn"]
     assert learn["needs"] == "pick" and learn["strategy"]["matrix"]["mind"] == "${{ fromJson(needs.pick.outputs.models) }}"
