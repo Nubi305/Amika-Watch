@@ -12,11 +12,13 @@ struct FirstDayChatSourceTests {
 
     @Test func aFlaggedTurnPutsTheKeyboardAwayAndScrollsToTheCard() {
         #expect(chat.contains("KeyboardAway.now()"))
-        #expect(chat.contains(".id(ChatScroll.cardID(line.id))"))
-        #expect(chat.contains("newest.showCard(proxy, line: line.id, reduceMotion: reduceMotion)"))
-        #expect(chat.contains("settle(proxy, to: ChatScroll.cardID(line), anchor: .top, then: ChatScroll.numbersID(line),"))
+        #expect(chat.contains(".id(ChatScroll.cardID(key))"))
+        #expect(chat.contains("newest.showCard(proxy, card: TurnCards.key(turn: line.turnId ?? line.id.description), reduceMotion: reduceMotion)"))
+        #expect(chat.contains("settle(proxy, to: ChatScroll.cardID(card), anchor: .top, then: ChatScroll.numbersID(card),"))
         #expect(chat.contains("anchor: ChatScroll.numbersAnchor, reduceMotion: reduceMotion)"))
-        #expect(chat.contains("firstRowID: ChatScroll.numbersID(line.id)"))
+        #expect(chat.contains("firstRowID: ChatScroll.numbersID(key)"))
+        // care-after M5: a card that comes before her line is brought into view the same way, by the same key
+        #expect(chat.contains("if let key { newest.showCard(proxy, card: key, reduceMotion: reduceMotion) }"))
     }
 
     @Test func chatFollowsUnlessScrolledUpAndTheKeyboardCanGo() {

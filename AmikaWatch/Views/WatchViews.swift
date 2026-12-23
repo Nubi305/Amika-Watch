@@ -82,7 +82,7 @@ struct AmikaHomeView: View {
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() }) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
@@ -91,7 +91,9 @@ struct AmikaHomeView: View {
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
                     ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
+                    LoneTimerRows()  // watch-alone: timers this Watch started with no iPhone (LoneTimerView.swift)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
+                    HerSentWatchRow()  // her-messages step 4: She sent, and one tap to pause her (HerSentWatchView.swift)
                     HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
@@ -103,10 +105,11 @@ struct AmikaHomeView: View {
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
-        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
+        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { askedTalk() }
         // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
+            model.cameToFront()  // watch-alive step 3: the wrist is up; the link gets its grace from here
             IntentInbox.shared.takeFromMailbox()
             // ways-in: the Errand control asked (its intent may have run in the extension): open it and listen.
             if let defaults = PetStore.shared, ErrandRequestMailbox(defaults: defaults).take() {
@@ -114,6 +117,15 @@ struct AmikaHomeView: View {
                 if ErrandStore.shared.enabled, !ErrandStore.shared.isRecording { ErrandStore.shared.tap() }
             }
         }
+    }
+
+    /// A Talk asked from outside: Home closes its Errand screen first, then Talk opens and listens.
+    private func askedTalk() {
+        guard IntentInbox.shared.takeTalkRequest() else { return }
+        if ErrandStore.shared.isRecording { ErrandStore.shared.tap() }  // its mic ends as with a tap: Talk's words are not an errand's
+        let closing = errandOpen
+        errandOpen = false
+        model.talkFromOutside(closing: closing)
     }
 
     /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.
@@ -135,13 +147,14 @@ struct TalkView: View {
     @State private var visibleHeight: Double = 0
 
     var body: some View {
-        let streamUp = WatchTalkLayout.showsStream(streamText: model.streaming.text)
-        VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
-            if streamUp {
+        let room = WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)
+        let retries = model.talk.state.failureAction == .retry
+        VStack(spacing: room == .lines ? AmikaSpacing.s : AmikaSpacing.xs) {
+            if room == .words {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight, announcesWhenFinal: !model.settings.voice) {
                     // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() }) }  // crisis care, D-31
                 }
                 .layoutPriority(1)
                 // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
@@ -161,32 +174,63 @@ struct TalkView: View {
                         .accessibilityAddTraits(.isStaticText)
                         .accessibilityIdentifier("talkStateLabel")
                 }
-            } else {
+            } else if room == .card, model.talk.state.failureAction == nil, let card = model.crisisCard {
+                // care-after: the card came before any of her words. It has their room, its title at the top, and her face
+                // gives way beside the state line; what she said before is under it. After a failed turn the branch below has it.
                 ScrollView {
                     VStack(spacing: AmikaSpacing.xs) {
+                        CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() })  // crisis care, D-31
+                        if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                        ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
+                            ChatBubble(text: line, fromAmika: true)
+                        }
+                    }
+                }
+                .frame(minHeight: streamMinHeight)
+                .focusable()  // the Crown scrolls the card
+                .layoutPriority(1)
+                HStack(spacing: AmikaSpacing.s) {
+                    TalkStage(model: model, faceSize: WatchTalkLayout.smallestStreamFace)
+                    Text(model.talkLabel).amikaFont(AmikaType.watchCaption).lineLimit(2).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("talkStateLabel")
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                // With a crisis card up, everything above the buttons scrolls and starts with what Talk says, then the
+                // helplines (review-64): beside "Not sent" and her face, a 40 mm screen left the card about 19 pt.
+                let card = model.crisisCard
+                ScrollView {
+                    VStack(spacing: AmikaSpacing.xs) {
+                        if let card {
+                            TalkStateLine(text: model.talkLabel)
+                            if model.talk.state.failureAction == .typeInstead { TalkStage(model: model) }
+                            CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() })  // crisis care, D-31
+                        }
                         ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
                             ChatBubble(text: line, fromAmika: true)
                         }
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     }
                 }
-                .defaultScrollAnchor(.bottom)
-                TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
-                Text(model.talkLabel).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("talkStateLabel")
+                .defaultScrollAnchor(card == nil ? .bottom : .top)
+                if card == nil {
+                    // Amika, or Type instead when the mic is not allowed (spec 16.10); Retry is the Talk button below.
+                    if WatchTalkLayout.showsStage(model.talk.state) { TalkStage(model: model) }
+                    TalkStateLine(text: model.talkLabel)
+                }
             }
             if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
-                    Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
+                    TalkButtonLabel(retries: retries)
                 }
                 .buttonStyle(AmikaPrimaryButtonStyle(minHeight: WatchTalkLayout.buttonRowHeight))
-                .accessibilityIdentifier("talkButton")
-                .accessibilityLabel("Talk, double-tap to talk to Amika")
+                .accessibilityIdentifier(retries ? "talkRetryButton" : "talkButton")
+                .accessibilityLabel(retries ? TalkFailureAction.retry.title : "Talk, double-tap to talk to Amika")
                 .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
-                TalkStopOrReplay(model: model)  // Stop, or Replay of her last answer (spec 4.1)
+                if model.talk.state.offersTypingToo { TypeBesideRetry(model: model) }  // watch-alone
+                // After a failed turn there is nothing to stop, so Retry has the row (Replay stays when there is one).
+                if !retries || model.canReplay { TalkStopOrReplay(model: model) }  // Stop, or Replay of her last answer (spec 4.1)
             }
             .modifier(TalkSwipeCancel(model: model))  // spec 19.2: swipe down on Talk = cancel
         }
@@ -194,6 +238,7 @@ struct TalkView: View {
         // The height Talk is given is set by the screen, not by what is in it, so measuring it cannot feed back.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
+        .onDisappear { model.talkOnScreen = false }
         .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
         .navigationTitle(WatchScreenTitle.talk)  // HIG 8 (watch-link step 7)
     }
@@ -208,6 +253,17 @@ struct TalkView: View {
     private var streamFace: Double {
         let badge = model.lastReplyMode.madeOnIPhone ? 16 + AmikaSpacing.xs : 0
         return WatchTalkLayout.streamFace(visibleHeight: visibleHeight, streamMinHeight: streamMinHeight, extra: badge)
+    }
+}
+
+/// What Talk says now (its state, or why it failed).
+private struct TalkStateLine: View {
+    let text: String
+
+    var body: some View {
+        Text(text).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("talkStateLabel")
     }
 }
 
@@ -395,6 +451,8 @@ struct WatchSettingsView: View {
             WatchSettingsMoreRows(model: model)  // Health Context, sources, voice speed (WatchScreens.swift)
             WatchVolumeRow(model: model)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
+            Text(WatchLone.settingsLine(fileHere: WatchCrisisScreen.shared.isHere)).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("aloneScreenLine")  // watch-alone
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
             NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
                 .accessibilityIdentifier("alwaysListeningRow")

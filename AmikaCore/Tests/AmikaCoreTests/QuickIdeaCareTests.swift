@@ -118,7 +118,7 @@ struct QuickIdeaCareTests {
 
     @Test func theWatchIntentScreensBeforeSaving() throws {
         let perform = try Self.body("AmikaWatch/Interaction/AppIntents.swift", "func perform()")
-        let screen = try #require(perform.range(of: "QuickIdeaDoor.arrive("))
+        let screen = try #require(perform.range(of: "await IdeaStore.shared.arrive("))
         let save = try #require(perform.range(of: "IdeaStore.shared.save("))
         #expect(screen.lowerBound < save.lowerBound)
         #expect(perform.contains("QuickIdeaDoor.spoken("))
@@ -127,7 +127,7 @@ struct QuickIdeaCareTests {
 
     @Test func theWatchIdeaScreenScreensBeforeSaving() throws {
         let save = try Self.body("AmikaWatch/Interaction/QuickIdea.swift", "private func save()")
-        let screen = try #require(save.range(of: "QuickIdeaDoor.arrive("))
+        let screen = try #require(save.range(of: "await store.arrive("))
         let kept = try #require(save.range(of: "store.save("))
         #expect(screen.lowerBound < kept.lowerBound)
         #expect(save.contains("store.flagged("))
@@ -136,6 +136,9 @@ struct QuickIdeaCareTests {
         // IdeaStore.save takes only a screened idea, never raw text
         #expect(store.contains("func save(_ idea: QuickIdea)"))
         #expect(!store.contains("func save(_ text: String)"))
+        // both go through the door; with no iPhone in reach the full screen on the Watch reads the words first (watch-alone)
+        let door = try Self.body("AmikaWatch/Interaction/QuickIdea.swift", "func arrive(_ text: String) async")
+        #expect(door.contains("lone = WatchLoneStore.shared") && door.contains("await lone.read(text)") && door.contains("QuickIdeaDoor.arrive(text, at: at, read: reading.care)"))
     }
 
     @Test func theIPhoneAwaitsTheFullScreenBeforeKeeping() throws {

@@ -104,6 +104,7 @@ FILES = {
     "PRIVACY.md": "the privacy policy setup links to: words only",
     "amika-brain/amika_brain/persona/*.md": "her persona's words",
     "amika-brain/amika_brain/persona/*.json": "her persona's words",
+    "amika-brain/amika_brain/persona/care_lines.txt": "her careful sentences",
     "tools/live3d/TestRig_tuning.json": "the tests' made-up model's springs; excluded from Release",
 }
 # The only pictures and models, each by its bytes (SHA-256): the same name with another picture is a problem too.
@@ -126,6 +127,7 @@ SHAPES = {"AmikaComplication/AmikaComplication.swift": {"Capsule": 2, "Circle": 
 NOT_HERS = {
     "TalkControlPhone": "a Control Center button: a system symbol",
     "TalkControl": "a control: a system symbol",
+    "HerPauseControl": "a Control Center switch: a system symbol",
     "ErrandControl": "a control: a system symbol",
     "ReminderCountdownLiveActivity": "their reminder's text and countdown",
     "NextEventComplicationView": "their next event's words",

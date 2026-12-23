@@ -346,6 +346,8 @@ public struct BodyLife: Sendable, Equatable {
     /// When each clip last started.
     private var startedClips: [BodyClipName: TimeInterval] = [:]
     private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
+    private var idleRandom: AliveRandom
+    private var nextIdleClipAt: TimeInterval?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
@@ -384,6 +386,7 @@ public struct BodyLife: Sendable, Equatable {
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xB0D7)
         clipRandom = AliveRandom(seed: seed ^ 0x6E57)
+        idleRandom = AliveRandom(seed: seed ^ 0x1D1E)
         swaySeed = seed ^ 0x51A7
         nextWeightAt = start + 2
         nextFidgetAt = start + random.uniform(6...14)
@@ -395,7 +398,7 @@ public struct BodyLife: Sendable, Equatable {
             && a.fidget == b.fidget && a.fidgetAt == b.fidgetAt && a.last == b.last && a.weight == b.weight
             && a.hair == b.hair && a.skirt == b.skirt && a.attention?.at == b.attention?.at
             && a.clipRandom == b.clipRandom && a.clip == b.clip && a.clipAt == b.clipAt && a.clipCut?.at == b.clipCut?.at && a.cued?.at == b.cued?.at
-            && a.clipLengths == b.clipLengths
+            && a.clipLengths == b.clipLengths && a.idleRandom == b.idleRandom && a.nextIdleClipAt == b.nextIdleClipAt
     }
 
     /// Back to rest at once (a calm still); the next frame eases from there.
@@ -414,6 +417,7 @@ public struct BodyLife: Sendable, Equatable {
         (clip, clipCut) = (nil, nil)
         (settled, letGoFrom) = (0, 0)
         cued = nil
+        nextIdleClipAt = nil
         thinkingSince = nil
         last = nil
         lastHeadX = nil; lastHipX = nil; lastHandLX = nil; lastHandRX = nil
@@ -538,6 +542,16 @@ public struct BodyLife: Sendable, Equatable {
     static let nodWait: TimeInterval = 0.5
     /// In a talk with her, the move she made last is not cued again this soon after it ended. (Your touch always may.)
     static let sameClipAfter: TimeInterval = 60
+    /// With nobody asking anything of her she settles as someone waiting does (D-27826: the reason of these moves):
+    /// tucks her hair, joins her hands, rests one on her hip (BodyClipName.idle). The first soon after she is alone with
+    /// herself, then one every 22–32 s (rarer when sleepy), the same one never twice within `idleClipRepeat`. A pack in
+    /// one picture shows none of the rig's fidgets, so these have a clock of their own: a turn never goes to a fidget
+    /// nobody would see.
+    public static let idleClipFirst: ClosedRange<Double> = 10...18
+    public static let idleClipEvery: ClosedRange<Double> = 22...32
+    public static let idleClipRepeat: TimeInterval = 60
+    /// A cue may follow a settling gesture this soon after it ends: she still answers a greeting or a touch.
+    public static let idleClipRest: TimeInterval = 2
     /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
     /// then; a care turn plays nothing).
     public static let thinkingCueAfter: TimeInterval = 1.5
@@ -649,30 +663,14 @@ public struct BodyLife: Sendable, Equatable {
         }
         while t >= nextFidgetAt {
             let at = nextFidgetAt
-            // Her day's idle moves (DayPose), each as the pack draws it where it does, and the ways to stand only a pack has.
+            // Her day's idle moves (DayPose) that the pack does not draw: those it does are clips (`idleClipEvery`).
             let day = DayPose.fidgets(hour: hour)
             let own = day.filter { f in !f.clips.contains { clipLengths[$0] != nil } && at - (variantAt[f] ?? -.infinity) >= Self.variantRepeat }
-            let late = DayEnergy.isLate(hour: hour)   // sleepy: only the soft ones
-            let drawn = BodyClipName.idle.filter { c in
-                clipLengths[c] != nil && at - (startedClips[c] ?? -.infinity) >= Self.variantRepeat
-                    && !day.isEmpty && (!late || c == .hair || c == .clasped)
-            }
             nextFidgetAt += random.uniform(Self.fidgetEvery)
-            guard quiet, !inLine, cued == nil, clip == nil else { continue }
-            let clips = at >= nextClipAllowed && !walking ? drawn : []
-            guard !own.isEmpty || !clips.isEmpty else { continue }
-            let k = min(own.count + clips.count - 1, Int(random.unit() * Double(own.count + clips.count)))
-            if k < clips.count {
-                begin(clips[k], length: clipLengths[clips[k]] ?? 0, start: t + Self.settleTime, at: t)
-                nextClipAllowed = t + clipRandom.uniform(Self.clipEvery)
-                fidget = nil
-            } else {
-                let f = own[k - clips.count]
-                (fidget, fidgetAt, variantAt[f]) = (f, at, at)
-                if f.arms != .rest { ride(side: nil, at: fidgetAt, until: fidgetAt + f.duration) }
-                // Only her eyes went: her body's own move comes soon.
-                if f == .lookAround, !drawn.isEmpty { nextFidgetAt = min(nextFidgetAt, at + f.duration + random.uniform(1...4)) }
-            }
+            guard quiet, !inLine, cued == nil, clip == nil, !own.isEmpty else { continue }
+            let f = own[min(own.count - 1, Int(random.unit() * Double(own.count)))]
+            (fidget, fidgetAt, variantAt[f]) = (f, at, at)
+            if f.arms != .rest { ride(side: nil, at: fidgetAt, until: fidgetAt + f.duration) }
         }
         var current = fidgetNow(at: t)
         if !quiet, current != nil { current = nil; fidget = nil }   // a turn starts: the fidget gives way
@@ -724,6 +722,30 @@ public struct BodyLife: Sendable, Equatable {
             cued = nil
         }
         if care, clip != nil { letGo(at: t) }
+        // Nothing asked of her: she settles (BodyClipName.idle).
+        if quiet, !walking, !inLine {
+            // Long unseen: the first moments back are the greeting's, not a settling gesture left over from before.
+            if let at = nextIdleClipAt, t - at > BlinkSchedule.catchUp { nextIdleClipAt = nil }
+            if nextIdleClipAt == nil { nextIdleClipAt = t + idleRandom.uniform(Self.idleClipFirst) / energy }
+            if let at = nextIdleClipAt, t >= at, t >= nextClipAllowed, clip == nil, cued == nil {
+                let awake = !DayPose.fidgets(hour: hour).isEmpty, late = DayEnergy.isLate(hour: hour)   // sleepy: only the soft ones
+                let pool = BodyClipName.idle.filter { c in
+                    clipLengths[c] != nil && t - (startedClips[c] ?? -.infinity) >= Self.idleClipRepeat
+                        && awake && (!late || c == .hair || c == .clasped)
+                }
+                if !pool.isEmpty {
+                    let name = pool[min(pool.count - 1, Int(idleRandom.unit() * Double(pool.count)))]
+                    let length = clipLengths[name] ?? 0
+                    begin(name, length: length, start: t + Self.settleTime, at: t)
+                    nextClipAllowed = clipAt + length + Self.idleClipRest
+                    fidget = nil
+                    current = nil
+                }
+                nextIdleClipAt = t + idleRandom.uniform(Self.idleClipEvery) / energy
+            }
+        } else {
+            nextIdleClipAt = nil
+        }
         settled = upright(at: t)
         let playing = clipNow(at: t)
         if playing != nil, let c = clip { lastPlayed = (c, clipEnd) }

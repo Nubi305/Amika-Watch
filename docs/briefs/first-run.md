@@ -171,7 +171,8 @@ Lead be10843 merged first.
 ### Merge with the lead 5ffe331: Chat's scroll, two mechanisms made one (the lead's decision)
 
 Chat follows new lines and her streaming words at the newest line; scrolled up, it stays exactly where they are, with a
-way back (`chatNewest`, a symbol above the composer); their own Send always comes back; Reduce Motion jumps. The rules
+way back (`chatNewest`, a symbol floating over the conversation above the composer, hidden where a crisis card is:
+`ChatWayBack`); their own Send always comes back; Reduce Motion jumps. The rules
 are AmikaCore `ChatFollowing` (`ChatFollowingTests`), the one scroller is `ChatFollow`, and `follow(_:)` is the only
 scroll to the newest line. Her words are followed by the conversation's height (once per wrapped line). ChatView's body
 no longer reads either draft: the lead's `onChange(of: streaming.draft.text.isEmpty)` and first-run's
@@ -179,6 +180,12 @@ no longer reads either draft: the lead's `onChange(of: streaming.draft.text.isEm
 crisis card is held on screen until they move. The source pins in `ChatFollowsWiringTests` and `FirstDayChatSourceTests`
 name the combined code; `ChatFollowsUITests` and `FirstDayChatUITests` are unchanged; `ChatScrolledUpUITests` is new.
 `MindDownloadGate.decide` and a download iOS refuses are bar-fix's.
+
+Compile 51057614925 failed three Chat tests. Two came from one mistake: "at the newest line" was read from the scroll
+view's `visibleRect`, which reaches under the composer, the tab bar and the keyboard, so a line up to that far below the
+fold counted as seen (her line 5 not followed) and a shorter scroll up as none (no way back). `ChatFollowing.Spot` now
+takes off what covers the bottom. The third, the crisis row under the bar, was the way back sitting in the bar.
+Full gate exit 0 on fix commit 3c94c8f7b; the UI tests have not run on a Mac since.
 
 With crash-hunt 0fb67f869, then ec4d60be3 (the lead's request): crash-hunt's `StreamingRelay.draftIsEmpty` is a stored flag written only
 when it flips, and only `StreamingDraftRow` reads the draft. Chat's `onChange(of: draftIsEmpty)` calls `follow(_:)`,

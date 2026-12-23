@@ -9,6 +9,27 @@ public enum TurnDoor {
     /// takes the same steps. `reply`: his answer to a line she said first (speaks-first's notification Reply).
     public enum Source: String, Sendable, CaseIterable {
         case talk, typed, wake, watch, intent, reply
+
+        /// How a turn from here counts for the care after a hard moment (the lead's rulings on R-27805). No turn, from
+        /// anywhere, cancels or shortens the check-in before it rang; a flag counts from everywhere.
+        public enum Care: Sendable, Equatable {
+            /// Their words to her on the iPhone, or the Reply on her line: a clear one lifts the hold at any time, and
+            /// any one after the check-in rang answers it.
+            case answers
+            /// The Watch: the same, but only for words SAID after the check-in rang, however late they arrive; before
+            /// that it leaves everything as it is.
+            case answersOnceRung
+            /// Siri and Shortcuts: never.
+            case never
+        }
+
+        public var care: Care {
+            switch self {
+            case .talk, .typed, .wake, .reply: .answers
+            case .watch: .answersOnceRung
+            case .intent: .never
+            }
+        }
     }
 
     /// The turn's crisis screen, as the care holds read it (crisis-reach's definition, reviewer round 32-2): `flagged`
@@ -166,7 +187,7 @@ extension TurnDoor {
         /// fixed crisis reply), whatever later happens to the queued turn (dropped after queueWait, or its caller
         /// cancelled); nothing else is told here, so an ordinary line waits for its turn's own screen as before.
         /// Round 42-4: `cardEnabled` is the user's Crisis card switch, as every other read of the phrase backstop
-        /// (CrisisBackstop.care, MacReply.forFailure): with it off, nothing is told early and the turn's own screen
+        /// (CrisisBackstop.care, MacCare.atOnce): with it off, nothing is told early and the turn's own screen
         /// runs as before.
         /// `carried` (crisis-late, the lead's ruling on a flagged intent): the verdict an intent's own pre-check made on
         /// these words; the turn is flagged from the start, whatever the phrase backstop reads. As every early tell, only

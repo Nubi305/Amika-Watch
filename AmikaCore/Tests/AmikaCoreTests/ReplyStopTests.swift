@@ -191,12 +191,12 @@ struct ReplyStopTests {
         let (good, _) = try await ReplyStopModel.once(reply, stop: try Self.stop(), reader: PromptLeakReader(PromptLeak(messages))) { piece in
             said.add(piece)
         }
-        #expect(good && BrainReply.parse(said.all.joined().replacingOccurrences(of: BrainSegmentStream.over, with: "")).map(\.text) == ["I had tea."])
+        #expect(good && BrainReply.parse(BrainSegmentStream.unmarked(said.all.joined())).map(\.text) == ["I had tea."])
         #expect(calls.all.count == 2)
     }
 
     @Test func theAppReadsHerMindThroughIt() throws {
         let source = try String(contentsOf: ModelFetchTests.repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()) })") && source.contains("model: hers,"))
+        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.startedEpisode(at: Date()) })") && source.contains("model: hers,"))
     }
 }

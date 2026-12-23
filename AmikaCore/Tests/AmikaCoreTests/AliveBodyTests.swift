@@ -122,8 +122,8 @@ struct AliveBodyTests {
                            AliveConditions(luminanceReduced: true)] {
             var director = AliveDirector(seed: 1, start: 0)
             let frames = Self.run(&director, seconds: 20, state: .idle, conditions: conditions)
-            // Reduce Motion keeps her breath (MOTION_SPEC), nothing else.
-            #expect(frames.allSatisfy { var b = $0.body; if conditions.reduceMotion { b.breath = 0 }; return b == .rest }, "\(conditions)")
+            // Reduce Motion and Low Power keep her breath (MOTION_SPEC), nothing else; Always On is a still.
+            #expect(frames.allSatisfy { var b = $0.body; if !conditions.luminanceReduced { b.breath = 0 }; return b == .rest }, "\(conditions)")
         }
         var asleep = AliveDirector(seed: 1, start: 0)
         #expect(Self.run(&asleep, seconds: 20, state: .sleeping, conditions: AliveConditions(hour: 2)).allSatisfy { $0.body == .rest })

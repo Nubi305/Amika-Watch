@@ -13,6 +13,7 @@ enum FullBodySwitch {
     static let key = "amika.fullBody.enabled"
     static let defaultOn = false
     static let title = "Show her full body"
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? defaultOn }
     /// Set once the switch has been turned on for an installed full-body pack.
     static let autoOnKey = "amika.fullBody.autoOnForArt"
 
@@ -165,6 +166,24 @@ enum BodySprites {
     @MainActor
     static func resolve(art: AliveArtSet?, frame: AliveFrame, ownsClipCache: Bool = true) -> [Item]? {
         guard let art, let list = art.manifest.bodyDrawList(for: frame) else { return nil }
+        return items(list, art: art, frame: frame, ownsClipCache: ownsClipCache)
+    }
+
+    /// The gesture over her painted whole body this frame (AliveManifest.paintedClip); nil: none plays, or a picture of
+    /// it is missing, and her painted body shows as it is.
+    @MainActor
+    static func overPainted(art: AliveArtSet, frame: AliveFrame, ownsClipCache: Bool = true) -> (items: [Item], covers: Bool)? {
+        guard art.manifest.isFullBody, art.manifest.clips?.isEmpty == false else { return nil }
+        guard let clip = art.manifest.paintedClip(for: frame) else {
+            if ownsClipCache { AliveClipCache.clear() }
+            return nil
+        }
+        return items(clip.draws, art: art, frame: frame, ownsClipCache: ownsClipCache).map { ($0, clip.covers) }
+    }
+
+    @MainActor
+    private static func items(_ list: [AliveManifest.BodyDraw], art: AliveArtSet, frame: AliveFrame,
+                              ownsClipCache: Bool) -> [Item]? {
         let playing = art.manifest.playingClipFrame(for: frame)
         if playing == nil, ownsClipCache { AliveClipCache.clear() }
         var items: [Item] = []

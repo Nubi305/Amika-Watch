@@ -66,17 +66,12 @@ def test_each_thing_he_said_is_one_fact_and_one_thread_when_he_says_it_again(sto
     assert [t.state for t in store.threads() if "cannery" in t.text] == ["settled"]  # his words after she asked: not asked again
 
 
-def test_forget_that_leaves_nothing_of_the_thread_she_asked_about(store):
-    store.learn_from(LINES[5], at=START + DAY)  # said again after the update
-    assert store.learn_from("Forget that.", at=START + DAY + 60) == 0
-    assert holding(store, "cannery") == []
-
-
-def test_forget_that_on_a_thread_filed_twice_takes_every_copy(store):
-    # the driving test was filed under two keys by the old reading (curly and straight); she asks about it now
-    store.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE '%driving%'", (START + DAY,))
+def test_forget_that_takes_what_was_said_again_after_the_update_and_nothing_older(store):
+    before = [rows(store, f"SELECT key, text FROM {table} ORDER BY key") for table in ("facts", "threads")]  # nosec B608
+    store.add_turn("again", LINES[5], "Mm.", "Mm.")
+    store.learn_from(LINES[5], at=START + DAY, turn_id="again")
     assert store.forget_thread(at=START + DAY + 60)
-    assert holding(store, "driving") == []
+    assert [rows(store, f"SELECT key, text FROM {table} ORDER BY key") for table in ("facts", "threads")] == before  # nosec B608
 
 
 def test_a_new_store_is_marked_and_a_second_open_moves_nothing(tmp_path):

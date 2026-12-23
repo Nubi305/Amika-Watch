@@ -138,4 +138,55 @@ struct ChatFollowingTests {
         keyboard.moved(by: .none)
         #expect(keyboard.following)
     }
+
+    /// The scroll view as iOS reports it: an 874 pt container whose bottom `covered` points lie under the composer and
+    /// the tab bar (150) or the keyboard (350), the end of the conversation `under` points below what is uncovered.
+    private func reported(_ height: Double, under: Double, covered: Double) -> ChatFollowing.Spot {
+        ChatFollowing.Spot(offset: height - under - (874 - covered), containerHeight: 874, coveredBottom: covered, contentHeight: height)
+    }
+
+    /// Compile 51057614925, FirstDayChatUITests: her line 5 grew to end 60 pt under the keyboard's top and stayed there.
+    @Test func aLineUnderTheKeyboardIsFollowed() {
+        let chat = Chat()
+        _ = chat.saw(reported(1_200, under: 0, covered: 350))
+        #expect(chat.saw(reported(1_260, under: 60, covered: 350)))
+        #expect(!chat.saw(reported(1_260, under: 0, covered: 350)), "at the end above the keyboard: nothing to scroll")
+    }
+
+    /// Compile 51057614925, ChatScrolledUpUITests: a scroll up shorter than the composer and the tab bar was none.
+    @Test func aScrollUpShorterThanTheBarsLetsGo() {
+        let chat = Chat()
+        _ = chat.saw(reported(1_200, under: 0, covered: 150))
+        chat.moved(by: .finger)
+        _ = chat.saw(reported(1_200, under: 100, covered: 150))
+        chat.moved(by: .none)
+        #expect(!chat.following)
+        #expect(!chat.newLine(fromThem: false), "her reply does not undo it")
+    }
+
+    /// Her words landing while iOS animates the conversation are no scroll away.
+    @Test func herWordsUnderAnAnimatedScrollAreStillFollowed() {
+        let chat = Chat()
+        _ = chat.saw(spot(2_000))
+        chat.moved(by: .other)
+        #expect(chat.saw(spot(2_060, above: 60)))
+        chat.moved(by: .none)
+        #expect(chat.following)
+    }
+
+    @Test func theWayBackIsNeverOverACrisisCard() {
+        var way = ChatWayBack()
+        way.place = ChatWayBack.Band(top: 690, bottom: 734)
+        #expect(way.shows(following: false) && !way.shows(following: true))
+        let card = "turn-1"
+        // As in Compile 51057614925: the card's rows run from above the button to under the composer.
+        way.cards[card] = ChatWayBack.Band(top: 432.7, bottom: 885)
+        #expect(!way.shows(following: false))
+        way.cards[card] = ChatWayBack.Band(top: 235, bottom: 682)
+        #expect(way.shows(following: false), "a free place under the card")
+        way.cards[card] = ChatWayBack.Band(top: 235, bottom: 682.3)
+        #expect(!way.shows(following: false))
+        way.place = nil
+        #expect(!way.shows(following: false), "no place known beside a card")
+    }
 }

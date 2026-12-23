@@ -246,6 +246,20 @@ enum AliveCue {
         if heard.count > 64 { heard.removeFirst(heard.count - 64) }
     }
 
+    /// What she feels as this sentence of hers starts (Feeling.swift), heard for `seconds`: every face on screen shows
+    /// it, and the gesture that goes with it if her words cued none. nil: a neutral sentence, or she was stopped, and
+    /// the one before lets go. A cue older than a second is not acted on later.
+    private(set) static var feltSerial = 0
+    private(set) static var felt: FeltFace?
+    private(set) static var feltDate = Date.distantPast
+
+    static func feel(_ feeling: Feeling?, for seconds: TimeInterval = 0, at date: Date = Date()) {
+        feltSerial += 1
+        feltDate = date
+        felt = feeling.map { FeltFace($0, at: date.timeIntervalSinceReferenceDate, for: seconds) }
+        if let cue = feeling?.cue, date.timeIntervalSince(gestureDate) > BodyLife.cueWait { gesture(cue, at: date) }
+    }
+
     /// A new line in a chat: her reply (with what the person said before it) cues a gesture when its words call for
     /// one (BodyCue.of). Not for a care turn, and not for old lines loaded from history.
     static func chatLine(heard: String?, reply: String, care: Bool, at date: Date) {
@@ -283,6 +297,9 @@ final class AliveDirectorBox {
     private var touchSeen = AliveCue.touchSerial
     private var letGoSeen = AliveCue.letGoSerial
     private var fingerSeen = AliveCue.fingerSerial
+    private var feltSeen = AliveCue.feltSerial
+    /// What she feels about the sentence she is saying (FeltFace), until it lets go.
+    private(set) var felt: FeltFace?
     /// The touch she is answering (TouchReply), until it is over.
     private(set) var touch: TouchReply?
 
@@ -349,9 +366,25 @@ final class AliveDirectorBox {
         if let walk, walk.walking, frame.body.clip == nil, !frame.still, !conditions.care {
             frame.body = frame.body.stepping(phase: walk.stepPhase)
         }
+        frame = feel(frame, at: date, conditions: conditions)
         frame = answerTouch(frame, at: date, conditions: conditions)
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
+    }
+
+    /// What she feels about the sentence she is saying (AliveCue.feel), laid over the frame while it lasts. Never in
+    /// care, nor on the dimmed Always On still.
+    private func feel(_ frame: AliveFrame, at date: Date, conditions: AliveConditions) -> AliveFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if feltSeen != AliveCue.feltSerial {
+            feltSeen = AliveCue.feltSerial
+            if date.timeIntervalSince(AliveCue.feltDate) < 1 {
+                if let new = AliveCue.felt { felt = new } else { felt?.letGo(at: t) }
+            }
+        }
+        if let now = felt, now.done(at: t) || !now.kept(care: conditions.care) { felt = nil }
+        guard let felt, !conditions.luminanceReduced else { return frame }
+        return felt.apply(to: frame, at: t, calm: conditions.calm, turnLimit: director.headTurnLimit)
     }
 
     /// A touch on her (AliveCue.touch): her answer laid over the frame while it lasts (TouchReply).
@@ -448,8 +481,16 @@ extension EnvironmentValues {
 final class AlivePower {
     static let shared = AlivePower()
 
-    private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var lowPower = AlivePower.system()
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
+
+    /// The system's switch; `-AmikaUITestLowPower` stands in for it in the UI tests (a simulator has none).
+    private static func system() -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestLowPower") { return true }
+        #endif
+        return ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
 
     private init() {
         // @Sendable: the system posts this from any thread (F-crash-27800); the read hops to the main actor.
@@ -460,7 +501,7 @@ final class AlivePower {
     }
 
     func read() {
-        let now = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let now = Self.system()
         if now != lowPower { lowPower = now }
     }
 }
@@ -509,6 +550,8 @@ struct AliveSpritePlayer: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.aliveCare) private var shownInCare
+    /// Home's wander this instant (HomeWander; nil elsewhere): the pack's walk clip loops.
+    @Environment(\.homeWalk) private var walk
 
     var body: some View {
         let fullBody = art.manifest.isFullBody
@@ -525,9 +568,14 @@ struct AliveSpritePlayer: View {
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil || resting)) { context in
             let alive = resting ? AliveDirector.still(state)
                 : (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
-                                        turnLimit: art.manifest.headTurnLimit, speech: SpeechArt(face: art.manifest.speechFace))
+                                        turnLimit: art.manifest.headTurnLimit,
+                                        clips: art.manifest.playerClips(square: square),
+                                        speech: square ? SpeechArt(face: art.manifest.speechFace) : art.manifest.speechArt,
+                                        walk: square ? nil : walk)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
+            // The pack's walk clip faces right: mirrored while she walks left (only the clip, never her standing).
             AliveLayers(art: art, frame: alive, size: size, square: square)
+                .scaleEffect(x: (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk ? -1 : 1)
                 .opacity(luminanceReduced ? 0.7 : 1)
         }
         // A bust is square; her whole body is as tall as its canvas is at this width, unless cut to a square.

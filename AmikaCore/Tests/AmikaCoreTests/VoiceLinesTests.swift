@@ -370,7 +370,7 @@ struct VoiceLinesWiringTests {
     @Test func theStreamedReplyTellsHerBody() throws {
         let all = try source("AmikaPhone/Services/StreamingRelay.swift")
         let voice = try part(all, "final class PhoneStreamVoice", to: "final class StreamingRelay")
-        inOrder(try part(voice, "func enqueue(text: String)", to: "\n    }"), ["AliveVoice.shared.waits(text, rate:", "playNext()"])
+        inOrder(try part(voice, "func enqueue(text: String", to: "\n    }"), ["AliveVoice.shared.waits(text, rate:", "playNext()"])
         inOrder(try part(voice, "func enqueue(_ pcm: Data", to: "\n    }"), ["AliveVoice.shared.waits(text, pcm: pcm", "playNext()"])
         inOrder(try part(voice, "func playNext()", to: "\n    }"),
                 ["next.play()", "if played {", "AliveVoice.shared.starts(text, pcm: pcm", "speech.speak(utterance)", "AliveVoice.shared.starts(text, rate: utterance.rate"])
@@ -380,7 +380,7 @@ struct VoiceLinesWiringTests {
         inOrder(try part(voice, "    func stop()", to: "\n    }"),
                 ["waiting.removeAll()", "AliveVoice.shared.stopped(owner: self)", "releaseWaiters()"])
         #expect(try part(voice, "private func releaseWaiters()", to: "\n    }").contains("AliveVoice.shared.ended(owner: self)"))
-        #expect(all.contains("voice.enqueue(audio, words: BrainHeard.words(sentence.text), text: sentence.text)"))
+        #expect(all.contains("voice.enqueue(audio, words: BrainHeard.words(sentence.text), text: sentence.text, feeling: feeling)"))
     }
 
     @Test func herOtherVoiceOnTheIPhoneTellsHerBody() throws {

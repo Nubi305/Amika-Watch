@@ -180,9 +180,10 @@ Decision: torso spring set to 6.5 instead of 2.2; skirt swing gain 2.6 to 1.5 an
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3371 agent"],"by":["claude-code"]} -->
 
 ## D-42213 Head turn moves to live-bend; Feeling.swift goes to face-life; voice-wire stays parked until the lead says start
-Decision: the head turn goes to the new worker claude/v15-live-bend (a field over the finished picture, Swift and Metal), and the movement-during-a-clip step is kept in the voice-wire branch as already built. face-life (claude/v15-face-life) owns Feeling.swift. The voice-wire worker stays parked until the lead writes "start". Why: not stated.
+Decision: the head turn goes to the new worker claude/v15-live-bend (a field over the finished picture, Swift and Metal), and the movement-during-a-clip step is kept in the voice-wire branch as already built. face-life (claude/v15-face-life) owns Feeling.swift. The voice-wire worker was parked until the lead wrote "start" (L3399), and it has now started. Why: not stated.
+Corrected 2026-12-23 by the self-check (L3399); it said: "Decision: the head turn goes to the new worker claude/v15-live-bend (a field over the finished picture, Swift and Metal), and the movement-during-a-clip step is kept in the voice-wire branch as already built. face-life (claude/v15-face-lif…"
 
-<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3340 tool","1063e2fc:L3343 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":["1063e2fc:L3340 tool","1063e2fc:L3343 agent","1063e2fc:L3399 agent"],"by":["claude-code"]} -->
 
 ## F-alive-body-42202 voice-wire motion numbers on the Linux rig (not phone)
 claude/v15-voice-wire at de8b33025 on the seven-clip pack, Linux test rig only: longest stretch without a 6-point body move in a plain 16 to 18 s reply 1.7 to 3.4 s (bar 6 s); movement during a clip vs no clip: neck 1.11, shoulders 0.96 and 0.94, waist 0.96, hips 0.82, hem 0.84 (bar 0.8); jump at a clip start or end at most 1.6 units (0.4% of height), feet under 1 unit; shoulders follow hips in about 0.2 s, head follows shoulders in about 0.14 s. Phone, Mac and her own art not measured. Hair inside a clip moves only with head and shoulders.

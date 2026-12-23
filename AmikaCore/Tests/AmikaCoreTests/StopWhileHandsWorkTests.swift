@@ -227,7 +227,7 @@ struct OffMainReadTests {
         #expect(bare.isEmpty, "\(bare)")
         let write = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneCalendarWrite.swift")
         #expect(write.contains("await OffMain.read(within: AwaitBound.personalRead) { self.save(draft) }"))
-        let compose = try ResilienceAuditTests.body(of: "private static func lookUp(", in: ResilienceAuditTests.source("AmikaPhone/Services/PhoneCompose.swift"))
+        let compose = try ResilienceAuditTests.body(of: "static func lookUp(", in: ResilienceAuditTests.source("AmikaPhone/Services/PhoneCompose.swift"))
         #expect(try #require(compose.range(of: "OffMain.read(")).lowerBound < (try #require(compose.range(of: "unifiedContacts("))).lowerBound)
         let days = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneBirthdays.swift")
         #expect(days.contains("await OffMain.read(within: AwaitBound.personalRead) { birthdays() }"))

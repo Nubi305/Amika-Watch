@@ -556,6 +556,10 @@ public struct AliveDirector: Sendable, Equatable {
         listen.hear(level: level, at: t)
     }
 
+    /// How long her eyes smile shut at a time while she is happy, and how often.
+    public static let smileLength: TimeInterval = 1.4
+    public static let smileEvery: TimeInterval = 4.5
+
     /// Eyes an emotion holds closed (a blink would make no sense there).
     public static func eyesClosedFor(_ state: PetState) -> Bool {
         let eyes = PetLook.of(state).eyes
@@ -565,11 +569,15 @@ public struct AliveDirector: Sendable, Equatable {
     /// The resting look of a state, in alive terms.
     public static func baseEyes(_ state: PetState) -> AliveEyes {
         switch PetLook.of(state).eyes {
-        case .open, .focused, .droopy: .open
+        case .open, .focused: .open
+        // Sad is in her brows and mouth. Half shut over a small mouth she looked smug, not sad (seen on a person's own
+        // art, 2026-12-22).
+        case .droopy: .open
         case .closed: .closed
         case .happyArcs: .happyClosed
         case .lookUp: .lookUp
-        case .wide: .surprised
+        // Listening she is with them, not startled: on real art wide eyes are a stare.
+        case .wide: state == .listening ? .open : .surprised
         }
     }
 
@@ -578,7 +586,7 @@ public struct AliveDirector: Sendable, Equatable {
         case .smile, .bigSmile: .smile
         case .frown: .frown
         case .flat: .closed
-        case .small: .o
+        case .small: state == .listening ? .closed : .o
         case .open: .a
         }
     }
@@ -733,7 +741,8 @@ public struct AliveDirector: Sendable, Equatable {
                 still.jaw = Self.jaw(voice.mouth, open: voice.open)
                 still.still = false
             }
-            if conditions.reduceMotion, !conditions.luminanceReduced, !conditions.lowPower, state != .sleeping {
+            // Low Power too (2026-12-22): with neither breath nor blink she was a picture for as long as it was on.
+            if !conditions.luminanceReduced, state != .sleeping {
                 let b = breath.value(at: t, energy: DayEnergy.of(hour: conditions.hour))
                 still.scale = 1 + Self.breathAmplitude * b
                 still.body.breath = b
@@ -781,7 +790,8 @@ public struct AliveDirector: Sendable, Equatable {
             frame.bobY += -abs(sin(t * .pi * (state == .happy ? 2 : 1))) * 4
         }
         // Sway: three noise channels at about 0.07, 0.19 and 0.43 Hz, never a sine (Duarte & Zatsiorsky 1999).
-        frame.swayDegrees = Self.swayAmplitude * Self.swayNoise(t, seed: swaySeed)
+        // Not in care: there she only breathes.
+        frame.swayDegrees = conditions.care ? 0 : Self.swayAmplitude * Self.swayNoise(t, seed: swaySeed)
 
         // Gaze: up while thinking (with a slow drift), on the person most of the time while listening, at you while
         // talking, glances while idle.
@@ -822,7 +832,11 @@ public struct AliveDirector: Sendable, Equatable {
 
         // Blinks, never while an emotion holds the eyes closed, and not in the first half of an emotion change.
         let blink = blinks.openness(at: t, talking: state == .talking)
-        if !Self.eyesClosedFor(state), progress >= 0.5 {
+        // Happy, her eyes smile shut for a moment at a time (nobody holds it for ten seconds); then they are open.
+        let sinceChange = t - changedAt
+        let smiling = state == .happy && sinceChange.truncatingRemainder(dividingBy: Self.smileEvery) < Self.smileLength
+        if state == .happy, !smiling { (frame.eyes, frame.eyeOpenness) = (.open, 1) }
+        if state == .happy ? !smiling : !Self.eyesClosedFor(state), progress >= 0.5 {
             frame.eyeOpenness = blink
             if blink <= 0.05 {
                 frame.eyes = .closed
@@ -883,9 +897,8 @@ public struct AliveDirector: Sendable, Equatable {
     /// How often the player should redraw. Paused when still; 30 fps when lip-syncing or blinking matters, else 20.
     public static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions) -> TimeInterval? {
         if conditions.luminanceReduced { return nil }
-        if conditions.lowPower { return speaking ? 1.0 / 15 : nil }
-        // Reduce Motion: her breath and blinks only, at 15 fps (a blink spans at least two frames).
-        if conditions.reduceMotion { return state == .sleeping && !speaking ? nil : 1.0 / 15 }
+        // Reduce Motion and Low Power: her breath and blinks only, at 15 fps (a blink spans at least two frames).
+        if conditions.reduceMotion || conditions.lowPower { return state == .sleeping && !speaking ? nil : 1.0 / 15 }
         if state == .sleeping { return nil }
         return speaking || state == .talking ? 1.0 / 30 : 1.0 / 20
     }

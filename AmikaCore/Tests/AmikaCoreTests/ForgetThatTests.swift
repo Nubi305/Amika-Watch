@@ -2,9 +2,8 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// "Forget that" leaves her memory as if those words had not been said (memory.py forget_thread, reviewer 11-2 and the
-/// lead's scope C): his words since that moved or called it off go, and a new job or a move a sentence of it made is
-/// taken back with what it replaced restored. The same cases as test_memory_life.py; the judge's scenarios hold both ports.
+/// "Forget that" leaves her memory as if their last message had not been said (memory.py forget_thread): a plan it moved
+/// or called off is as it was, and a new job or a move it made is taken back with what it replaced restored. The same cases as test_memory_life.py; the judge's scenarios hold both ports.
 struct ForgetThatTests {
     static let day = 86_400.0
     static let start = FableRound11Tests.noon - 10 * day
@@ -19,6 +18,10 @@ struct ForgetThatTests {
         func tell(_ text: String, day: Double) throws {
             n += 1
             clock.set(ForgetThatTests.start + day * ForgetThatTests.day + Double(n))
+            if text == "Forget that." {  // she asked, and they said yes
+                try store.forgetThread(at: clock.now)
+                return
+            }
             try store.addTurn(turnId: "t\(n)", userText: text, replyText: "Mm.", replyRaw: "Mm.", at: clock.now)
             _ = try store.learnFrom(text, at: clock.now, turnId: "t\(n)")
         }
@@ -34,15 +37,16 @@ struct ForgetThatTests {
         }
     }
 
-    @Test("Forget that after a move or a cancel leaves nothing of it", arguments: [
+    @Test("Forget that after a move or a cancel leaves nothing of the change", arguments: [
         "Actually the interview at the cannery is on Monday now.", "I'm not going to the interview at the cannery anymore."])
     func afterAChange(change: String) throws {
         let s = try Said()
         try s.tell(FableRound11Tests.interview, day: 0)
+        let before = try s.everything(), day = try s.store.threads().map(\.eventOn)
         try s.tell(change, day: 1)
+        #expect(try s.everything() != before)
         try s.tell("Forget that.", day: 2)
-        let all = try s.everything()
-        #expect(all.allSatisfy { !$0.contains("cannery") }, "\(all)")
+        #expect(try s.everything() == before && s.store.threads().map(\.eventOn) == day)
     }
 
     /// review 67 A: "that" is the whole last message they told her, also when it said two things.
@@ -51,8 +55,8 @@ struct ForgetThatTests {
         try s.tell(FableRound11Tests.interview, day: 0)
         try s.tell("Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.", day: 1)
         try s.tell("Forget that.", day: 2)
-        #expect(try s.lines("cannery").isEmpty)
-        #expect(try s.lines("Ivy").isEmpty)
+        #expect(try s.lines("Monday", "Ivy").isEmpty)
+        #expect(!(try s.lines("cannery").isEmpty), "the message before it stays")
     }
 
     @Test func otherCorrectionsAndFactsStay() throws {
@@ -63,7 +67,7 @@ struct ForgetThatTests {
         try s.tell("Actually football is on Thursday now.", day: 1)
         try s.tell("Actually the interview at the cannery is on Monday now.", day: 1)
         try s.tell("Forget that.", day: 2)
-        #expect(try s.lines("interview").isEmpty)
+        #expect(try s.lines("Monday").isEmpty)
         let football = try s.lines("football is on Thursday"), cousin = try s.lines("cousin")
         #expect(!football.isEmpty && !cousin.isEmpty)
     }
@@ -114,14 +118,14 @@ struct ForgetThatTests {
         #expect(try s.store.history().contains { $0.text.contains("Harbor Books") })
     }
 
-    @Test func forgettingTwiceDoesNothingTheSecondTime() throws {
+    /// She names it in her question each time, so the second is never a guess.
+    @Test func forgettingTwiceTakesTheMessageBefore() throws {
         let s = try Said()
         try s.tell(Self.oldJob, day: 0)
         try s.tell(Self.newJob, day: 1)
         try s.tell("Forget that.", day: 1)
-        let once = try s.everything()
         try s.tell("Forget that.", day: 1)
-        #expect(try s.everything() == once)
+        #expect(try s.everything().isEmpty)
     }
 
     @Test func aMoveSaidInTheForgottenMessageGoesToo() throws {
@@ -227,30 +231,3 @@ struct IAmEachWayTests {
     }
 }
 
-/// Round 14-4's second point: "Forget that" reaches a move an earlier version of the place rule filed with more words,
-/// when these words wrote it (its time) and it opens with their place. The same cases as test_memory_life.py.
-struct ForgetAnEarlierRulesFactTests {
-    static let move = "I've moved to Leeds and the movers come back on Friday. The flat is tiny."
-    static let oldText = "He lives in Leeds and the movers come back on Friday (he moved there)."
-
-    @Test func forgetThatReachesAMoveFiledByAnEarlierRule() throws {
-        let s = try ForgetThatTests.Said()
-        try s.tell("I live in York.", day: 0)
-        try s.tell(Self.move, day: 1)
-        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
-        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt)
-        try s.tell("Forget that.", day: 1)
-        #expect(try s.facts("home") == ["home": "He said he lives in or comes from York."])
-        #expect(try s.lines("Leeds", "movers").isEmpty)
-    }
-
-    @Test func oneWrittenAtAnotherTimeIsNotTaken() throws {
-        let s = try ForgetThatTests.Said()
-        try s.tell("I live in York.", day: 0)
-        try s.tell(Self.move, day: 1)
-        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
-        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt - 86_400)
-        try s.tell("Forget that.", day: 1)
-        #expect(try s.facts("home") == ["home": Self.oldText])
-    }
-}

@@ -7,6 +7,7 @@
 //
 //   -AmikaUITestLookPack bust   the made-up bust is imported before the first screen
 //   -AmikaUITestLookPack body   the same block head on a jointed body of blocks (AliveManifest.BodyRig), so her rig moves
+//   -AmikaUITestLookPack painted  the block head on a body in ONE picture, with gestures in violet (what her own packs are)
 //   -AmikaUITestLookPack none   nothing is imported, whatever an earlier test left
 #if DEBUG || targetEnvironment(simulator)
 import CoreGraphics
@@ -30,6 +31,7 @@ enum HerLookTestPack {
         switch arguments[k + 1] {
         case "bust": install(files(target: target), target: target)
         case "body": install(bodyFiles(target: target), target: target)
+        case "painted": install(paintedFiles(), target: AliveManifest.phoneFullTarget)
         default: break
         }
     }
@@ -160,6 +162,54 @@ enum HerLookTestPack {
                 ("part_head.png", png(head.w, head.h, onHead))]
             + blocks.map { ("part_\($0.0).png", png($0.1.w, $0.1.h, [((0, 0, $0.1.w, $0.1.h), shoulders)])) }
             + states.files
+    }
+
+    /// Her whole body in one picture (`groups`), as a person's pack is: no part of the body can move, so what shows her
+    /// alive is her head, her skirt, and her gestures: whole pictures of her with both arms up, in violet, which no
+    /// other picture of this pack has. The gesture's neck is where her own head stands.
+    static func paintedFiles() -> [(String, Data)] {
+        let target = AliveManifest.phoneFullTarget, width = 300, height = 750
+        let whole = #""x": 0, "y": 0, "width": \#(width), "height": \#(height)"#
+        let head: Box = (72, 24, 156, 160), torso: Box = (100, 184, 100, 180), skirt: Box = (84, 340, 132, 150)
+        let legs: [Box] = [(110, 480, 34, 250), (156, 480, 34, 250)]
+        let resting: [Box] = [(72, 190, 26, 190), (202, 190, 26, 190)], raised: [Box] = [(20, 60, 48, 200), (232, 60, 48, 200)]
+        let eyes: Box = (head.x + 12, head.y + 60, self.eyes.w, self.eyes.h), mouth: Box = (head.x + 30, head.y + 108, self.mouth.w, self.mouth.h)
+        let face = face(head: head, eyes: eyes, mouth: mouth), states = states(eyes: eyes, mouth: mouth)
+        let onHead: [(Box, (Int, Int, Int))] = face.map { (moved($0.0, by: (-head.x, -head.y, 0, 0)), $0.1) }
+        let standing: [(Box, (Int, Int, Int))] = ([torso] + legs + resting).map { ($0, shoulders) }
+        let joints = [("neck", 150, 184), ("waist", 150, 330), ("shoulder_left", 210, 196), ("elbow_left", 214, 290), ("wrist_left", 214, 370),
+                      ("shoulder_right", 90, 196), ("elbow_right", 86, 290), ("wrist_right", 86, 370), ("hip_left", 172, 360),
+                      ("knee_left", 172, 540), ("ankle_left", 172, 715), ("hip_right", 128, 360), ("knee_right", 128, 540), ("ankle_right", 128, 715)]
+            .map { #""\#($0.0)": {"x": \#($0.1), "y": \#($0.2)}"# }.joined(separator: ", ")
+        // Four seconds each, so a test that looks once a second sees it. A frame holds 6 ticks at most (BodyClip.problem:
+        // with 48 the manifest was refused and no test of this pack ever saw her, Compile 51180570696), so each of the
+        // two pictures is named eight times: 16 frames of 6 ticks at 24 a second.
+        let frames = (0..<16).map { #"{"file": "gesture_\#($0 < 8 ? 1 : 2).png", "hold": 6}"# }.joined(separator: ", ")
+        let necks = (0..<16).map { #"{"x": 150, "y": 184, "angle": \#($0 < 8 ? 0 : 2)}"# }.joined(separator: ", ")
+        let clips = ["wave", "chest", "hair", "chin", "shrug", "hips", "clasped"].map {
+            #"{"name": "\#($0)", "canvas": {"width": \#(width), "height": \#(height)}, "fade_in": 4, "fade_out": 4, "frames": [\#(frames)], "neck_track": [\#(necks)]}"#
+        }.joined(separator: ",\n")
+        let manifest = #"""
+        {"schema": "amika-alive/1", "target": "\#(target)", "canvas": {"width": \#(width), "height": \#(height)},
+         "base": "base.png", "pivot": {"x": 0.5, "y": 0.97},
+         "full_body": {"head_top_y": \#(head.y), "waist_y": 340, "feet_y": 730},
+         "groups": [{"name": "body", "file": "body.png", \#(whole), "follow": 0},
+                    {"name": "skirt", "file": "skirt.png", \#(rect(skirt)), "follow": 0, "sway_deg": 3, "sway_pivot": {"x": 150, "y": 340}},
+                    {"name": "head", "file": "head.png", \#(rect(head)), "follow": 1}],
+         "head": {"pivot": {"x": 150, "y": 184}, "max_turn_deg": 1.8},
+         "body": {"joints": {\#(joints)}, "parts": [{"name": "head", "file": "head.png", "bone": "head", \#(rect(head))}]},
+         "clips": [\#(clips)],
+         "layers": \#(states.layers)}
+        """#
+        func gesture(_ lift: Int) -> Data {
+            png(width, height, ([torso, skirt] + legs).map { ($0, shoulders) } + raised.map { (($0.x, $0.y - lift, $0.w, $0.h), violet) })
+        }
+        return [("manifest.json", Data(manifest.utf8)),
+                ("base.png", png(width, height, standing + [(skirt, shoulders)] + face)),
+                ("body.png", png(width, height, standing)),
+                ("skirt.png", png(skirt.w, skirt.h, [((0, 0, skirt.w, skirt.h), shoulders)])),
+                ("head.png", png(head.w, head.h, onHead)),
+                ("gesture_1.png", gesture(0)), ("gesture_2.png", gesture(20))] + states.files
     }
 
     /// Flat boxes (x and y from the top left) on a clear picture, as a PNG. CoreGraphics and ImageIO: every platform has them.

@@ -228,6 +228,7 @@ targets:
       - AmikaWidgets
       - Shared
       - AmikaPhone/Intents/PhoneTalkIntent.swift  # the Talk control's OpenIntent, in the app and here (TalkControlPhone.swift)
+      - AmikaPhone/Intents/HerPauseIntent.swift  # her-messages step 4: the Pause control's intent and flag (HerPauseControl.swift)
       # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
       - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
         buildPhase: resources

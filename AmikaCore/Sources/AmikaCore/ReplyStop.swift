@@ -226,7 +226,9 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-        if BrainCrisisCare.flagged(messages.last?.content ?? "") { return inner.stream(messages) }
+        // A flagged turn, and every turn of the careful time after it (care-after): what may be said there is a closed
+        // list of whole sentences, said on purpose more than once, so nothing is cut here as a repeat or a leak.
+        if BrainCrisisCare.tends(messages.last?.content ?? "") { return inner.stream(messages) }
         let model = UncheckedBox(self)
         return AsyncThrowingStream { go in
             let task = Task {
@@ -260,7 +262,8 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     }
 
     /// One reply. Not `good`: a leak, a marker or a copy came before a word of hers, and none was handed on.
-    /// A turn marker or a copied reply stops the model; after a leak it writes on, for a help line still to come.
+    /// A turn marker or a copied reply stops the model at once. After a leak or a repeat it writes on, for a help line
+    /// still to come, until PromptLeakReader.spent: a mind that loops never keeps the turn open.
     static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, reader: PromptLeakReader,
                      hand: @escaping @Sendable (String) -> Void) async throws -> (good: Bool, copied: [String]?) {
         let upstream = UncheckedBox(reply)
@@ -274,15 +277,18 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
                 give(prompt.promptFollows())
                 give(prompt.feed(marker.feed("")))
             }
+            var stopped = false
             for try await token in upstream.value {
                 take(marker.feed(token))
-                if marker.ended || prompt.end == .earlier { break }
+                stopped = marker.ended || prompt.end == .earlier || prompt.spent()
+                if stopped { break }
             }
-            if !marker.ended, prompt.end != .earlier { take(marker.finish()) }
+            if !stopped { take(marker.finish()) }
             give(prompt.finish())
-            guard marker.ended || prompt.end != nil else { return (true, nil) }
-            TurnStages.mark("mind-gate", prompt.end?.rawValue ?? "marker")
-            guard marker.ended || prompt.end == .earlier else { return (prompt.gaveWords, nil) }
+            stopped = stopped || marker.ended || prompt.end == .earlier
+            guard stopped || prompt.end != nil else { return (true, nil) }
+            TurnStages.mark("mind-gate", prompt.end?.rawValue ?? (marker.ended ? "marker" : "loop"))
+            guard stopped else { return (prompt.gaveWords, nil) }
             // Reading on while cancelled ends the model's stream as cancelled.
             withUnsafeCurrentTask { $0?.cancel() }
             var rest = upstream.value.makeAsyncIterator()

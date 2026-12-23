@@ -35,6 +35,20 @@ struct ChatFollowsWiringTests {
         #expect(views.contains(".accessibilityLabel(\"Go to the newest message\")"))
     }
 
+    /// The way back floats: outside the bottom bar (inside it, it made the bar 44 pt taller over a crisis card's row),
+    /// no strip behind it, and told where each card is. What covers the bottom is taken off what is seen.
+    @Test func theWayBackTakesNoRoomAndKnowsTheCards() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(views.contains(".overlay(alignment: .bottomTrailing) { ChatNewestButton(newest: newest) { follow(proxy) } }"))
+        #expect(views.contains(".safeAreaBar(edge: .bottom) {\n                ChatComposer(model: model)\n            }"))
+        let from = try #require(views.range(of: "struct ChatNewestButton: View {"))
+        let to = try #require(views.range(of: "struct LiteDraftRow: View {"))
+        #expect(!views[from.lowerBound..<to.lowerBound].contains(".background("))
+        #expect(views.contains("action: { newest.card(key, at: $0) }"))
+        #expect(views.contains("coveredBottom: geometry.contentInsets.bottom"))
+        #expect(!views.contains("geometry.visibleRect"))
+    }
+
     /// freeze-root: ChatView's body must not run per token, so it reads neither draft nor whether it follows; the rows
     /// that show her words are views of their own.
     @Test func chatsBodyReadsNoToken() throws {
@@ -44,8 +58,25 @@ struct ChatFollowsWiringTests {
         let chat = String(views[from.lowerBound..<to.lowerBound])
         // the stored flag (draftIsEmpty) flips twice a reply; the draft itself changes at each word
         let noFlag = chat.replacingOccurrences(of: "streaming.draftIsEmpty", with: "")
-        #expect(!chat.contains("liteDraft") && !noFlag.contains("streaming.draft") && !chat.contains("newest.following"))
+        #expect(!chat.contains("liteDraft") && !noFlag.contains("streaming.draft") && !chat.contains("newest.showsWayBack"))
         #expect(chat.contains("LiteDraftRow(model: model)") && chat.contains("StreamingDraftRow(model: model)"))
+    }
+
+    /// Chat reads `draftIsEmpty`, never her words as they come: each word would evaluate the whole Chat again
+    /// (crash-hunt's FreezeCausesTests holds the same).
+    @Test func onlyTheDraftRowReadsHerWords() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(!views.replacingOccurrences(of: "streaming.draftIsEmpty", with: "").contains("streaming.draft"))
+        let relay = try source("AmikaPhone/Services/StreamingRelay.swift")
+        #expect(relay.contains("if empty != draftIsEmpty { draftIsEmpty = empty }"))
+        // Message E: words taken back are put new in one place, which ends in draftChanged too.
+        let redraw = "        if !text.hasPrefix(draft.text) { draft.reset() }\n        if text.count > draft.text.count { draft.append(String(text.dropFirst(draft.text.count))) }\n        draftChanged()\n"
+        #expect(relay.contains(redraw))
+        #expect(relay.components(separatedBy: "draft.reset()\n        draftChanged()").count + 1
+                == relay.components(separatedBy: "draft.reset()").count)
+        let model = try source("AmikaPhone/Models/PhoneModel.swift")
+        let early = try #require(model.components(separatedBy: "\n").first { $0.contains("var earlyCard: ") })
+        #expect(early.contains("cards.shown(landed: hasCard)") && !early.contains("draft"))
     }
 
     @Test func aUITestSendsAShortALongAndAnEmojiMessage() throws {

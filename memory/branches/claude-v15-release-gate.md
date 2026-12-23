@@ -212,3 +212,30 @@ Replaces F-tools-26804.
 A Bash call with no timeout set is moved to the background after 120 s: the tool says "Command did not complete within its 120s timeout and was moved to the background (ID: ...)" and gives an output file. A call that sets timeout 600000 ms is moved at 600 s. Read the output file with Read; do not start a second copy while it runs.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1630 tool","4a4609a7:L1728 tool"],"by":["claude-code"]} -->
+
+## D-51212 Own-branch pushes may go out with the gate not cleared, if marked
+Decision: a commit on the worker's own branch may be pushed while the gate is not cleared, as long as it has [skip ci] and its subject states the gate result honestly (for example 'gate exit 1, not cleared'). Why: the lead said unpushed commits existed only on the container's disk, which can be reclaimed, and R-003 is about what counts as done. Rejected: holding every push until a full green gate, which the worker had been doing before the lead's message.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1840 tool","4a4609a7:L1844 agent","4a4609a7:L1845 agent"],"by":["claude-code"]} -->
+
+## F-ci-51200 Build-only iPhone and Watch job on a GitHub Mac takes about 24 min
+Run `51063290574` on `c5e88fba3`: the `release-build` job built the iPhone and Watch apps with their UI tests ('** TEST BUILD SUCCEEDED **') from 13:03 to 13:27 UTC, and the products tarball was 423552446 bytes (artifact `storm-release-products`, 423552584 bytes). The job built only, with no simulator run. Run `51017382830` (crash-storm texting) passed its `release-build` and `product-bar texting-crisis` jobs; its `product-bar verdict (27800)` job failed at 12:57:17Z, cause not yet read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1919 tool","4a4609a7:L1900 tool","4a4609a7:L1934 agent"],"by":["claude-code"]} -->
+
+## F-tests-51203 check_guards rejects an index worked out from a count in UI tests
+The guard `no_count_then_index_in_live_chat_tests` (in `.github/scripts/check_guards.py`, run by `test_the_repository_passes_every_guard`) fails on a UI test that counts an element list and then picks one by index, because the lazy list can change between the two reads. Error: "[no_count_then_index_in_live_chat_tests] AmikaPhoneUITests/StormScreensUITests.swift:237: an index worked out from a count races the lazy list; read one snapshot (StormChat.now)". It hit three spots: two in `AmikaPhoneUITests/StormScreensUITests.swift`, one in `AmikaWatchUITests/StormWatchScreensUITests.swift`. Fix: read the element list once, then index into that snapshot (commit d654183c6). Check with `python3 .github/scripts/check_guards.py`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1796 tool","4a4609a7:L1810 tool","4a4609a7:L1816 agent","4a4609a7:L1829 agent"],"by":["claude-code"]} -->
+
+## D-51213 Release-gate: words beside the crisis card must match the app's care lines sentence by sentence; launch hang of 2 s fail
+Decision: On `claude/v15-release-gate` (commit `0b14b5759`), text beside the crisis card passes only when every sentence is in care-after's `care_lines.txt` or is one of the app's fixed care lines; a sentence off the list fails even next to good ones, and text the test cannot read still fails. The list is read from the app's file on each run, so no copy can drift. Hangs during launch stay printed separately and fail at 2 s or more, the same bar as elsewhere. `I'm ready to die on this hill` stays a known line for the audit after the release.
+Why: the lead's cross-session message asked for this small change on top of care-after step 4, focused tests only, one [skip ci] push. Refines D-51209 (D-51209).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1954 agent","4a4609a7:L1994 agent","4a4609a7:L2008 agent","4a4609a7:L2014 agent"],"by":["claude-code"]} -->
+
+## F-merge-51200 git merge --ff-only fails when the local branch has an uncommitted or diverged notes commit; commit first, then a normal
+Tried: `git merge --ff-only -q origin/claude/v15-care-after` on `claude/v15-release-gate` failed with `hint: Diverging branches can't be fast-forwarded, you need to either:` and `fatal: Not possible to fast-forward, aborting.` Worked: commit the local `memory/.records.jsonl` change as "Notes [skip ci]", then `git merge --no-edit origin/claude/v15-care-after`, which completed with a merge and created the memory/branches files.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1985 tool","4a4609a7:L1994 agent","4a4609a7:L1995 tool"],"by":["claude-code"]} -->

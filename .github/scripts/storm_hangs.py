@@ -9,10 +9,10 @@ The app writes each launch's main-thread stops of 250 ms or more to CrashShield/
 the next launch writes over it, so it is read while the tests run; the newest reading of each launch is kept.
 
 A shared Mac makes 250 ms stops by itself, so their count is printed and decides nothing: the person's own phone
-decides that through her checkup. What fails: a stop of 2 s or more; a longest stop over twice the last shipped
+decides that through her checkup. What fails: a stop of 2 s or more, the launch's too; a longest stop over twice the last shipped
 build's on the same kind of Mac (its record's `longest hang`); no freeze log read at all. With no such number it says
-"no baseline". The launch itself, before the main run loop's first turn, is no hang to the app (FreezeLog.isLaunch)
-and is printed apart. Code names only: nothing the person said can be in a freeze log.
+"no baseline". The launch itself, before the main run loop's first turn, is no hang to the app (FreezeLog.isLaunch):
+it is printed apart and is not in the comparison with the last build. Code names only: nothing the person said can be in a freeze log.
 """
 from __future__ import annotations
 
@@ -91,6 +91,7 @@ def baseline(records: Path) -> tuple[int, str, int] | str:
 def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int] | str) -> list[str]:
     stops = [stop for one in seen.values() for stop in one.get("longest", [])]
     launches = [s for s in stops if s["startedAt"] < LAUNCH_S]
+    launch = round(max((s["seconds"] for s in launches), default=0) * 1000)
     longest = max((s for s in stops if s["startedAt"] >= LAUNCH_S), key=lambda s: s["seconds"], default=None)
     ms = round(longest["seconds"] * 1000) if longest else 0
     if isinstance(last, tuple) and last[1] != here:
@@ -100,12 +101,14 @@ def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int
         why.append("the app's freeze log was never read")
     if ms >= LIMIT_MS:
         why.append(f"the main thread stopped for {ms} ms, the limit is {LIMIT_MS}")
+    if launch >= LIMIT_MS:
+        why.append(f"the launch stopped the main thread for {launch} ms, the limit is {LIMIT_MS}")
     if isinstance(last, tuple) and ms > WORSE * max(last[0], FLOOR_MS):
         why.append(f"{ms} ms is over twice build {last[2]}'s {last[0]} ms on the same kind of Mac")
     speeds = MACHINE.findall(log)
     said = f"{last[0]} ms, build {last[2]}" if isinstance(last, tuple) else f"no baseline: {last}"
     lines = [f'SCREENS-HANGS result={"fail" if why else "pass"} over-250ms={sum(o.get("count", 0) for o in seen.values())} '
-             f'longest-ms={ms} launch-ms={round(max((s["seconds"] for s in launches), default=0) * 1000)} launches={len(seen)} '
+             f'longest-ms={ms} launch-ms={launch} launches={len(seen)} '
              f'mac="{here}" reply-tps={"/".join(speeds) or "not-measured"} baseline="{said}"']
     lines += [f"SCREENS-HANGS-FAIL {w}" for w in why]
     if longest:

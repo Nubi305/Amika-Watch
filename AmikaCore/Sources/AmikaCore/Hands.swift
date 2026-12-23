@@ -40,7 +40,7 @@ public enum HandsVet {
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
 
     /// The lead's review of errands steps 3-7, MUST 1, as its re-review redesigned it: during a care episode (after a
-    /// flagged turn, until the fixed check-in is answered or 2 hours have passed, whichever is later:
+    /// flagged turn, until the next morning's fixed check-in is answered, and never under 2 hours:
     /// SpeaksFirstLedger.careEpisode) every place and fact lookup is held, whatever it names: nothing is looked up, and
     /// she says `heldLine`, fixed, never her model's (R-2200), with the card's own words. Weather, music, timers,
     /// reminders and lists work as always. Outside an episode nothing is held.
@@ -866,6 +866,16 @@ extension Hands {
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
                              places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
+        let made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
+                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst)
+        return careEpisode ? made.map { HandsCare.plain($0, clock: clock) } : made  // care-after: no names, no words of theirs
+    }
+
+        private static func made(_ text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
+                             lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
+                             calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
@@ -889,6 +899,7 @@ extension Hands {
             if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
             if Self.intent(text) == nil { return nil }
         }
+        if careEpisode, intent == .weather || intent == .calendar, !HandsCare.bareAsk(text) { return nil }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
@@ -928,16 +939,20 @@ extension Hands {
             let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
             return HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
         case .listReminders:
-            return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
+            let set = ledger.pending(.reminder, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(set, clock: clock) { return plain }
+            return HandsReply(text: HandsTimer.list(set, clock: clock))
         case .cancelReminders:
             return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, spoken: among)
         case .timer:
             return HandsTimer.timer(text, clock: clock, id: id)
         case .listTimers:
             let timers = ledger.pending(.timer, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(timers, clock: clock) { return plain }
             return HandsReply(text: timers.isEmpty ? HandsLine.noTimers : HandsTimer.list(timers, clock: clock))
         case .listAlarms:
             let alarms = ledger.pending(.alarm, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(alarms, clock: clock) { return plain }
             return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
         case .cancelTimer:
             return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, spoken: among)
@@ -947,6 +962,7 @@ extension Hands {
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
             // errands step 1: a day, a part of it or an hour named reads that span; else the next 24 hours as before.
+            if careEpisode, let plain = HandsCare.calendar(text, source: calendar, clock: clock) { return plain }
             return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
         case .calendarAdd:
             return HandsCalendarAdd.reply(text, clock: clock)

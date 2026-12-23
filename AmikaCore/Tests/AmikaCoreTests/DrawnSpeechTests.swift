@@ -362,7 +362,9 @@ struct DrawnSpeechTests {
                 if i == 60 || i == 2640 { director.cue(cue, at: t) }   // 43 s apart
                 frames.append((t, director.frame(at: t, state: talks && line.start...line.end ~= t ? .talking : .idle, conditions: AliveConditions(hour: 15))))
             }
-            #expect(BodyClipTests.starts(frames).count == times, "\(cue) \(talks)")
+            // Her answers, not the moves she makes by herself when nobody asks anything (BodyClipName.idle).
+            let answers = BodyClipTests.starts(frames).filter { s in [1.0, 44].contains { s.t >= $0 && s.t < $0 + 4 } }
+            #expect(answers.count == times, "\(cue) \(talks)")
         }
     }
 

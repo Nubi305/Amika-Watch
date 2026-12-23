@@ -52,7 +52,7 @@ final class HomeWanderBox {
 }
 
 /// Moves her figure along her band: `lane` points either side of home. A lane under 8 points (her figure fills the
-/// width, or her words sit beside her) keeps her home.
+/// width, or her words sit beside her) keeps her home, and so does a look that cannot walk (HerLookSource.walks).
 struct HomeWanderModifier: ViewModifier {
     let lane: CGFloat
     let state: PetState
@@ -62,7 +62,7 @@ struct HomeWanderModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if HomeWanderSwitch.enabled, lane >= 8 {
+        if HomeWanderSwitch.enabled, lane >= 8, HerLookSource.walks {
             TimelineView(.animation(minimumInterval: settled ? HomeWander.frameInterval(.home) : 1.0 / 30)) { context in
                 let conditions = HomeWanderSwitch.conditions(reduceMotion: reduceMotion, state: state)
                 let walk = box.frame(at: context.date, conditions: conditions)

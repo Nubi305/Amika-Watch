@@ -22,8 +22,9 @@ import Testing
         return String(rest[..<end])
     }
 
-    /// The three entries: the Watch's audio, the Watch's typed words, the iPhone's own (its queued turns go through it).
-    @Test(arguments: ["answerAudioSteps", "answerTextSteps", "phoneTurnSteps"])
+    /// The four entries: the Watch's audio, the Watch's typed words, the iPhone's own (its queued turns go through it),
+    /// and a turn the Watch did by itself, which no path here answers.
+    @Test(arguments: ["answerAudioSteps", "answerTextSteps", "phoneTurnSteps", "fileDoneOnWatch"])
     func eachEntryBeginsTheTurnBeforeAnyPathIsChosen(entry: String) throws {
         let body = try Self.body(of: entry, in: Self.phoneModel())
         let begins = try #require(body.range(of: Self.call), "\(entry) never tells the hands a turn began")
@@ -38,7 +39,7 @@ import Testing
 
     /// Once per turn in the whole app: a second call on a path would use the slot up before his answer reaches it.
     @Test func noOtherPlaceBeginsATurn() throws {
-        #expect(try Self.phoneModel().components(separatedBy: Self.call).count == 4)
+        #expect(try Self.phoneModel().components(separatedBy: Self.call).count == 5)
         for file in ["AmikaPhone/Services/PhoneBrain.swift", "AmikaPhone/Services/PhoneHerMind.swift",
                      "AmikaPhone/Services/StreamingRelay.swift"] {
             let source = try String(contentsOf: Self.root.appendingPathComponent(file), encoding: .utf8)

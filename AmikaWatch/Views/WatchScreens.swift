@@ -135,6 +135,7 @@ struct HomeRoutes: ViewModifier {
                 switch route {
                 case .digest: DigestListView(model: model)
                 case .settings: WatchSettingsView(model: model)
+                case .talk: TalkView(model: model)
                 }
             }
     }
@@ -151,9 +152,6 @@ struct TalkStage: View {
 
     var body: some View {
         switch model.talk.state.failureAction {
-        case .retry?:
-            AmikaButton(TalkFailureAction.retry.title, systemImage: AmikaSymbol.retry, kind: .secondary) { model.tapTalk() }
-                .accessibilityIdentifier("talkRetryButton")
         case .typeInstead?:
             NavigationLink { TypedTalkView(model: model) } label: {
                 Label(TalkFailureAction.typeInstead.title, systemImage: "keyboard")
@@ -162,9 +160,41 @@ struct TalkStage: View {
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier("typeInsteadButton")
-        case nil:
+        case .retry?, nil:  // Retry is the Talk button itself (TalkButtonLabel)
             AmikaAvatar(state: model.petState, size: faceSize)
                 .onChange(of: model.petState) { model.publishPet() }
+        }
+    }
+}
+
+/// watch-alone: beside Retry when there is no iPhone: typed words are read and kept on the Watch, spoken ones are not.
+struct TypeBesideRetry: View {
+    @Bindable var model: WatchViewModel
+
+    var body: some View {
+        NavigationLink { TypedTalkView(model: model) } label: {
+            Image(systemName: "keyboard").frame(minWidth: AmikaSpacing.minTap, minHeight: AmikaSpacing.minTap)
+        }
+        .buttonStyle(.glass)
+        .accessibilityLabel(TalkFailureAction.typeInstead.title)
+        .accessibilityIdentifier("typeBesideRetryButton")
+    }
+}
+
+/// The Talk button's label: the mic, or Retry after a failed turn (the same tap: it listens again). Its word shows
+/// when the button has the width for it (alone in its row; next to Replay it is the symbol).
+struct TalkButtonLabel: View {
+    let retries: Bool
+
+    var body: some View {
+        if retries {
+            ViewThatFits(in: .horizontal) {
+                Label(TalkFailureAction.retry.title, systemImage: AmikaSymbol.retry).lineLimit(1)
+                Image(systemName: AmikaSymbol.retry)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
         }
     }
 }
@@ -224,11 +254,15 @@ struct TypedTalkView: View {
                 TextField(TypedTalk.prompt, text: $draft)
                     .accessibilityIdentifier("typedField")
                 AmikaButton(TypedTalk.sendTitle, systemImage: AmikaSymbol.send) {
-                    model.sendTyped(draft)
+                    model.typed(draft)
                     dismiss()
                 }
                 .disabled(TypedTalk.cleaned(draft) == nil)
                 .accessibilityIdentifier("typedSendButton")
+                if let waiting = WatchLoneStore.shared.outbox.waitingLine {
+                    Text(waiting).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .accessibilityIdentifier("typedWaitingLine")
+                }
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }
