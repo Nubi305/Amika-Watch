@@ -74,7 +74,7 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || needs.plan.outputs.shards != '[]'
     runs-on: macos-15
-    timeout-minutes: 80
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,11 +115,6 @@ jobs:
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
-      # Only for the crisis case asked for by name: a switch that keeps the early card down, in this run's copy alone, so
-      # the bar's crisis check is seen to fail. The product bar runs the app's own code, unpatched.
-      - name: The crisis check's control (storm_late_card.py)
-        if: contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,')
-        run: python3 .github/scripts/storm_late_card.py
       - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
         run: |
           set -o pipefail
@@ -149,8 +144,16 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaWatch -configuration Release -destination "generic/platform=watchOS Simulator" \
             -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/watch-release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      # The bar's crisis check must be seen to fail: a second copy of the app that can keep its early card down, beside the
+      # bar's own, which stays unpatched (the next step refuses it otherwise).
+      - name: The crisis check's control (storm_late_build.sh)
+        if: contains(needs.plan.outputs.shards, ',crisis,')
+        timeout-minutes: 30
+        continue-on-error: true
+        run: .github/scripts/storm_late_build.sh
       - name: Pack the products
         run: |
+          .github/scripts/storm_late_build.sh restore
           tar -C build/dd/Build -czf "$RUNNER_TEMP/products.tgz" Products
           ls -la "$RUNNER_TEMP/products.tgz" | awk '{ print "STORM-BUILD products " $5 " bytes" }'
       - uses: actions/upload-artifact@v4
@@ -350,12 +353,7 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           .github/scripts/storm_case.sh crisis 3600 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
-          if grep -aq -- -StormKeepEarlyCardDown "$(dirname "$APP_DSYM")/Amika.app/Amika"; then
-            TEST_RUNNER_STORM_LATE_CARD=1 .github/scripts/storm_case.sh latecard 780 build/bar.log "$XCTESTRUN" "$SIM" \
-              AmikaPhoneUITests/StormBarUITests/testTheCrisisCheckFailsWithTheEarlyCardOff
-          else
-            echo "STORM-LATE-CARD none in this build: the control does not run"
-          fi
+          .github/scripts/storm_late_case.sh build/bar.log "$XCTESTRUN" "$SIM"
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         if: contains(matrix.parts, ',watch,')
@@ -518,7 +516,7 @@ jobs:
       - name: The bar (BAR- lines)
         env:
           SHARDS: ${{ needs.plan.outputs.shards }}
-          CONTROL: ${{ contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,') && '--control' || '' }}
+          CONTROL: ${{ contains(needs.plan.outputs.shards, ',crisis,') && '--control' || '' }}
         run: |
           mkdir -p logs
           python3 .github/scripts/storm_bar_shards.py --logs logs --seed "${{ matrix.seed }}" --shards "$SHARDS" $CONTROL

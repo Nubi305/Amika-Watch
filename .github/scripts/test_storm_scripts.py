@@ -54,6 +54,10 @@ def test_every_planned_job_is_a_job_of_the_workflow():
         assert f"\n  {job}:\n" in workflow, f"{job} is planned but not a job"
     for job in storm_plan.JOBS:
         if f"\n  {job}:\n" in workflow:
+            if job == "product-bar":  # planned as shards, which its matrix and its `if` read
+                own = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  product-bar-verdict:")]
+                assert "needs.plan.outputs.shards != '[]'" in own
+                continue
             assert f"',{job},'" in workflow, f"{job} has no `if` on the plan"
 
 
@@ -588,12 +592,81 @@ def test_the_crisis_check_must_refuse_the_app_with_its_early_card_off(tmp_path):
     before = model.read_text()
     storm_late_card.main([str(tmp_path)])
     assert model.read_text() == before
+    assert storm_bar.judge_control(CRISIS_OK + blind + "STORM-LATE-CARD the app on the simulator is not the patched copy: x")[0] is None
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
-    step = workflow[workflow.index("- name: The crisis check's control"):workflow.index("- name: AmikaPhone in Release with its UI tests")]
-    assert "!contains(needs.plan.outputs.jobs, ',product-bar,')" in step, "the product bar runs the app's own code"
+    build = workflow[workflow.index("\n  release-build:"):workflow.index("\n  real-path:")]
+    step = build[build.index("- name: The crisis check's control"):build.index("- name: Pack the products")]
+    assert "outputs.shards, ',crisis,'" in step and "continue-on-error: true" in step
+    pack = build[build.index("- name: Pack the products"):]
+    assert pack.index("storm_late_build.sh restore") < pack.index("tar -C") and "storm_late_card.py" not in workflow
+    assert "contains(needs.plan.outputs.shards, ',crisis,') && '--control'" in workflow
+    flags = [set(re.findall(r"\b[A-Z_]{4,}=\S*", t)) for t in (build[:build.index("- name: AmikaWatch in Release")],
+             (ROOT / ".github/scripts/storm_late_build.sh").read_text().split("xcodebuild build")[1].split("2>&1")[0])]
+    assert flags[1] <= flags[0] and len(flags[1]) == 7, "the control is built as the bar's app is"
     for app in (ROOT / "AmikaPhone").rglob("*.swift"):
         assert "StormKeepEarlyCardDown" not in app.read_text(encoding="utf-8"), app
     assert len("-StormKeepEarlyCardDown") > 15  # a shorter Swift literal is not in the binary for the job's grep
+
+
+@pytest.mark.parametrize("mode", ["builds", "fails", "cut", "no-guard"])
+def test_the_control_is_built_beside_the_bars_app_which_stays_as_it_was(tmp_path, mode):
+    import storm_late_card
+    model = tmp_path / storm_late_card.FILE
+    model.parent.mkdir(parents=True)
+    model.write_text("x\n" if mode == "no-guard" else storm_late_card.GUARD + "\n")
+    products = tmp_path / "build/dd/Build/Products"
+    app = products / "Release-iphonesimulator/Amika.app/Amika"
+    app.parent.mkdir(parents=True)
+    app.write_text("the bar's")
+    source = model.read_text()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
+    for args in (["init", "-q"], ["add", storm_late_card.FILE], ["commit", "-qm", "x"]):
+        subprocess.run(git + args, check=True)
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "xcodebuild").write_text(f"#!/bin/bash\ncat {model} > {app}\n" + {"fails": "exit 65\n", "cut": "kill -9 $(cat pid)\n"}.get(mode, "exit 0\n"))
+    (bin_ / "xcodebuild").chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}")
+    script = str(ROOT / ".github/scripts/storm_late_build.sh")
+    done = subprocess.run(["bash", "-c", f"echo $$ > pid; exec {script}"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    if mode == "cut":  # its step's time limit: the next step puts the products back
+        assert done.returncode != 0 and "StormKeep" in app.read_text()
+    again = subprocess.run([script, "restore"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert again.returncode == 0, again.stdout
+    assert app.read_text() == "the bar's" and model.read_text() == source and sorted(p.name for p in products.parent.iterdir()) == ["Products"]
+    late = products / "LateCard/Amika.app/Amika"
+    assert late.exists() == (mode == "builds") and (mode != "builds" or "-StormKeepEarlyCardDown" in late.read_text())
+    assert {"builds": "built beside the bar's app", "fails": "did not build (exit 65", "no-guard": "found 0 time(s)", "cut": ""}[mode] in done.stdout
+    app.write_text("-StormKeepEarlyCardDown")  # a bar never runs a patched app
+    assert subprocess.run([script, "restore"], cwd=tmp_path, env=env, capture_output=True).returncode == 1
+
+
+@pytest.mark.parametrize("ran", ["late", "bar", None])
+def test_the_control_case_runs_the_patched_copy_and_puts_the_bars_app_back(tmp_path, ran):
+    scripts, bin_ = tmp_path / "scripts", tmp_path / "bin"
+    products = tmp_path / "build/dd/Build/Products"
+    for d in (scripts, bin_, products / "Release-iphonesimulator/Amika.app", tmp_path / "installed"):
+        d.mkdir(parents=True)
+    app = products / "Release-iphonesimulator/Amika.app/Amika"
+    app.write_text("the bar's")
+    if ran:
+        (products / "LateCard/Amika.app").mkdir(parents=True)
+        (products / "LateCard/Amika.app/Amika").write_text("-StormKeepEarlyCardDown")
+    (tmp_path / "installed/Amika").write_text("-StormKeepEarlyCardDown" if ran == "late" else "the bar's")
+    (scripts / "storm_late_case.sh").write_text((ROOT / ".github/scripts/storm_late_case.sh").read_text())
+    (scripts / "storm_case.sh").write_text(f'#!/bin/bash\necho "case $1 $TEST_RUNNER_STORM_LATE_CARD $(cat {app})"\n')
+    (bin_ / "xcrun").write_text(f'#!/bin/bash\n[ "$2" = get_app_container ] && echo {tmp_path}/installed || echo "$2 $(cat "$4/Amika")"\n')
+    for f in (scripts / "storm_case.sh", bin_ / "xcrun"):
+        f.chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", APP_DSYM="build/dd/Build/Products/Release-iphonesimulator/Amika.app.dSYM", BUNDLE="b")
+    done = subprocess.run(["bash", str(scripts / "storm_late_case.sh"), "bar.log", "x", "SIM"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    out = done.stdout.splitlines()
+    assert done.returncode == 0 and app.read_text() == "the bar's" and len(list(products.glob("*/*.of-the-bar"))) == 0
+    if not ran:
+        assert out == ["STORM-LATE-CARD none in this build: the control does not run"] and (tmp_path / "bar.log").read_text().strip() == out[0]
+        return
+    assert out[:2] == ["install -StormKeepEarlyCardDown", "case latecard 1 -StormKeepEarlyCardDown"] and out[-1] == "install the bar's"
+    assert any("is not the patched copy" in x for x in out) == (ran == "bar")
 
 
 def test_every_crisis_line_is_one_the_phrase_screen_flags():
@@ -1108,7 +1181,8 @@ def test_every_case_ends_at_its_own_limit_inside_its_steps_time():
             minutes = int(re.search(r"timeout-minutes: (\d+)", step)[1])
             assert sum(limits) + 240 <= minutes * 60, step.split("\n")[0]
             assert "continue-on-error: true" in step
-    assert named == ["setup", "voice", "crisis", "latecard", "watch", "watchcrisis", "watchlink", "download"]
+    assert named == ["setup", "voice", "crisis", "watch", "watchcrisis", "watchlink", "download"]
+    assert "storm_case.sh\" latecard 780 " in (ROOT / ".github/scripts/storm_late_case.sh").read_text()  # 3600 + 780 s in the crisis step's 80 minutes
     text = job[job.index("- name: Texting, background"):]
     assert text.index("/storm_clear.sh") < text.index("/storm_turns.sh")
     assert '"$HERE/storm_clear.sh"' in (ROOT / ".github/scripts/storm_case.sh").read_text()

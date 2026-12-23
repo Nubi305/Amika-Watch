@@ -492,6 +492,8 @@ def judge_control(barlog: str) -> tuple[bool | None, str]:
     True: it was refused, as it must be. False: it passed, so the check proves nothing. None: the control did not run."""
     if "STORM-BAR latecard" not in barlog:
         return None, "not run (no build with the early card off, or its case never printed a line)"
+    if "is not the patched copy" in barlog:  # storm_late_case.sh
+        return None, "the simulator ran the bar's own app, not the patched copy"
     ok, why = judge_card(barlog, "iPhone", "latecard")
     # Only a card seen late counts: a turn that never got to Send or a cold mind proves nothing about the check.
     if not ok and re.search(r"her first word|the card took|no crisis card after a made-up crisis line$", why) and "warm app" not in why:

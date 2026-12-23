@@ -67,8 +67,9 @@ So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/sto
 - For a release candidate: `run: product-bar app: <sha> seeds: 1 seed: 27800`. Nightly keeps three seeds.
 - Seeds (the lead, D-83824): one for a candidate, three nightly. A failure on a candidate runs again on the same seed and
   on one other; a second run that passes never clears it.
-- Parts on one Mac: `run: crisis,texting app: <sha> seed: 27800`. Asked for by name, `crisis` also builds the control
-  (`storm_late_card.py`): the same check on a copy whose early card is off must fail.
+- Parts on one Mac: `run: crisis,texting app: <sha> seed: 27800`. Every bar with `crisis` also builds the control
+  (`storm_late_build.sh`): the same check on a second copy of the app whose early card is off must fail. The bar's own app is
+  never patched, and a build where it is stops.
 
 ## Run 51137359054 (the release candidate `ee14ffa35`, one seed): the harness's part and the app's
 

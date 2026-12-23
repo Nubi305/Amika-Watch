@@ -473,3 +473,10 @@ Crisis on the iPhone: card 871 to 1056 ms after Send, 5 of 5; with the Watch hal
 storm_clock.py: the zone was taken. The app's own log had 09:45 local at 12:45 UTC here (Sao Paulo) and 09:45 at 10:45 UTC in run 51292323551 (Azores). Its check with `date` still saw the old hour, so its "did not take the zone" line is false.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83826 The bar's crisis control is a second, patched app beside the bar's own; Watch crisis cannot card from the Watch alone
+`storm_late_build.sh` (release-build job, every bar with `crisis`) builds a patched copy into `Products/LateCard/Amika.app`; `storm_late_case.sh` runs it as the last case of the first-run Mac and puts the bar's app back. "Pack the products" refuses a bar app that holds `-StormKeepEarlyCardDown`. The guard line it patches exists once in `origin/claude/v15-batch68`. Tested on Linux with fake `xcodebuild`/`xcrun`; not yet run on a Mac.
+
+The bar's Watch crisis line is spoken. watch-alone in batch68 reads typed words only (`WatchViewModel.typed`/`takeAlone`), so with the iPhone out of reach no card is expected from Talk (read, not run). In run 51317085668 attempt 6 Talk never listened to the line: an open turn kept from an earlier microphone failure (F-crash-storm-83824).
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
