@@ -43,3 +43,5 @@ run: crisis,texting app: f5eca981d048cfb797db742e41dcbda23e45e0c8 seed: 27800
 run: product-bar app: ee14ffa3526349160546aa77f055d8dbf784b542 seed: 27800 seeds: 1
 - 2026-12-23 the next candidate, care-after 74bc890cc on batch67 3678c7a44 (only a phrase flag starts an episode, the care line at once, her mind not asked on a care turn), on the harness as fixed at b6d995254 and 108613ce4, one seed; one more rule change is being built on top (a model-only flag answers as today's build), so this run judges the harness fixes and every journey but that one
 run: product-bar app: 74bc890ccd62256aff23d679714dc1a88059feff seed: 27800 seeds: 1
+- 2026-12-23 the release candidate, batch67 343fcda65 (care-after's final rule 094c9548c with the red team's MERGE; the learn call's own context on by default; her model loaded as the app comes to the front; the stage line's prefix= and side=), on the harness as fixed at fbaeeb86c and 625bbddf7 (every Mac in its morning, each turn's seconds split, the Watch's alert named, the card in one look with her fixed line), one seed
+run: product-bar app: 343fcda65cf8b5229427887c552a6093aa740d46 seed: 27800 seeds: 1
