@@ -122,3 +122,8 @@ Decision: forms that read timer-list, timer-change, calendar and health talk as 
 Hands.intent('a 45 min timer wouldnt have helped me') returns .timer, so the talk test (expected nil) failed. Found during step 3 and not changed: the line was removed from the talk list in HandsSaidMoreTests so the suite could pass. Open for the lead to decide whether the timer reader should take talk that is a negated or past-tense remark about a timer.
 
 <!-- librarian {"since":"2026-12-23","evidence":["76835555:L1390 agent","76835555:L1391 tool","76835555:L1396 agent","76835555:L1455 agent"],"by":["claude-code"]} -->
+
+## F-hands-86506 ask-right step 3 (wider forms) does not hold on unseen phrasings: lead's review-70 verdict NOT YET
+Lead's review-70 scored step 3 (HandsSaidMore) on a blind set it wrote before opening the files: 345 asks, 206 talk lines, 40 crisis joins, built from the repo's own lines; Swift route on Linux, phrases first. The forms gained 4.1 points on unseen phrasings, not the 16.8 on dev. The shipped rules are wrong on 4.6% of unseen asks. Listing phrasings from a set's misses does not carry over. Lead's instructions: write tests from fresh made-up lines per family, never from the dev set's misses; hold out a quarter of fresh lines, score only at the end, and report that held-out number beside dev; a form whose slot carries the person's free words is acted on only after the phrase screen is clear. Reviewer rescores once more on its set after a full gate ("gate exit N" in the commit subject).
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1486 tool"],"by":["claude-code"]} -->
