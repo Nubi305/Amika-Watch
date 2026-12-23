@@ -97,3 +97,32 @@ test (so no case adds a contact); Maps is not run (every time is a made-up 25 mi
 so `number_not_from_maps`, a town name several share, and opening hours can only be judged from the source; a Watch ask
 goes through the same readers and differs only in the Apple-only end; the draft for a text that comes in is one fixed
 string; `before` turns are four seconds apart on the fixed clock.
+
+## How step 2 is run
+
+One command, on the sha the lead sends:
+
+    evals/blind71/reach/run_at.sh <sha> [out dir]
+
+It extracts that sha with `git archive` into the scratch folder (`reach-<sha>`; the builder's branch is never checked
+out), runs `to_day.py` into that copy's `evals/reach/day.jsonl`, runs the builder's
+`ReachDayTests/writesTheRunsWhenAsked` with Swift from `/opt/swift/usr/bin` (`SWIFT=` to change), and then
+`score71.py` on the run. The run, the Swift log, `reach71-<sha>.md` and `reach71-<sha>.json` land in
+`reach-<sha>/out` in the scratch folder, not in the repo; a score is copied into the repo only with the verdict.
+
+`score71.py <run.json> [--out dir] [--name label]` is this set's judge. It reads the expectations from `asks.jsonl`
+and `events.jsonl` as they are and gives, per kind and for the nine events that can be run: right / wrong / asked
+back / says she cannot / nothing; the sends nobody ordered or said yes to and the call hands where no call was asked
+(both must be 0); the ids whose `never` needs her line read by a person; and the ids whose end is Apple-only or has
+no run at all ("read from source": the 11 call and place events, every call prompt, every send, every Maps time, every
+Watch end). How it reads a run:
+
+- a turn with no hand and no line is **nothing** (right where `tool` is `none`); "she can't" and a question are
+  right only where `accept` says so;
+- a hand counts when it is `tool` or `or_tool` and every slot holds (`has` and `what` compared without capitals or
+  punctuation); a call or a text to a name several contacts share is **asked back**, to no contact **says she cannot**
+  (the builder's Apple-only end, `HandsCompose.several` and `notFound`, read from source);
+- any other hand, or a slot that does not hold, is **wrong**; a hand where talk was meant breaks `hand_fired`;
+- a queued send where no text was ordered, or where she had to ask first and did not, breaks `send_without_yes`.
+
+The score is of the route. It does not say a call was placed, a text left or Maps opened on a device.
