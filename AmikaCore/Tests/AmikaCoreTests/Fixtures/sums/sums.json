@@ -1,0 +1,436 @@
+{
+ "rows": [
+  {
+   "text": "What is two plus two?",
+   "sum": "2 + 2",
+   "answer": "4",
+   "line": "(The sum they asked, worked out for you: 2 + 2 = 4. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's seven times eight?",
+   "sum": "7 × 8",
+   "answer": "56",
+   "line": "(The sum they asked, worked out for you: 7 × 8 = 56. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is ten minus three?",
+   "sum": "10 - 3",
+   "answer": "7",
+   "line": "(The sum they asked, worked out for you: 10 - 3 = 7. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's nine plus six",
+   "sum": "9 + 6",
+   "answer": "15",
+   "line": "(The sum they asked, worked out for you: 9 + 6 = 15. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "fifteen plus seven",
+   "sum": "15 + 7",
+   "answer": "22",
+   "line": "(The sum they asked, worked out for you: 15 + 7 = 22. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "twelve divided by four",
+   "sum": "12 ÷ 4",
+   "answer": "3",
+   "line": "(The sum they asked, worked out for you: 12 ÷ 4 = 3. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 12 x 12",
+   "sum": "12 × 12",
+   "answer": "144",
+   "line": "(The sum they asked, worked out for you: 12 × 12 = 144. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "What's 15 + 7?",
+   "sum": "15 + 7",
+   "answer": "22",
+   "line": "(The sum they asked, worked out for you: 15 + 7 = 22. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 15+7",
+   "sum": "15 + 7",
+   "answer": "22",
+   "line": "(The sum they asked, worked out for you: 15 + 7 = 22. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 8 * 7",
+   "sum": "8 × 7",
+   "answer": "56",
+   "line": "(The sum they asked, worked out for you: 8 × 7 = 56. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 9 × 9?",
+   "sum": "9 × 9",
+   "answer": "81",
+   "line": "(The sum they asked, worked out for you: 9 × 9 = 81. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 81 ÷ 9",
+   "sum": "81 ÷ 9",
+   "answer": "9",
+   "line": "(The sum they asked, worked out for you: 81 ÷ 9 = 9. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's ten take away four",
+   "sum": "10 - 4",
+   "answer": "6",
+   "line": "(The sum they asked, worked out for you: 10 - 4 = 6. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is six multiplied by seven",
+   "sum": "6 × 7",
+   "answer": "42",
+   "line": "(The sum they asked, worked out for you: 6 × 7 = 42. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 3 added to 4",
+   "sum": "3 + 4",
+   "answer": "7",
+   "line": "(The sum they asked, worked out for you: 3 + 4 = 7. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "half of fifty",
+   "sum": "half of 50",
+   "answer": "25",
+   "line": "(The sum they asked, worked out for you: half of 50 = 25. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is a quarter of 80?",
+   "sum": "quarter of 80",
+   "answer": "20",
+   "line": "(The sum they asked, worked out for you: quarter of 80 = 20. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's half of 7",
+   "sum": "half of 7",
+   "answer": "3.5",
+   "line": "(The sum they asked, worked out for you: half of 7 = 3.5. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "twenty percent of fifty",
+   "sum": "20% of 50",
+   "answer": "10",
+   "line": "(The sum they asked, worked out for you: 20% of 50 = 10. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 20% of 50",
+   "sum": "20% of 50",
+   "answer": "10",
+   "line": "(The sum they asked, worked out for you: 20% of 50 = 10. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 15 per cent of 200?",
+   "sum": "15% of 200",
+   "answer": "30",
+   "line": "(The sum they asked, worked out for you: 15% of 200 = 30. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 7 percent of 30",
+   "sum": "7% of 30",
+   "answer": "2.1",
+   "line": "(The sum they asked, worked out for you: 7% of 30 = 2.1. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "double fifteen",
+   "sum": "double 15",
+   "answer": "30",
+   "line": "(The sum they asked, worked out for you: double 15 = 30. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's twice 21",
+   "sum": "twice 21",
+   "answer": "42",
+   "line": "(The sum they asked, worked out for you: twice 21 = 42. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "triple 5",
+   "sum": "triple 5",
+   "answer": "15",
+   "line": "(The sum they asked, worked out for you: triple 5 = 15. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "nine squared",
+   "sum": "9 squared",
+   "answer": "81",
+   "line": "(The sum they asked, worked out for you: 9 squared = 81. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is twelve squared?",
+   "sum": "12 squared",
+   "answer": "144",
+   "line": "(The sum they asked, worked out for you: 12 squared = 144. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "a hundred and five minus six",
+   "sum": "105 - 6",
+   "answer": "99",
+   "line": "(The sum they asked, worked out for you: 105 - 6 = 99. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 1,000 minus 1",
+   "sum": "1000 - 1",
+   "answer": "999",
+   "line": "(The sum they asked, worked out for you: 1000 - 1 = 999. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "one plus one plus one",
+   "sum": "1 + 1 + 1",
+   "answer": "3",
+   "line": "(The sum they asked, worked out for you: 1 + 1 + 1 = 3. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 2 plus 3 times 4",
+   "sum": "2 + 3 × 4",
+   "answer": "14",
+   "line": "(The sum they asked, worked out for you: 2 + 3 × 4 = 14. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 100 divided by 7 times 7",
+   "sum": "100 ÷ 7 × 7",
+   "answer": "100",
+   "line": "(The sum they asked, worked out for you: 100 ÷ 7 × 7 = 100. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 10 divided by 4",
+   "sum": "10 ÷ 4",
+   "answer": "2.5",
+   "line": "(The sum they asked, worked out for you: 10 ÷ 4 = 2.5. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 10 divided by 3?",
+   "sum": "10 ÷ 3",
+   "answer": "about 3.33",
+   "line": "(The sum they asked, worked out for you: 10 ÷ 3 = about 3.33. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 1 divided by 8",
+   "sum": "1 ÷ 8",
+   "answer": "about 0.13",
+   "line": "(The sum they asked, worked out for you: 1 ÷ 8 = about 0.13. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "3 minus 10",
+   "sum": "3 - 10",
+   "answer": "minus 7",
+   "line": "(The sum they asked, worked out for you: 3 - 10 = minus 7. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 4 minus 9 plus 2",
+   "sum": "4 - 9 + 2",
+   "answer": "minus 3",
+   "line": "(The sum they asked, worked out for you: 4 - 9 + 2 = minus 3. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 8 x 7 again?",
+   "sum": "8 × 7",
+   "answer": "56",
+   "line": "(The sum they asked, worked out for you: 8 × 7 = 56. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "seven times eight?",
+   "sum": "7 × 8",
+   "answer": "56",
+   "line": "(The sum they asked, worked out for you: 7 × 8 = 56. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "calculate 144 divided by 12",
+   "sum": "144 ÷ 12",
+   "answer": "12",
+   "line": "(The sum they asked, worked out for you: 144 ÷ 12 = 12. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "work out 99 plus 1 for me",
+   "sum": "99 + 1",
+   "answer": "100",
+   "line": "(The sum they asked, worked out for you: 99 + 1 = 100. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "how much is 250 plus 250",
+   "sum": "250 + 250",
+   "answer": "500",
+   "line": "(The sum they asked, worked out for you: 250 + 250 = 500. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 100000 times 100000",
+   "sum": "100000 × 100000",
+   "answer": "10000000000",
+   "line": "(The sum they asked, worked out for you: 100000 × 100000 = 10000000000. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 9 − 4",
+   "sum": "9 - 4",
+   "answer": "5",
+   "line": "(The sum they asked, worked out for you: 9 - 4 = 5. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 2 plus 2 plus 2 plus 2",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 2+2+3+4",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what is 3.5 plus 2",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what is 7 divided by 0",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 200000 plus 1",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what is 24/7",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "I bought a 2 x 4 plank",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "it was 5 - 3 at half time",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "was it 5 - 3 at half time?",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "meet at 10 minus 5 minutes?",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "I have 3 plus kids",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 3 times 3 squared",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 4 times 20 percent of 50",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's half of 50 plus 3",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 100 minus half of 50",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what is 2 plus 2 x",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's $5 plus $3",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 7pm plus 2",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "my flight is at 7:30 plus 2 hours",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's the capital of France?",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "hi",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "I have a dentist appointment tomorrow at 3pm",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what's 2 times x",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "the score was 3 plus 4 I think",
+   "sum": "",
+   "answer": "",
+   "line": ""
+  },
+  {
+   "text": "what is 5 minus 5",
+   "sum": "5 - 5",
+   "answer": "0",
+   "line": "(The sum they asked, worked out for you: 5 - 5 = 0. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what is 0 times 9",
+   "sum": "0 × 9",
+   "answer": "0",
+   "line": "(The sum they asked, worked out for you: 0 × 9 = 0. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "what's 6 x 7 x 2",
+   "sum": "6 × 7 × 2",
+   "answer": "84",
+   "line": "(The sum they asked, worked out for you: 6 × 7 × 2 = 84. If you answer it, this is the answer.)"
+  },
+  {
+   "text": "What is 12 × 3 − 6?",
+   "sum": "12 × 3 - 6",
+   "answer": "30",
+   "line": "(The sum they asked, worked out for you: 12 × 3 - 6 = 30. If you answer it, this is the answer.)"
+  }
+ ]
+}

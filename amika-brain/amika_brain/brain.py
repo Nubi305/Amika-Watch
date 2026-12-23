@@ -44,7 +44,7 @@ from openamika_protocol.brain import Brain, Turn
 
 from .learn_hold import LearnHold
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
-               recall_care, story_care)
+               recall_care, story_care, sums)
 from .memory import ForgetSaid, MemoryStore, asks_forget, stated_name
 from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
 from .soul import mind_text as soul_mind_text, pet_rest as soul_pet_rest
@@ -975,8 +975,10 @@ class AmikaBrain(Brain):
             # Not on her own note, nor a Look (the camera did look). This brain has no hands of its own.
             if getattr(self.mind, "nothing_done_note", False) and not proactive and not images:
                 context = nothing_done.with_note(context)
-            full_context = shown = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
-                                                if part)
+            # her-voice: a plain sum they ask is worked out for her (sums.py); never on her own note or a tended turn
+            sum_line = "" if proactive or tended else sums.line(mind_heard)
+            full_context = shown = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block(),
+                                                                 sum_line) if part)
             if care:
                 full_context = "\n\n".join(part for part in (shown, crisis_care.AFTER_NOTE) if part)
             text = (NOTE_LEAD + turn.text) if proactive else (mind_text or turn.text)
