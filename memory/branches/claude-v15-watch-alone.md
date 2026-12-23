@@ -304,3 +304,21 @@ Decision: change the test to read the card from the `done` event, leave the Brid
 amika-watch-bridge/tests/test_learn_verdict.py::test_a_card_from_the_pair_settles_flagged_and_the_turn_before_clear[/talk/stream] (unverified) failed intermittently under parallel load with `KeyError: 'care'`. The stream's `done` event carries the card, and its `care` event can arrive just after `done` on a busy machine. The test read the last `data:` line, so it got the wrong event. Fix: read the JSON after `event: done`. After the fix, 60 of 60 runs passed under parallel load.
 
 <!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2849 tool","64a08754:L2858 agent","64a08754:L2860 tool","64a08754:L2868 agent","64a08754:L2875 agent","64a08754:L2881 tool"],"by":["claude-code"]} -->
+
+## D-63625 watch-alone: the iPhone keeps when its last Delete All began, so a flag said before a restart stays dropped
+Decision: the iPhone saves the time its last Delete All began (the value survives the wipe's own sweep). A Watch flag or typed turn said before that time is still dropped after the iPhone app restarts. Only that time is stored. Not pushed yet: uncommitted on claude/v15-watch-alone.
+Why: the reviewer's SHOULD 4: a flag said before Delete All could survive when the app restarts first, because wipeStartedAt lived only in memory (WatchTurnDoor.swift:28); 'it is a promise we make about Delete All'.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2928 tool","64a08754:L2934 agent","64a08754:L2958 agent","64a08754:L2986 agent"],"by":["claude-code"]} -->
+
+## D-63626 watch-alone: two check-ins ringing two mornings running is left as it is
+Decision: not changed. A check-in that rings less than 8 hours after a second flag the iPhone hears about later gets its own check-in the next morning.
+Why: by the 8-hour rule that check-in was not the second flag's, and 'an extra check-in is safer than none'. The reviewer left this SHOULD to the agent to weigh.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2986 agent"],"by":["claude-code"]} -->
+
+## D-63627 watch-alone: the care-rule follow-up uses care-after's own function, not a second rule
+Decision: the watch-alone follow-up uses care-after's own startsEpisode function rather than writing a second rule. It waits for care-after's gated commit after 74bc890cc.
+Why: the reviewer said merge with one follow-up because the care rule changed; care-after's commits 32e2bca09 and 37cbf40bc make only the phrase screen start a care episode.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2933 agent","64a08754:L2940 tool","64a08754:L2972 agent","64a08754:L2986 agent"],"by":["claude-code"]} -->

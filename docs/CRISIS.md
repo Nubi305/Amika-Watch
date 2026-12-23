@@ -591,7 +591,8 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   it, whether the phrases hit, and whether the words are a flag alone or only beside the turn before. Never a word of
   theirs. It is saved, then handed to the system's own queue (`transferUserInfo`), which needs neither app in front. It
   goes for a turn that is kept, for the 21st that is not, for one too old to send again and for a Quick Idea. No limit
-  and no age: only the iPhone's answer or Delete All removes it.
+  and no age: only the iPhone's answer or Delete All removes it. One said before the
+  iPhone's Delete All is dropped there, also when the iPhone's app was started again in between.
 - **On the iPhone it starts the care episode from when they said it:** her booked lines are taken back and the fixed
   check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
   later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.

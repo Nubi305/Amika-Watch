@@ -17,7 +17,7 @@ public enum DeleteAll {
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
     public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
-                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key]
+                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key, LastStart.key]
 
     /// Round 42: a Delete All this iPhone began and has not finished. Set before its first await and cleared last
     /// (the wipe's own sweep of UserDefaults keeps it: keptKeys). While it is set no turn is taken and her memory is
@@ -29,6 +29,16 @@ public enum DeleteAll {
         public static func end(_ defaults: UserDefaults) { defaults.removeObject(forKey: key) }
         public static func pending(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: key) }
     }
+    /// When the last Delete All here began: a time and nothing else. On disk, so what was said on the Watch before it is
+    /// still dropped when it comes after this app was started again (review-69).
+    public enum LastStart {
+        public static let key = "amika.deleteAllStartedAt"
+        public static func save(_ date: Date?, _ defaults: UserDefaults) { defaults.set(date?.timeIntervalSince1970, forKey: key) }
+        public static func read(_ defaults: UserDefaults) -> Date? {
+            (defaults.object(forKey: key) as? Double).map(Date.init(timeIntervalSince1970:))
+        }
+    }
+
     /// Round 46-1: what a turn asked while Delete All runs gets, instead of silence. His typed words are read by the
     /// phrase backstop (it stores nothing) and a flag puts the crisis card beside the fixed line; nothing of the turn
     /// is shown in Chat, sent to her mind or kept. A spoken turn gets the same line, so the Watch is not left waiting.

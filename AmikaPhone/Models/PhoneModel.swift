@@ -82,7 +82,7 @@ final class PhoneModel {
     private let camera = CameraManager()
     /// The Watch turn door's state (AmikaCore WatchTurnDoor, moved from here after round 53 with no change of
     /// behaviour): the Talks half arrived and over, the ones dropped by Delete All, and whether a Delete All runs.
-    @ObservationIgnored private var watchDoor = WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) })
+    @ObservationIgnored private var watchDoor = WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) }, wipeStartedAt: DeleteAll.LastStart.read(.standard))
     /// Each talk's upload rate, from its chunks' `audio_format` (D-47: 16 kHz; an older Watch sends 24 kHz).
     private var talkRates: [String: Int] = [:]
     /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
@@ -1498,6 +1498,7 @@ extension PhoneModel {
         // 46-2: a second Delete All while one runs (launch + Settings): the wipe ends with the last. 48-2: only the
         // first sets the start, so a line he typed during run 1 is not made "before" by run 2.
         watchDoor.wipeBegins(at: Date())
+        DeleteAll.LastStart.save(watchDoor.wipeStartedAt, .standard)  // kept by the wipe (keptKeys)
         // SOUL.md (the lead's review 2): a proposal waiting for their yes or the Save card goes now, card included,
         // so nothing of it can be written onto the soul Delete All puts back.
         PhoneSoul.talk?.forget()

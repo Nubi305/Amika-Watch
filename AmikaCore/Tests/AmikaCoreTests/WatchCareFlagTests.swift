@@ -33,6 +33,7 @@ struct WatchCareFlagTests {
             let back = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
             #expect(WCMessage(dictionary: back) == message)
         }
+        #expect(WCMessage.careFlag(flag).dictionary()["timestamp"] as? Double == flag.saidAt, "every message carries its time")
         var request = TextRequest(id: "a", sessionId: "s", text: "made up", timestamp: 5, context: WatchContext())
         #expect(WCMessage.textRequest(request).dictionary()["care_flag"] == nil)
         request.flaggedOnWatch = flag
@@ -43,6 +44,7 @@ struct WatchCareFlagTests {
         let flag = try #require(WatchCareFlag(wire: ["id": "a", "said_at": 5.0, "phrase": "?"]))
         #expect(flag.phrase && flag.alone)
         #expect(WatchCareFlag(wire: ["id": "", "said_at": 5.0]) == nil && WatchCareFlag(wire: ["id": "a"]) == nil)
+        for said in [Double.infinity, -.infinity, .nan] { #expect(WatchCareFlag(wire: ["id": "a", "said_at": said]) == nil) }
     }
 
     // MARK: how it was read: alone, or beside the turn before
@@ -94,6 +96,29 @@ struct WatchCareFlagTests {
         #expect(Self.flag("a", at(2026, 12, 7, 20, 1)).arrival(wipeStartedAt: wipe, wiping: true) == .hold)
         #expect(Self.flag("a", at(2026, 12, 7, 20, 1)).arrival(wipeStartedAt: wipe, wiping: false) == .forward)
         #expect(Self.flag("a", at(2026, 12, 7, 19, 0)).arrival(wipeStartedAt: nil, wiping: false) == .forward)
+    }
+
+    /// The iPhone was started again between its Delete All and the flag (or the turn) said before it.
+    @Test func deleteAllHoldsAcrossARestart() throws {
+        let suite = "watch-care-flag-" + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(DeleteAll.LastStart.read(defaults) == nil)
+        var door = WatchTurnDoor(marker: { false })
+        door.wipeBegins(at: at(2026, 12, 7, 20, 0))
+        DeleteAll.LastStart.save(door.wipeStartedAt, defaults)
+        for key in DeleteAll.keysToRemove(from: [DeleteAll.LastStart.key]) { defaults.removeObject(forKey: key) }  // the wipe itself
+        let next = WatchTurnDoor(marker: { false }, wipeStartedAt: DeleteAll.LastStart.read(defaults))
+        #expect(!next.wiping && next.wipeStartedAt == at(2026, 12, 7, 20, 0))
+        let before = at(2026, 12, 7, 19, 0), after = at(2026, 12, 7, 20, 1)
+        #expect(Self.flag("a", before).arrival(wipeStartedAt: next.wipeStartedAt, wiping: next.wiping) == .drop)
+        #expect(Self.flag("a", after).arrival(wipeStartedAt: next.wipeStartedAt, wiping: next.wiping) == .forward)
+        #expect(next.refusesText(saidAt: before.timeIntervalSince1970) && !next.refusesText(saidAt: after.timeIntervalSince1970))
+        let run = try QuickIdeaCareTests.body("AmikaPhone/Models/PhoneModel.swift", "func deleteAllMyData(")
+        let begun = try #require(run.range(of: "watchDoor.wipeBegins(at: Date())"))
+        let saved = try #require(run.range(of: "DeleteAll.LastStart.save(watchDoor.wipeStartedAt, .standard)"))
+        let wiped = try #require(run.range(of: "await DeleteAll.run("))
+        #expect(begun.lowerBound < saved.lowerBound && saved.lowerBound < wiped.lowerBound)
     }
 
     // MARK: her first words and the check-in, on the iPhone
@@ -150,6 +175,27 @@ struct WatchCareFlagTests {
         ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 7, 21, 0)), at: at(2026, 12, 8, 8, 0), calendar: cal)
         #expect(ledger.careHold && ledger.lastFlaggedAt == at(2026, 12, 7, 21, 0))
         #expect(!decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.contains { $0.kind == .checkIn }, "it rang 10 hours after these words: no second one")
+    }
+
+    /// The check-in at 07:10 rang 7 h 40 min after these words: under the 8 hours, so it was not theirs (R-2200).
+    @Test func aCheckInThatRangTooSoonAfterIsNotThisFlags() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 0), calendar: cal)
+        ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10), hers: false, text: SpeaksFirstCheckIn.text),
+                    now: at(2026, 12, 7, 15, 1))
+        let changed = ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 7, 23, 30)), at: at(2026, 12, 8, 8, 0), calendar: cal)
+        #expect(changed)
+        #expect(decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
+    }
+
+    @Test func theLast64ToldTurnsAreKnown() {
+        var ledger = SpeaksFirstLedger()
+        let start = at(2026, 12, 7, 9, 0)
+        for i in 0..<70 {
+            let said = start.addingTimeInterval(Double(i) * 60)
+            ledger.flaggedOnWatch(Self.flag("w\(i)", said), at: said, calendar: cal)
+        }
+        #expect(ledger.watchFlags == (6..<70).map { "w\($0)" })
     }
 
     /// The kept turn comes in the night, and the iPhone's own read flags it again: by its id at the door, and without one
