@@ -199,7 +199,7 @@ extension BrainPhoneTurn {
                 if let closed {
                     box.value.session.forget(said: closed, name: (box.value.session.memory as? MemoryStoreBrainMemory)?.store.statedNameFact())
                     spoken.say(line)
-                    tones?.note(line, inCare ? BrainRules.defaultEmotion : "casual_smile")
+                    tones?.note(line, closed.state == .later ? BrainRules.careLater.1 : "casual_smile")  // as the segment below
                     go.yield(line)
                 }
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
