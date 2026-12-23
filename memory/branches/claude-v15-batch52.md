@@ -489,3 +489,14 @@ Why: It is the cause of the slow turns the product bar fails on, it is three lin
 Why: After the load-ahead and the cut-reply fix, the one slow turn left is the first ever: 2,664 tokens, 39 s on the product
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-speed-27802 Release probe on candidate 2: prefix=reused in the Release app; load-ahead 1.3 s warm; the first turn still 35.7 s
+2026-12-23, Compile 51316919168 release-probe job on 381f396be (Release build, iOS simulator, CPU, Qwen2.5-0.5B). Case mind: ahead-load then ahead-loaded ms=1260 before any message (first launch with her mind: ms=21759). Turn 1: prompt=2585 cached=0 read=2585 prefix=built, first token 35.7 s. Turn 2 (the long message): prompt=3099 cached=2473 read=626 prefix=reused (candidate 1 said prefix=restored on every turn), first token 8.9 s; the same prompt asked again right after: cached=3098 read=1, first token 78 ms. Learn calls side=true, 47-180 tokens. As designed (F-mind-24, D-378): with plain history a turn re-reads the turn before it and its own now-block, so turn 2 can keep only her prefix; from turn 3 the older turns stay. The job was cut by its 75-minute limit: the Release build alone took 59 minutes on that Mac (11:13:57 to 12:13:08), so the later cases (stop, background, no-pet, no-voice) did not run; re-asked once. Not measured: an iPhone.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27837 The TestFlight upload for candidate 2 is dispatched on the release branch itself; the lead is fast-forwarded after, to a
+2026-12-23, the lead. testflight.yml has no branch condition, so check and upload run with ref claude/v15-batch67 at 381f396be plus the record commit. After the upload: merge the lead's b02535a6e into batch67 (two tooling files, no app code), push, fast-forward claude/epic-brown-wgr4lg to that merge. Rejected: adding .claude/ and .context-librarian/ to release_check's RECORD_ONLY (a change to the checker after the record's commit is itself refused, and widening a release rule to pass a release is not for the lead to do alone); re-running two hours of Mac evidence for two tooling files.
+Why: release_check allows HEAD to differ from the record's commit only in docs/releases/ and memory/; the lead's b02535a6e (c
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
