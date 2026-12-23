@@ -90,7 +90,7 @@ struct MindGovernorAheadTests {
         let pocketEngine = SlowLoadMindEngine(loadSeconds: 3)
         let pocket = MindGovernor(engine: pocketEngine, policy: MindPolicy(resignWaitSeconds: 2), appActive: true)
         let pocketStarted = DispatchSemaphore(value: 0)
-        let first = OnceFlag()
+        let first = AheadOnce()
         pocketEngine.onLoadStarted = { _ in if first.take() { pocketStarted.signal() } }
         let pocketDone = DispatchSemaphore(value: 0)
         Thread.detachNewThread { _ = try? pocket.load(.gpu, threads: 2); pocketDone.signal() }
@@ -190,7 +190,7 @@ struct MindGovernorAheadTests {
         engine.onLoadStarted = { _ in started.signal() }
         let (done, _) = loadAheadInBackground(governor)
         #expect(started.wait(timeout: .now() + 600) == .success)
-        let files = Counter()
+        let files = AheadCounter()
         #expect(timed { governor.forget(files: { files.add() }) } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(files.count == 2)  // at once, and again when the load ended (MindGovernor.forget)
@@ -237,13 +237,13 @@ struct MindGovernorAheadTests {
     }
 }
 
-private final class OnceFlag: @unchecked Sendable {
+private final class AheadOnce: @unchecked Sendable {
     private let lock = NSLock()
     private var taken = false
     func take() -> Bool { lock.lock(); defer { lock.unlock() }; if taken { return false }; taken = true; return true }
 }
 
-private final class Counter: @unchecked Sendable {
+private final class AheadCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var n = 0
     func add() { lock.lock(); n += 1; lock.unlock() }
