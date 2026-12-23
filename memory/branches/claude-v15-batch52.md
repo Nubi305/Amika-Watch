@@ -664,3 +664,14 @@ watch-alone fixes Talk before candidate 3 (settle the turn on a microphone failu
 Why: From the sweep of workers' reports, 17:27 UTC 2026-12-23: crash-storm's F-crash-storm-83824 (micFailed never closes the
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-27800 Week-sim second week: she knows 21 of 31, does 49 of 62, and wrote 0 lines first in 7 days
+Week-sim's second week (run before candidate 3): 21 of 31 knows, 49 of 62 does, 0 lines she wrote first in 7 days. Routed to her-sense, memory-max, awake-2, ask-right and routines as week-sim's failures.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-27804 Batch68 builds on a Mac and its probe tests pass: 17 of 17, her-messages and the Watch's card with no iPhone among them;
+BUILD SUCCEEDED (first Mac compile of her-messages' app side, watch-alone and the prefix prime). Passed: HerMessagesCareTests 1, HerMessagesUITests 4, phone CrisisUITests 1, PhoneWiring 1, Streaming 2; Watch: CrisisUITests card under her reply, CrisisUITests testCrisisCardShowsForATypedTurnWithNoIPhone (on its retry: the first launch failed), HerSentWatch 1, WristTalk 5. No failed test. The step 'Probe on the Watch' timed out at 20 minutes with 8 Watch tests named: name at most 5 Watch tests in a request (the limits are pinned by test_compile_workflow.py and stay). The waiter re-asked the run (attempt 3); the release probe and both core-mac jobs had been dropped again for want of a Mac.
+Why: Compile 51364160223 attempt 2, apple job 158755238729 on cc736b1da, read with ci_summary.py on 2026-12-23.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
