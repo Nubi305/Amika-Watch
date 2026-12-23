@@ -47,7 +47,7 @@ struct MemoryPeopleTests {
     @Test("Statements are their own words with the turn they came from; a late flag takes them away")
     func statements() throws {
         let store = try F.store(F.Clock(F.noon))
-        try F.say(store, "s1", "I water the ferns every Sunday morning.", at: F.noon - 3000)
+        try F.say(store, "s1", "I water the ferns every Sunday morning.", at: F.noon - 90000)  // the day before: a flag takes back what was said just before it
         try F.say(store, "s2", "I walk the dog along the canal before work.", at: F.noon - 2000)
         try store.learn(key: "life:guess", kind: "learned", text: "He likes the canal.", at: F.noon - 1000)
         let all = try store.statements()

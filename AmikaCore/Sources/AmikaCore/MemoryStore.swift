@@ -909,7 +909,8 @@ public final class MemoryStore: @unchecked Sendable {
         // "The boiler man can't come Monday, he's coming Wednesday instead." is a move
         let cancel = MemoryRules.cancel.test(text) && !(newDay != nil && MemoryRules.comesAnotherDay.test(text))
         if !(MemoryRules.change.test(text) || cancel) { return false }
-        let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
+        let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(MemoryRules.measures)
+            .subtracting(cancel ? MemoryRules.cancelWords : [])
         if topic.isEmpty { return false }
         let known = try knownNames(), taste = MemoryRules.usedToFeel.test(text)
         var facts = try self.facts().filter { f in
@@ -1863,6 +1864,14 @@ public final class MemoryStore: @unchecked Sendable {
                 if !of.isEmpty && of != "mine" && !asked.things.contains(of) { score[id]! *= 0.4 }
             }
         }
+        let place = asking && MemoryRules.whereAsked.test(message)
+        if asking, !score.isEmpty {  // a note with the kind of answer asked for
+            var fits = place ? index.having("place") { MemoryRules.placeNamed.test(MemoryRules.unwrapped($0.text)) } : []
+            if !asked.who.isEmpty, MemoryRules.whoIsAsked.test(message) {
+                fits.formUnion(index.having("role") { MemoryRules.someoneByRole.test(MemoryRules.unwrapped($0.text)) }.intersection(asked.ofThem))
+            }
+            for id in fits where score[id] != nil { score[id]! *= MemoryRules.answers }
+        }
         var reach = 0.0
         for (s, weight) in query { if let n = df[s] { reach += Foundation.log(1 + total / Double(n)) * weight } }
         let rare = Foundation.log(1 + total / max(2.0, total / 8))
@@ -1966,9 +1975,16 @@ public final class MemoryStore: @unchecked Sendable {
                 (due, fitting, strong) = (through(due), through(fitting), through(strong))
             }
         }
+        let ended = asking && !asked.latest && !toldWhen ? self.ended(asked, strong, df) : []
+        for (old, new) in ended {
+            if !isIn(strong, new), let at = strong.firstIndex(where: { $0.key == old }) { strong.insert(new, at: at) }
+            if !isIn(fitting, new) { fitting.append(new) }
+        }
         let strongKeys = Set(strong.map(\.key))
-        let earlier = asOfNow && !MemoryRules.wasAsked.test(message)
-            ? self.earlier(asked, Array((strong + fitting.filter { !strongKeys.contains($0.key) }).prefix(MemoryRules.compared)), score, core: core) : []
+        var earlier = asOfNow && !MemoryRules.wasAsked.test(message)
+            ? self.earlier(asked, Array((strong + fitting.filter { !strongKeys.contains($0.key) }).prefix(MemoryRules.compared)), score, core: core,
+                           place: place, howMuch: MemoryRules.howMuchAsked.test(message)) : []
+        earlier.formUnion(ended.map(\.old))
         strong = strong.filter { !earlier.contains($0.key) } + strong.filter { earlier.contains($0.key) }
 
         // How it was before, for a question that asks: the closed windows are its answer, so they take their room

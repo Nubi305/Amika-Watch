@@ -31714,27 +31714,13 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casua",
-      "l_s",
-      "mile",
-      "]\"Mo",
-      "rning",
-      "!",
-      " Coff",
-      "ee fi",
-      "rst",
-      ", ",
-      "talking ",
-      "lat",
-      "er.\"",
-      " [ca",
-      "sual_",
-      "p",
-      "layfu",
-      "l]\"I ",
-      "kno",
-      "w ",
-      "you.\""
+      "[cas",
+      "ual_n",
+      "eutral]\"H",
+      "m... I d",
+      "o",
+      "n't k",
+      "now.\""
      ],
      "events": [
       {
@@ -31744,20 +31730,16 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Morning!",
-       "tone": "casual_smile"
+       "reply": "Hm...",
+       "tone": "casual_neutral"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"Coffee first, talking later.\"[casual_playful]\"I know you.\"",
+       "raw": "[casual_neutral]\"I don't know.\"",
        "segments": [
         {
-         "text": "Coffee first, talking later.",
-         "tone": "casual_smile"
-        },
-        {
-         "text": "I know you.",
-         "tone": "casual_playful"
+         "text": "I don't know.",
+         "tone": "casual_neutral"
         }
        ]
       },
@@ -31827,8 +31809,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Morning! Coffee first, talking later.\"[casual_playful]\"I know you.\"",
-      "reply": "Morning! Coffee first, talking later. I know you.",
+      "raw": "[casual_neutral]\"Hm... I don't know.\"",
+      "reply": "Hm... I don't know.",
       "sent": null,
       "text": "When was Mum's operation?"
      },
@@ -31930,15 +31912,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- Earlier, on 25 October, he said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"\nWednesday 19:40.\n[He says:]\n\nWhen was Mum's operation?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"\nWednesday 19:40.\n[He says:]\n\nWhen was Mum's operation?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Morning! Coffee first, talking later.\" [casual_playful]\"I know you.\"",
+     "raw": "[casual_neutral]\"Hm... I don't know.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- Earlier, on 25 October, he said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 12 Nov, 6 days ago]\n- He said: \"Mum's surgery went well. The surgeon said she'll walk properly in six weeks.\"",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -34599,10 +34581,28 @@
      "care": false,
      "context": "[Context: time 2026-11-18T19:40:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[cas",
-      "ual_ne",
-      "utral]\"O",
-      "kay.\""
+      "[s",
+      "e",
+      "rious",
+      "_p",
+      "r",
+      "otect",
+      "ive]\"No",
+      ".",
+      " Don'",
+      "t se",
+      "nd",
+      " that.\" ",
+      "[casu",
+      "al",
+      "_",
+      "carin",
+      "g]\"Wait",
+      " ",
+      "until",
+      " you",
+      "'r",
+      "e calm.\""
      ],
      "events": [
       {
@@ -34611,9 +34611,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Okay.",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "No. Don't send that.",
+       "tone": "serious_protective"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_caring]\"Wait until you're calm.\"",
+       "segments": [
+        {
+         "text": "Wait until you're calm.",
+         "tone": "casual_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -34681,8 +34691,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Okay.\"",
-      "reply": "Okay.",
+      "raw": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+      "reply": "No. Don't send that. Wait until you're calm.",
       "sent": null,
       "text": "Where does my mother live?"
      },
@@ -34784,15 +34794,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"\nWednesday 19:40.\n[He says:]\n\nWhere does my mother live?",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I went to the gym: half an hour of machines, twenty minutes of running. My hair is still damp. Back from exercise, hair still a little damp, I am on the sofa with a glass of water. It is getting dark outside.)\nOn his Watch.\nWhat you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"\nWednesday 19:40.\n[He says:]\n\nWhere does my mother live?",
        "role": "user"
       }
      ],
      "now": "2026-11-18T19:40:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"Okay.\"",
+     "raw": "[serious_protective]\"No. Don't send that.\" [casual_caring]\"Wait until you're calm.\"",
      "recall": {
-      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"",
+      "block": "What you remember about him:\n- His birthday is March 3rd.\n- He works at Cedar Labs now (a new job).\n- He said: \"My dad passed away five years ago. Mum lives alone now.\"\n- Linda is his mum.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, in 2 days]\n- He said: \"I grew up in Bend. Moved to Portland for college.\"\nEarlier conversations this reminds you of:\n- He said \"My mum Linda lives in Spokane. She's a retired teacher.\" and you said \"A teacher. That explains a lot about you.\"",
       "follow_up": "",
       "mark": true,
       "note": false

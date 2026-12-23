@@ -8,6 +8,8 @@ import Foundation
 struct MemoryAsked {
     var who: Set<String> = []
     var latest = false
+    /// "How's my cousin doing for work?": what the newest word is asked on.
+    var newestOn: Set<String> = []
     /// The facts (row ids) that carry a word they do not say themselves.
     var marked: [String: Set<Int64>] = [:]
     var ofThem: Set<Int64> = []
@@ -76,11 +78,15 @@ extension MemoryStore {
                 }
             }
         }
-        out.query = query.items.filter { $0.1 != 0 }
+        out.query = query.items.filter { $0.1 != 0 && !R.titleStems.contains($0.0) }
         out.ofThem = who.reduce(into: Set<Int64>()) { $0.formUnion(out.facts(with: $1)) }
         if !who.isEmpty && R.latestAsked.test(message) {
-            let about = Set(out.query.map(\.0)).subtracting(who).subtracting(R.latestWords)
+            let of = R.roleOf.search(message).map { R.stems($0.group(0) ?? "") } ?? []  // "Wren's teacher" is who it is about, not what
+            let about = Set(out.query.map(\.0)).subtracting(who).subtracting(R.latestWords).subtracting(of)
             out.latest = !about.contains { word in !out.facts(with: word).isDisjoint(with: out.ofThem) }
+        }
+        if !out.latest && R.latestAsked.test(message) {
+            out.newestOn = Set(out.query.map(\.0)).subtracting(who).subtracting(R.latestWords)
         }
         if who.isEmpty {
             for id in index.having("called", { R.calledName.test($0.text) && !R.someoneByRole.test($0.text) && R.whose($0.text) == "mine" }) {
@@ -95,6 +101,17 @@ extension MemoryStore {
     private func whoAsked(_ message: String, _ index: FactIndex, _ relations: OrderedMap<String>) -> Set<String> {
         typealias R = MemoryRules
         let named = R.someone(message, known: Set(relations.keys)).subtracting(R.holidays)
+            .subtracting(R.titleStems)
+            .subtracting(Set(R.capitals.finditer(message).map { R.stem(($0.group(0) ?? "").pyLower) }).subtracting(R.givenNames))  // an MOT is nobody
+        if let of = R.roleOf.search(message) {  // "Wren's teacher" is whoever a note says that is, not Wren
+            let whom = R.stem((of.group(1) ?? "").pyLower), role = R.stem(Py.split((of.group(2) ?? "").pyLower).last ?? "")
+            var called = Set<String>()
+            for id in (index.postings[whom] ?? []).intersection(index.postings[role] ?? []) {
+                for pair in R.namesOfRoles(R.unwrapped(index.entries[id]?.fact.text ?? "")) where pair.role == role { called.insert(pair.name) }
+            }
+            called.remove(whom)
+            if !called.isEmpty { return called }
+        }
         let roles = Set(R.someoneByRole.finditer(message).compactMap { Py.split(($0.group(0) ?? "").pyLower).last.map { R.stem($0) } })
         let kin = named.union(roles.intersection(R.kinStems))
         if kin.isEmpty && !(!roles.isEmpty && R.latestAsked.test(message)) && !R.whoAsked.test(message) { return [] }
@@ -124,7 +141,7 @@ extension MemoryStore {
                 let next = order[i + 1]
                 let text = index.entries[next.id]?.fact.text ?? ""
                 guard next.at - order[i].at <= R.pronounMinutes * 60,
-                      R.ofThem.match(text) != nil || (R.himOrHer.test(text) && !R.isAnothers(R.firstPerson.sub(text, " "))) else { break }
+                      R.ofThem.match(text) != nil || (R.himOrHer.test(text) && !R.isAnothers(R.firstPerson.sub(R.seenBy.sub(text, ""), " "))) else { break }
                 for w in asked.who where asked.has(order[i].id, w) { asked.marked[w, default: []].insert(next.id) }
                 i += 1
             }
@@ -145,7 +162,8 @@ extension MemoryStore {
             }
             if let found { out.append(found) }
         }
-        return out + newest(index.persons)
+        let people = newest(index.persons), loves = people.filter { MemoryRules.theirLove.test($0.text) }
+        return out + loves + people.filter { f in !loves.contains { $0.key == f.key } }
     }
 
     /// memory.py `_done_since`: for each event of theirs in `shown` that has come: the later note that says it is done,
@@ -166,38 +184,112 @@ extension MemoryStore {
         return out
     }
 
+    /// memory.py `_ended`: for each note among the first two that says what they do ("I swim at the baths saturdays"), the
+    /// newest later one of theirs that says it has ended, by a word few notes have ("baths are shut till winter").
+    func ended(_ asked: MemoryAsked, _ strong: [MemoryFact], _ df: [String: Int]) -> [(old: String, new: MemoryFact)] {
+        typealias R = MemoryRules
+        let words = Set(asked.query.map(\.0)), topics = words.filter { $0.hasPrefix("#") }.subtracting(R.manyTrue)
+        var out: [(old: String, new: MemoryFact)] = []
+        if topics.isEmpty { return out }
+        for old in strong.prefix(2) where old.key.hasPrefix("life:") {
+            guard let id = asked.index.byKey[old.key], topics.contains(where: { asked.has(id, $0) }) else { continue }
+            let ids = asked.stems(id).filter { !$0.hasPrefix("#") && !words.contains($0) && df[$0, default: 0] <= R.rareIn }
+                .reduce(into: Set<Int64>()) { $0.formUnion(asked.facts(with: $1)) }
+            let later = ids.compactMap { asked.index.entries[$0] }.filter { e in
+                e.fact.at > old.at && e.fact.key.hasPrefix("life:") && R.endedSaid.test(e.fact.text) && !R.isAnothers(e.fact.text)
+            }
+            if let new = later.max(by: { $0.fact.at != $1.fact.at ? $0.fact.at < $1.fact.at : $0.id > $1.id }) { out.append((old.key, new.fact)) }
+        }
+        return out
+    }
+
+    /// A note as `earlier` compares it: each thing read from its words is read once, when first asked.
+    private final class Compared {
+        typealias R = MemoryRules
+        let fact: MemoryFact, stems: Set<String>, score: Double, day: MemoryDay
+        init(_ fact: MemoryFact, stems: Set<String>, score: Double, day: MemoryDay) {
+            self.fact = fact
+            self.stems = stems
+            self.score = score
+            self.day = day
+        }
+        private func found(_ rule: PyRegex) -> Set<String> {
+            Set(rule.finditer(fact.text).map { R.stem(($0.group(1) ?? "").pyLower) })
+        }
+        lazy var values = R.values(fact.text)
+        lazy var whose = R.whose(fact.text)
+        lazy var called = found(R.calledName)
+        lazy var gone = found(R.noTrace)
+        lazy var things = found(R.theThing)
+        lazy var putsRight = R.putsRight.test(fact.text)
+        lazy var news = R.news.test(fact.text) || R.forGood.test(fact.text) || putsRight
+        lazy var newNow = R.newNow.test(fact.text)
+        lazy var aNew = R.aNew.test(fact.text)
+        lazy var anHour = R.anHour.test(fact.text)
+        lazy var money = R.moneySaid.test(fact.text)
+        lazy var left = R.leftNow.test(fact.text)
+        lazy var putThere = R.putThere.test(fact.text)
+        var event: String { fact.eventOn ?? "" }
+    }
+
+    /// Whether `new`, a later note, is how it is now, and `old` how it was, for what is asked (the body of memory.py `_earlier`).
+    private func follows(_ new: Compared, _ old: Compared, _ asked: MemoryAsked, _ words: Set<String>, place: Bool, howMuch: Bool) -> Bool {
+        typealias R = MemoryRules
+        let who = asked.who
+        var both = old.stems.intersection(new.stems).subtracting(R.manyTrue)
+        if both.isEmpty { return false }  // nothing in common: none of what follows holds
+        var shares = both.filter { !$0.hasPrefix("#") }
+        let theirs = !who.isDisjoint(with: both), nearly = new.score >= 0.8 * old.score - R.near
+        if !asked.newestOn.isDisjoint(with: both), who.isEmpty || theirs, nearly { return true }
+        let turned = new.newNow || (shares.subtracting(who).count >= 2 && new.aNew)  // "new skylight's in on the caravan"
+        // "Thea's having a baby, due the 11th of july" stands whatever else is said of the baby
+        if !old.event.isEmpty && new.event.isEmpty && !new.news && !turned && !new.anHour { return false }
+        let daysDiffer = theirs && !old.event.isEmpty && !new.event.isEmpty && old.event != new.event
+        both.subtract(who)  // a name both notes give is not a thing they share
+        shares.subtract(who)
+        let askedOf = !both.isDisjoint(with: words)
+        if daysDiffer && !askedOf && nearly { return true }  // "Dad's coming on Friday the 9th", then "he'll arrive the 17th"
+        if both.isEmpty { return false }
+        let one = old.whose, other = new.whose, ofIt = old.called.contains(other)
+        let differ = R.differ(old.values, new.values)
+        let same = (one == other && !one.isEmpty) || theirs || ofIt
+        // "Dilys is getting married, the 19th of june", "the wedding's the 3rd of july": another day for it; else "birthday"
+        // and its topic are one thing in common, unless it is the same one's
+        let shared = daysDiffer || (theirs && differ) ? 2 : same ? both.count : shares.count
+        let apart = one != other && !one.isEmpty && !other.isEmpty
+        if howMuch, askedOf, !apart, old.money, new.money { return true }  // "he quoted £2,300 for the roof", then "£3,100 all in"
+        // "Morven's chucked the dentist's"; "not a trace of that limp"
+        if !shares.isEmpty && ((theirs && new.left) || !new.gone.isDisjoint(with: shares)) { return true }
+        if !askedOf { return false }
+        let placed = place && new.putThere && !shares.isDisjoint(with: words), oneOnly = !both.isDisjoint(with: R.oneTrue)
+        if !(shared >= 2 || placed || ((new.news || oneOnly) && both.contains { $0.hasPrefix("#") })) { return false }
+        if !new.news && !placed && !oneOnly && !differ && !turned { return false }
+        if new.score < (new.news || placed || turned ? 0.5 : 0.8) * old.score - R.near { return false }
+        // "my dentist's on 14 April" and "Jory's got the dentist" are two things; "Rafe's borrowed the tent": the tent, not one of Rafe's
+        return !apart || theirs || ofIt || (placed && !new.things.isDisjoint(with: shares.intersection(words)))
+    }
+
     /// memory.py `_earlier`: the notes of theirs a later one on the same thing follows: it answers the question about as
     /// well, and they have two words or topics in common ("tea, two sugars", then "no sugar in my tea"), or one when the
-    /// later says it changed. They are given with their day. Asked the latest on someone, all but the newest.
-    func earlier(_ asked: MemoryAsked, _ facts: [MemoryFact], _ score: [Int64: Double], core: [MemoryFact]) -> Set<String> {
+    /// later says it changed. Asked where a thing is (`place`), two places for the same thing are enough. They are given
+    /// with their day. Asked the latest on someone, all but the newest.
+    func earlier(_ asked: MemoryAsked, _ facts: [MemoryFact], _ score: [Int64: Double], core: [MemoryFact], place: Bool = false,
+                 howMuch: Bool = false) -> Set<String> {
         typealias R = MemoryRules
-        struct Note { let fact: MemoryFact; let stems: Set<String>; let values: Set<String>; let score: Double; let day: MemoryDay }
         let words = Set(asked.query.map(\.0))
-        let notes = facts.compactMap { f -> Note? in
+        let notes = facts.compactMap { f -> Compared? in
             guard let id = asked.index.byKey[f.key] else { return nil }
-            return Note(fact: f, stems: asked.stems(id), values: asked.latest ? [] : R.values(f.text), score: score[id] ?? 0, day: day(f.at))
+            return Compared(f, stems: asked.stems(id), score: score[id] ?? 0, day: day(f.at))
         }
         var out = Set<String>()
         let said = notes.filter { $0.fact.key.hasPrefix("life:") }
         for old in said {
-            for new in asked.latest ? said : notes where !["person", "learned"].contains(new.fact.kind) {
-                if new.fact.at <= old.fact.at || (new.day == old.day && (asked.latest || !R.putsRight.test(new.fact.text))) { continue }
-                if !asked.latest {
-                    let both = old.stems.intersection(new.stems)
-                    if both.isDisjoint(with: words) { continue }
-                    let news = R.news.test(new.fact.text) || R.forGood.test(new.fact.text) || R.putsRight.test(new.fact.text)
-                    if both.count < 2 && !(news && both.contains { $0.hasPrefix("#") }) { continue }
-                    if !news && !(!old.values.isEmpty && !new.values.isEmpty && old.values != new.values) && !R.newNow.test(new.fact.text) { continue }
-                    if new.score < (news ? 0.5 : 0.8) * old.score - R.near { continue }
-                    let one = R.whose(old.fact.text), other = R.whose(new.fact.text)
-                    if one != other, asked.who.isDisjoint(with: both), !one.isEmpty, !other.isEmpty,
-                       !R.calledName.finditer(old.fact.text).contains(where: { R.stem(($0.group(1) ?? "").pyLower) == other }) {
-                        continue  // "my dentist's on 14 April" and "Jory's got the dentist" are two things
-                    }
-                }
-                out.insert(old.fact.key)
-                break
+            let later = (asked.latest ? said : notes).contains { new in
+                if ["person", "learned"].contains(new.fact.kind) || new.fact.at <= old.fact.at { return false }
+                if asked.latest { return new.day != old.day }
+                return (new.day != old.day || new.putsRight) && follows(new, old, asked, words, place: place, howMuch: howMuch)
             }
+            if later { out.insert(old.fact.key) }
         }
         if asked.who.isEmpty {  // where they work or live now is a fact she keeps by itself
             for (topic, key) in [("#job", "work"), ("#home", "home")] where words.contains(topic) {

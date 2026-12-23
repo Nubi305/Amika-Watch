@@ -1007,12 +1007,37 @@ public enum MemoryRules {
 
     static func feels(_ text: String) -> Bool { feelsRule.test(text) }
 
+    /// "60 quid a month into savings from now on" is not of the "312 quid" a saw cost: how much of it is not what it is about.
+    static let measures = stems("""
+        quid pound pounds euro euros dollar dollars penny pence half hour hours minute minutes second seconds mile miles metre metres \
+        kilo kilos gram grams pint pints percent dozen couple hundred thousand
+        """)
+    /// "New number for the gate, 9042, who are they keeping out?" tells and then asks: what it tells is kept.
+    static let thenAsks = PyRegex(#",\s+(?:(?:and|but|so)\s+)?(?:who|what|why|how|when|where|which|whose|is|are|do|does|did|can|could|should|shall|will|would|isn't|aren't|eh|right|innit|you know)\b[^,]*(?:,[^,]*)?\?+$"#, ignoreCase: true)
+    static let asksFirst = PyRegex(#"^\W*(?:(?:and|but|so|ok|okay|hey|oh|well|amika)\W+)*(?:who|what|why|how|when|where|which|whose|is|are|am|was|were|do|does|did|can|could|should|shall|will|would|have|has|had|if|unless|remind|tell|any)\b"#, ignoreCase: true)
+    /// "Back's gone again. Only thing that fixes it is ...", "Why a middle name? Mine's Isla": of the sentence just before.
+    static let ofTheLast = PyRegex(#"^\W*(?:(?:and|but|so)\s+)?(?:(?:the\s+)?only\s+thing|mine(?:'s|\s+is)|ours\s+(?:is|are))\b"#, ignoreCase: true)
+
+    /// memory.py `_told_of`: the part of a sentence that tells, when it ends by asking; "" for one that only asks.
+    static func toldOf(_ sentence: String) -> String {
+        guard let m = thenAsks.search(sentence), !asksFirst.test(sentence) else { return "" }
+        let told = String(sentence[..<m.start])
+        return stems(told).subtracting(smallTalk).count >= 2 ? told : ""
+    }
+
     /// What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`).
     public static func chunksFrom(_ userText: String, limit: Int = 200, skip: [String] = []) -> [String] {
         var out: [String] = []
         var current: [String] = []
-        for sentence in sentences(userText) {
-            if sentence.pyEndsWith("?") || (stems(sentence).subtracting(smallTalk).isEmpty && !feels(sentence)) { continue }
+        var last = ""
+        for said in sentences(userText) {
+            var sentence = said
+            if ofTheLast.test(said), !last.isEmpty, !current.contains(where: { Py.eq($0, last) }), Py.len(last) + 1 + Py.len(said) <= limit {
+                sentence = "\(last) \(said)"
+            }
+            last = sentence
+            if sentence.pyEndsWith("?") { sentence = toldOf(sentence) }
+            if sentence.isEmpty || (stems(sentence).subtracting(smallTalk).isEmpty && !feels(sentence)) { continue }
             if !current.isEmpty && Py.len(current.joined(separator: " ")) + 1 + Py.len(sentence) > limit {
                 out.append(current.joined(separator: " "))
                 current = []

@@ -80,6 +80,8 @@ extension MemoryRules {
         (PyRegex(#"\b("# + nameWord + #")(?:\s*,\s*|\s*\(\s*|\s+)(?:(?i:that's|who's|who\s+is|he's|she's|is|was)\s+)?(?:(?i:my|our|the|a|an)\s+)(?:(?i:new|old|lovely|big|little|older|younger)\s+)?(?i:("# + role + #"))\b(?!')"#), 2, 1),
         (PyRegex(#"\b("# + nameWord + #")\s*,\s*(?i:("# + role + #"))\b(?!')"#), 2, 1),
         (PyRegex(#"\b("# + nameWord + #")'s\s+(?i:my|our|the)\s+(?:(?i:new|old|lovely|big|little|older|younger)\s+)?(?i:("# + role + #"))\b(?!')"#), 2, 1),
+        // "miss pelham, that's Wren's teacher": after what they are called by, a name in small letters is one
+        (PyRegex(#"\b(?i:(?:miss|mr|mrs|ms|dr)\.?\s+([a-z][\w-]+))\s*,\s*(?i:that's|who's|who\s+is|he's|she's)\s+(?:(?i:my|our|the|a|an)|[A-Z][\w-]+'s)\s+(?i:("# + role + #"))\b(?!')"#), 2, 1),
         (PyRegex(#"\b("# + nameWord + #")\b[^.?!,]{0,50},\s*(?i:my|our|the)\s+(?i:("# + role + #"))\b(?=\s*(?:(?i:that\s+is|he\s+is|she\s+is|btw))?\s*(?:[.,!?)]|$))"#), 2, 1),
     ]
     /// A word of their own.
@@ -87,11 +89,23 @@ extension MemoryRules {
     static let mySomeone = PyRegex(#"\b(?:my|our)\s+(?:(?:little|big|older|younger|old|new|lovely|best|ex)\s+)?(?:"# + role + #")\b(?:\s+[A-Z][\w-]+)?"#, ignoreCase: true)
     static let someoneByRole = PyRegex(#"\b(?:"# + role + #"|granddad|grandad|gran|nan|nana)\b"#, ignoreCase: true)
     /// "Posy's birthday is 3 April": a name nobody listed opens it, with a thing only someone has.
-    static let opensWith = PyRegex(#"^\W*(?!(?i:they|it)\b)(?!(?i:that|there|what|who|he|she|here|let|how|when|where)'s)[A-Z][\w-]+(?:'s\s+(?:(?:new|old|big)\s+)?(?:birthday|exam|appointment|operation|surgery|wedding|party|job|car|house|flat|mum|mam|dad|sister|brother|scared|afraid|allergic|volunteering|training|studying|learning|pregnant|expecting|moving|leaving|retiring|got\s+(?:the|an?|his|her|their)\b)|\s+(?:turns|lives|works|likes|loves|hates|wants|moved|said|says|told|thinks)\b)"#)
+    static let opensWith = PyRegex(#"^\W*(?!(?i:they|it)\b)(?!(?i:that|there|what|who|he|she|here|let|how|when|where|everything|everyone|everybody|nothing|something|someone|nobody|work|dinner|lunch|tea|today|tomorrow|tonight|weather|traffic|car|house|boiler|head|life|washing|dog|cat|kettle|phone|laptop|internet|wifi|oven|bus|train|alarm|roof|door|heating|fridge|shower|school|bike|van|telly|back|knee|summer|winter|spring|autumn|christmas|easter)'s)[A-Z][\w-]+(?:'s\s+(?:\w+ing|\w+ed|been|gone|given|taken|left|quit|lost|broken|bought|found)\b|'s\s+(?:(?:new|old|big)\s+)?(?:birthday|exam|appointment|operation|surgery|wedding|party|job|car|house|flat|mum|mam|dad|sister|brother|scared|afraid|allergic|volunteering|training|studying|learning|pregnant|expecting|moving|leaving|retiring|got\s+(?:the|an?|his|her|their)\b)|\s+(?:turns|lives|works|likes|loves|hates|wants|moved|said|says|told|thinks|got\s+(?:an?|the|his|her|their|promoted|engaged|married))\b)"#)
     /// "gave Marguerite my key", "took Posy up the lighthouse": who did it is them.
     static let impliedMe = PyRegex(#"^\W*(?:(?:so|and|just|finally|oh|then)\s+)*(?:gave|took|got|made|went|saw|met|told|rang|phoned|texted|had|picked|bought|lent|walked|helped|paid|fixed|drove|finished|started|found|lost|left|put|sent|booked|visited|dropped|ran|played|cooked|watched|sold)\b(?!\s+(?:is|was|called)\b)"#, ignoreCase: true)
     /// "my dentist's on 14 April" is an appointment of theirs.
     static let seenThere = PyRegex(#"(?<=\bmy )(?:dentist|doctor|gp|vet|optician|physio|hygienist|hairdresser|barber|osteopath|chiropractor|podiatrist|midwife|consultant)\b(?!'s\s+(?:a|called|name)\b)"#, ignoreCase: true)
+    /// "thea's putting 200 a month away": a given name in small letters, that is no other word.
+    static let smallName = PyRegex(#"^\W*(?:(?:so|and|oh|but)\s+)*([a-z][\w-]+)'s\b"#, ignoreCase: true)
+    static let alsoAWord = Set("""
+        basil daisy dale dean drew gene ginger glen heath heather holly iris ivy jade jay lily max miles olive pearl prince princess \
+        reed robin ruby sage sandy sunny victor violet
+        """.split(separator: " ").map(String.init))
+    /// "it's Wren's birthday on the 5th": a thing only someone has, and whose it is.
+    static let thingOf = PyRegex(#"\b(?!(?:car|van|bike|motorbike|house|flat|dog|cat|boat|boss|it|that|there|what|who|he|she|here|let|how|when|where|today|tomorrow|tonight|yesterday|week|month|year|summer|winter|spring|autumn|weekend|everyone|everybody|someone|somebody|nobody|one|else|work|school|company|world|day)'s)([a-z][\w-]+)'s\s+(?:(?!(?:a|an|the|my|our|not|no|got|in|on|at)\b)[\w-]+\s+)?(?:birthday|exam|appointment|operation|surgery|wedding|baby|car|bike|house|flat|storage\s+unit|mot)\b"#, ignoreCase: true)
+    /// Comes first of the people.
+    static let theirLove = PyRegex(#"\bis (?:his|her|their) (?:partner|husband|wife|girlfriend|boyfriend|spouse|fianc[eé]e?)\b"#, ignoreCase: true)
+    /// "vet put him on the scales" is of him.
+    static let seenBy = PyRegex(#"^\W*(?:(?:so|and|the)\s+)*(?:vet|doctor|doc|gp|nurse|dentist|midwife|groomer|teacher)\b(?!')"#, ignoreCase: true)
     static let andMe = PyRegex(#"\b[A-Z][\w-]+\s+and\s+(?:i|me)\b|\b(?:me|i)\s+and\b"#, ignoreCase: true)
     static let placed = PyRegex(#"\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:(?:now|still|just)\s+)?(?:work(?:ing)?|live|living)\s+(?:at|in|on|for|with|above)\b"#, ignoreCase: true)
     static let weWord = PyRegex(#"\b(?:we|we're|we've|we'll|us|our)\b"#, ignoreCase: true)
@@ -109,7 +123,7 @@ extension MemoryRules {
     static let whenPart = PyRegex(#"\b(?:when|while|if|after|before)\s+(?:i|i'm|im|i've|we|we're)\b[^?.!,]*"#, ignoreCase: true)
     static let whoAsked = PyRegex(#"\b(?:who(?:'s|\s+is|\s+was|\s+are)?|called|name)\b"#, ignoreCase: true)
     /// "What's the latest with Sal?", "How's my aunt doing?": the newest word on someone.
-    static let latestAsked = PyRegex(#"\b(?:latest|last|lately|recent(?:ly)?|any\s+news|news|new\s+with|how(?:'s|\s+is|\s+are|\s+has|\s+did)|heard\s+(?:from|about)|up\s+to|getting\s+on|(?:going\s+on|happen(?:ing|ed)|the\s+story)\s+(?:with|to)|did\s+i\s+(?:say|tell|mention))\b"#, ignoreCase: true)
+    static let latestAsked = PyRegex(#"\b(?:latest|the\s+state\s+of|last|lately|recent(?:ly)?|any\s+news|news|new\s+with|how(?:'s|\s+is|\s+are|\s+has|\s+did)|heard\s+(?:from|about)|(?<!get\s)(?<!getting\s)up\s+to|getting\s+on|(?:going\s+on|happen(?:ing|ed)|the\s+story)\s+(?:with|to)|did\s+i\s+(?:say|tell|mention))\b"#, ignoreCase: true)
     static let tellMe = PyRegex(#"^\W*(?:(?:hey|ok|okay|so|amika|please)\W+)*(?:tell|remind)\s+me\s+(?:again\s+)?(?:what|who|when|where|which|how|about|everything|all)\b"#, ignoreCase: true)
     static let thisWeek = PyRegex(#"\bthis\s+week\b(?!\s*end)|\brest\s+of\s+the\s+week\b"#, ignoreCase: true)
     static let nextWeek = PyRegex(#"\bnext\s+week\b(?!\s*end)"#, ignoreCase: true)
@@ -123,9 +137,43 @@ extension MemoryRules {
     static let nextQuestion = PyRegex(#"\?\s+|,?\s+(?:and|also|plus)\s+(?=(?:what|which|when|where|who|how|do|does|did|is|are|am|have|has|can)\b)"#, ignoreCase: true)
     static let allAboutMe = PyRegex(#"\b(?:what|everything|all|anything|tell\s+me)\b[^.?!]{0,30}\b(?:know|remember|learn(?:ed|t)?|got)\s+(?:about|on)\s+me\b"#, ignoreCase: true)
     static let holidays = Set("easter christmas xmas halloween diwali eid ramadan hanukkah passover hogmanay thanksgiving valentine valentines".split(separator: " ").map { stem(String($0)) })
-    static let latestWords = stems("latest last lately recent recently news heard hear happening happened happen doing get getting story mention mentioned keeping holding hold keep feeling feel these days")
+    static let latestWords = stems("latest last lately recent recently news heard hear happening happened happen doing get getting story mention mentioned say said tell told keeping holding hold keep feeling feel these days")
     static let placedStems = stems("work works working live lives living home job new now flat house street road")
     static let pronounMinutes = 180.0
+    static let capitals = PyRegex(#"\b[A-Z]{2,5}s?\b"#)
+    /// "Wren's teacher" is whoever a note says that is, not Wren.
+    static let roleOf = PyRegex(#"\b(?!(?i:what|who|where|when|how|it|that|there|here)'s)([A-Z][\w-]+)'s\s+(?:(?i:new|old)\s+)?(?i:("# + role + #"))\b(?!')"#)
+    static let titleStems = Set(["mr", "mrs", "ms", "dr"].map { stem($0) })  // "Mrs Bell" is not Mrs Hale
+    /// "Who's Pim?": the note that says what someone is to them; "Where does my gran live?": the one that names a place.
+    static let whoIsAsked = PyRegex(#"^\W*(?i:(?:(?:hey|ok|okay|so|remind\s+me|amika)\W+)*who(?:'s|\s+is|\s+was)?)\s+[A-Z][\w-]+(?i:\s+is|\s+was|\W*$|\s+to\s+me)"#)
+    static let whereAsked = PyRegex(#"\bwhere\b|\bwhich\s+(?:town|city|village|place|street)\b"#, ignoreCase: true)
+    static let placeNamed = PyRegex(#"\b(?:in|at|on|to|into|from|near|of|by)\s+(?:the\s+)?(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:January|February|March|April|May|June|July|August|September|October|November|December|Christmas|Easter)\b)[A-Z][a-z]"#)
+    /// On these one thing is true at a time: the later note is how it is now.
+    static let oneTrue: Set<String> = ["#bedroom", "#commute", "#hours"]
+    /// Topics on which many things are true at once: a later note on one does not make an older one old.
+    static let manyTrue: Set<String> = ["#allergy", "#dislike", "#like", "#food", "#fear", "#hobby", "#health", "#pet", "#dog", "#cat", "#sibling",
+                                        "#child", "#herb", "#medicine", "#learning", "#debt", "#present", "#language", "#travel", "#weight", "#back"]
+    /// "The baths are shut till winter": what a later note ends is what the older one says they do there.
+    static let endedSaid = PyRegex(#"\b(?:shut|shuts|closed|closing|shutting|folded|gone\s+bust|cancelled|canceled|scrapped|packed\s+(?:it\s+)?in|disbanded|no\s+longer|stopped)\b"#, ignoreCase: true)
+    static let moneySaid = PyRegex(#"[£$€]\s?\d|\b\d[\d,.]*\s*(?:quid|pounds?|euros?|dollars?|grand|k)\b"#, ignoreCase: true)
+    static let howMuchAsked = PyRegex(#"\bhow\s+much\b|\b(?:cost|costs|costing|price)\b"#, ignoreCase: true)
+    static let noTrace = PyRegex(#"\b(?:not\s+a\s+(?:trace|sign)\s+of|no\s+(?:sign|trace)\s+of|no\s+more|cured\s+of|rid\s+of|over)\s+(?:that|the|her|his|my|their)\s+([\w-]+)"#, ignoreCase: true)
+    static let anHour = PyRegex(#"\b(?:at|to|till|until|for)\s+(?:about\s+)?(?:\d|half|quarter|noon|midday)"#, ignoreCase: true)
+    static let theThing = PyRegex(#"\bthe\s+([\w-]+)"#, ignoreCase: true)
+    static let putThere = PyRegex(#"\b(?:in|at|on|under|behind|inside|by|with|borrowed|lent|moved|took)\b"#, ignoreCase: true)
+    static let leftNow = PyRegex(#"\b(?:chucked|ditched|binned|jacked\s+in|packed\s+in|quit|left)\b"#, ignoreCase: true)
+    static let aNew = PyRegex(#"^\W*new\b"#, ignoreCase: true)
+    static let rareIn = 5  // a word in at most this many notes says which thing a note is of
+    static let answers = 1.4  // how much better a note fits when it has the kind of answer asked for
+
+    /// memory.py `_differ`: whether two notes give another day, or another number: "thursdays" and "25 metres" are two
+    /// kinds of thing.
+    static func differ(_ was: Set<String>, _ now: Set<String>) -> Bool {
+        func isNumber(_ v: String) -> Bool { v.allSatisfy { $0.isASCII && $0.isNumber } }
+        let days = was.filter { !isNumber($0) }, later = now.filter { !isNumber($0) }
+        let count = was.subtracting(days), then = now.subtracting(later)
+        return (!days.isEmpty && !later.isEmpty && days != later) || (!count.isEmpty && !then.isEmpty && count != then)
+    }
     /// What a friend would say first, asked what they know of someone: one note of each, the newest, in this order.
     static let aboutMeTopics = ["#job", "#home", "#partner", "#pet", "#child", "#sibling", "#travel", "#hobby", "#exercise", "#allergy", "#like", "#project"]
     static let strongShare = 0.6  // of the best fit: what answers a question about as well as the best
@@ -176,6 +224,7 @@ extension MemoryRules {
         var said = straight(text)
         if andMe.test(said) || impliedMe.test(said) { return "mine" }
         if opensWith.test(said) { return stem(ownless(token.search(said)?.group(0) ?? "").pyLower) }
+        if let low = smallName.search(said)?.group(1)?.pyLower, givenNames.contains(low), !alsoAWord.contains(low) { return stem(low) }
         said = seenThere.sub(said, " ")
         let someone = mySomeone.search(said) ?? someoneByRole.search(said), me = firstPerson.search(said)
         let name = token.finditer(said).first {
@@ -183,7 +232,7 @@ extension MemoryRules {
             return isCapital(word) && givenNames.contains(folded(ownless(word)).pyLower)
         }
         // the first of them in the text; of two that start together, in this order
-        let starts = [someone, me, name].enumerated().compactMap { i, m in m.map { (at: $0.result.range.location, which: i, match: $0) } }
+        let starts = [someone, me, name, thingOf.search(said)].enumerated().compactMap { i, m in m.map { (at: $0.result.range.location, which: i, match: $0) } }
         guard let first = starts.min(by: { $0.at != $1.at ? $0.at < $1.at : $0.which < $1.which }) else { return "" }
         let word = first.match.group(0) ?? ""
         switch first.which {
@@ -191,6 +240,7 @@ extension MemoryRules {
             let role = someoneByRole.search(word)?.group(0) ?? word
             return Py.split(stem(ownless(role).pyLower)).last ?? ""
         case 1: return "mine"
+        case 3: return stem((first.match.group(1) ?? "").pyLower)
         default: return stem(ownless(word).pyLower)
         }
     }
