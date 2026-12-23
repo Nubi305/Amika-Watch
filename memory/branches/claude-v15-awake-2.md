@@ -61,3 +61,38 @@ Tried: try #require(V.leaveBody(...)) (unverified) style calls in KeptLinesTests
 A weekly leave nudge with the same fingerprint, 7 days after last week's, passes the gate (decision .pass). The test expecting .skip(.duplicate) failed: Expectation failed at ProactiveGateTests.swift:129 (L578). The duplicate rule only applies inside Self.repeatWindow. Worked: the test uses this week's nudge a few minutes earlier (17:15 instead of 17:20), which is the real repeat case (L590, L594).
 
 <!-- librarian {"since":"2026-12-23","evidence":["a3106984:L578 tool","a3106984:L583 tool","a3106984:L589 agent","a3106984:L590 agent"],"by":["claude-code"]} -->
+
+## F-ci-84900 awake-2 gate 2 failed once on a her-messages wait under load
+In awake-2 (claude/v15-awake-2) gate 2 exited 1 on her-messages test `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread`, which waits 300 s under load. Not yet confirmed as load-flaky; gate 4 was running. If it fails again, record the cause before calling it flaky.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-84905 Awake-2 day's room: what they asked for takes room; her own lines still to ring give way
+Decision: what they asked for (a habit check-in, a leave nudge, a note she was asked to keep) is never held by the daily budget, and it takes room in its day. Her own lines still to ring that give way to it are withdrawn from the ledger and removed from pending notifications (ProactiveGate.check; PhoneProactive). A line that has already rung keeps its count.
+Why: the lead, 2026-12-23: a made-up day carried 8 of her lines, 4 counted and 4 not; "8 on one day is over it: find why and hold it" (D-27809, default 4).
+Rejected: counting every kind in the planner's day total via `takesRoom`; it failed a pinned habits test (see the tests finding), so the planner count was reverted to `counted`.
+Result, 200 made-up days (three seeds printed): counted lines never over 4 a day; all her lines that rang: most in one day 7, days over the budget up to 39 of 200 on the last seed printed, of which asked-for lines alone were over on 2.
+Why the gate rule is kept: it breaks no pinned test; only the planner's count change (takesRoom (unverified)) failed one, so only that part was reverted.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["a3106984:L887 agent","a3106984:L905 agent","a3106984:L914 agent","a3106984:L915 tool","a3106984:L946 tool","a3106984:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-84901 HerMessagesSlowScreenTests fails under a full gate run but passes alone
+Gate 2 failed `HerMessagesSlowScreenTests.swift:46` `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread()` with `Expectation failed: (state?.settings.contacts.first { $0.id == "c-sam" }?.flagged → nil) == true`. Run alone three times (`swift test --filter "HerMessagesSlowScreen"`) it passed 3 of 3. Treated as load flakiness on a 300 s wait, not reproduced alone.
+Unsure (self-check): The note states as the treatment that the failure is load flakiness on a 300 s wait, but the transcript only shows this as a conditional guess in the checkpoint ("if it fails ... again, that test is load-flaky"); the test's own comment at L757 attributes the wait to iOS's unanswered notification que The transcript: "that test is load-flaky (300 s wait), not awake-2's" (L974).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["a3106984:L752 tool","a3106984:L758 tool","a3106984:L974 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-84900 Fresh install: her first-word plan writes 0 of her own lines a day on the app's defaults
+On the app's defaults the first-word plan (`SpeaksFirstPlan.eventLinesDefault = false`, round-7 ruling F-rules-01) wrote 0 of her own lines in a made-up week: [0, 0, 0, 0, 0, 0, 0]. With the event-lines switch on it wrote 1 a day: [1, 1, 1, 1, 1, 1, 1]. Budget 4. Measured in the awake-2 harness (AwakeSimTests); the agent's draft report puts this at the top.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L929 tool","a3106984:L946 tool"],"by":["claude-code"]} -->
+
+## F-tests-84901 Delete All's store-list test fails on any new `center.add(` in AmikaPhone sources
+Gate 1 failed AmikaCore's DeleteAllTests `everyStoringCallInTheAppsIsAListedStore()` with `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Services/PhoneLeaveTime.swift .add(UNNotificationRequest", "AmikaPhone/Services/PhoneLeaveTime.swift center.add("]) == []`. The leave follow-up called `center.add` directly. Fix: book it through the listed path in PhoneProactive. Focused `swift test --filter "DeleteAll|LeaveAnswers"`: 88 tests passed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L701 tool","a3106984:L706 agent","a3106984:L716 tool","a3106984:L731 agent"],"by":["claude-code"]} -->
+
+## F-tests-84902 Counting every line kind in the planner's day total breaks a pinned habits test
+Changing the planner's `spent` count to `takesRoom` kinds failed `aCheckInIsAskedForAndPassesTheGateEveryDay` at HabitsTests.swift:148 with `(ledger.spent(on: at(2027, 3, 1, 12), calendar: cal, now: at(2027, 3, 1, 8)) → 1) == 0`. Reverted (L905). The gate rule change alone broke none of 350 related tests (L853).
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L853 tool","a3106984:L897 tool","a3106984:L905 agent"],"by":["claude-code"]} -->
