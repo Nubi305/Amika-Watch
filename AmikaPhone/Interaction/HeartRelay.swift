@@ -60,6 +60,8 @@ struct MomentsSettingsSection: View {
     @AppStorage(PhoneBirthdays.contactsKey) private var datesFromContacts = false
     /// her-morning step 4: her visit to the Lock Screen (off until they turn it on), and its time.
     @AppStorage(LockVisit.switchKey) private var lockVisit = false
+    /// speaks-up (D-27851): her lines about things they told her; one switch, on by default.
+    @AppStorage(SpeaksFirstPlan.eventLinesKey) private var eventLines = SpeaksFirstPlan.eventLinesDefault
     @AppStorage(LockVisit.minutesKey) private var visitMinutes = LockVisit.defaultMinutes
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
@@ -90,6 +92,12 @@ struct MomentsSettingsSection: View {
                 .font(.footnote)
                 .foregroundStyle(.amikaText)
                 .accessibilityIdentifier("momentMorningCheckInLine")
+            Toggle(SpeaksFirstPlan.eventLinesTitle, isOn: $eventLines)  // speaks-up: what it does now, in either state
+                .accessibilityIdentifier("speaksUpToggle")
+            Text(SpeaksFirstPlan.eventLinesFooter(on: eventLines))
+                .font(.footnote)
+                .foregroundStyle(.amikaText)
+                .accessibilityIdentifier("speaksUpLine")
             Toggle(LockVisit.switchTitle, isOn: $lockVisit)
                 .accessibilityIdentifier("lockVisitToggle")
             if lockVisit {
@@ -517,8 +525,11 @@ enum SpeaksFirstPhone {
                                        hideWords: hideWords, on: asksOn, flaggedTurns: PhoneHands.shared.flaggedTurns, care: sore)
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
-                                                                                                      asked: book.ledger.askedKeys) },
-                                              macCounts: macCounts(model: model, now: now),  // her lines about their things: off in AmikaCore (F-rules-01)
+                                                                                                      asked: book.ledger.askedKeys,
+                                                                                                      ledger: book.ledger) },
+                                              macCounts: macCounts(model: model, now: now),  // a Mac that answers keeps the one count
+                                              // speaks-up (D-27851): her lines about their things, on unless switched off
+                                              eventLines: SpeaksFirstPlan.eventLines(UserDefaults.standard.object(forKey: SpeaksFirstPlan.eventLinesKey) as? Bool),
                                               afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
                                               spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
                                               // round 4: each dated thing of theirs within 7 days books its own mornings
@@ -539,7 +550,7 @@ enum SpeaksFirstPhone {
             // her visit to the Lock Screen greets them that morning: nothing for her mind to write
             if slot.kind == .morning, !PhoneProactive.ledger.greetings(.visit, on: slot.fireDate, calendar: .current, now: now).isEmpty { continue }
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
-                                                        asked: book.ledger.askedKeys)
+                                                        asked: book.ledger.askedKeys, ledger: book.ledger)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked.
             // (After a flag only a model gave its check-in is the one line, while it is still due.)
@@ -581,7 +592,7 @@ enum SpeaksFirstPhone {
             slot.fireDate = at
             await schedule(slot, text: text, raw: written.raw, hers: written.hers, now: now,
                            about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level,
-                           greeting: greeting, factsAt: factsAt)
+                           greeting: greeting, factsAt: factsAt, topic: written.topic, aboutKey: written.aboutKey)
         }
         if !gaveWay { lastWrite = now }
         #endif
@@ -642,7 +653,8 @@ enum SpeaksFirstPhone {
     /// when it refused or did not answer (it uses none of the day's lines), and in her ledger only once booked.
     private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
                                  about: String? = nil, aboutOn: String? = nil, level: NotificationInterruption = .active,
-                                 greeting: String? = nil, factsAt: Date? = nil) async {
+                                 greeting: String? = nil, factsAt: Date? = nil, topic: String? = nil,
+                                 aboutKey: String? = nil) async {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
         content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
@@ -664,7 +676,7 @@ enum SpeaksFirstPhone {
         }
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: hers,
                                      threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn,
-                                     greeting: greeting, factsAt: factsAt), now: now)
+                                     greeting: greeting, factsAt: factsAt, topic: topic, aboutKey: aboutKey), now: now)
     }
 
     /// Her line for today that has rung, for the Morning view (nil: none yet today).

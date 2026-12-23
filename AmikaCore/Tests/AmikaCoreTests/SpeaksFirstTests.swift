@@ -330,7 +330,8 @@ struct SpeaksFirstWriterTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
         // speaks-first: a thing of theirs on the ring's day, so her morning has something to open with (phone-eval's round)
-        if opener { _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08") }
+        // speaks-up (D-27851): a thing they told her in their own words (her memory's own rule keeps the sentence)
+        if opener { _ = try store.learnFrom("I have a long walk planned with my dog on Tuesday.", at: at(2026, 12, 7, 19, 0).timeIntervalSince1970) }
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
         return (BrainPhoneTurn(session: session, screen: BrainPhraseScreen()), store)
@@ -356,17 +357,19 @@ struct SpeaksFirstWriterTests {
         #expect(SpeaksFirstGate.check("Thinking of you.", kind: .checkIn, thread: nil, known: []) != .pass("Thinking of you."))
     }
 
-    @Test func herMorningLineIsBookedAsHers() async throws {
+    @Test func herMorningLineIsHerMindsInsideTheFrame() async throws {
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let model = SaysModel(#"[casual_smile]"Good morning, you. I hope today is gentle with you.""#)
+        let line = "Thinking of you and your long walk today."
+        let model = SaysModel("[casual_smile]\"\(line)\"")
         let (turn, _) = try turn(model, clock: clock)
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                                     calendar: cal, clock: .twelve, seed: 0)
-        // round 3: the code's form with their thing (the helper's walk on the ring day); her mind is not asked
-        let line = "Good morning. Thinking of you today, with your long walk."
-        #expect(written.hers && written.text == line)
-        #expect(model.prompts.isEmpty)
+        // D-27851: her mind writes the line inside the frame (their sentence, the day word), and the check passes it
+        #expect(written.hers && written.text == line && written.by == "mind" && written.failed.isEmpty, "\(written.failed)")
+        #expect(written.topic == "today" && written.pick?.source.eventOn == "2026-12-08")
+        #expect(model.prompts.count == 1)
+        #expect(model.prompts.last?.last?.content.contains("\"I have a long walk planned with my dog on Tuesday.\"") == true)  // their sentence, whole
         // Not said yet: in neither her history nor her memory until it rings.
         #expect(turn.session.history.isEmpty)
         #expect(written.raw == BrainReply.tagged([BrainSegment(line, BrainRules.defaultEmotion)]))
@@ -379,20 +382,34 @@ struct SpeaksFirstWriterTests {
         let (turn, store) = try turn(model, clock: clock)
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                                     calendar: cal, clock: .twelve)
-        // round 3: no model text in a first word, so no deed of hers can be booked; the line is the code's form
-        #expect(model.prompts.isEmpty && written.hers && written.dropped.isEmpty)
-        #expect(written.text?.contains("your long walk") == true && written.text?.contains("alarm") == false)
-        // the gate still drops a deed, as the backstop it is
-        #expect(SpeaksFirstGate.check("Morning! I set an alarm so you won't be late.", kind: .morning, thread: nil, known: []) == .drop("deed"))
+        // D-27851: her mind is asked twice; a deed of hers is dropped both times and the fixed line of the same kind is
+        // sent, their sentence whole: the day is never silent and no deed is booked
+        #expect(model.prompts.count == 2 && written.hers && written.dropped.isEmpty && written.by == "fixed")
+        #expect(written.failed.map(\.why) == ["deed", "deed"])
+        #expect(written.text == "You told me: \"I have a long walk planned with my dog on Tuesday.\" That's today. I'm thinking of you.")
+        #expect(written.text?.contains("alarm") == false)
         #expect(turn.session.history.isEmpty)
         #expect(try store.recentTurns(12).isEmpty)
+    }
+
+    @Test func aParaphraseHerMemoryWroteIsNeverNamedOrQuoted() async throws {
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SaysModel(#"[casual_smile]"Thinking of you and your long walk today.""#)
+        let (turn, store) = try turn(model, clock: clock, opener: false)
+        // a row in her memory's words, not theirs: the thing is named in their own kept words or not at all
+        _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08")
+        let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
+                                                    calendar: cal, clock: .twelve)
+        #expect(written.text == nil && written.dropped == "no opener" && model.prompts.isEmpty)
+        #expect(SpeaksUpToday.bearing(store, now: at(2026, 12, 8, 8, 0), calendar: cal).isEmpty)
     }
 
     @Test func aFollowUpAsksAboutHisThingOnceAndHerMemoryMarksItAsked() async throws {
         let clock = Clock()
         clock.now = at(2026, 12, 7, 10, 0).timeIntervalSince1970  // Monday: they tell her
         let model = SaysModel(#"[casual_smile]"How did the job interview go?""#)
-        let (turn, store) = try turn(model, clock: clock)
+        let (turn, store) = try turn(model, clock: clock, opener: false)
         _ = try (turn.session.memory as! MemoryStoreBrainMemory).keepOrThrow(
             BrainKeptTurn(turnId: "t1", text: "I have a job interview on Wednesday.", reply: "Good luck!", raw: #"[casual_happy]"Good luck!""#))
         clock.now = at(2026, 12, 10, 12, 0).timeIntervalSince1970  // Thursday: its day has come
@@ -402,9 +419,10 @@ struct SpeaksFirstWriterTests {
         let slot = SpeaksFirstSlot(kind: .followUp, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.followUp, on: fire, calendar: cal),
                                    thread: thread)
         let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
-        // round 3: the day after its day, the code's ask with their words; her mind is not asked
-        #expect(written.hers && written.text == "How did your job interview go?", "\(written.dropped)")
-        #expect(written.slot.thread?.key == thread.key && model.prompts.isEmpty)
+        // D-27851: the day after its day her mind asks, in the frame, with their words; nothing they said since bears
+        // on it, so the one prompt is the line's
+        #expect(written.hers && written.text == "How did the job interview go?" && written.by == "mind", "\(written.dropped) \(written.failed)")
+        #expect(written.slot.thread?.key == thread.key && model.prompts.count == 1)
         // Nothing is marked asked until the line rings (a line that never rings asks nothing).
         #expect(SpeaksFirstWriter.dueThread(store)?.key == thread.key)
         let kept = try store.recentTurns(12)
@@ -418,7 +436,7 @@ struct SpeaksFirstWriterTests {
         #expect(filed.map(\.identifier) == [slot.identifier])
         #expect(SpeaksFirstWriter.dueThread(store) == nil)
         #expect(book.ledger.askedThreads == [thread.key])
-        #expect(turn.session.history.last?.reply == "How did your job interview go?")
+        #expect(turn.session.history.last?.reply == "How did the job interview go?")
     }
 }
 

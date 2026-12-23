@@ -23,7 +23,8 @@ public enum SpeaksUpWriter {
         return SpeaksUp.candidates(kind: kind, ring: ring, calendar: calendar, dated: found.dated, said: said,
                                    heard: SpeaksFirstWriter.heard(store), notes: SpeaksFirstWriter.notes(store),
                                    people: ((try? store.people()) ?? []).map(\.name), care: CareSubjects.read(store),
-                                   past: past, flaggedKeys: (try? store.flaggedFacts()) ?? [])
+                                   past: past, flaggedKeys: (try? store.flaggedFacts()) ?? [],
+                                   own: facts.filter { $0.kind == "said" }.map(\.text))
     }
 
     enum Asked { case text(String), cancelled, failed }
@@ -40,6 +41,8 @@ public enum SpeaksUpWriter {
         } catch {
             return Task.isCancelled ? .cancelled : .failed
         }
+        // a cancelled task's stream ends as a finished one does: what it gave is no line of hers (a turn of theirs began)
+        if Task.isCancelled { return .cancelled }
         return .text(raw)
     }
 
@@ -51,6 +54,7 @@ public enum SpeaksUpWriter {
                       asked: Set<String>, ledger: SpeaksFirstLedger?, seed: Int?) async -> SpeaksFirstWritten? {
         let nothing = slot.kind == .morning ? "no opener" : "no thread"
         let picks = candidates(store, kind: slot.kind, ring: slot.fireDate, calendar: calendar, asked: asked, ledger: ledger)
+        if Task.isCancelled { return nil }
         guard !picks.isEmpty else { return SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: nothing) }
         let heard = SpeaksFirstWriter.heard(store)
         var standing: [String] = []

@@ -439,7 +439,17 @@ final class PhoneHands {
             if ProcessInfo.processInfo.arguments.contains("-AmikaUITestSlowHands") {  // StreamingUITests: time to press Stop
                 try? await Task.sleep(for: .seconds(20))
             }
-            return await OffMain.read(within: AwaitBound.personalRead, make) ?? HandsReply(text: HandsLine.calendarSlow)
+            let answer: HandsReply? = await OffMain.read(within: AwaitBound.personalRead, make) ?? HandsReply(text: HandsLine.calendarSlow)
+            guard var reply = answer else { return nil }
+            // speaks-up (D-27851): with no calendar to read, what they told her of that day first, the permission line
+            // as its second half; nothing in a care episode
+            #if canImport(MindLlama)
+            if !careEpisode {
+                let store = (PhoneHerMind.shared.turn?.session.memory as? MemoryStoreBrainMemory)?.store
+                reply.text = SpeaksUpToday.said(reply.text, asked: said, store: store, now: asked, calendar: .current)
+            }
+            #endif
+            return reply
         }
         guard var reply = await decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if isStopped(turnId) { return nil }  // Stop while it was read: no prompt of iOS's comes up after it

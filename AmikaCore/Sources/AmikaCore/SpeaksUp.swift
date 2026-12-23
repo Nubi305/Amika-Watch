@@ -168,6 +168,20 @@ public enum SpeaksUp {
         return heard.contains { $0.at >= from && (MemoryRules.distress.test($0.text) || MemoryRules.low.test($0.text)) }
     }
 
+    /// Letters and digits only, lower case, single spaces: how a kept sentence is matched to what they said.
+    static func fold(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: "’", with: "'")
+            .split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") }).joined(separator: " ")
+    }
+
+    /// The kept sentence is the person's own: a turn of theirs holds it word for word, or her memory's own rules kept it
+    /// as said by them (`own`: the facts of kind "said"). A paraphrase ("He has ...") is neither, and is never named or
+    /// quoted (the thing in their own words, or not at all).
+    static func theirs(_ text: String, talk: [String]) -> Bool {
+        let want = fold(text)
+        return !want.isEmpty && talk.contains { $0.contains(want) }
+    }
+
     /// The candidates for a line of `kind` ringing at `ring`, best first: what the closed rules allow. The writer asks
     /// her mind whether each still stands (`standing`) and takes the first that does.
     /// `dated`: their sentences with a day (never a learned paraphrase); `said`: their kept sentences with none;
@@ -175,13 +189,15 @@ public enum SpeaksUp {
     public static func candidates(kind: SpeaksFirstKind, ring: Date, calendar: Calendar, dated: [SpeaksFirstSource],
                                   said: [SpeaksFirstSource] = [], heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
                                   people: [String] = [], care: CareSubjects = .none, past: SpeaksUpPast = SpeaksUpPast(),
-                                  flaggedKeys: Set<String> = []) -> [SpeaksUpPick] {
+                                  flaggedKeys: Set<String> = [], own: [String] = []) -> [SpeaksUpPick] {
         guard kind == .morning || kind == .followUp else { return [] }
         let ringDay = SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar)
         if low(heard, ring: ring) { return [] }
         func nearFlag(_ at: Double) -> Bool { past.flags.contains { abs($0 - at) <= flagWindow } }
+        let talk = (heard.map(\.text) + own).map(fold)
         func usable(_ s: SpeaksFirstSource) -> Bool {
             !s.learned && !flaggedKeys.contains(s.key) && !nearFlag(s.at) && !s.text.contains("?") && s.text.count <= 200
+                && theirs(s.text, talk: talk)
         }
         func spokenToday(_ s: SpeaksFirstSource) -> Bool {
             past.spoken.contains { key, days in
@@ -515,14 +531,16 @@ public enum SpeaksUpToday {
         let care = CareSubjects.read(store)
         var out: [Bearing] = []
         var seen: [SpeaksFirstSource] = []
-        for s in found.dated.filter({ !$0.learned && !flagged.contains($0.key) }).sorted(by: { $0.at < $1.at }) {
+        let own = ((try? store.facts()) ?? []).filter { $0.kind == "said" }.map(\.text)
+        let talk = (heard.map(\.text) + own).map(SpeaksUp.fold)
+        for s in found.dated.filter({ !$0.learned && !flagged.contains($0.key) && SpeaksUp.theirs($0.text, talk: talk) }).sorted(by: { $0.at < $1.at }) {
             guard let on = s.eventOn, on == today || on == SpeaksUp.day(today, 1), !seen.contains(where: { SpeaksUp.same($0, s) }) else { continue }
             seen.append(s)
             if SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 || SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar) { continue }
             out.append(Bearing(when: on == today ? "today" : "tomorrow", text: MemoryRules.oneLine(s.text), sore: SpeaksUp.sore(s.text, care: care)))
         }
-        if let open = found.open, !flagged.contains(open.key), !SpeaksFirstOpening.off(open.text) {
+        if let open = found.open, !flagged.contains(open.key), !SpeaksFirstOpening.off(open.text), SpeaksUp.theirs(open.text, talk: talk) {
             out.append(Bearing(when: "open", text: MemoryRules.oneLine(open.text), sore: SpeaksUp.sore(open.text, care: care)))
         }
         return Array(out.prefix(4))

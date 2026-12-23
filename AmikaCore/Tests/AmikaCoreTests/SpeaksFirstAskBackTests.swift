@@ -81,7 +81,7 @@ struct SpeaksFirstAskBackTests {
         var ledger = SpeaksFirstLedger()
         ledger.add(ask(.day("2026-12-08"), at: at(2026, 12, 7, 10, 0, cal)))
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 10, 1, cal), calendar: cal, settings: settings, ledger: ledger,
-                                       thread: nil, macCounts: false)
+                                       thread: nil, macCounts: false, eventLines: false)
         #expect(d.slots.isEmpty)
     }
 
@@ -89,7 +89,7 @@ struct SpeaksFirstAskBackTests {
         var ledger = SpeaksFirstLedger()
         ledger.add(ask(.day("2026-12-08"), at: at(2026, 12, 7, 10, 0, cal)))
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 10, 1, cal), calendar: cal, settings: settings, ledger: ledger,
-                                       thread: nil, macCounts: false, asksOn: true)
+                                       thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(d.slots.map(\.kind) == [.asked])
         #expect(d.slots.first?.fireDate == at(2026, 12, 8, 18, 10, cal))
         #expect(d.slots.first?.fixed == "You asked me to check in: \"how the interview went\".")
@@ -98,7 +98,7 @@ struct SpeaksFirstAskBackTests {
         ledger.book(SpeaksFirstBooking(identifier: d.slots[0].identifier, kind: .asked, fireDate: d.slots[0].fireDate, hers: true,
                                        text: d.slots[0].fixed ?? ""), now: at(2026, 12, 7, 10, 1, cal))
         let again = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 11, 0, cal), calendar: cal, settings: settings, ledger: ledger,
-                                           thread: nil, macCounts: false, asksOn: true)
+                                           thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(again.slots.isEmpty && again.cancel.isEmpty)
     }
 
@@ -107,17 +107,17 @@ struct SpeaksFirstAskBackTests {
         ledger.add(ask(.day("2026-12-09"), at: at(2026, 12, 7, 10, 0, cal)))
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 12, 0, cal))
         let held = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 12, 5, cal), calendar: cal, settings: settings, ledger: ledger,
-                                          thread: nil, macCounts: false, afterFlag: .checkIn, asksOn: true)
+                                          thread: nil, macCounts: false, eventLines: false, afterFlag: .checkIn, asksOn: true)
         #expect(held.cancelPending && !held.slots.contains { $0.kind == .asked })
         // none was booked: their first turn after the due morning is her chance to ask, and their answer lifts it
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0, cal))
         ledger.askedThem(at: at(2026, 12, 8, 9, 1, cal), calendar: cal)
         let asked = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 2, cal), calendar: cal, settings: settings, ledger: ledger,
-                                           thread: nil, macCounts: false, asksOn: true)
+                                           thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(!asked.slots.contains { $0.kind == .asked }, "asked, not answered yet")
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 4, cal))
         let back = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 5, cal), calendar: cal, settings: settings, ledger: ledger,
-                                          thread: nil, macCounts: false, asksOn: true)
+                                          thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(back.slots.map(\.fireDate) == [at(2026, 12, 9, 18, 10, cal)])
     }
 
@@ -127,7 +127,7 @@ struct SpeaksFirstAskBackTests {
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 12, 0, cal))
         ledger.turnEnded(.clear, at: at(2026, 12, 9, 9, 0, cal))
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 9, 9, 5, cal), calendar: cal, settings: settings, ledger: ledger,
-                                       thread: nil, macCounts: false, asksOn: true)
+                                       thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(d.slots.isEmpty && d.dropAsks == ["a1"])
     }
 
@@ -136,7 +136,7 @@ struct SpeaksFirstAskBackTests {
         ledger.add(ask(.day("2026-12-09"), at: at(2026, 12, 7, 10, 0, cal)))
         ledger.turnEnded(.clear, at: at(2026, 12, 7, 11, 0, cal), asksSpace: true)
         let held = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 11, 5, cal), calendar: cal, settings: settings, ledger: ledger,
-                                          thread: nil, macCounts: false, asksOn: true)
+                                          thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(held.slots.isEmpty && held.dropAsks.isEmpty)
     }
 
@@ -228,7 +228,7 @@ struct SpeaksFirstAskBackTests {
         ledger.add(SpeaksFirstAskBacks.make(id: "p1", thing: nil, day: "2026-12-08", at: nil, tonight: false, after: false, part: nil,
                                             askedAt: at(2026, 12, 7, 10, 0, cal), threads: []))
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 10, 1, cal), calendar: cal, settings: settings, ledger: ledger,
-                                       thread: nil, macCounts: false, asksOn: true)
+                                       thread: nil, macCounts: false, eventLines: false, asksOn: true)
         #expect(d.slots.map(\.fixed) == ["You asked me to check in."])
         #expect(d.slots.map(\.fireDate) == [at(2026, 12, 8, 18, 10, cal)])
     }

@@ -50,7 +50,8 @@ struct SpeaksFirstDeliveryTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
         // speaks-first: a thing of theirs on the ring's day, so her morning has something to open with (phone-eval's round)
-        _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08")
+        // (speaks-up, D-27851: in their own words, as her memory's own rule keeps a sentence of theirs)
+        _ = try store.learnFrom("I have a long walk planned with my dog on Tuesday.", at: at(2026, 12, 7, 19, 0).timeIntervalSince1970)
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
         return (BrainPhoneTurn(session: session, screen: BrainPhraseScreen()), store)
@@ -77,7 +78,8 @@ struct SpeaksFirstDeliveryTests {
         // They talk at 22:00: her line for the morning is not in what her model reads, nor in her memory.
         clock.now = at(2026, 12, 7, 22, 0).timeIntervalSince1970
         try await talk(turn, "Going to bed now.")
-        #expect(!(model.prompts.last ?? []).contains { $0.content.contains("Thinking of you") })
+        #expect(text.contains("long walk"))
+        #expect(!(model.prompts.last ?? []).contains { $0.content.contains(text) })
         #expect(turn.session.history.map(\.reply) == ["Night, then."])
         #expect(try store.recentTurns(12).map(\.replyText) == ["Night, then."])
         // It rings at 07:10; they answer at 07:30: her line goes in at its ring time, directly before their words.
@@ -85,7 +87,7 @@ struct SpeaksFirstDeliveryTests {
         try await talk(turn, "Morning! I did.")
         #expect(turn.session.history.map(\.reply) == ["Night, then.", text, "Night, then."])
         let asked = try #require(model.prompts.last)
-        let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains("Thinking of you") })
+        let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains(text) })
         #expect(her == asked.count - 2)  // her line, then their answer: the last two messages her model reads
         let kept = try store.recentTurns(12)
         #expect(kept.map(\.replyText) == ["Night, then.", text, "Night, then."])
@@ -119,9 +121,14 @@ struct SpeaksFirstDeliveryTests {
         let lock = NSLock()
         private var _stopped = 0
         var stopped: Int { lock.withLock { _stopped } }
+        private var _started = 0
+        /// Lines of hers begun (her mind writing ahead).
+        var started: Int { lock.withLock { _started } }
         init(tokenMs: Int) { self.tokenMs = tokenMs }
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-            let note = messages.last?.content.contains(BrainRules.noteLead) ?? false
+            // a note of hers, or her first word being written (SpeaksUp.instruction's lead)
+            let note = messages.last.map { $0.content.contains(BrainRules.noteLead) || $0.content.contains("This is not a reply") } ?? false
+            lock.withLock { _started += note ? 1 : 0 }
             let ms = tokenMs
             return AsyncThrowingStream { go in
                 let task = Task {
@@ -153,18 +160,26 @@ struct SpeaksFirstDeliveryTests {
     }
 
     @Test func herWritingNeverMakesHimWait() async throws {
-        // round 3: her first word is the code's form, so writing it asks her model nothing and holds their turn up for
-        // no token at all (the earlier measure, a stopped model reply, has nothing left to stop).
+        // D-27851: her mind writes her first word again (a slow model: 60 tokens at 200 ms would hold a turn up 12 s).
+        // A turn of theirs that begins while she writes stops her line at once and is answered; the write gives way
+        // (yielded: tried again when she is idle) and nothing of it is kept.
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
         let model = SlowModel(tokenMs: 200)
         let (turn, _) = try turn(model, clock: clock)
         let fire = at(2026, 12, 8, 7, 10)
         let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
-        let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
-        #expect(!written.yielded && written.text?.contains("your long walk") == true && written.prompt.isEmpty)
-        #expect(model.stopped == 0)
-        #expect(turn.session.history.isEmpty)
+        let box = UncheckedBox(turn), cal = cal
+        let writing = Task { await SpeaksFirstWriter.write(slot, turn: box.value, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve) }
+        for _ in 0..<60_000 where model.started == 0 { try await Task.sleep(for: .milliseconds(10)) }  // R-97200: polled, bounded
+        try #require(model.started == 1)
+        let ms = try await firstWords(turn)
+        #expect(ms < 6000, "their first words came after \(ms) ms")  // far under her line's 12 s
+        let written = await writing.value
+        #expect(written.yielded && written.text == nil)
+        #expect(model.stopped >= 1)
+        await turn.settled()
+        #expect(turn.session.history.count == 1)  // their turn only
     }
 
     @Test func aWriteWaitingItsPlaceGivesWayToo() async throws {

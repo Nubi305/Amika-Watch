@@ -95,7 +95,7 @@ struct SpeaksFirstAskedOnceTests {
                                         open: nil, heard: [], asked: ["thread:1"])?.thing == "piano recital")
     }
 
-    @Test func oneCallWritesTheEveningAndNotTheMorningAfter() async throws {
+    @Test func oneCallNeverWritesTwoLinesAboutOneThingInADay() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
         let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
@@ -108,9 +108,11 @@ struct SpeaksFirstAskedOnceTests {
         let all = await SpeaksFirstWriter.writeAll([slot(.morning, at(2026, 12, 9, 7, 10)), slot(.followUp, at(2026, 12, 8, 18, 10)),
                                                     slot(.morning, at(2026, 12, 8, 7, 10))],
                                                    turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
-        #expect(all.map(\.text) == ["Good morning. Thinking of you today, with your job interview.", "How did your job interview go today?", nil])
+        // D-27851: the morning of its day names it; the same evening is silent (never two lines about one thing in a
+        // day); the morning after asks how it went. Her made-up words name nothing of theirs: the fixed lines go.
+        #expect(all.map(\.text) == ["You told me: \"I have a job interview on Tuesday.\" That's today. I'm thinking of you.", nil, "You told me: \"I have a job interview on Tuesday.\" How did it go?"])
         #expect(all.compactMap(\.slot.thread).count == 1)
-        #expect(model.prompts.isEmpty)
+        #expect(all.map(\.by) == ["fixed", "", "fixed"])
     }
 }
 
@@ -240,7 +242,7 @@ struct SpeaksFirstEventDayTests {
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
                                        macCounts: false, eventLines: true, eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: cal))
         let all = await SpeaksFirstWriter.writeAll(d.slots, turn: turn, now: now, calendar: cal, clock: .twelve, seed: 0)
-        #expect(all.map(\.text) == [nil, "Good morning. Thinking of you today, with your job interview.", "Good morning. How did your job interview go?"])
+        #expect(all.map(\.text) == [nil, "You told me: \"I have a job interview on Thursday.\" That's today. I'm thinking of you.", "You told me: \"I have a job interview on Thursday.\" How did it go?"])
         // called off: no day at all
         try store.addTurn(turnId: "t2", userText: "It's off, they cancelled it", replyText: "", replyRaw: "", kind: "talk", at: clock.now + 60)
         #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal).isEmpty)

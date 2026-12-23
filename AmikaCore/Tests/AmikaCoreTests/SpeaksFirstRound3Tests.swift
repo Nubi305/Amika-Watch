@@ -263,10 +263,11 @@ struct SpeaksFirstSpaceRound3Tests {
         #expect(ledger.spaceAskedAt == nil)
     }
 
-    @Test func theSettingsFooterSaysWhereHerWordsComeFrom() {
-        // round 3: no model text, so the footer never says "from her mind"; since round 7's ruling (F-rules-01) it says
-        // she does not bring up what they told her (SpeaksFirstOffTests)
-        #expect(!SpeaksFirstPlan.footer.contains("her mind") && SpeaksFirstPlan.footer.contains("things you told her"))
+    @Test func theSettingsFooterSaysWhatSheDoesNow() {
+        // D-27851: the switch's footer says what she does in either state; the check-in footer stays its own
+        #expect(SpeaksFirstPlan.eventLinesFooter(on: true).contains("On the morning of something you told her about"))
+        #expect(SpeaksFirstPlan.eventLinesFooter(on: false).contains("doesn't bring up things you told her"))
+        #expect(SpeaksFirstPlan.footer.contains("check-in") && !SpeaksFirstPlan.footer.contains("bring up"))
     }
 
     @Test func thePlanHoldsEveryLineForAFactOrAnEarlierTurn() {
@@ -276,7 +277,7 @@ struct SpeaksFirstSpaceRound3Tests {
     }
 }
 
-@Suite("speaks-first round 3: the writer asks her mind nothing", .serialized)
+@Suite("speaks-up: a line of her mind that fails the check gives way to the fixed line", .serialized)
 struct SpeaksFirstRound3WriterTests {
     let cal = newYork()
 
@@ -284,7 +285,7 @@ struct SpeaksFirstRound3WriterTests {
         SpeaksFirstSlot(kind: kind, fireDate: fire, identifier: SpeaksFirstPlan.identifier(kind, on: fire, calendar: cal), thread: nil)
     }
 
-    @Test func theMorningIsTheFormWithHisWordsAndNoModelText() async throws {
+    @Test func aLineWithoutTheirWordsIsDroppedForTheFixedLineOfTheSameKind() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
         let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
@@ -292,20 +293,22 @@ struct SpeaksFirstRound3WriterTests {
         _ = try store.learnFrom("I have a job interview on Tuesday.", at: clock.now)
         let w = await SpeaksFirstWriter.write(slot(.morning, at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                               calendar: cal, clock: .twelve, seed: 0)
-        #expect(w.hers && w.text == "Good morning. Thinking of you today, with your job interview.", "\(w.dropped)")
-        #expect(model.prompts.isEmpty)               // her mind was never asked
+        // D-27851: her mind is asked (twice); neither line names their thing, so the fixed line of the same kind goes:
+        // their sentence whole, the day word by the code
+        #expect(w.hers && w.by == "fixed" && w.text == "You told me: \"I have a job interview on Tuesday.\" That's today. I'm thinking of you.", "\(w.dropped)")
+        #expect(model.prompts.count == 2 && w.failed.count == 2)
         #expect(w.slot.thread == nil)                // a wish is not an ask
         #expect(w.pick?.relation == .onTheDay && w.pick?.source.eventOn == "2026-12-08")
         #expect(turn.session.history.isEmpty)
-        // the evening of the day asks, once; booked, it is asked: the next morning does not ask again
+        // the evening of its day asks how it went (no time given: it has ended by the evening), once; asked, the
+        // next morning does not ask again
         let e = await SpeaksFirstWriter.write(slot(.followUp, at(2026, 12, 8, 18, 10)), turn: turn,
                                               now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
-        #expect(e.text == "How did your job interview go today?" && e.slot.thread != nil)
+        #expect(e.text == "You told me: \"I have a job interview on Tuesday.\" How did it go?" && e.slot.thread != nil)
         let next = await SpeaksFirstWriter.write(slot(.morning, at(2026, 12, 9, 7, 10)), turn: turn,
                                                  now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve,
                                                  asked: [e.slot.thread?.key ?? ""], seed: 0)
         #expect(next.text == nil && next.dropped == "no opener")
-        #expect(model.prompts.isEmpty)
     }
 
     @Test func aToldOutcomeClosesTheMorningAskAndTheFollowUp() async throws {
