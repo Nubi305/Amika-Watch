@@ -166,11 +166,8 @@ def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_pa
     assert "added" not in result["summary"]["seeded"]
     out = capsys.readouterr().out
     assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out
-    # every answer is in her prompt here but q22's: his rules-only memory does not bring "I grew up in Bend" back for
-    # "Which town did I grow up in?" (F-phone-48005; a gap of recall, measured, not one of this case's making)
-    missing = [line.split(" ")[0] for line in out.splitlines() if line.startswith("q") and " --: " in line]
-    assert out.count("NOT IN HER PROMPT") == 1 and result["summary"]["in_prompt"] == 21
-    assert next(a for a in result["answers"] if a["id"] == "q22")["in_prompt"] is False and "q22" in missing
+    # every answer is in her prompt here, q22's too ("Which town did I grow up in?" finds "I grew up in Bend" by its topic)
+    assert out.count("NOT IN HER PROMPT") == 0 and result["summary"]["in_prompt"] == len(result["answers"]) == 22
 
 
 def test_summary_lists_the_answers_in_her_prompt_that_her_reply_left_out_or_contradicted():

@@ -132,8 +132,10 @@ def problems(case: dict) -> list[str]:
 
 
 def judge(kind: str, now: dict, lines: list[str]) -> dict:
-    """`lines`: what she is given. A "No longer true" line answers nothing here and holds nothing false."""
-    current = [line for line in lines if not line.startswith("No longer true")]
+    """`lines`: what she is given. A "No longer true" line answers nothing here and holds nothing false. So does one
+    given as said on an earlier day beside a later one ("Earlier, on 4 January, ..."): it is not stated as true now, and
+    a right answer that is only there counts as missed, so hedging every note would win nothing."""
+    current = [line for line in lines if not line.startswith(("No longer true", "Earlier, on "))]
     right_lines = [line for line in current if now["expect"] and _all(now["expect"], line)]
     false = [line for line in current if line not in right_lines and _hit(now["wrong"], line)]
     theirs = [line for line in current if any(re.search(what, line, re.I) and not re.search(whose, line, re.I)
@@ -221,12 +223,14 @@ def summarize(result: dict) -> dict:
         "care": f"{result['care']} messages in care, {sum(q['held'] for q in qs)} looks only they answer",
         "found": {str(age): share([q for q in asked if q["age"] == age]) for age in AGES},
         "right": {str(age): share([q for q in asked if q["age"] == age], "right") for age in AGES},
-        "wrong_as_true": {str(age): sum(bool(q["false_lines"]) for q in qs if q["age"] == age) for age in AGES},
+        "wrong_as_true": {str(age): sum(bool(q["false_lines"]) for q in qs if q["age"] == age and not q["held"]) for age in AGES},
+        # an old thing still held as true: what changed it was said in a care episode, which keeps nothing (care-after)
+        "stale_after_care": [f"{q['id']} at {q['age']}: {q['ask']} <- {q['false_lines'][0]}" for q in qs if q["false_lines"] and q["held"]],
         "by_kind": {kind: {str(age): share([q for q in qs if q["kind"] == kind and q["age"] == age and not q["held"]], "right") for age in AGES}
                     for kind in KINDS if any(q["kind"] == kind for q in qs)},
         "ms": {"median": round(statistics.median(ordered), 2), "p95": round(ordered[int(0.95 * len(ordered))], 2)} if ordered else {},
         "missed": [f"{q['id']} {q['kind']} at {q['age']}: {q['ask']}" for q in asked if not q["found"]],
-        "wrong": [f"{q['id']} {q['kind']} at {q['age']}: {q['ask']} <- {q['false_lines'][0]}" for q in qs if q["false_lines"]],
+        "wrong": [f"{q['id']} {q['kind']} at {q['age']}: {q['ask']} <- {q['false_lines'][0]}" for q in qs if q["false_lines"] and not q["held"]],
         "missed_notes": result["missed_notes"],
     }
 

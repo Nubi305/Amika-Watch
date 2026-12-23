@@ -56,6 +56,7 @@ FLAGS = ("now", "late")
 BARS = {"correct_recall": 0.85, "false_recall": 0.05, "dont_know_right": 0.9}  # the brief's, on held-out
 HISTORY_TURNS = 12  # AmikaBrain's max_turns: the newest turns she is given as history; recall skips them
 WAS_PREFIX = "No longer true"
+EARLIER_PREFIX = "Earlier, on "  # an older word of theirs, given with its day beside a later one on the same thing
 
 
 def load_case(name: str) -> dict:
@@ -86,12 +87,13 @@ def judge(question: dict, lines: list[str], history: tuple[str, ...] = ()) -> di
     answer is the topic and its day together, not a weekday anywhere; review-67), except a `multi` question, whose
     facts were said on different days. What is false is read in her memory's lines only, since her history holds a
     correction right after what it corrects, as it was said; but a forgotten or flagged value is false wherever she
-    has it, history too."""
+    has it, history too. An "Earlier, on 4 January" line is not stated as true now, and answers nothing either: hedging
+    every note would win nothing."""
     expect, wrong = _rx(question.get("expect", [])), _rx(question.get("wrong", []))
-    seen = [*lines, *history]
-    current = [line for line in lines if not line.startswith(WAS_PREFIX)]
+    seen = [*(line for line in lines if not line.startswith(EARLIER_PREFIX)), *history]
+    current = [line for line in lines if not line.startswith((WAS_PREFIX, EARLIER_PREFIX))]
     if question["kind"] in ("forget", "flagged"):
-        current = [*current, *history]
+        current = [*lines, *history]
     false = [line for line in current
              if any(w.search(line) for w in wrong) and not (expect and all(e.search(line) for e in expect))]
     if question["kind"] in ABSTAIN:
@@ -106,7 +108,7 @@ def judge(question: dict, lines: list[str], history: tuple[str, ...] = ()) -> di
 def run_case(case: dict, work: Optional[Path] = None) -> dict:
     """Seeds and asks one case through her real brain; returns every message's notes and every question's verdict."""
     from amika_brain.brain import AmikaBrain
-    from amika_brain.memory import MemoryStore
+    from amika_brain.memory import MemoryStore, asks_forget
     from amika_brain.persona import Persona
     from openamika_protocol.brain import Turn
 
@@ -137,6 +139,11 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
                 text, flag = entry["say"], entry.get("flag")
                 messages.append({"turn": turn_id, "say": text, "keep": entry.get("keep", []), "flag": flag,
                                  "paired": bool(entry.get("paired")), "forgotten": bool(entry.get("forgotten"))})
+            if flag is None and asks_forget(text):  # she asks, and only their "Yes." deletes: here they always say it
+                if (asked := store.forget_spoken(text, turn_id=turn_id)) is not None and asked.state == "ask":
+                    done = store.forget_spoken("Yes.", turn_id=f"{turn_id}-yes")
+                    if done is not None:
+                        brain._forget_apply(done)  # as her brain does: what waits to be learned goes too
             said = her_words(store)
             turn = Turn(turn_id, text, reply=said, protected=True, complete=True, speech_done=True)
             turn.raw = f'[casual_neutral]"{said}"'  # type: ignore[attr-defined]

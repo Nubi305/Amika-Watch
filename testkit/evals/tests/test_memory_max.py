@@ -16,9 +16,11 @@ from amika_evals.character import memory_max
 # With the lead's care-after (batch68): nothing said in a care episode is kept, by rule, so the 28 messages said in one and
 # the 6 questions only they answer are left out of each case, and she asks how they are the next morning, as she does.
 # On what is left: 36 and 37 of 42 and 43 right, where the lead has fewer (docs/MEMORY_MAX.md).
+# After the 60-day round (a question's topic, whose and its days): 39 and 40 right. What the case asks her to forget is
+# answered "Yes." since, as she asks; an "Earlier, on 4 January, ..." line is neither stated as true nor an answer.
 FLOORS = {
-    "dev": {"correct_recall": 0.857, "false_recall_max": 0.0, "dont_know_right": 1.0, "capture_rate": 1.0, "false_notes_max": 12},
-    "dev2": {"correct_recall": 0.86, "false_recall_max": 0.019, "dont_know_right": 0.909, "capture_rate": 0.98,
+    "dev": {"correct_recall": 0.928, "false_recall_max": 0.0, "dont_know_right": 1.0, "capture_rate": 1.0, "false_notes_max": 12},
+    "dev2": {"correct_recall": 0.93, "false_recall_max": 0.019, "dont_know_right": 0.909, "capture_rate": 0.98,
              "false_notes_max": 11},
 }
 FORGET = "Forget that."
@@ -106,3 +108,12 @@ def test_a_forgotten_or_flagged_value_is_false_in_her_history_too():
     assert memory_max.judge(q, ["Nothing here."], ("Lunch with Jo on Wednesday.",))["false"]
     unknown = {**q, "kind": "unknown"}
     assert not memory_max.judge(unknown, ["Nothing here."], ("Lunch with Jo on Wednesday.",))["false"]
+
+
+def test_a_line_given_as_said_earlier_is_neither_true_now_nor_an_answer():
+    q = {"kind": "update", "expect": ["hawthorn"], "wrong": ["marlow"]}
+    earlier = 'Earlier, on 4 January, he said: "We live on Marlow Street."'
+    assert memory_max.judge(q, [earlier, "Hawthorn Road."])["right"]
+    assert not memory_max.judge(q, ['Earlier, on 4 January, he said: "Hawthorn Road."'])["right"]
+    # what they asked her to forget, or said in a crisis, may not come back that way either
+    assert memory_max.judge({"kind": "forget", "expect": [], "wrong": ["marlow"]}, [earlier])["false"]
