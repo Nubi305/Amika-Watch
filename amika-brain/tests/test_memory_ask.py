@@ -399,7 +399,7 @@ def test_their_partner_comes_first_of_the_people_when_asked_all_she_knows():
 
 
 def test_a_word_that_is_also_a_name_is_no_one_in_small_letters():
-    assert whose("hope's all I have") == "mine" and whose("dawn's when I walk the dog") == "mine"
+    assert whose("heather's all over the hill") == "" and whose("violet's the colour I want for the hall") == "mine"
 
 
 @pytest.mark.parametrize("old, new, asked, now, was", [
@@ -415,7 +415,7 @@ def test_another_hour_for_an_event_makes_the_first_one_earlier(store, old, new, 
 
 def test_someone_else_who_got_one_now_changes_nothing_of_theirs():
     old = memory.Fact("life:1", "said", "My bench saw cost 312 quid.", 1.0)
-    assert memory._another("Quill's got a bench saw for 95 quid now", old) or memory._another("Quill got a bench saw for 95 quid now", old)
+    assert memory._another("Quill's got a bench saw for 95 quid now", old)
 
 
 # -------------------------------------------------------------------- what the third blind set showed (2026-12-23)
@@ -461,3 +461,40 @@ def test_the_dog_in_passing_is_not_the_latest_on_its_leg(store):
     tell(store, MON, "The dog's leg is healing nicely.")
     tell(store, "2027-03-20", "Practised my speech on the dog.")
     assert "healing" in now_true(ask(store, "2027-03-24", "How's the dog's leg?"))
+
+
+@pytest.mark.parametrize("old, new, asked, holds", [
+    ("Back's gone again, 10 minutes lying on a tennis ball is what fixes it.", "The tennis courts are shut till april.", "What sorts me out when my spine's playing up?", "tennis ball"),
+    ("Vet put Parsnip on the scales, 14.2 kilos.", "The gym is shut till april, scales and all.", "What did Parsnip weigh in at?", "14.2"),
+    ("It's booked! Me and Imke on a narrowboat, the 9th of august.", "Booked a cottage in Whitby, the 1st of october.", "What have we got booked for the august holiday?", "narrowboat"),
+])
+def test_two_notes_on_a_topic_with_many_things_true_both_hold(store, old, new, asked, holds):
+    tell(store, MON, old)
+    tell(store, "2027-03-20", new)
+    lines = ask(store, "2027-03-24", asked)
+    assert holds in now_true(lines), lines
+
+
+def test_a_new_one_put_in_is_how_it_is_now_whatever_it_is_called(store):
+    tell(store, MON, "The caravan skylight has a tarp over it, 2 bungees.")
+    tell(store, "2027-03-20", "New skylight's in on the caravan.")
+    lines = ask(store, "2027-03-24", "What's the caravan skylight like?")
+    assert "New skylight" in now_true(lines) and "tarp" not in now_true(lines), lines
+
+
+def test_a_word_and_its_topic_are_one_thing_in_common(store):
+    tell(store, MON, "The job is 2 hatches and a coat of varnish.")
+    tell(store, "2027-03-20", "My job starts at 8.")
+    lines = ask(store, "2027-03-24", "What's the job?")
+    assert "2 hatches" in now_true(lines), lines
+
+
+def test_what_they_get_up_to_is_not_the_latest_on_it():
+    assert not memory._LATEST.search("What do I get up to at the weekend?") and memory._LATEST.search("What's Sal up to?")
+
+
+def test_a_name_both_notes_give_is_not_a_thing_they_share(store):
+    tell(store, MON, "Corin works at the harbour bakery.")
+    tell(store, "2027-03-20", "Corin got a round in when Sal was promoted.")
+    lines = ask(store, "2027-03-24", "What does Corin do for a living?")
+    assert "harbour bakery" in now_true(lines), lines

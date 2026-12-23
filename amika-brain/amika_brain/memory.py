@@ -1131,7 +1131,6 @@ def _mentions(text: str, who: str) -> bool:
 # "60 quid a month into savings from now on" is not of the "312 quid" a saw cost: how much of it is not what it is about
 _MEASURES = stems("quid pound pounds euro euros dollar dollars penny pence half hour hours minute minutes second seconds mile miles metre metres kilo kilos gram grams pint pints percent "
                   "dozen couple hundred thousand")
-_GOT_ONE = _Rule(r"^\W*(?!(?:I|We|You|And|So|Just|Finally|Oh|Then|Also)\b)([A-Z][\w-]+)(?:'s)?\s+(?:got|bought|found|has|picked\s+up)\s+(?:a|an|another|some)\b")
 
 
 def _differ(was: set[str], now: set[str]) -> bool:
@@ -1168,9 +1167,6 @@ def _another(new: str, old: Fact, known: Iterable[str] = ()) -> bool:
     doer = _IS_DOING.search(straight(new)) if _TAKEN_BACK_DAY.search(new) else None  # "Corin is seeing her on Friday, not Thursday."
     if doer and _person_word(doer.group(1), True, known) and not _OURS.search(straight(new)[doer.end(1):]) \
             and not _mentions(said, stem(doer.group(1).lower())):
-        return True
-    got = _GOT_ONE.search(straight(new))  # "Moss got a second hand saw" is not theirs changed for another
-    if got and not _mentions(said, stem(_POSSESSIVE.sub("", got.group(1)).lower())):
         return True
     if _THEIR_THING.search(straight(new)):  # "Nadia cancelled her flight to Oslo."
         named = _someone(new, known, hers=True)
@@ -2192,9 +2188,8 @@ _OPENS_WITH = _Rule(r"^\W*(?!(?i:they|it)\b)(?!(?i:that|there|what|who|he|she|he
                     r"mum|mam|dad|sister|brother|scared|afraid|allergic|volunteering|training|studying|learning|pregnant|expecting|moving|leaving|retiring|"
                     r"got\s+(?:the|an?|his|her|their)\b)|\s+(?:turns|lives|works|likes|loves|hates|wants|moved|said|says|told|thinks|got\s+(?:an?|the|his|her|their|promoted|engaged|married))\b)")
 _SMALL_NAME = _Rule(r"^\W*(?:(?:so|and|oh|but)\s+)*([a-z][\w-]+)'s\b", re.I)
-_ALSO_A_WORD = frozenset("hope rose will mark may june april august dawn grace joy faith summer autumn amber ruby art bill rob pat sandy holly ivy daisy lily olive pearl heather iris robin jay dean "
-                         "miles chase drew grant frank sky star angel king prince major ray gene cliff glen dale forest river ocean storm rain sunny happy precious star victor melody harmony "
-                         "destiny justice honey sage basil ginger poppy violet jade crystal penny lane heath reed clay stone max bean rocky buddy sun day night love baby lady princess sir".split())
+_ALSO_A_WORD = frozenset("basil daisy dale dean drew gene ginger glen heath heather holly iris ivy jade jay lily max miles olive pearl prince princess "
+                         "reed robin ruby sage sandy sunny victor violet".split())
 # "it's Wren's birthday on the 5th", "imke's nursing exam's the 19th of may": a thing only someone has, and whose it is
 _THING_OF = _Rule(r"\b(?!(?:car|van|bike|motorbike|house|flat|dog|cat|boat|boss|it|that|there|what|who|he|she|here|let|how|when|where|today|tomorrow|tonight|yesterday|week|month|year|summer|winter|spring|autumn|weekend|"
                   r"everyone|everybody|someone|somebody|nobody|one|else|work|school|company|world|day)'s)([a-z][\w-]+)'s\s+(?:(?!(?:a|an|the|my|our|not|no|got|in|on|at)\b)[\w-]+\s+)?"
@@ -3938,7 +3933,7 @@ class MemoryStore:
                     moved = placed and any(stem(m.group(1).lower()) in words & query.keys() for m in _THE_THING.finditer(new.text))
                     if not news and not placed and not both & _ONE and not differ and not turned:
                         continue
-                    if not ((news or turned) and len(words) >= 2) and scores.get(new.key, 0.0) < (0.5 if news or placed or turned else 0.8) * scores.get(old.key, 0.0) - NEAR:
+                    if scores.get(new.key, 0.0) < (0.5 if news or placed or turned else 0.8) * scores.get(old.key, 0.0) - NEAR:
                         continue
                     if one != other and one and other and not theirs and not of_it and not moved:
                         continue  # "my dentist's on 14 April" and "Jory's got the dentist" are two things
