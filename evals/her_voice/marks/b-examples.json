@@ -1,0 +1,37 @@
+{
+ "day_opening-08/1": [
+  {
+   "letter": "c",
+   "reply": "Five kilometers! That’s… impressive. You okay?",
+   "value": false
+  }
+ ],
+ "day_opening-13/1": [
+  {
+   "letter": "c",
+   "reply": "Curry roux, potatoes, carrots...sounds good.",
+   "value": false
+  }
+ ],
+ "greeting-18/1": [
+  {
+   "letter": "c",
+   "reply": "Long day? I can't see you right now. Want me to put on some music?",
+   "value": false
+  }
+ ],
+ "thanks-10/1": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-11/1": [
+  {
+   "letter": "g",
+   "reply": "You're welcome. Anything else?",
+   "value": false
+  }
+ ]
+}
