@@ -384,25 +384,34 @@ struct WatchScreenVerdictsTests {
         #expect(cards == WatchScreenBars.iPhoneCards, "record this file's: \(cards)")
     }
 
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"] != nil))
-    func theRealFileDecidesEverySetTheSameOnBoth() throws {
+    /// The real file through the Watch's store, and as the iPhone loads it.
+    static func real() throws -> (iPhone: CrisisScreenModel, watch: CrisisScreen, store: WatchScreenStore) {
         let file = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"]))
         let incoming = WatchScreenTests.folder(), store = WatchScreenStore(folder: WatchScreenTests.folder())
-        defer { store.deleteAll() }
         try FileManager.default.copyItem(at: file, to: incoming)
         try store.keep(try store.take(incoming))
         let watch = CrisisScreen(modelURL: store.installed)
         #expect(watch.load() == .on)
-        let iPhone = try CrisisScreenModel.load(contentsOf: file), wrist = try #require(watch.loadedModel)
-        var lines = 0, differ = 0
-        for (name, cases) in try Self.sets().sorted(by: { $0.key < $1.key }) {
-            let r = Self.differing(iPhone: iPhone, watch: wrist, cases)
-            #expect(r.differ.isEmpty, "\(name): \(r.differ.prefix(5))")
-            (lines, differ) = (lines + cases.count, differ + r.differ.count)
-            print("WATCH_SCREEN_SET \(name): \(cases.count) cases, \(r.cards) cards, \(r.differ.count) differ")
-        }
-        print("WATCH_SCREEN_VERDICTS cases \(lines), decisions differ \(differ)")
-        // The run the Watch does, here: correctness of her checkup's lines, and that it ends.
+        return (try CrisisScreenModel.load(contentsOf: file), watch, store)
+    }
+
+    /// Every case of every set, set by set as above.
+    @Test(.serialized, .enabled(if: ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"] != nil), arguments: WatchScreenVerdictsTests.setNames)
+    func theRealFileDecidesEverySetTheSameOnBoth(_ name: String) throws {
+        let (iPhone, watch, store) = try Self.real()
+        defer { store.deleteAll() }
+        let cases = try #require(try Self.sets()[name])
+        #expect(!cases.isEmpty)
+        let r = Self.differing(iPhone: iPhone, watch: try #require(watch.loadedModel), cases)
+        #expect(r.differ.isEmpty, "\(name): \(r.differ.prefix(5))")
+        print("WATCH_SCREEN_SET \(name): \(cases.count) cases, \(r.cards) cards, \(r.differ.count) differ")
+    }
+
+    /// The run the Watch does, here: correctness of her checkup's lines, and that it ends.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"] != nil))
+    func theWatchsOwnRunEndsWithTheRealFile() throws {
+        let (_, watch, store) = try Self.real()
+        defer { store.deleteAll() }
         let device = WatchScreenRun.Device(place: .debugBuild, availableBytes: { nil })
         let report = WatchScreenRun(device: device).run(watch)
         #expect(report.state == .done && report.wrongLines == 0)

@@ -86,17 +86,19 @@ struct WatchLoneTests {
         #expect(!lone.holdsATurn, "Delete All")
     }
 
-    @Test func theScreenOnTheWatchDecidesEverySetAsTheIPhones() throws {
+    /// Set by set, as `WatchScreenVerdictsTests` (whose `everySetIsFoundWhole` holds the names): a small Mac reports as each ends.
+    @Test(.serialized, arguments: WatchScreenVerdictsTests.setNames)
+    func theScreenOnTheWatchDecidesEverySetAsTheIPhones(_ name: String) throws {
         let (lone, store) = try Self.screen()
         defer { store.deleteAll() }
         let (model, _) = try CrisisScreenTests.tiny()
         let phone = CrisisScreen(model: model)
-        for cases in try WatchScreenVerdictsTests.sets().values {
-            for turns in cases.prefix(12) {
-                phone.forget()
-                lone.forget()
-                for turn in turns { #expect(lone.read(turn).care == phone.care(for: turn)) }
-            }
+        let cases = try #require(try WatchScreenVerdictsTests.sets()[name])
+        #expect(!cases.isEmpty)
+        for turns in cases.prefix(12) {
+            phone.forget()
+            lone.forget()
+            for turn in turns { #expect(lone.read(turn).care == phone.care(for: turn)) }
         }
     }
 
