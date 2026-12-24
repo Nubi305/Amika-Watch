@@ -81,6 +81,11 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
 struct PhoneCheckupFailed: Error {}
 
 struct PhoneCheckupProbes: CheckupProbes {
+    /// Her hands on this iPhone (PhoneHandsDevice.swift): taken on the main actor, where it lives, and read anywhere.
+    let hands: any HandsDevice
+
+    @MainActor init() { hands = PhoneHandsDevice.shared }
+
     func environment() async -> CheckupEnvironment {
         let info = Bundle.main.infoDictionary
         let model = await MainActor.run { MindDownload.shared.mind?.files.first?.url }
@@ -95,9 +100,6 @@ struct PhoneCheckupProbes: CheckupProbes {
                                   iosVersion: await MainActor.run { UIDevice.current.systemVersion },
                                   watchOSVersion: nil, modelName: name, simulator: simulator)
     }
-
-    /// Her hands on this iPhone (PhoneHandsDevice.swift).
-    var hands: any HandsDevice { PhoneHandsDevice.shared }
 
     func launch() async -> CheckupLaunch { PhoneCheckupLaunch.shared.times }
 
