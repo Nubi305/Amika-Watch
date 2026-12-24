@@ -81,3 +81,75 @@ Branch claude/v15-speaks-up. AmikaCore/Sources/AmikaCore/SpeaksUp.swift (rules, 
 Why: D-2233's failure was code cutting a 'thing' out of a sentence and her model asserting changed things; here no code cuts
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-92205 speaks-up: a thing said within 30 min of a flagged turn stays out of her now block and planned mornings
+Decision: a thing said within 30 min of a flagged turn is kept out of the now block and out of the event days of planned mornings.
+Why: the new rule tests found it; the writer already left it out, but the now block and eventDays did not (commit message, step 4).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1058 agent","eb38e5c1:L1078 agent"],"by":["claude-code"]} -->
+
+## D-92206 speaks-up: 'the final' names a thing; 'finally' does not
+Decision: 'the final' and 'my finals' name the thing; 'finally' never names it.
+Why: 'finally' is only a feeling word and shares its stem with 'final' (code comment).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1116 agent","eb38e5c1:L1222 agent"],"by":["claude-code"]} -->
+
+## D-92207 speaks-up: a visit to them is their own day, so how it went may be asked
+Decision: 'my mum visits on Saturday' is a thing about them (their own day), and how it went may be asked about it.
+Why: the real-mind eval dropped it as 'the person's name missing' (L1444 to L1447).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1444 tool","eb38e5c1:L1460 agent","eb38e5c1:L1469 agent"],"by":["claude-code"]} -->
+
+## D-92208 speaks-up: a thing pushed back in their words is closed by rule for every line and the now block
+Decision: when a later line of theirs moves or pushes back a thing, that thing is closed by a rule for every line and the now block; her mind is not asked.
+Why: the real-mind eval (seed 1, changed-pushed) asked 'How did the launch go?' after 'they pushed the launch back, no date'; her mind had read 'today' as OFF and 'how it went' as ON.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1524 agent","eb38e5c1:L1529 tool","eb38e5c1:L1560 agent","eb38e5c1:L1568 agent","eb38e5c1:L1599 agent"],"by":["claude-code"]} -->
+
+## D-92209 speaks-up: a thing they were unsure of is never said as a fact; a low line of theirs takes back pending lines
+Decision: a thing they were unsure of ('I might have...', 'not sure yet') is never said as fact; on its morning she asks in a fixed line. A low line of theirs takes back every pending line about a thing.
+Why: a probe of 20 states on her real mind had asserted_doubt in 3 states and space_low in 1 state.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1610 tool","eb38e5c1:L1616 agent","eb38e5c1:L1654 agent","eb38e5c1:L1705 agent"],"by":["claude-code"]} -->
+
+## D-92210 speaks-up: 'how it went' needs the plan to stand; the ledger keeps a thing read as not standing closed
+Decision: 'how it went' is asked only when the plan stands, in two framings; the ledger remembers a thing read as not standing and keeps it closed for later lines.
+Why: seed 2 asked 'Optician appointment - how did it go?' after 'I can't make the optician, I'll rebook' (changed-instead).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1882 agent","eb38e5c1:L1913","eb38e5c1:L1940 agent"],"by":["claude-code"]} -->
+
+## D-92211 speaks-up event lines are on by default again
+Decision: speaks-up event lines are on by default (ruling D-27851); the harness's event_lines default is true, and false is the switch off.
+Why: the ruling D-27851; the event lines had been off since round 7 (F-rules-01).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1314 agent","eb38e5c1:L1318 agent"],"by":["claude-code"]} -->
+
+## F-build-92203 Full core swift test under load: 2 suites fail, pass alone
+The full core `swift test` (5787 tests in 920 suites) took 795.7 s while the eval shared the 4 cores. MotionDirectorTests (60 s limit) and CheckupTests failed under that load and passed alone (69 of 69 in 135.6 s).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1199 tool","eb38e5c1:L1216 tool"],"by":["claude-code"]} -->
+
+## F-ci-92200 Quick gate lint_crash and harness op list failures and their fixes
+The quick gate's lint_crash flagged `try!` on NSRegularExpression in AmikaCore/Sources/AmikaCore/SpeaksUp.swift:291; use the re(...) (unverified) helper (SpeaksFirst.swift:1033) instead. The test `test_the_swift_channel_answers_every_op_the_harness_sends` (testkit/evals/tests/test_brains.py) fails when a step of an op appears as a case "..." (unverified) in the `// ops:` block of AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift; moving the steps into a comment fixed it (da28a26).
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1290 tool","eb38e5c1:L1361 tool","eb38e5c1:L1366 agent","eb38e5c1:L1379 agent","eb38e5c1:L1380 tool"],"by":["claude-code"]} -->
+
+## F-ci-92201 Quick gate needs origin/claude/epic-brown-wgr4lg fetched in a fresh worktree
+Quick gate failed with `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` in a fresh worktree. Fix: `git fetch -q origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`, then the gate's lint steps ran.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1334 tool","eb38e5c1:L1338 agent"],"by":["claude-code"]} -->
+
+## F-eval-92202 Speaks-up 3-seed run takes about 4.5 h with the CPU free; concurrent swift test slows it
+A full 3-seed speaks-up run (222 state-seeds) on gemma-3-4b takes about 4.5 h with the CPU to itself (about one state a minute). Running a full `swift test` at the same time made the core suite take 795.7 s and slowed the eval. Run them one at a time.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1199 tool","eb38e5c1:L1490 agent","eb38e5c1:L1754 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-92201 Speaks-up real-mind run at 1e42841: every harm bar 0 over 222 state-seeds
+Run: gemma-3-4b-it-Q4_K_M.gguf via amika-phone-turn-mind, 74 states x seeds 1 to 3. Every harm bar 0. Day line 144/147 (bar 85%); fair lines 267/267; 'morning' asks name the thing 75/78 (bar 90%; misses: 'It’s Monday. Good morning.', 'Still thinking about your test, then? Good luck today.', 'Tuesday’s class, Ravi! I hope it goes well for you.'); nothing-days 15 (silent but one light hello). The birdwatching state gets its line on all 3 seeds after the started/taken-up interest frame. On her real mind the crisis-shipped set had 0 turns with the speaks-up block.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L2106 tool","eb38e5c1:L2122 tool","eb38e5c1:L2129 agent","eb38e5c1:L2139 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-92202 Judge bugs fixed in evals/speaks_up/judge.py
+A possessive ('Biscuit's') did not match the word 'Biscuit', so a correct line was counted as wrong_thing; fixed by stripping 's. Care-after's fixed gentle morning was counted as one of her lines; it is now noted, not counted.
+
+<!-- librarian {"since":"2026-12-24","evidence":["eb38e5c1:L1792 agent","eb38e5c1:L1793 agent","eb38e5c1:L1669 agent","eb38e5c1:L1739 agent"],"by":["claude-code"]} -->
