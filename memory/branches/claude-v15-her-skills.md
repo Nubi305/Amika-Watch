@@ -344,3 +344,9 @@ Settings opened at its top page on a second tap too. testD (text sizes) did not 
 Compile 51605267470 (70d1ac435, iOS simulator): testA passed in 416 s with no relaunch after the permissions: every ability read back but the message draft (Messages is not set up there), 0 made-up items left; the calendar line read Allowed 2 s after the answer, and drive time passed with the near search behind it. testD: the rows were whole and worded at ten sizes, XS to AccessibilityXL, 19 minutes; the probe's 31 minutes ended it before the two largest, now in testE. Nothing here was measured on a real iPhone.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-hands-22009 Her hands' rows pass at all twelve text sizes; the full gate on 028f5ddbe stopped only on a timing limit
+Compile 51627259878: testE passed at AccessibilityXL, XXL and XXXL (840.949 seconds), so with 51605267470 all twelve sizes pass in the iOS simulator.
+Full gate on 028f5ddbe: exit 1 on aLongMessageCostsLittle alone (306.86529399998835 against a bar of 300.0, in the whole suite's run). The whole core suite alone on the same commit: exit 0. Every other step passed. Gates before it stopped on aStoreAtTheCapWithALongHistoryOpensQuickly and twice on aQuestionNoOneAnswersNeverKeepsTheNextTextUnread (its own 300 s, now 600 s; shown to fail with the guard taken out). No bar was changed. Last full gate with exit 0 in one run: 6c48d8a5c.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
