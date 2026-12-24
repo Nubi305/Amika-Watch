@@ -31,10 +31,12 @@ struct HerMessagesSlowScreenTests {
     }
 
     /// The Mac runs' own cause: the first text's notification waits on iOS's question, which no one answers, and the second
-    /// text waits behind it. The question here is never answered; the second text is read all the same.
+    /// text waits behind it. The question here is never answered; the second text is read all the same. Bounded at 600 s
+    /// (R-97200: 300 ran out twice in a full gate, with every test of the suite on one machine), and the unanswered
+    /// question outlasts that bound by far, or a text kept waiting for it could still be read in time.
     @Test func aQuestionNoOneAnswersNeverKeepsTheNextTextUnread() async {
         let first = Task {
-            await HerMessages.tell(within: 0.2) { try? await Task.sleep(for: .seconds(600)) }
+            await HerMessages.tell(within: 0.2) { try? await Task.sleep(for: .seconds(3600)) }
         }
         let second = Task { () -> HerMessages.State in
             await first.value  // as PhoneHerMessages.reply: one text at a time, in order
@@ -42,7 +44,7 @@ struct HerMessagesSlowScreenTests {
             _ = await Self.slow(&state, "I want to kill myself tonight", Self.stuck)
             return state
         }
-        let state = await Deadline.value(within: 300) { await second.value }
+        let state = await Deadline.value(within: 600) { await second.value }
         #expect(state?.settings.contacts.first { $0.id == "c-sam" }?.flagged == true)
     }
 
