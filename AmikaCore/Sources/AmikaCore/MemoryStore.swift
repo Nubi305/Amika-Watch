@@ -1206,7 +1206,7 @@ public final class MemoryStore: @unchecked Sendable {
             for sentence in ruled where MemoryRules.usedToFeel.test(sentence) || MemoryRules.goneOff.test(sentence) || MemoryRules.likeNow.test(sentence) {
                 _ = try changedToo(sentence, before: at, keep: keys, turnId: turnId, into: MemoryRules.factsFrom(sentence).first?.0, whole: sentence)
             }
-            for whole in MemoryRules.chunksFrom(userText, skip: ruled) {
+            for whole in MemoryRules.chunksFrom(userText, skip: ruled, afterOrder: try afterAnOrder(at: at, turnId: turnId)) {
                 var chunk = whole
                 var eventDay = MemoryRules.eventDay(chunk, said: saidOn)
                 var moved = false

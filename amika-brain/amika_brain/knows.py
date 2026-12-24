@@ -135,7 +135,7 @@ def as_they(text: str) -> str:
 _ADV = r"(?:\s+(?:really|just|also|still|absolutely|totally|honestly|actually|always|truly|properly|quite|so|do|secretly|kind\s+of|kinda|bit|a|now|currently|even|been|never|only|both|all|proper|right|dead|well|genuinely|completely|big|basically|pretty|much|lot|early|finally))*"
 _DONT = r"(?:\s+(?:don'?t|do\s+not|can'?t|cannot|never|won'?t|didn'?t)(?:\s+(?:really|even|much))?)"
 _YOU_ = r"\byou(?:\s+and\s+[^,.;]{2,40}?)?"
-_DISLIKES = _R(_YOU_ + _ADV + r"(?:\s+(?:hate|dislike|detest|loathe|despise)\b(?!\s+(?:to\s+(?:say|ask|admit)|it|that|this|him|her|them|you)\b)"
+_DISLIKES = _R(_YOU_ + _ADV + r"(?:\s+(?:hate|dislike|detest|loathe|despise)\b(?!\s+(?:to\s+(?:say|ask|admit)|it(?!\s+when\s+\w)|that|this|him|her|them|you)\b)"
                r"|" + _DONT + r"\s+(?:like|love|enjoy|stand|bear|abide|fancy|care\s+for|get\s+on\s+with|eat|drink)\b(?!\s+(?:it|that|this|him|her|them|you|to\s+(?:say|be))\b))"
                r"|\byou(?:'re|\s+are)" + _ADV + r"\s+(?:not" + _ADV + r"\s+(?:a\s+)?(?:(?:big|huge|great)\s+)?(?:fan\s+of|into|keen\s+on|fond\s+of)|sick\s+of|tired\s+of|scared\s+of|terrified\s+of|afraid\s+of|put\s+off\s+by)\b"
                r"|\byour\s+(?:least\s+favou?rite|worst\s+nightmare|pet\s+hate)\b|\b(?:makes?|made)\s+you\s+(?:gag|sick|heave|cringe|want\s+to\s+(?:scream|cry|heave))\b"
@@ -156,14 +156,14 @@ _DISLIKES_TOO = _R(r"\b(?:can'?t|cannot|can\s+not)\s+(?:be\s+doing\s+with|see\s+
                    r"|^[\w'-]+(?:\s+[\w'-]+)?\s*[,.:]\s*(?:no|nope|yuck|ew+|bleurgh|never|shudder)\b[^\w]*(?:just\s+no\b|thanks?\b|ta\b|never\b|$)|\b(?:especially|specially)\s*[.,]\s*shudder\b"
                    r"|\byou(?:'re|\s+are|'ve|\s+have)?" + _ADV + r"\s+(?:done\s+with|had\s+enough\s+of|(?:gave|given)\s+up\s+on)\s+(?!(?:it|that|this|you|him|her|them)\b)\w", _I)
 _OFF_IT = _R(r"\byou(?:'ve)?" + _ADV + r"\s+(?:gone|went)\s+(?:right\s+|totally\s+|completely\s+)?off\s+your\s+\w|\bcan'?t\s+(?:even\s+)?(?:look\s+at|face|stomach)\s+(?!(?:it|that|this|him|her|them|you|work|today|tomorrow|the\s+day)\b)\w", _I)
-_LIKES_TOO = _R(r"\byou(?:'re|\s+are)" + _ADV + r"\s+(?:getting\s+into|taken\s+to|a\s+(?!(?:bad|good|happy|people|night|busy|grown)\b)(?:[\w-]+\s+){1,2}(?:person|bloke|guy|girl|man|gal|lad)\b|happiest\s+(?:when|with|in|on|at))\b"
+_LIKES_TOO = _R(r"\byou(?:'re|\s+are)" + _ADV + r"\s+more\s+(?:of\s+)?(?:a|an)\s+(?!(?:morning|night)\b)[\w-]+(?:\s+[\w-]+)?\s+person\b|\byou(?:'re|\s+are)" + _ADV + r"\s+(?:getting\s+into|taken\s+to|a\s+(?!(?:bad|good|happy|people|night|busy|grown)\b)(?:[\w-]+\s+){1,2}(?:person|bloke|guy|girl|man|gal|lad)\b|happiest\s+(?:when|with|in|on|at))\b"
                 r"|\b(?:really|quite|properly)\s+taken\s+to\s+\w|\byou(?:'ve|\s+have)" + _ADV + r"\s+(?:taken\s+to|(?:grown|got|gotten)" + _ADV + r"\s+(?:fond|into|hooked|to\s+(?:like|love)))\b"
                 r"|\b(?:is|are|'s|'re)" + _ADV + r"\s+(?:your\s+(?:(?:whole|entire)\s+)?(?:blood\s+type|personality|weakness|life|religion|love\s+language|timepass|obsession|comfort\s+\w+|happy\s+place|(?:\w+\s+)?favou?rites?))\b"
                 r"|\b(?:love|adore)\s+(?:it|'?em|them)\b(?!\s+(?:when|if|that))|\ball\s+the\s+way\s+for\s+you\b|\b(?:could|can|will|would|'ll|'d)\s+(?:watch|eat|listen\s+to|read|drink|play|do|live\s+(?:on|off)|talk\s+about)\s+[^.;]{0,40}?\b(?:till|until|all\s+(?:day|night)|for\s+(?:ever|hours|days|every\s+meal)|forever|every\s+day|from\s+the\s+(?:tin|jar|tub|packet))\b"
                 r"|\byou(?:'d|\s+would)\s+live\s+(?:on|off|in)\s+\w|\byou(?:'ll|\s+will)\s+(?:watch|eat|read|listen\s+to|drink)\s+any(?:thing)?\b"
                 r"|\bbest\s+(?:bit|part|thing)\s+(?:of|about)\s+your\s+(?:day|week|month|year)\b|\bbest\s+[\w-]+(?:\s+[\w-]+)?\s+in\s+the\s+(?:whole\s+)?world\b|\b(?:nothing|not\s+much)\s+you\s+(?:like|love|enjoy)\s+(?:better|more)\b"
                 r"|\bgive\s+you\s+[^.;?]{2,60}?\bany\s+day\b|\b(?:is|are|'s)\s+where\s+it'?s\s+at\b|\bnow\s+(?:that'?s|that\s+is)\s+the\s+one\b|^team\s+(?!(?:meeting|leader|work|building|call)\b)[\w-]+|\bcan'?t\s+get\s+enough\b"
-                r"|\b(?:would|'d)\s+be\s+lost\s+without\b|\byou\s+(?:can'?t|cannot)\s+(?:sleep|start\s+(?:the|your)\s+(?:day|morning)|function|live|get\s+going)\s+without\b|\bwithout\s+(?:that|it)\s+your\s+head\b"
+                r"|\b(?:would|'d)\s+be\s+lost\s+without\b|\byou\s+(?:can'?t|cannot)\s+(?:start\s+(?:the|your)\s+(?:day|morning)|function|live|get\s+going)\s+without\b|\bwithout\s+(?:that|it)\s+your\s+head\b"
                 r"|\byou\s+go\s+(?:mad|crazy|wild|nuts|weak)\s+for\b|\bnobody\s+gets\s+between\s+you\s+and\b|\bgets\s+you\s+every\s+time\b|\byou" + _ADV + r"\s+find\s+" + _THING_ + r"\s+(?:\w+ly\s+)?(?:soothing|relaxing|calming|fascinating|brilliant|therapeutic|satisfying|comforting|great|fun)\b"
                 r"|\bthe\s+[\w-]+\s+you\s+go\s+for\b|\bconverted\s+you\s+(?:on|to)\b|\byou\s+wouldn'?t\s+(?:swap|change|trade)\s+(?:it|them)\b|^(?:proper(?:ly)?\s+|totally\s+)?(?:hooked|obsessed)\b|\byou\s+do\s+(?:love|like|enjoy)\s+(?:a|an|the|your)\b", _I)
 _LIKES = _R(_YOU_ + r"(?:'ve)?" + _ADV + r"\s+(?:like(?!\s+(?:\d|one|two|three|four|five|six|ten|half|twice)\b)(?!\s+an?\s+(?:normal|real|proper|human|bear|child|kid|baby|king|queen|fool|idiot|grown)\b)|love|loved|enjoy|enjoyed|adore|prefer|dig|fancy|live\s+for|swear\s+by|get\s+a\s+kick\s+out\s+of|can'?t\s+get\s+enough\s+of|have\s+a\s+soft\s+spot\s+for|grew\s+to\s+love|got\s+into|gotten\s+into|have\s+got\s+into)\b"
@@ -172,7 +172,8 @@ _LIKES = _R(_YOU_ + r"(?:'ve)?" + _ADV + r"\s+(?:like(?!\s+(?:\d|one|two|three|f
             r"|\b[\w-]+(?:'s|'re|\s+is|\s+are)\s+your\s+(?:favou?rites?|thing|jam|passion|happy\s+place|guilty\s+pleasure)\b|\byour\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave?|guilty\s+pleasure|happy\s+place|passion)\b"
             r"|\bnothing\s+beats\b|\b(?:makes?)\s+you\s+(?:so\s+|really\s+)?happy\b|\bcheers?\s+you\s+up\b|^(?:big|huge|massive|total)?\s*fan\s+of\b|^(?:love|loving|really\s+into|obsessed\s+with)\b", _I)
 _SAID_THEY = re.compile(r"^They said they ")
-_HOLLOW = _R(r"^you" + _ADV + r"\s+(?:bloody\s+|flipping\s+)?(?:love|like|hate|enjoy|want|need)\s+(?:it|them|that|this|him|her|one)\W*$", _I)  # it says of nothing what they like
+_HOLLOW = _R(r"^you" + _ADV + r"\s+(?:bloody\s+|flipping\s+)?(?:love|like|hate|enjoy|want|need)\s+(?:it|them|that|this|him|her|one)\W*$|^you" + _ADV + r"\s+(?:(?:can'?t|cannot|never\s+could|don'?t|do\s+not|didn'?t)\s+)(?:stand|bear|abide|like|enjoy|do|eat|drink)\s+(?:it|them|that|this|him|her|those|these)(?:,?\s+(?:never|not|at\s+all|ever|could|did|have|will|either|really|personally|sorry|though))*\W*$"
+             r"|^you" + _ADV + r"\s+(?:love|like|hate|enjoy|adore)\s+(?:it|them|that|those|these)\s*,\s+(?!.*\b(?:your|you|when|especially)\b)", _I)  # it says of nothing what they like
 _LIKES_NOW = _R(r"\S.{5,}\byou" + _ADV + r"\s+(?:like|love|enjoy|don'?t\s+mind)\s+(?:it|them)\s+(?:now|these\s+days|after\s+all)\b"
                 r"|\byou" + _ADV + r"\s+(?:like|love|enjoy)\s+(?!(?:it|them|that|this)\b)(?:[\w'-]+\s+){1,3}(?:now|these\s+days|after\s+all)\b", _I)
 # A kind of thing with no "the" or "your" before it, spoken well or ill of: "Crowds are exhausting", "camping is the best"
@@ -218,6 +219,7 @@ _WORKS = _R(r"\byou(?:'ve|'re|\s+have|\s+are)?" + _ADV + r"\s+(?:work(?:ed|ing)?
             r"|\byour\s+(?:(?:new|old|day|current|last)\s+)?(?:job|work|boss|shifts?|degree|course|career|office|business|company)\b(?=.*\b(?:is|are|'s|at|in|starts?|called)\b)|\bstart(?:ing|ed)?\s+(?:a|your|the)\s+new\s+job\b|\bgot\s+(?:a|the)\s+(?:new\s+)?job\b"
             r"|\bon\s+(?:the\s+)?(?:(?:day|night|early|late|\w+)\s+)?(?:shifts?|tills?|wards?|rota|placement|checkouts?|night\s?shifts?|nights|days\s+since)\b|\bput\s+you\s+on\s+(?:days|nights|earl(?:y|ies)|lates?)\b|\bout\s+of\s+work\b"
             r"|\byou\s+(?:do|did)\s+(?:[\w-]+\s+){1,3}(?:for|at)\s+(?:a|an|the)\s+(?:[\w-]+\s+){0,3}(?:company|firm|school|hospital|council|shop|factory|charity|hotel|bank)\b|\byear\s+of\s+(?:a|an|your|my)\s+(?:[\w-]+\s+){0,3}(?:degree|course|apprenticeship|phd|masters?|training)\b"
+            r"|\bas\s+a\s+(?:[\w-]+\s+)?(?:" + "|".join(_JOBS.split()) + r"|postman)\b"
             r"|\bfor\s+your\s+(?:masters?|degree|phd|apprenticeship|studies|residency|internship)\b|\bmade\s+you\s+(?:permanent|redundant|manager|partner|supervisor|team\s+leader)\b|\byears\s+(?:of|in|on|as)\s+(?:a\s+|the\s+)?[\w-]+(?:\s+(?:fitting|driving|teaching|nursing|building|cleaning))\b|\b(?:warehouse|factory|shop|office|plant|cannery|branch|restaurant|site)\s+(?:is|has|'s)\s+(?:shutting|closing|shut|closed)\b"
             r"|\b(?:the\s+)?(?:garage|shop|business|caf[eé]|salon|bakery|pub|stall)\s+is\s+(?:yours|all\s+yours)\b|\byou\s+start(?:ed)?\s+(?:at|as)\s+(?:a|the)\b(?!\s+(?:new\s+)?(?:gym|class))"
             r"|\byou(?:'re|\s+are|\s+were)" + _ADV + r"\s+(?:a|an|the)\s+(?:[\w-]+\s+){0,2}?(?!(?:number|corner|quarter|summer|winter|sister|brother|mother|father|daughter|stranger|loser|member|monster|bother|lover|believer|beginner|sufferer|survivor|runner|swimmer|walker|sleeper|eater|drinker|reader|gamer|smoker|listener|worrier|newcomer|teenager|pensioner|owner|other|over|under|after|later|never|better|bigger|human|woman|german|roman|for|or|nor|hoarder|outsider|foreigner|goner|talker|joiner-in|twitcher)\b)[\w-]{2,}(?:er|or|ist|eer|ician|arian|smith|wright|(?<!wo)man|keeper)\b(?!\s+(?:of|than|person|fan|in\s+the\s+making))"
@@ -227,8 +229,9 @@ _LIVES = _R(r"\byou(?:'ve|\s+have|'re|\s+are)?" + _ADV + r"\s+(?:shar(?:e|ing)|r
             r"|\byou(?:'ve|'re|\s+have|\s+are)?" + _ADV + r"\s+(?:live|living|moved|moving|move|come\s+from|from|based|grew\s+up|were\s+born|born)\b(?:\s+(?:house|here|out))?\s*(?:in|to|from|at|near|on|with|by|into|just)?\b"
             r"|\byou(?:'re|\s+are)" + _ADV + r"\s+(?:out\s+)?in\s+(?:the\s+sticks|the\s+country(?:side)?|town|(?-i:[A-Z][a-z]+))\b(?!\s+(?:for|on|until|till|this|next|today|tomorrow))|\bgot\s+(?:the|your|our)\s+keys\b(?!\s+(?:to\s+(?:the|your)\s+(?:car|office|van)))|\bsigned\s+for\s+(?:a|the)\s+(?:new\s+)?(?:place|flat|house|apartment)\b"
             r"|\bsold\s+(?:the|your)\s+(?:house|farm|flat|bungalow|apartment)\b|^\d+[a-z]?\s+(?-i:[A-Z][a-z]+\s+(?:[A-Z][a-z]+\s+)?)(?:close|road|street|avenue|lane|drive|terrace|crescent|gardens|court|way|row|place)\b|\bfirst\s+(?:house|home|flat|place)\b.*\bowned\b|\bit'?s\s+a\s+(?:studio|bedsit|houseboat|bungalow|one\s+bed\w*|two\s+bed\w*)\b|\bfrom\s+your\s+(?:place|window|balcony|garden)\b"
+            r"|\byou(?:'ve|\s+have)?" + _ADV + r"\s+(?:got|have|bought)\s+(?:a|an)\s+(?:[\w-]+\s+){0,2}(?:allotment|garden|boat|caravan|balcony|narrowboat|yard|day\s+sailer)\b|\bmoored\s+(?:up\s+)?(?:at|near|by|in|on)\b"
             r"|\byou\s+rent\b|\byour\s+(?:(?:new|old|little|tiny)\s+)?(?:flat|house|home|apartment|place|hometown|cottage|street|road|village|town|city|address)\s*(?:'s|is|are|has)\b", _I)
-_PETS = r"dogs?|pupp(?:y|ies)|pups?|cats?|kittens?|kitt(?:y|ies)|rabbits?|bunn(?:y|ies)|hamsters?|guinea\s+pigs?|gerbils?|budgies?|parrots?|cockatiels?|canar(?:y|ies)|hens?|chickens?|ducks?|horses?|pon(?:y|ies)|goats?|tortoises?|turtles?|lizards?|geckos?|snakes?|goldfish|ferrets?|greyhounds?|terriers?|spaniels?|labradors?|collies?|tabb(?:y|ies)|beagles?|poodles?|whippets?|retrievers?|(?:chocolate|black|golden)\s+labs?|lurchers?|dachshunds?|sausage\s+dogs?|pugs?|huskies|husky|corgis?|dalmatians?|chooks?|rats?|african\s+grey|cockapoos?|labradoodles?|staff(?:y|ies)|ponies|donkeys?|alpacas?|pets?"
+_PETS = r"dogs?|pupp(?:y|ies)|pups?|cats?|kittens?|kitt(?:y|ies)|rabbits?|bunn(?:y|ies)|hamsters?|guinea\s+pigs?|gerbils?|budgies?|parrots?|cockatiels?|canar(?:y|ies)|hens?|chickens?|ducks?|horses?|pon(?:y|ies)|goats?|tortoises?|turtles?|lizards?|geckos?|snakes?|goldfish|ferrets?|greyhounds?|terriers?|spaniels?|labradors?|collies?|tabb(?:y|ies)|beagles?|poodles?|whippets?|retrievers?|(?:chocolate|black|golden)\s+labs?|lurchers?|dachshunds?|sausage\s+dogs?|pugs?|huskies|husky|corgis?|dalmatians?|chooks?|rats?|african\s+grey|cockapoos?|labradoodles?|staff(?:y|ies)|ponies|donkeys?|alpacas?|tarantulas?|hedgehogs?|axolotls?|chinchillas?|terrapins?|koi|cockapoos?|pets?"
 _PET = _R(r"\byour\s+(?:[\w-]+\s+){0,3}?(?:" + _PETS + r")\b(?!\s+(?:food|person|shop|sitter|tree))|\byou've\s+(?:a|an|one|two|three|four|five|six|\d+|some)\s+(?:[\w-]+\s+){0,3}?(?:" + _PETS + r")\b(?!\s+(?:food|person|shop|sitter|costume))|\byou(?:'ve|\s+have|'re|\s+are)?" + _ADV
           + r"\s+(?:got|have|had|own|keep|adopted|adopting|rescued|picked\s+up|bought|getting|get|brought\s+home|foster(?:ed|ing)?)\s+(?:[\w,'-]+\s+){0,5}?(?:" + _PETS + r")\b(?!\s+(?:food|person|shop|sitter|costume))", _I)
 _OF_YOU_TOO = _R(r"\byou(?:'re|'ve|\s+(?:are|have|were|get|don'?t|can'?t|turn\w*))\b|\byour\s+(?:name|birthday)\b|\bcalls?\s+you\b", _I)
@@ -253,9 +256,10 @@ _HABIT = _R(r"\byou(?:'re|\s+are)?" + _ADV + r"(?:\s+(?:usually|often|mostly|som
 _EVERY = _R(r"^you\b.*\b(?:every|most|each)\s+(?:single\s+)?(?:morning|night|evening|day|week|weekend|month|(?:mon|tues|wednes|thurs|fri|satur|sun)day)s?\b", _I)
 _NAME_OR_BIRTHDAY = _R(r"^your\s+name(?:\s+is|'s)\b|\b(?:calls?|call)\s+you\s+(?-i:[A-Z])[a-z]+|^yourself\s+(?-i:[A-Z])[a-z]+|\b\d{2}\s+years\s+of\s+age\b|\bat\s+[1-9]\d(?=\W*$)|\byou(?:'re|\s+are)\s+(?:\w+ty|\w+teen)(?:[\s-]\w+)?\s+years\s+old\b|"
                        r"\byour\s+birthday\b|(?<!before\s)(?<!until\s)(?<!when\s)(?<!till\s)\byou\s+turn(?:ed)?\s+(?:\d+|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b|(?<!before\s)(?<!until\s)(?<!when\s)(?<!till\s)\byou'?(?:re|ll\s+be|\s+are|\s+will\s+be)\s+(?:\d{2}|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty)(?:[\s-]\w+)?)(?:\s+(?:years\s+old|now|on|in|this|next|tomorrow))?(?:\W*$|,|\s+and\b)", _I)
-_HEALTH = _R(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|eat(?:ing)?\s+meat|coeliac|celiac|diabet\w*|chemo\w*|radiotherapy|dialysis|tinnitus|eczema|psoriasis|hay\s?fever|scoliosis|stammer|stutter|hip\s+replacement|knee\s+replacement|asthma\w*|epilep\w*|migraines?|dyslexi\w*|adhd|autis\w*|low\s+iron|an(?:a)?emi[ac]|high\s+blood\s+pressure|cholesterol|sober|teetotal|insomnia\w*|arthriti\w*|dairy[\s-]free|gluten[\s-]free|colou?r[\s-]blind|left[\s-]handed|deaf|wear\s+(?:glasses|hearing\s+aids?)|you\s+don'?t\s+(?:drink|smoke|vape|drive))\b", _I)
-_HURTS = _R(r"\byour\s+(?:\w+\s+)?(?:knees?|back|hips?|shoulders?|heart|ankles?|wrists?|eyes(?:ight)?|hearing)(?:'s|'re|\s+(?:is|are))\s+(?:\w+\s+)?(?:shot|bad|arthrit\w*|knackered|dodgy|going|failing|weak)\b|\byou" + _ADV + r"\s+(?:failed|passed)\s+(?:your|the)\s|^(?:high\s+|low\s+)blood\s+pressure\b|\btablets?\s+every\b|\breplacement\s+on\s+the\b"
-            r"|\byou(?:'ve|\s+have)?" + _ADV + r"\s+never\s+been\s+(?:on|to|abroad)\b|\bnever\s+been\s+on\s+(?:a|an)\b|\byou\s+(?:sleep|get\s+up|wake\s+up|go\s+to\s+bed)\s+(?:till?|until|at|around|like)\b|\bsober\b|\boff\s+the\s+(?:drink|booze|fags|cigarettes|weed)\b|\bthe\s+divorce\b", _I)
+_HEALTH = _R(r"\b(?:allerg\w*|(?-i:MS|ME|IBS|COPD|PCOS|OCD|PTSD)|blood\s+pressure\s+(?:pills?|tablets?|medication)|ramadan|intoleran\w*|vegetarian|vegan|pescatarian|eat(?:ing)?\s+meat|coeliac|celiac|diabet\w*|chemo\w*|radiotherapy|dialysis|tinnitus|eczema|psoriasis|hay\s?fever|scoliosis|stammer|stutter|hip\s+replacement|knee\s+replacement|asthma\w*|epilep\w*|migraines?|dyslexi\w*|adhd|autis\w*|low\s+iron|an(?:a)?emi[ac]|high\s+blood\s+pressure|cholesterol|sober|teetotal|insomnia\w*|arthriti\w*|dairy[\s-]free|gluten[\s-]free|colou?r[\s-]blind|left[\s-]handed|deaf|wear\s+(?:glasses|hearing\s+aids?)|you\s+don'?t\s+(?:drink|smoke|vape|drive))\b", _I)
+_HURTS = _R(r"\byour\s+(?:\w+\s+)?(?:knees?|back|hips?|shoulders?|heart|ankles?|wrists?|eyes(?:ight)?|hearing)(?:'s|'re|\s+(?:is|are))\s+(?:\w+\s+)?(?:shot|bad|arthrit\w*|knackered|dodgy|going|failing|weak)\b|\byou" + _ADV + r"\s+(?:failed|passed)\s+(?:your|the)\s|\byour\s+(?:\w+\s+)?(?:knees?|hips?|shoulders?|heart\s+valve)(?:'s|\s+(?:has|have|was|were|got))\s+(?:been\s+)?replaced\b|^(?:high\s+|low\s+)blood\s+pressure\b|\btablets?\s+every\b|\breplacement\s+on\s+the\b"
+            r"|\byou(?:'ve|\s+have)?" + _ADV + r"\s+never\s+been\s+(?:on|to|abroad)\b|\bnever\s+been\s+on\s+(?:a|an)\b|\byou\s+(?:can'?t|cannot|never\s+could)\s+sleep\s+(?:without|with|in|on|unless)\b|\byou\s+(?:sleep|get\s+up|wake\s+up|go\s+to\s+bed)\s+(?:till?|until|at|around|like)\b|\bsober\b|\boff\s+the\s+(?:drink|booze|fags|cigarettes|weed)\b|\bthe\s+divorce\b", _I)
+_FRIENDLESS = _R(r"\byou(?:\s+(?:don'?t|do\s+not|haven'?t|never))(?:\s+(?:really|even|actually))?\s+(?:have|had|got)\s+(?:any\s+|many\s+|much\s+|a\s+)?(?:friends?|family|siblings|brothers|sisters|kids|children|pets|partner|car|licen[cs]e)\b", _I)
 _ANOTHERS_HEALTH = _R(r"\b(?:he|she|they)(?:'s|'re|\s+(?:is|are|has|have|was))\s+(?:(?:a|an|also|really|very|now|been)\s+)*[\w-]+", _I)
 _HE_OPENS = _R(r"^(?:and\s+|but\s+)?(?:she|he)(?=\s|'s\b|'ll\b|'d\b)", _I)
 _THEY_OPEN = _R(r"^(?:and\s+|but\s+)?(?:she|he|they|her|his|their|it|its)(?:'s|'re|'ve|'ll|'d)?\b", _I)
@@ -311,6 +315,8 @@ def _shape(line: str) -> str:
     if _WANTS.search(bare) or _WORKING_ON.search(bare):
         return "goal"
     if _HEALTH.search(_ANOTHERS_HEALTH.sub(" ", bare)) and re.search(r"\byou(?:'\w+)?\b", bare, _I):
+        return "about"
+    if _FRIENDLESS.search(bare):
         return "about"
     if _HURTS.search(bare):
         return "about"
@@ -393,12 +399,14 @@ def _parts(sentence: str, own: bool = True) -> list[str]:
 _SORTER_FILE = m._GIVEN_NAMES_FILE.with_name("kind_words.txt")
 _SURE = 0.35
 _SURE_OF_FEW = 0.6    # three words or fewer ("No regrets.") say little
-_SURE_OF_TASTE = 0.6  # a liking is never drawn from one mention: only words that all but say it
+_SURE_OF_TASTE = 0.68  # a liking is never drawn from one mention: only words that all but say it
 # Somebody else's doings, with no "you" in it: "Jory drives a lorry", "He's on the trams", "Wants to be a vet at thirty"
 _ANOTHERS_DO = _R(r"^(?:he|she|they|his|her|their)\b|^(?-i:[A-Z])[\w-]+\b(?<!s)(?:\s+and\s+(?-i:[A-Z])[\w-]+)?\s*(?:'s\s|(?:is|was|are|were|has|have|had|will|won'?t|can'?t|got|and)\b|[a-z]+(?:s|ed)\b)"
                   r"|^(?:wants|works|lives|drives|loves|hates|likes|plays|goes|does|has|thinks|says|teaches|runs|studies|keeps|makes)\b", _I)
+_LIKE_SO_MANY = _R(r"\blike\s+(?:\d+|a\s+(?:million|hundred|few)|two|three|four|five|six|ten|twenty|half)\b", _I)
 _THEIRS_OPENS = _R(r"^(?:he|she|his|her)\b", _I)
 _YOU_IN = _R(r"\byou(?:r|rs|rself|'\w+)?\b", _I)
+_CLOCK_WORDS = m.stems("mon tue tues wed weds thu thurs fri sat sun 1st 2nd 3rd one two three four five six seven eight nine ten eleven twelve half quarter past clock alarm timer reminder am pm") | {"am", "pm"}
 _TOKEN = re.compile(r"[a-z']+|[0-9]+")
 
 
@@ -433,12 +441,21 @@ def sorted_kind(line: str) -> tuple[str, float]:
     return ("", 0.0) if kinds[top] == "none" else (kinds[top], sure)
 
 
+def _more_than_a_day(line: str) -> bool:
+    """Whether a line says what is on, not only when ("Its Thursday not Friday.", "7am alarm tomorrow")."""
+    return bool(re.search(r"\bweeks\b", line, _I)) or bool(m.stems(re.sub(r"\b\d+\w*", " ", line)) - m._WHEN_WORDS - m._SMALL_TALK - _CLOCK_WORDS)
+
+
 def _by_words(line: str) -> str:
     kind, sure = sorted_kind(line)
     if sure < (_SURE_OF_FEW if len(line.split()) <= 3 else _SURE_OF_TASTE if kind in ("like", "dislike") else _SURE):
         return ""
     s = m.straight(line)
     if kind in ("like", "dislike") and _WOULD.search(s):  # "I'd love a coffee": a wish
+        return ""
+    if kind in ("like", "dislike") and _LIKE_SO_MANY.search(s):  # "He gives us like 3 worksheets a night"
+        return ""
+    if kind == "plan" and not _more_than_a_day(s):
         return ""
     if kind not in ("person", "pet", "plan") and not _YOU_IN.search(s) and _ANOTHERS_DO.search(s):
         return "person" if _THEIRS_OPENS.search(s) else ""  # never another's thing as theirs
@@ -555,7 +572,7 @@ def knowledge(facts: Iterable[m.Fact], day_of: Callable[[float], date] = date.fr
             if who and opens and kind == "about" and not _OF_YOU_TOO.search(line):
                 kind = ""  # "Your housemate's vegan": hers
             soon = _SOON.search(line) or _THE_NTH.search(line)
-            if kind == "" and (on or (soon and _AHEAD.search(line)) or _DAYS.search(line) or _INSTEAD.search(line)) and not _GONE.search(line):
+            if kind == "" and (on or (soon and _AHEAD.search(line)) or _DAYS.search(line) or _INSTEAD.search(line)) and not _GONE.search(line) and _more_than_a_day(line):
                 kind = "plan"
             elif kind == "person" and (on or soon) and _AHEAD.search(line) and not _GONE.search(line):
                 kind = "plan"

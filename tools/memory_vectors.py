@@ -633,7 +633,7 @@ def record_learn(out: Path) -> Path:
     return path
 
 
-KNOWS_SETS = ("dev", "heldout", "blind", "blind2", "blind3", "dev2", "dev3")
+KNOWS_SETS = ("dev", "heldout", "blind", "blind2", "blind3", "dev2", "dev3", "dev4", "blind5", "blind6", "blind7", "blind8")
 KNOWS_ASKED = [  # made up: a question about themself, or one that only looks like it
     "What do you know about me?", "What have you learned about me so far?", "what do i like", "What don\u2019t I like?",
     "Who are my people?", "What are my plans?", "What are my hobbies?", "What do I like on my pizza?", "Do you know what time it is?",
@@ -682,7 +682,7 @@ def record_knows(out: Path) -> Path:
         kind, sure = knows.sorted_kind(line)
         return [kind, round(sure, 6), knows._by_words(line)]
 
-    rows = [{"line": line, "untold": memory.untold(line), "told_in": memory.told_in(line), "moment": bool(memory._of_the_moment(line)),
+    rows = [{"line": line, "untold": memory.untold(line), "told_in": memory.told_in(line), "told_after": memory.told_in(line, True), "moment": bool(memory._of_the_moment(line)),
              "they": memory.they_line(line), "as_you": knows.as_you(line), "as_they": knows.as_they(line), "shape": knows._shape(knows.as_you(line)),
              "sorted": sorter(line), "asked": list(knows.asked_of_me(line) or []) or None,
              "someone": knows.asked_of_someone(line), "just_asks": knows.just_asks(line)}

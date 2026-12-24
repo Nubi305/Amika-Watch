@@ -146,7 +146,7 @@ extension MemoryKnows {
                 if !who.isEmpty, opens, ["like", "dislike", "goal", ""].contains(kind) { kind = "person" }  // "Your mum loves gardening": hers
                 if !who.isEmpty, opens, kind == "about", !ofYouToo.test(line) { kind = "" }  // "Your housemate's vegan": hers
                 let comes = soon.test(line) || theNth.test(line)
-                if kind.isEmpty, on != nil || (comes && ahead.test(line)) || days.test(line) || instead.test(line), !gone.test(line) {
+                if kind.isEmpty, on != nil || (comes && ahead.test(line)) || days.test(line) || instead.test(line), !gone.test(line), moreThanADay(line) {
                     kind = "plan"
                 } else if kind == "person", on != nil || comes, ahead.test(line), !gone.test(line) {
                     kind = "plan"

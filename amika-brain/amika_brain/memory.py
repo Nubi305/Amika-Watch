@@ -1371,6 +1371,8 @@ _OF_THE_LAST = _Rule(r"^\W*(?:(?:and|but|so)\s+)?(?:(?:the\s+)?only\s+thing|mine
 
 def _told_of(sentence: str) -> str:
     """The part of a sentence that tells, when it ends by asking; "" for one that only asks."""
+    if (who := _KNOWS_MY.search(straight(sentence))):
+        return who.group(1)[:1].upper() + who.group(1)[1:] + "."
     m = _THEN_ASKS.search(sentence)
     told = sentence[:m.start()] if m and not _ASKS_FIRST.search(straight(sentence)) else ""
     return told if len(stems(told) - _SMALL_TALK) >= 2 else ""
@@ -1389,13 +1391,17 @@ _ASKED_PLAIN = _Rule(_LEADS + r"(?!(?:do\s+you\s+know|you\s+know\s+what)\s*,\s*(
     r"|(?:what|which)\s+(?!(?:i|we)\s+(?:(?:really|just|do|absolutely|truly)\s+)*(?:don'?t|can'?t|cannot|like|love|hate|enjoy|miss|want|need)\b|gets\s+me\b)(?:(?:[\w-]+\s+){1,3}?)(?:is|are|was|were|do|does|did|can|could|should|will|would|has|have)\b"
     r"|(?:who|what|how|why)\s+(?:even|actually|on\s+earth|the\s+(?:hell|heck))\b|got\s+any\b|like\s+(?:is|are|was|were|do|does|did|when|how|what|why|where|who)\s+(?:it|they|you|he|she|that|this|there)\b|what\s+(?:about|if|time|else|happens|happened)\b|who\s+(?:invented|wrote|made|won|discovered|sang|sings|played|plays|painted|said|directed|built|founded|knows|lives)\b"
     r"|how\s+(?:about|come|much|many|long|far|old|big|tall|hot|cold|fast|deep|high|hard|expensive|often|late|early|heavy|loud|small|likely|safe|bad|good|well|soon)\b(?!\s+(?:i|we|she|he|they)\b)"
-    r"|why\s+(?:not|on\s+earth|would|don'?t|doesn'?t|isn'?t|aren'?t)\b"
+    r"|why\s+(?:not|on\s+earth|would|didn'?t|wasn'?t|won'?t|can'?t|haven'?t|hasn'?t|couldn'?t|weren'?t|don'?t|doesn'?t|isn'?t|aren'?t)\b"
     r"|(?:do|does|did|are|is|am|was|were|can|could|will|would|should|shall|have|has|had|don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|can'?t|couldn'?t|won'?t|wouldn'?t|shouldn'?t|haven'?t|hasn'?t)\s+"
     + _THEY_ALL + r"\b(?!\s+(?:i|my|we)\b)"
     r"|do(?:es)?\s+(?!(?:love|like|miss|hate|enjoy|wish|hope|feel|need|want|think|have|my\s+head)\b)"
     r"|can\s+(?:(?:a|an|the|my|our|your|someone|anyone|people)\b|[\w-]+s\b)"
     r"|(?:is|are)\s+(?:an?\b|(?:my|the|your|our|his|her|their|any(?:one|body|thing)?|some(?:one|body|thing)?)\b|[\w-]+\s+(?:a|an|the|good|bad|better|safe|far|hard|expensive|real|true|open|dangerous|poisonous|healthy)\b)"
     r"|(?:is|are)\s+[\w-]+\s+(?:always|ever|really|actually|\w+er\s+than|more\s+\w+\s+than)\b|what\s+(?:goes|fits|works|pairs|rhymes|counts|makes|causes)\b"
+    r"|(?:is|are)\s+(?!(?:\w+ing|so|really|very|pretty|quite|too|not|what|why|how|where|who|just|also|always|never|still)\b)[\w-]+\s+\w+"
+    r"|(?:what|which|how|when|where)\s+(?:can'?t|cannot|shouldn'?t|mustn'?t|won'?t|don'?t|couldn'?t)\s+(?:i|we|you|they|he|she|it)\b|would\s+(?:someone|anyone|anybody|somebody|people|a|an|the)\b|(?:is|are)\s+[\w-]+ing\s+(?:enough|good|bad|ok(?:ay)?|safe|better|worse|worth|allowed|normal|healthy|hard|easy|cheaper|[\w-]+\s+(?:good|bad|ok(?:ay)?|safe|better))\b"
+    r"|(?:it|this|that)\s+is\s+(?:ok(?:ay)?|safe|normal|allowed|possible)\s+to\b.*\bor\b|how\s+(?:spicy|hot|big|long|far|old|much|many|hard|tall|heavy|fast|often|cold|loud|late|early|strong)\s+(?:is|are|was|were|do|does|did|can|should|will|would)\b"
+    r"|what\s+means?\s+[\W]*\w|(?:and\s+)?how\s+i\s+(?:can|say|do|should|could|get|make)\b|(?:one\s+with\s+)?(?:less|fewer|more)\s+letters\b|(?:\w+)\s+letters\s*,|any\s+\w+\s+that\s+works?\b"
     r"|any\s+(?:tips|ideas?|advice|suggestions?|thoughts|recommendations?|chance|news|good)\b)"), re.I)
 _ORDER_TO_HER = _Rule(_LEADS + (
     r"(?:(?:can|could|will|would)\s+(?:you|u)\s+|i\s+(?:want|need|'?d\s+like|would\s+like)\s+you\s+to\s+|you\s+(?:should|can|could|must|have\s+to|need\s+to)\s+(?!see\b))?(?:please\s+|just\s+)?"
@@ -1404,7 +1410,7 @@ _ORDER_TO_HER = _Rule(_LEADS + (
     r"|(?:call|text|ring|phone|message|email)\s+(?:(?-i:[A-Z])\w+|mum|mom|dad)(?:\W*$|\s+(?:that|to\s+say)\b)|tell\s+(?-i:[A-Z])\w+\s+(?!about\b)\w+|(?:pick|choose)\s+(?:one|a|an|the|between|for)\b|say\b|sing\b|explain\b|describe\b|suggest\b|recommend\b|translate\b|define\b|spell\b|calculate\b|convert\b|google\b|guess\b|imagine\b|pretend\b|repeat\b|pause\b|resume\b|skip\b|snooze\b"
     r"|count\s+(?:to|the|from|down|backwards)\b|list\s+(?:the|all|some|three|five|ten|my|a)\b|search\s+(?:for|the|up)\b|look\s+(?:up|it|this|that)\b"
     r"|play\s+(?:some|something|summat|sumthin\w*|smth|us|it|that|this|another|music|songs?|the\s+(?:song|album|radio|news|next|new|one|music)|a\s+(?:song|game|playlist|podcast)|next|my\s+(?:music|playlist|songs?))\b"
-    r"|put\s+(?:on|some|it|that|this|the|a|my)\b(?!.*\bon\s+the\s+(?:oven|market)\b)|turn\s+(?:it|that|this|the|up|down|on|off|your)\b|set\s+(?:a|an|the|my|up|it)\b"
+    r"|put\s+(?:on|some|it|that|this|the|a|my)\b(?!.*\bon\s+the\s+(?:oven|market)\b)|turn\s+(?:it|that|this|the|up|down|on|off|your)\b|set\s+(?:me\s+|us\s+)?(?:a|an|the|my|up|it|one|another|two)\b"
     r"|add\s|remind\b|nudge\s+me\b|flip\s+a\s+coin\b|roll\s+(?:a|the|two)\s+(?:dice|die)\b|best\s+of\s+(?:three|five|3|5)\W*$|read\s+(?:things|it|that|this|them)\s+(?:out|back|again)\b|tell\s+to\s+(?:me|us)\b|do\s+another\b|set\s+\d+|cancel\s+(?:the|my|that|it|this)\s+(?:timer|alarm|reminder|order)\b|delete\s|save\s+(?:it|that|this)\b"
     r"|stop(?:\s+(?:it|that|this|talking|repeating|saying|asking|the|being|listening|now|please))?\W*(?:$|\w)(?<!stop\s[a-z])|start\s+(?:over|again|a\s+(?:timer|game|new\s+chat))\b"
     r"|(?:try|do|say|read|play)\s+(?:it|that|this|again|another|a\s+different|the\s+same)\b|keep\s+going\b|go\s+(?:on|ahead|back|away)\W*$|carry\s+on\W*$|continue\W*$"
@@ -1414,7 +1420,79 @@ _ORDER_TO_HER = _Rule(_LEADS + (
 # "Stop." and "stop it", not "Stop smoking day 3": a verb of theirs after it tells of them
 _STOPS = _Rule(_LEADS + r"stop(?:\s+(?:it|that|this|talking|repeating|saying|asking|the\s+(?:music|timer|alarm|song)|being|listening|now|please)\b.*)?\W*$", re.I)
 _OWN_WORD = _Rule(r"\b(?:i|im|ive|my|mine|we|our|us)\b", re.I)
-_TO_HER = _Rule(_LEADS + r"(?:you|you'?(?:re|ve|ll|d)|your|yours|u|ur)\b", re.I)
+_TO_HER = _Rule(_LEADS + r"(?:(?:so\s+far|today|yesterday|last\s+(?:time|night|week)|earlier|(?:this|every|each|that|one)\s+time|sometimes|once\s+again|and\s+then|since\s+when|half\s+the\s+time|most\s+of\s+the\s+time|maybe|because|cos|amazing|perfect|brilliant|finally|cheers|ta|god|jesus|christ)[\s,]+){0,2}(?:you|you'?(?:re|ve|ll|d)|your|yours|u|ur)\b", re.I)
+# What she does for them: an alarm asked for, asked for again, put right, looked for, and what is wrong with it. None of it
+# is of their life (a person's talk with her about one alarm left "a dislike", "a habit" and their questions as facts).
+_HER_WORK = r"(?:alarms?|timers?|reminders?|notifications?|playlists?|snooze|volume|(?:shopping\s+|to[\s-]?do\s+)?list|calendar)"
+_A_TIME = (r"(?:(?:quarter|half|\w+)\s+(?:past|to)(?:\s+\w+|(?=\W*$))|half\s+\w+|(?:\d{1,2}(?:[:. ]\d\d)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midday|midnight)"
+           r"(?:\s+(?:thirty|fifteen|forty[\s-]?five|o'?clock))?(?:\s*(?:am|pm|a\.m\.?|p\.m\.?))?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|today|tonight|morning|evening|afternoon|night|am|pm)")
+_ASKS_WORK = _Rule(_LEADS + (
+    r"(?:(?:(?:i\s+(?:\w+\s+)?(?:need|want(?:ed)?|'?d\s+like|would\s+like|asked\s+for|don'?t\s+(?:need|want)|didn'?t\s+(?:need|want|ask\s+for))|give\s+me|(?:can|could|may)\s+i\s+(?:have|get)|no|not|just|and|or|plus|then)\s+)*"
+    r"(?:(?:a|an|the|my|that|this|another|one|two|three|some|any|both|all|new|more|extra|second|other|single|quick|only)\s+)*(?:\d+\s+|" + _A_TIME + r"\s+)?(?:(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|daily|weekly|nightly|cooking|pasta|egg|am|pm|morning)\s+)*"
+    + _HER_WORK + r"(?:\s+(?:for|at|in|on|to|please|pls|now|again|instead|off|too|as\s+well|not|every|called|named|with|about|of)\b.*|\s+" + _A_TIME + r"\b.*)?\W*$"
+    r"|(?:check|change|move|edit|fix|open|show|find|delete|remove|clear|cancel|undo|switch|start|make|stop|silence|mute|snooze|use|update|test|try)\s+(?:off\s+|on\s+|up\s+)?(?:(?:a|an|the|my|that|this|another|all|both|every|one|new|other)\s+)*(?:[\w':]+\s+){0,2}?" + _HER_WORK + r"\b"
+    r"|(?:check|change|move|edit|fix|switch|make|cancel|delete|remove|undo|redo|clear|leave|start|swap|bump|push|shift|keep|use|drop|scrap|lose|try|do|show|find|read|see)\s+(?:to\s+(?:me|us)\s+)?(?:it|that|this|them|those|these|both|all)(?:\s+(?:one|ones|two|off|on|out|of|up|down|to|for|at|back|again|please|pls|then|now|instead|properly|right|louder|quieter|softer|shorter|longer|earlier|later|faster|slower|nicer|simpler|gone|alone|be|a|an|" + _A_TIME + r"))*\W*$"
+    r"|(?:check|cancel|delete|remove|undo|clear|make|change|try)\s+(?:(?:the|my|a|an)\s+)?(?:other|second|first|last|wrong|old|new|different|another|extra|same)\b(?:\s+(?:one|ones|two|three|time))?\W*$|(?:remove|delete)\s+(?:the\s+)?[\w-]+\W*$"
+    r"|(?:add|put|pop|stick|take|get|write|chuck)\s+.{1,60}?\s+(?:on|to|onto|off|from|in)\s+(?:the|my|that|our)\s+" + _HER_WORK + r"\b|take\s+(?:it|that|them|the\s+[\w-]+|[\w-]+)\s+off\W*$"
+    r"|switch\s+(?:it\s+|that\s+|them\s+)?(?:off|on|over)\W*$|undo\W*$|redo\W*$|(?:text|ring|call|message|email|phone|tell|ask)\s+(?:my\s+\w+|(?-i:[A-Z])\w+|mum|mom|dad)\s+(?!about\b|every\b|most\b|on\s+\w+days\b|a\s+lot\b|when\b)\w.*|(?:call|ring|phone|message|email|text)\s+(?:the|my)\s+[\w'-]+(?:\s+[\w'-]+)?\W*$|(?:buy|get)\s+[\w-]+\W*$|take\s+a\s+(?:note|message|letter|photo|picture)\b"
+    r"|(?:(?:no|not|yes|yeah|and|just)\s+)*(?:the|that|this)\s+(?:(?:other|first|second|third|last|next|same|new|old|early|late|wrong|right)\s+)?ones?\W*$|next(?:\s+one)?\W*$|not\s+(?:that|this|now|yet|again|today)\W*$"
+    r"|(?:every|each)\s+(?:[\w-]+\s+){1,3}?(?:from\s+(?:now|here)\s+on|please|pls)\W*$"
+    r"|(?:(?:absolutely|totally|simply|just|a|bit|so|very|that'?s|that\s+(?:is|was)|was|you|u)\s+)*(?:dreadful|awful|rubbish|terrible|useless|brilliant|lovely|perfect|hilarious|funny|pathetic|hopeless|shocking|appalling|ridiculous|amazing|wonderful|fantastic|excellent|horrible|boring|weird|creepy|cringe|lame|annoying)\W*$"
+    r"|(?!.*\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|not)\b)(?:(?:no|not|make|yes|or|at|for|say|and|to|the|in|it|meant|be)\s+)*" + _A_TIME + r"(?:\s+(?:in|at|for|on|the|not|and|please|pls|then|or|no|sharp|instead|" + _A_TIME + r"))*\W*$)"), re.I)
+# "Play my running mix", "Move it to the 12th", "Send her another one saying sorry", "From now on ask me first": a bare verb
+# asks, unless the line says how often or how long ("Play the cello every Sunday", "Read the paper most days")
+_BARE_ORDER = _Rule(_LEADS + (
+    r"(?:(?:from\s+now\s+on|next\s+time|in\s+future|only|always|at\s+least|for\s+now|first|also|this\s+time)[\s,]+)*(?:(?:don'?t|do\s+not|never)\s+)?"
+    r"(?:(?:send|move|label|rename|name|fix|mark|schedule|log|note|type|record|start|bring\s+up|pull\s+up|look\s+up|save|mess|touch|open|close|read|write|put|stick|pop|chuck|reply|forward|share|post|upload|download|mute|pin)\s+(?:up\s+|down\s+|on\s+|in\s+)?"
+    r"(?:it|that|this|them|these|those|the|my|a|an|her|him|another|one|some|everything|all|to|back|\d+)\b"
+    r"|play\s+(?:me\s+|us\s+)?(?:my|the|that|this|some|another|a)\s+(?:[\w'-]+\s+){0,3}?(?:mix|playlist|songs?|album|one|track|tune|station|podcast|episode|music|sounds?|noises?|radio|version|rest)\b"
+    r"|(?:wait|no\s+wait|kindly|i\s+mean|i\s+meant)[\s,]+(?:set|make|turn|change|cancel|add|remind|play|send|call|stop|move|put|check)\b|kindly\b"
+    r"|set\s+(?:alarms?|timers?|reminders?|it|that|them|volume)\b|(?:search|google|look\s+up)\s+(?:(?:for|up)\s+)?[\w'-]+|(?:check|refresh)\s+(?:the|my|if|whether|again)\b"
+    r"|(?:turn\s+|switch\s+)?(?:the\s+|all\s+the\s+)?(?:lights?|lamps?|telly|tv|heating|heater|fan|music|radio|torch|flashlight|bluetooth|wifi)\s+(?:on|off|up|down)\b|(?:un)?lock\s+(?:the|my|it)\b|(?:reply|respond|answer)\s+(?:ok|yes|no|saying|with|to|her|him|them)\b"
+    r"|(?:read|raed)\s+(?:me\s+)?(?:out\s+)?(?:my|the)\s+(?:[\w-]+\s+)?(?:mess?ages?|texts?|emails?|notifications?)\b|take\s+(?:off|out)\s+the\b|message\s+for\s+[\w-]+\W*$|(?:simpler|shorter|slower|louder|again)\s+(?:please|pls)\W*$|no\s+spoilers\b|(?:test|quiz)\s+me\b"
+    r"|(?:i\s+said\s+the\s+[\w-]+\s+(?:one|version))\W*$|(?:half\s+an|an|one|two|\d+)\s+(?:minutes?|hours?)\s+(?:earlier|later|more|less|longer)\W*$|\d+\s+(?:minutes?|mins?|hours?|seconds?)\s+for\s+the\b"
+    r"|play\s+(?:[\w'-]+\s+){1,2}?(?:sounds?|noises?|music|songs?|playlist|radio)\W*$|(?:shuffle|reorder|re-order|louder|quieter|softer|slower|faster|volume|rewind|unmute|unpause|dim|brighten|enter|insert|jot|double\s+check|double-check)\b|order\W*$|(?:pray\s+for|wish|spare|save|bear\s+with|believe|trust|forgive|excuse|pity|humou?r|ignore|picture|imagine)\s+(?:me|us|my)\b"
+    r"|(?:put|stick|pop|pencil|book|get|add|enter|jot|write|note|chuck|move|shift|push|change|switch|bring)\s+(?!me\b)\S.{0,60}?\s+(?:in|down|on|to|for|till|until|back|forward)\s+(?:for\s+|to\s+|on\s+)?(?:the\s+)?(?:\d{1,2}(?:st|nd|rd|th|am|pm)?|noon|midday|midnight|tomorrow|tonight|(?:next\s+|this\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\W*$"
+    r"|(?:ask|warn|check\s+with|message|text|ring|call|email)\s+(?:me|us|her|him|them)\b|(?:put|stick|pop|add|chuck)\s+.{1,60}?\s+(?:on|in|to|onto)\s+(?:it|there|that|this|them)\W*$)"), re.I)
+_HOW_OFTEN = _Rule(r"\b(?:every|each|most|usually|always|often|sometimes|weekends?|\w+days|for\s+(?:a\s+living|fun|years|\w+\s+years)|since|once\s+a|twice\s+a|times\s+a|nightly|daily|weekly|with\s+my|at\s+work|in\s+a)\b", re.I)
+# What stands alone right after an order or a remark to her: more of the order ("The one called Sunday", "And bin bags",
+# "Nothing after ten, ever"). It has no word of theirs in it and says nothing of anybody.
+_OF_SOMEBODY = _Rule(r"^\W*(?:(?:and|but|so)\s+)?(?:he|she|they|his|her|their|we|(?-i:[A-Z])[\w'-]+\s+(?:is|was|has|had|and|will|can|can'?t|won'?t|\w+(?:s|ed))\b|(?-i:[A-Z])[\w-]+'s\b)", re.I)
+_ANY_TASTE = _Rule(r"\b(?:love|like|hate|enjoy|adore|prefer|favou?rite|best|worst|awful|lovely|allerg\w*|can'?t\s+stand)\b", re.I)
+# "No wait, Tuesday, not Thursday": it may put a plan of theirs right
+_PUTS_RIGHT = _Rule(r"^(?=.*\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|january|february|march|april|may|june|july|august|september|october|november|december)\b)(?=.*\b(?:not|instead|wait|actually|no|sorry|moved|now)\b)", re.I)
+AFTER_AN_ORDER_S = 600
+# "I said seven in the morning", "I asked for one alarm not three", "I never said that", "I already told you"
+_SAID_TO_HER = _Rule(_LEADS + (
+    r"that\s+(?:was|is)\s+(?:meant\s+)?for\s+.{1,40}\bnot\b.*$|(?:i(?:\s+(?:already|just|clearly|literally|specifically|definitely|only|never|did|also|even|'?ve|have|had|didn'?t|did\s+not|haven'?t))*\s+(?:(?:told|tell|asked|ask|begged|warned|trusted|trust|believed|believe|understand)\s+(?:you|u)\b(?!\s+(?:about|my)\b)"
+    r"|(?:said|say|asked|ask|meant|mean|wanted|told|typed|wrote)\s+(?:(?:for|to|it|that|this|no|not|the|a|an|one|two|at|cancel|set|stop|delete|add|only|about)\s+)*(?:" + _A_TIME + r"|it|that|this|no|not|so|cancel|stop|delete|set|add|\d+|" + _HER_WORK + r"|\w+\s+not\s+\w+|\w+\s+instead)\b"
+    r"(?!\s+(?:my|i|we|he|she|they|goodbye|yes)\b))"
+    r"|i(?:\s+(?:already|just|clearly|only|did))*\s+(?:never|didn'?t|did\s+not)\s+(?:say|said|ask|asked|mean|meant|want|wanted)(?:\s+(?:for|any|a|an|the|to))*(?:\s+[\w-]+){1,2}(?:,?\s+i\s+(?:said|meant|asked)\b.*)?\W*$"
+    r"|i\s+said\s+(?:play|set|call|text|message|send|add|put|read|tell|remind|wake|turn|stop|open|find|make|change|ring)\b.*|i\s+(?:never|didn'?t|did\s+not)\s+(?:\w+\s+){1,4}" + _HER_WORK + r"\W*$|i\s+never\s+(?:hear|heard|see|saw|get|got)\s+(?:it|them)\b.*|i\s+don'?t\s+know\s+why\s+i\s+(?:bother|ask)\b"
+    r"|i(?:'?ve|\s+have)?(?:\s+(?:already|just|only))*\s+(?:asked|said\s+(?:it|that|so)|told|repeated\s+(?:it|myself))(?:\s+(?:about\s+)?(?:once|twice|already|before|\w+\s+times))+\b"
+    r"|(?:that|this|it)(?:'?s|\s+is|\s+was)?\s*(?:not|isn'?t|wasn'?t|never)\s+(?:the|what|who|when|where|a|an|my|how)\s+.{0,40}\bi\s+(?:asked|said|meant|wanted|told|need(?:ed)?)\b.*"
+    r"|i\s+(?:shouldn'?t\s+have\s+to|(?:can'?t|don'?t|cannot|couldn'?t|didn'?t)\s+(?:see|find|hear|get)\s+(?:it|that|them|one|any|anything|the|my|your)(?:\s+(?:" + _HER_WORK + r"|voice|anywhere|there|in\s+(?:the|my)\s+(?:clock|list|app|phone|calendar)|on\s+(?:the|my)\s+(?:list|phone|screen|calendar)))*\W*$)"
+    r"|i\s+don'?t\s+(?:care|mind|want|need|like|believe|trust|understand|get)(?:\s+(?:about|to\s+hear|any|a|your|more))*\s+(?:it|that|this|these|those|them|you|u|advice|excuses?|sorry|help|apolog\w+|suggestions?|songs?|jokes?|(?:that|this)\s+(?:one|song|voice|answer))\W*$"
+    r"|i(?:'m|\s+am|m|\s+feel|\s+get)?\s+(?:\w+\s+)?(?:sick|tired|fed\s+up|bored|done)\s+(?:of|with)\s+(?:you|u|your|this\W*$|repeating|asking|telling|explaining|having\s+to\s+(?:repeat|ask|tell|say)|saying|being\s+(?:ignored|misheard))\b)"), re.I)
+# "the alarm didn't go off", "your timer is too quiet", "it still says pm": of what she did
+_WORK_WENT = _Rule(_LEADS + (
+    r"(?:(?:the|my|your|that|this|ur)\s+(?:\w+\s+)?" + _HER_WORK + r"(?!\s+clock)\s+(?:didn'?t|never|hasn'?t|haven'?t|won'?t|doesn'?t|isn'?t|wasn'?t|aren'?t|(?:is|was|are|were|went|came|rang|says|said|sounds)\s+(?:\w+\s+)?(?:too|wrong|late|early|still|not|off|on|set|gone|missing|quiet|loud|" + _A_TIME + r"))\b"
+    r"|(?:it|that|they|this)(?:'?s|\s+is|\s+was|'?re|\s+are|\s+were)?\s+(?:still\s+|only\s+)?(?:says?|said|saying|shows?|showing|reads?|displaying|rang|set\s+(?:for|to)|supposed\s+to\s+(?:be|ring)|meant\s+to\s+(?:be|ring)|should\s+(?:be|say|ring))\s+(?:\w+\s+)?" + _A_TIME + r"\b.*"
+    r"|(?:it|last\s+time\s+it|it\s+still|that)\s+(?:didn'?t|never|hasn'?t|won'?t|isn'?t|wasn'?t|doesn'?t)(?:\s+(?:go\s+off|gone\s+off|went\s+off|ring|rang|rung|work(?:ing|ed)?|there|on|set|right|play|playing|stop|show|come\s+up))?\W*$|(?:it\s+)?feels\s+like\s+(?:a\s+)?" + _A_TIME + r"\W*$"
+    r"|(?:that|this|it)(?:'?s|\s+is|\s+was|\s+wasn'?t|\s+isn'?t)\s+(?:not\s+)?(?:a|an|the|the\s+same|another)\s+(?:\w+\s+)?(?:joke|story|song|answer|reply|poem|riddle|list|" + _HER_WORK + r")\b.*|(?:did|is|are|was|has)\s+(?:the|my|that)\s+" + _HER_WORK + r"\b.*|nothing\s+(?:there|happened|rang|came|yet)\W*$)"), re.I)
+# "I don't like how you answer", "I hate when you do that", "I prefer it when you keep it short": a taste with her in it is no
+# taste of theirs, nor is one in a thing pointed at ("I hate this one")
+_TASTE = r"(?:like[ds]?|love[ds]?|hate[ds]?|enjoy(?:ed)?|prefer(?:red)?|adore|dislike|loathe|detest|appreciate|miss(?:ed)?|(?:can'?t|cannot|couldn'?t)\s+(?:stand|bear|abide)|dread|resent|wish|want(?:ed)?|expect(?:ed)?|need(?:ed)?)"
+_TASTE_IN_HER = _Rule(r"\bi(?:'m|'d|\s+would)?(?:\s+(?:\w+ly|do|don'?t|didn'?t|just|also|still|always|so|much|never|quite|kinda))*\s+" + _TASTE + r"\b[^,;.]*\b(?:you|u|your|yours|ur|you'?(?:re|ve|ll|d))\b", re.I)
+# "because yesterday you told me the opposite", "I can't trust anything you say", "I'd be lost without you"
+_WHAT_SHE_DID = _Rule(r"\b(?:what|that|anything|everything|nothing|something|whatever|which|because|cos|since|yesterday|again|when|then|time|than|like|the\s+\w+)\s+(?:yesterday\s+|today\s+|earlier\s+|just\s+now\s+)?(?:you|u)(?:'?ve)?\s+(?:(?:\w+ly|just|always|never|keep|kept)\s+)?(?:say|saying|said|told|tell|telling|set|sent|send|put|gave|play|played|wrote|write|added|booked|deleted|cancelled|changed|promised|asked|did|forgot|woke)\b|\b(?:because|cos|cause)\s+of\s+(?:you|u)\b(?!\s+(?:two|both|guys|lot))"
+                      r"|^\W*(?:(?:but|and|so|honestly)\s+)*(?:i|we)(?:'?(?:d|m|ve|ll|re))?\s+(?!.*\b(?:my|our)\b).{1,40}\s(?:without|to|with|at|about|from|on|of|for|than)\s+(?:you|u)\W*$", re.I)
+_TASTE_IN_THIS = _Rule(r"\bi(?:\s+(?:\w+ly|do|don'?t|didn'?t|just|also|still|never|quite|kinda))*\s+" + _TASTE + r"\s+(?:(?:that|this|the\s+(?:other|last|first|second|next|new|old))\s+(?:one|song|voice|answer|joke|sound|tune|alarm)|these|those|the\s+(?:other|last|first)\s+two)\W*$", re.I)
+# "You'd love my nan", "You should see my allotment", "You won't believe what my boss did": said to her, and tells of them.
+# Any other "you ..." with a word of theirs in it is what she did ("you got my alarm wrong").
+_YOU_TELLS = _Rule(_LEADS + (
+    r"(?:(?:you|u)(?:'?d|\s+would|'?ll|\s+will|\s+might|\s+should|\s+must|\s+have\s+to|\s+need\s+to|\s+ought\s+to|\s+gotta)\s+(?:\w+ly\s+)?(?:love|like|hate|adore|laugh|cry|die|see|meet|hear|taste|try|smell|have\s+(?:loved|liked|laughed|died|seen)|be\s+(?:proud|amazed|surprised|jealous)|get\s+on|never|not)\b"
+    r"|(?:you|u)(?:'?ll)?\s+(?:won'?t|wouldn'?t|will\s+not|never|can'?t|cannot)\s+(?:believe|guess|imagine)\b|(?:you|u)\s+(?:know|remember|met|see|remind\s+me\s+of|sound\s+(?:just\s+)?like|look\s+like)\s+(?!(?:my|our)\s+(?:name|alarm|reminder|number)\b)(?:my|our|i|we|when|how|that|what)\b)"), re.I)
 _YOU_ARE_MY = _Rule(r"\b(?:you'?re|you\s+are|you'?ve\s+been|you\s+were)\s+(?:[\w']+\s+){0,3}?my\s+(?:\w+\s+){0,2}(?:favou?rite|friend|best|hero|only|person|girl|assistant)\b", re.I)
 _OF_HER = _Rule(_LEADS + (
     r"(?:(?:(?:i\s+)?bet\s+(?:you|u)|(?:you'?re|you\s+are|ur|u\s+r)\s+(?:the|my)\s+(?:first|only|best|worst|last)|thx\s+(?:you|u)r?|(?:that|your|the|ur)\s+(?:last\s+|first\s+)?(?:answer|reply|joke|voice|song|suggestion|advice)\s+(?:is|was|isn'?t|wasn'?t))\b|"
@@ -1440,6 +1518,9 @@ _WHAT_MEAL = _Rule(r"\bwhat\b.*\b(?:cook|make|eat|recipes?|dinner|lunch|breakfas
 _AND_TELLS = _Rule(r"(?:[,;]|\s-+|\s+but|\s+because|\s+since|\s+as)\s+(?=(?:i|i'?(?:m|ve|ll|d)|my|we|we'?(?:re|ve|ll)|our|he|he's|she|she's|they|they're|it's)\s+\w)", re.I)
 
 
+_ALSO_ASKS = _Rule(r",\s+(?:and\s+|but\s+)?|\s+(?:and|but)\s+", re.I)
+
+
 def untold(sentence: str) -> bool:
     """Whether a sentence of theirs is no news of their life: a question (with or without its mark), an order to her, a
     remark about her or small talk."""
@@ -1450,10 +1531,45 @@ def untold(sentence: str) -> bool:
         return True
     if _ORDER_TO_HER.search(s) and not re.search(r"\bstop\b", s, re.I):
         return True
+    if _ASKS_WORK.search(s) or _SAID_TO_HER.search(s) or _WORK_WENT.search(s) or _TASTE_IN_HER.search(s) or _TASTE_IN_THIS.search(s) \
+            or _WHAT_SHE_DID.search(s) or (_BARE_ORDER.search(s) and not _HOW_OFTEN.search(s)):
+        return True
     if (m := _TO_HER.search(s)):
         rest = s[m.end():]
-        return bool(_YOU_ARE_MY.search(s)) or not _OWN_WORD.search(rest)
-    return False
+        return bool(_YOU_ARE_MY.search(s)) or not _OWN_WORD.search(rest) or not _YOU_TELLS.search(s)
+    parts = _ALSO_ASKS.split(s)  # "Cancel that one and make a new one", "I don't want a song, I want an alarm"
+    return len(parts) > 1 and all(untold(p) for p in parts)
+
+
+def _of_her_doing(sentence: str) -> bool:
+    """Whether a sentence is an order or a remark that something told may stand after ("set an alarm for 6, I start early")."""
+    s = straight(sentence)
+    return any(rx.search(s) for rx in (_ORDER_TO_HER, _TO_HER, _ASKS_WORK, _SAID_TO_HER, _WORK_WENT, _TASTE_IN_HER, _WHAT_SHE_DID, _BARE_ORDER))
+
+
+def _scrap(sentence: str) -> bool:
+    """Whether a sentence, said right after an order or a remark to her, is only more of it."""
+    s = straight(sentence)
+    return len(s.split()) <= 9 and not any(rx.search(s) for rx in (_OWN_WORD, _OF_SOMEBODY, _ANY_TASTE, _PUTS_RIGHT))
+
+
+# "You know my cat Pretzel? He ate a sock": the question tells who
+_KNOWS_MY = _Rule(_LEADS + r"(?:do\s+)?(?:you|u)\s+(?:know|remember)\s+((?:my|our)\s+(?:[\w'-]+\s+){1,3}?(?-i:[A-Z])[\w'-]+)\W*$", re.I)
+# "I'm coeliac so check the cereal", "I'm up at five so I need you to wake me": what she is asked to do goes
+_SO_ASKS = _Rule(r",?\s+(?:so|then)\s+(?=\S)|,\s*(?=(?:can|could|will|would|please|remind|set|add|wake)\b)", re.I)
+
+
+def _order_off(sentence: str) -> str:
+    """A told sentence without the order it ends in, or the sentence as it is."""
+    for m in _SO_ASKS.finditer(sentence):
+        told, asked = sentence[:m.start()], sentence[m.end():]
+        if len(told.split()) >= 2 and len(stems(told) - _SMALL_TALK) >= 1 and (
+                _ORDER_TO_HER.search(asked) or _ASKS_WORK.search(asked) or _ASKED_PLAIN.search(asked) or _CHECKS.search(asked)):
+            return told
+    return sentence
+
+
+_CHECKS = _Rule(r"^(?:please\s+)?(?:check|remind|wake|add|change|cancel|keep\s+(?:it|that|an\s+eye)|look|remember)\b", re.I)
 
 
 # Spoken or typed in one breath, what is told runs into what is asked ("My knee's sore again does it need ice", "Osk is
@@ -1466,25 +1582,32 @@ _TAKES_IT_IN = _Rule(r"(?:\b(?:know|knew|knows|wonder|wondering|see|saw|ask|aske
                      r"i|we|you|they|he|she|it|this|who|which|what|when|where|how|why|if|because|cos|so|not|never|always|also|just|only|really|love|hate|is|was|are|were|the|a|my|our|says?|said|thing|people|all|nor|neither|much|many|long|far|id|im|ive|ill|he'?d|she'?d|they'?d|we'?d|i'?d)|,)$", re.I)
 
 
+_MY_AGE = _Rule(r"^\W*i'?\s?a?m\s+\d\d\W*$", re.I)
+
+
 def _asked_off(sentence: str) -> str:
-    """A told sentence without the question it runs into, or the sentence as it is."""
+    """A told sentence without the question or the order it runs into, or the sentence as it is."""
+    sentence = _order_off(sentence)
     for m in _RUNS_INTO.finditer(sentence):
         told = sentence[:m.start()]
-        if len(told.split()) >= 3 and not _TAKES_IT_IN.search(told) and len(stems(told) - _SMALL_TALK) >= 1:
+        if (len(told.split()) >= 3 or _MY_AGE.search(told)) and not _TAKES_IT_IN.search(told) and len(stems(told) - _SMALL_TALK) >= 1:
             return told
     return sentence
 
 
-def told_in(user_text: str) -> list[str]:
+def told_in(user_text: str, after_order: bool = False) -> list[str]:
     """The sentences of their message that tell of their life, in order: `untold` ones are out, but for a part that tells
-    ("New number for the gate, 9042, who are they keeping out?"; "Remind me to fetch Ana, she lands at 6")."""
+    ("New number for the gate, 9042, who are they keeping out?"; "Remind me to fetch Ana, she lands at 6"). `after_order`: the turn before was an order or a remark to her (`_scrap`)."""
     out = []
     sentences = _sentences(user_text)
     for i, sentence in enumerate(sentences):
         if untold(sentence):
             asks_a_meal = (_ON_HAND.search(sentence) and _WHAT_MEAL.search(sentence) and not _HAS_A_NAME.search(sentence)
                            and not _HAS_A_MY.search(sentence) and event_date(sentence, date(2026, 1, 5)) is None)  # "I have eggs and rice, what can I make?"
+            after_order = not sentence.endswith("?") and _of_her_doing(sentence)
             sentence = "" if asks_a_meal else _told_of(sentence) if sentence.endswith("?") else _told_after(sentence)
+        elif after_order and _scrap(sentence):
+            sentence = ""
         elif _ON_HAND.search(sentence) and (_IN_KITCHEN.search(sentence) or any(
                 untold(s) and _ASKS_A_MEAL.search(s) for s in sentences[i + 1:i + 2])):
             sentence = ""
@@ -1498,10 +1621,12 @@ def told_in(user_text: str) -> list[str]:
 
 
 def _told_after(sentence: str) -> str:
-    if not (_ORDER_TO_HER.search(sentence) and (m := _AND_TELLS.search(sentence))):
-        return ""
-    told = sentence[m.end():]
-    return told[:1].upper() + told[1:] if len(stems(told) - _SMALL_TALK) >= 1 and not untold(told) else ""
+    if _of_her_doing(sentence):
+        for m in _AND_TELLS.finditer(sentence):  # "I say that, I packed it in last week": the first that tells
+            told = sentence[m.end():]
+            if len(stems(told) - _SMALL_TALK) >= 1 and not untold(told):
+                return told[:1].upper() + told[1:]
+    return ""
 
 
 _BREATH = _Rule(r"(?:[,;]\s+|\s+)(?=(?:and|but|so|because|which|she'?s|he'?s|i|i'?m|we|my|our|it'?s|they)\s)", re.I)
@@ -1527,16 +1652,17 @@ def _tells(chunk: str) -> bool:
                for line in (knows.as_you(s, True) for s in _sentences(chunk)))
 
 
-def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:
+def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = (), after_order: bool = False) -> list[str]:
     """What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`
     characters, at sentence ends): questions and small talk are left out ("Night, Amika.", "How are you?"), and so is
     a part that only repeats what a rule kept already (`skip`: "My name is Sam."), and a passing moment
     (`_passing`)."""
     out: list[str] = []
     current: list[str] = []
+    ends: set[str] = set()  # how a long breath ends, however few its words
     skip = set(skip)
     last = ""
-    for sentence in told_in(user_text):
+    for sentence in told_in(user_text, after_order):
         if _OF_THE_LAST.search(straight(sentence)) and last and last not in current and len(last) + 1 + len(sentence) <= limit:
             sentence = f"{last} {sentence}"
         last = sentence
@@ -1550,11 +1676,12 @@ def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> l
             out += [" ".join([*current, whole[0]])] if len(" ".join([*current, whole[0]])) <= limit else [" ".join(current), whole[0]]
             out += whole[1:]
             current = []
+            ends.add(sentence)
         current.append(sentence)
     if current:
         out.append(" ".join(current))
     return [c for c in out if not all(s in skip for s in _sentences(c))
-            and (len(stems(c) - _SMALL_TALK) >= 2 or (len(c) >= 12 and (_feels(c) or _SAYS_MUCH.search(c))) or _tells(c))
+            and (c in ends or len(stems(c) - _SMALL_TALK) >= 2 or (len(c) >= 12 and (_feels(c) or _SAYS_MUCH.search(c))) or _tells(c))
             and not _passing(c)]
 
 
@@ -2256,6 +2383,14 @@ def unliked(text: str, said: str) -> bool:
     return liked_by_another(text, said)
 
 
+def _borne_out(text: str, said: str) -> bool:
+    """Whether a line her mind drew is in what they told her in `said`: at least half its words that carry meaning are in the
+    part that tells of their life, and no liking is given them that they did not say."""
+    told = " ".join(told_in(said))
+    of = stems(text) - _SAID_WORDS - _SMALL_TALK
+    return bool(of) and 2 * len(of & stems(told)) >= len(of) and not unliked(text, told) and bool(not _LEARNED_LIKE.search(text) or _LIKING_WORD.search(told))
+
+
 # A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,
 # round 19), and the word it places him at.
 _LEARNED_PLACE = _Rule(r"\b(?:they\s+(?:live|lived|moved|move|come from|came from|grew up|stay|are (?:living|moving|from|based|staying))|"
@@ -2755,12 +2890,13 @@ class MemoryStore:
     def _keep_the_told(self) -> None:
         """Once per store (memory-max, "knowledge, not sentences"): a line she wrote of them loses its guessed "he" ("He
         lives in Leeds." is "They live in Leeds."), a note loses what told nothing (a question, an order, a remark to her)
-        and goes when nothing is left, and a line her mind drew goes when the words it came from told nothing, or no liking
-        of theirs. A line they kept themselves on the screen ("Keep") stays."""
+        and goes when nothing is left, and so does a line of their words a rule kept. A line her mind drew stays only while the
+        words it came from are held, told something, and say it (`_borne_out`): she had learned from her own replies, and said
+        again it had climbed to sure. One they put right themselves on the screen has no turn, and stays."""
         with self.lock:
             assert self.db is not None
             db = self.db
-            if db.execute("SELECT 1 FROM meta WHERE name = 'told'").fetchone():
+            if db.execute("SELECT 1 FROM meta WHERE name = 'told' AND value = '2'").fetchone():
                 return
             db.execute("SAVEPOINT told")
             try:
@@ -2773,10 +2909,13 @@ class MemoryStore:
                             new: Optional[str] = text if table != "facts" or len(told) == len(parts) else " ".join(told) or None
                         else:
                             new = they_line(text)
-                        if new is not None and table == "facts" and kind == "learned" and turn_id is not None:
+                            quoted = _unwrapped(text)
+                            if table == "facts" and kind == "said" and not key.startswith("diet:") and quoted != text and all(untold(s) for s in _sentences(quoted)):
+                                new = None  # "I hate when you do that", once a dislike
+                        if new is not None and table == "facts" and kind == "learned":
                             row = db.execute("SELECT user_text FROM turns WHERE turn_id = ?", (turn_id,)).fetchone()
                             sure = db.execute("SELECT sure FROM facts WHERE id = ?", (row_id,)).fetchone()[0]
-                            if row is not None and sure == "suspected" and (not told_in(row[0]) or unliked(text, row[0])):
+                            if (sure == "suspected" if turn_id is None else row is None or not _borne_out(text, row[0])):
                                 new = None
                         if new is None:
                             db.execute("DELETE FROM facts WHERE id = ?", (row_id,))
@@ -2789,7 +2928,7 @@ class MemoryStore:
                 db.execute("ROLLBACK TO told")
                 db.execute("RELEASE told")
                 raise
-            db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('told', '1')")
+            db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('told', '2')")
             db.execute("RELEASE told")
 
     def _backfill(self) -> None:
@@ -3171,6 +3310,21 @@ class MemoryStore:
         with self._recorded(turn_id):
             return self._learn_from(user_text, self.clock() if at is None else at, turn_id)
 
+    def _after_an_order(self, at: float, turn_id: Optional[str]) -> bool:
+        """Whether the talk just before, at most ten minutes and four turns back, was an order or a remark to her, with only
+        questions and scraps since ("play the playlist I made", "how many have I got", "the one called Sunday")."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT user_text FROM turns WHERE at <= ? AND at >= ? AND turn_id IS NOT ? ORDER BY at DESC, id DESC LIMIT 4",
+                                   (at, at - AFTER_AN_ORDER_S, None if turn_id is None else turn_id[:80])).fetchall()
+        for (said,) in rows:
+            last = _sentences(said)[-1:]
+            if last and not last[0].endswith("?") and _of_her_doing(last[0]) and untold(last[0]):
+                return True
+            if any(not _scrap(s) for s in told_in(said)):
+                return False
+        return False
+
     def _learn_from(self, user_text: str, at: float, turn_id: Optional[str]) -> int:
         said_on = date.fromtimestamp(at)
         count = 0
@@ -3191,7 +3345,7 @@ class MemoryStore:
         for sentence in ruled:
             if _USED_TO_FEEL.search(sentence) or _GONE_OFF.search(sentence) or _LIKE_NOW.search(sentence):  # "I used to hate kale but I like it these days."
                 self._changed_too(sentence, at, keys, turn_id, next(key for key, _kind, _text in facts_from(sentence)), sentence)
-        for chunk in chunks_from(user_text, skip=ruled):
+        for chunk in chunks_from(user_text, skip=ruled, after_order=self._after_an_order(at, turn_id)):
             day = event_day(chunk, said_on)
             moved = False
             key = _key_for(chunk, "life")

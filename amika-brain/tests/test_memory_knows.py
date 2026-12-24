@@ -230,7 +230,7 @@ def test_a_memory_from_before_keeps_what_was_told_and_drops_the_rest_once(tmp_pa
     for _ in range(2):
         store = MemoryStore(path, clock=lambda: START)
         assert {f.key: f.text for f in store.facts()} == {
-            "life:2": "He lives in Leeds, my brother.", "learned:2": "They like puppies a lot.", "learned:3": "They went to the lake.",
+            "life:2": "He lives in Leeds, my brother.", "learned:3": "They went to the lake.",
             "person:maya": "Maya is their sister."}
         store.close()
 
@@ -443,3 +443,73 @@ def test_what_was_just_said_on_a_flagged_turn_is_not_read_back(store):
     store.add_turn("t1", "I love rowing", "Oh!", "Oh!")
     store.flag_turn("t1", turn_only=True)
     assert store.recall(ALL).say == ()
+
+
+# ---------------------------------------------------------------- a talk about one alarm (the person's, build 51; by shape, made up)
+ALARM_TALKS = [
+    ["can you set an alarm for 7", "why did you set it for 7 pm", "I said seven in the morning", "did you change it?",
+     "why do you always get it wrong", "just wake me up at 7 tomorrow", "that's not what I asked for"],
+    ["Set me an alarm for half six.", "Do you hate alarms or something?", "You never listen to me.", "Is there a way to have two alarms?",
+     "No, cancel that one and make a new one", "you didn't do what I asked", "I need you to be smarter"],
+    ["you got my alarm wrong again", "I don't like how you answer", "I hate when you do that", "I'm sick of repeating myself",
+     "I hate this one", "I'm tired of your excuses", "I'd be lost without you", "because yesterday you told me the opposite"],
+    ["play the playlist I made", "how many have I got", "the one called Sunday", "from now on ask me first", "nothing after ten, ever",
+     "move it to the 12th", "add milk to my list", "and bin bags", "the alarm didn't go off", "I can't see it anywhere"],
+]
+
+
+@pytest.mark.parametrize("talk", ALARM_TALKS)
+def test_a_talk_about_what_she_does_leaves_nothing_learned(tmp_path, talk):
+    """Questions, orders and complaints about her, and what she answered: none of it is a fact of theirs."""
+    s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: START)
+    for i, said in enumerate(talk):
+        reply = "You always set your alarms at night, and you hate mornings."
+        s.add_turn(f"t{i}", said, reply, reply, at=START + 60 * i)
+        s.learn_from(said, at=START + 60 * i, turn_id=f"t{i}")
+    assert s.facts() == [] and s.knowledge() == []
+
+
+@pytest.mark.parametrize("said, known", [
+    ("set an alarm for 6, I start work early on Mondays", "You start work early on Mondays."),
+    ("I always set two alarms", "You always set two alarms."),
+    ("I'm coeliac so check the cereal", "You're coeliac."),
+    ("You know my cat Pretzel? He ate a sock", "Your cat Pretzel."),
+    ("I hate it when my neighbour drills at night", "You hate it when your neighbour drills at night."),
+    ("I play the cello every Sunday", "You play the cello every Sunday."),
+])
+def test_what_is_told_beside_an_order_is_still_kept(tmp_path, said, known):
+    s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: START)
+    s.learn_from("set an alarm for 6", at=START - 60)
+    s.learn_from(said, at=START)
+    assert known in [k.text for k in s.knowledge()]
+
+
+def test_a_day_put_right_after_an_order_still_moves_what_was_told(tmp_path):
+    s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: START)
+    for i, said in enumerate(["The bike is booked in for a service on Thursday.", "remind me about it", "No wait, Tuesday, not Thursday."]):
+        s.add_turn(f"t{i}", said, "Mm.", "Mm.", at=START + 60 * i)
+        s.learn_from(said, at=START + 60 * i, turn_id=f"t{i}")
+    assert [memory.date.fromisoformat(f.event_on).strftime("%A") for f in s.facts() if f.event_on] == ["Tuesday"]
+
+
+def test_a_memory_from_before_loses_what_was_never_told(tmp_path):
+    """What build 51 could hold: a habit from her own reply, said twice and so "confirmed"; a dislike from a question; a
+    complaint kept as a dislike. One they put right by hand (no turn) stays."""
+    path = tmp_path / "m.sqlite3"
+    MemoryStore(path, clock=lambda: START).close()
+    db = sqlite3.connect(path)
+    db.execute("UPDATE meta SET value = '1' WHERE name = 'told'")
+    for turn, said in [("a", "set an alarm for 6, I start work early"), ("b", "why do you hate alarms"), ("c", "I love jazz")]:
+        db.execute("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES (?, ?, 'talk', ?, '', '')", (turn, START, said))
+    for key, kind, text, turn, sure in [
+            ("learned:1", "learned", "He sets his alarms in the evening.", "a", "confirmed"), ("learned:2", "learned", "He has a lasting dislike of alarms.", "b", "suspected"),
+            ("learned:3", "learned", "He loves jazz.", "c", "suspected"), ("learned:4", "learned", "He likes boats.", "gone", "confirmed"),
+            ("learned:5", "learned", "They are left handed.", None, "confirmed"), ("likes:x", "said", 'They said: "I hate when you do that"', "b", "confirmed"),
+            ("likes:y", "said", 'They said: "I love jazz"', "c", "confirmed")]:
+        db.execute("INSERT INTO facts (key, kind, text, at, turn_id, sure) VALUES (?, ?, ?, ?, ?, ?)", (key, kind, text, START, turn, sure))
+    db.commit()
+    db.close()
+    store = MemoryStore(path, clock=lambda: START)
+    assert {f.key: f.text for f in store.facts()} == {"learned:3": "They love jazz.", "learned:5": "They are left handed.",
+                                                      "likes:y": 'They said: "I love jazz"'}
+    store.close()

@@ -7,7 +7,7 @@ import Testing
 @Suite("Knowledge, not sentences: the same as Python")
 struct MemoryKnowsParityTests {
     struct Line: Decodable {
-        let line: String, untold: Bool, told_in: [String], moment: Bool, they: String, as_you: String, as_they: String, shape: String
+        let line: String, untold: Bool, told_in: [String], told_after: [String], moment: Bool, they: String, as_you: String, as_they: String, shape: String
         let sorted: [MemoryJSON], asked: [String]?, someone: String, just_asks: Bool
     }
     struct Asked: Decodable { let kinds: [String], lines: [String], tell: String, keys: [String], say: [String] }
@@ -32,6 +32,7 @@ struct MemoryKnowsParityTests {
         for r in rows {
             check("untold", r.line, MemoryTold.untold(r.line), r.untold)
             check("told_in", r.line, MemoryTold.toldIn(r.line), r.told_in)
+            check("told after an order", r.line, MemoryTold.toldIn(r.line, afterOrder: true), r.told_after)
             check("moment", r.line, MemoryTold.ofTheMoment(r.line), r.moment)
             check("they", r.line, MemoryTold.theyLine(r.line), r.they)
             check("as_you", r.line, MemoryKnows.asYou(r.line), r.as_you)
@@ -81,7 +82,7 @@ struct MemoryKnowsParityTests {
 struct MemoryKnowsKeptTests {
     static func facts() throws -> [MemoryFact] {
         var out: [MemoryFact] = []
-        for t in try MemoryKnowsParityTests.table().talks.prefix(120) {
+        for t in try MemoryKnowsParityTests.table().talks.prefix(300) {
             for f in t.facts {
                 var at = 0.0
                 if case .number(let n) = f[3] { at = n }
@@ -180,12 +181,82 @@ struct MemoryKnowsStoreTests {
         _ = try store.write("DELETE FROM meta WHERE name = 'told'")
         store.close()
         store = try open()
-        #expect(try store.facts().map(\.text).sorted() == ["He's a potter, my brother.", "They live in Leeds.", "They play the piano."])
+        #expect(try store.facts().map(\.text).sorted() == ["He's a potter, my brother.", "They live in Leeds."])
         // once: a row written after it is left as it is
         try store.learn(key: "life:z", kind: "said", text: "Is the tide in?", at: F.noon - 100)
         store.close()
         store = try open()
         #expect(try store.facts().contains { $0.text == "Is the tide in?" })
         store.close()
+    }
+}
+
+/// A talk about one alarm (by the shape of one on the person's phone, build 51; made up): questions, orders and complaints about
+/// her, and what she answered. None of it is a fact of theirs. The twin of test_memory_knows.py.
+@Suite("Knowledge, not sentences: what is said to her about what she does")
+struct MemoryKnowsHerTests {
+    static let start = 1_796_126_400.0  // 1 December 2026, noon
+    func open(_ name: String = UUID().uuidString) throws -> MemoryStore {
+        try MemoryStore(path: FileManager.default.temporaryDirectory.appendingPathComponent("her-\(name).sqlite3"), clock: { Self.start },
+                        zone: BrainMemoryStoreTests.zone)
+    }
+
+    @Test("A talk about what she does leaves nothing learned", arguments: [
+        ["can you set an alarm for 7", "why did you set it for 7 pm", "I said seven in the morning", "did you change it?",
+         "why do you always get it wrong", "just wake me up at 7 tomorrow", "that's not what I asked for"],
+        ["Set me an alarm for half six.", "Do you hate alarms or something?", "You never listen to me.", "Is there a way to have two alarms?",
+         "No, cancel that one and make a new one", "you didn't do what I asked", "I need you to be smarter"],
+        ["you got my alarm wrong again", "I don't like how you answer", "I hate when you do that", "I'm sick of repeating myself",
+         "I hate this one", "I'm tired of your excuses", "I'd be lost without you", "because yesterday you told me the opposite"],
+        ["play the playlist I made", "how many have I got", "the one called Sunday", "from now on ask me first", "nothing after ten, ever",
+         "move it to the 12th", "add milk to my list", "and bin bags", "the alarm didn't go off", "I can't see it anywhere"],
+    ])
+    func alarm(_ talk: [String]) throws {
+        let store = try open()
+        defer { store.close() }
+        for (i, said) in talk.enumerated() {
+            let at = Self.start + 60 * Double(i), reply = "You always set your alarms at night, and you hate mornings."
+            try store.addTurn(turnId: "t\(i)", userText: said, replyText: reply, replyRaw: reply, at: at)
+            _ = try store.learnFrom(said, at: at, turnId: "t\(i)")
+        }
+        #expect(try store.facts().map(\.text) == [])
+    }
+
+    @Test("What is told beside an order is still kept", arguments: [
+        ("set an alarm for 6, I start work early on Mondays", "You start work early on Mondays."), ("I always set two alarms", "You always set two alarms."),
+        ("I'm coeliac so check the cereal", "You're coeliac."), ("You know my cat Pretzel? He ate a sock", "Your cat Pretzel."),
+        ("I hate it when my neighbour drills at night", "You hate it when your neighbour drills at night."), ("I play the cello every Sunday", "You play the cello every Sunday."),
+    ])
+    func beside(_ said: String, _ known: String) throws {
+        let store = try open()
+        defer { store.close() }
+        _ = try store.learnFrom("set an alarm for 6", at: Self.start - 60)
+        _ = try store.learnFrom(said, at: Self.start)
+        let all = MemoryKnows.knowledge(try store.facts(), dayOf: { MemoryDay(ordinal: Int(($0 / 86400).rounded(.down)) + 719_163) }).map(\.text)
+        #expect(all.contains(known), "\(all)")
+    }
+
+    @Test("A memory from before loses what was never told, however sure she had grown of it")
+    func upgraded() throws {
+        let name = UUID().uuidString
+        var store = try open(name)
+        _ = try store.write("UPDATE meta SET value = '1' WHERE name = 'told'")
+        for (turn, said) in [("a", "set an alarm for 6, I start work early"), ("b", "why do you hate alarms"), ("c", "I love jazz")] {
+            try store.addTurn(turnId: turn, userText: said, replyText: "", replyRaw: "", at: Self.start)
+        }
+        let rows: [(String, String, String, String?, String)] = [
+            ("learned:1", "learned", "He sets his alarms in the evening.", "a", "confirmed"), ("learned:2", "learned", "He has a lasting dislike of alarms.", "b", "suspected"),
+            ("learned:3", "learned", "He loves jazz.", "c", "suspected"), ("learned:4", "learned", "He likes boats.", "gone", "confirmed"),
+            ("learned:5", "learned", "They are left handed.", nil, "confirmed"), ("likes:x", "said", #"They said: "I hate when you do that""#, "b", "confirmed"),
+            ("likes:y", "said", #"They said: "I love jazz""#, "c", "confirmed"),
+        ]
+        for r in rows {
+            _ = try store.write("INSERT INTO facts (key, kind, text, at, turn_id, sure) VALUES (?, ?, ?, ?, ?, ?)",
+                                [.text(r.0), .text(r.1), .text(r.2), .real(Self.start), r.3.map { .text($0) } ?? .null, .text(r.4)])
+        }
+        store.close()
+        store = try open(name)
+        defer { store.close() }
+        #expect(try store.facts().map(\.text).sorted() == ["They are left handed.", "They love jazz.", #"They said: "I love jazz""#])
     }
 }

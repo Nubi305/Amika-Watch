@@ -1,0 +1,696 @@
+# Blind set 8: written without seeing the other sets or the code's rules. Same shape as memory-knows-heldout.txt.
+# Every person, place and fact is made up.
+@ i001
+[o]set alarm 6 15
+[o]no wait make it 6 30
+[q]is it on
+[s]ok ta
+@ i002
+[s]Amika how far
+[t]my mum is coming from Ibadan this weekend o
+[t]she go stay with us two weeks
+[q]what can I cook that is not too peppery for her
+= person|plan: mum ibadan|weekend|stay
+@ i003
+[o]put a timer on for 25 mins there
+[t]my granny Peig taught me this brown bread before she passed
+[q]how do i know when its done
+[r]grand, youre a star
+= person: peig granny
+@ i004
+[s]heyyy
+[t]i got picked for the school netball team!!
+[t]first match is against st brennans on friday
+[q]how do i not be nervous lol
+= about|like: netball
+= plan: match
+@ i005
+[o]play some fela
+[o]louder
+[q]who is the drummer on this one
+[r]you sabi music small small
+[o]next song abeg
+@ i006
+[s]Good afternoon dear.
+[t]I was a district nurse for thirty-four years, you know, mostly around Whitcombe.
+[t]My late husband Arthur drove the buses.
+[q]Do they still have district nurses nowadays?
+= work: nurse
+= person: arthur husband
+@ i007
+[o]remind me at 4 to ring the dentist
+[o]and again at half 4 in case
+[q]did u get both
+[s]cheers
+@ i008
+[t]Actually I have shifted to Pune last month only for my new job
+[t]I am working as a QA engineer in a fintech company
+[q]can you suggest some good areas to stay near Hinjewadi
+[s]ok ok thanks
+= home: pune
+= work: qa|engineer|fintech
+@ i009
+[r]thats not what i asked
+[o]i said text DAVE not Dane
+[r]honestly you do this every time
+[o]just cancel it
+[s]never mind
+@ i010
+[s]g'day
+[t]took Biscuit to the vet this arvo, shes our kelpie
+[t]turns out shes got a grass seed in her paw
+[q]how long do those take to heal up
+[s]no worries cheers
+= pet: biscuit
+@ i011
+[o]add oat milk to the shopping list
+[o]and eggs
+[t]im lactose intolerant btw thats why the oat milk
+[q]whats on the list now
+[o]take off the eggs actually
+= about: lactose
+@ i012
+[s]hello Amika
+[t]i am from Colombia but i live in Leeds since two years
+[t]my english is not so good, i study in the evenings
+[q]is correct to say "since two years"?
+[r]you explain very clear
+= about|home: colombia
+= home: leeds
+= goal|about: english
+@ i013
+[o]tell me a joke
+[r]that was terrible
+[o]another one
+[r]ok that ones better
+[s]lol
+@ i014
+[t]got made redundant today
+[t]12 years at the warehouse
+[s]whatever
+[q]how long does redundancy pay take
+= work: redundant|redundancy
+= work: warehouse
+@ i015
+[q]how do you say where is the station in italian
+[o]say it slower
+[o]now translate thank you very much
+[r]your accent is funny
+[s]grazie haha
+@ i016
+[s]ok so random
+[t]I am completely obsessed with true crime podcasts lately, like I listen on my whole commute
+[t]my husband Derek cannot stand them lol
+[q]do you know any good ones that aren't too gory
+= like: podcast|crime
+= person: derek husband
+@ i017
+[o]can you talk slower
+[r]your voice is really nice actually
+[q]can you do a different accent
+[o]go back to the normal one
+[s]haha ok
+@ i018
+[s]well
+[t]we're heading to Lanzarote on the 3rd for a week, meself and the wife
+[t]first holiday since the twins were born
+[q]is it warm enough to swim in march
+= plan: lanzarote
+= person: twins
+@ i019
+[q]whats the capital of mongolia
+[o]look up how far it is from beijing
+[q]do they have trains
+[s]huh interesting
+[o]ok stop
+@ i020
+[s]Hello are you there
+[t]I have had my hip replaced in October
+[t]The physio lady comes on Tuesdays
+[t]I am not to bend past ninety degrees
+[q]Is it alright to sit in a low armchair
+= about: hip
+= about|plan: physio
+@ i021
+[o]send a message to Priya
+[o]say running 10 min late
+[t]priyas my flatmate btw we share a place in Tooting
+[q]did it send
+[r]nice one
+= person: priya flatmate
+= home: tooting
+@ i022
+[t]i hate maths sm
+[t]mr okafor gives us like 3 worksheets a night
+[q]can u explain simultaneous equations
+[r]omg ur better than him
+[s]ok gtg
+= dislike: maths
+= person: okafor
+@ i023
+[t]my nan lives with us now
+[t]shes 88 and sharp as anything
+[t]she beats me at scrabble
+[q]whats a good 2 letter word
+= person: nan
+@ i024
+[s]evening
+[t]we finally exchanged on the house in Harrogate, move in on the 19th
+[t]its a 1930s semi, needs the lot doing
+[q]whats the first thing you should sort in an old house
+[s]cheers, makes sense
+= home: harrogate
+= plan|home: move|19th
+@ i025
+[r]you didnt remind me yesterday
+[q]why didnt it go off
+[o]set it again for tomorrow 8am take bins out
+[r]dont mess it up this time
+[s]ok
+@ i026
+[t]I want to finish my masters by next year, by God's grace
+[t]I'm studying public health at Unilag part time
+[t]and I work at a pharmacy in Yaba during the day
+[q]how do people manage school and work together
+[s]hmm okay
+= goal: masters
+= about|goal|work: health|unilag
+= work: pharmacy
+@ i027
+[o]play something by Fleetwood Mac
+[t]my dad used to play Rumours in the car every sunday when i was a kid
+[o]skip this one
+[q]what year did this come out
+[s]nice
+= person|about: dad rumours|car
+@ i028
+[s]hi Amika good morning
+[t]my younger brother Kartik is getting married in February in Jaipur
+[t]whole family is coming, around 300 people
+[q]what gift should an elder sister give
+[s]haha yes that is true
+= person: kartik brother
+= plan|person: married|jaipur|february
+@ i029
+[s]hey
+[s]not much just bored
+[r]do you ever get bored
+[r]youre kinda funny
+[s]anyway night
+@ i030
+[t]started my apprenticeship as a sparky this week
+[t]boss is a bloke called Macca, bit of a hard arse but fair
+[q]what tools should a first year have
+[s]yeah righto
+= work: sparky|apprenticeship
+= person: macca boss
+@ i031
+[o]wake me at 4 45 tomorrow
+[t]i do the early shift at the bakery on thursdays and fridays
+[o]and a backup at 5
+[q]is the volume on max
+= work: bakery
+@ i032
+[s]Hallo
+[t]I have a cat, she is called Mimi, she has 16 years
+[t]she does not eat good since the weekend
+[q]what can be the reason
+[s]ok [t]I will call the doctor for animals
+= pet: mimi
+@ i033
+[o]make a new list called camping
+[o]put tent pegs torch gas on it
+[o]read it back
+[r]you missed gas
+[o]add gas
+[s]perfect
+@ i034
+[t]my best friend Kayla is moving to Oregon in august
+[t]weve known each other since 2nd grade
+[t]idk what im gonna do without her
+[q]how do people stay close long distance
+= person: kayla friend
+= person: kayla oregon
+@ i035
+[o]translate i would like a table for two into french
+[t]im taking my wife Noreen to Paris for our 40th anniversary in May
+[o]say it again slowly
+[q]is that formal or informal
+[r]merci youre very good
+= person: noreen wife
+= plan: paris
+@ i036
+[t]cant abide coriander
+[t]tastes like soap to me
+[t]love a bit of mint sauce though
+[q]whats a good substitute in a curry
+= dislike: coriander
+= like: mint
+@ i037
+[o]search best time to visit Ladakh
+[q]is permit required
+[o]tell me the weather there now
+[s]ok fine
+[r]you are very fast yaar
+@ i038
+[s]right
+[t]ive signed up for the Dublin marathon in october
+[t]longest ive ever run is 10k so
+[q]is 7 months enough
+[r]ha you always say yes
+= goal|plan: marathon
+@ i039
+[r]why do you sound so robotic today
+[o]speak up i cant hear you
+[r]still too quiet
+[o]turn your volume all the way up
+[r]better
+@ i040
+[s]Well hello there.
+[t]We've got two beagles, Hank and Dolly, and a parrot named Captain who is older than my grandkids.
+[t]Captain's forty-one this year.
+[q]How long do African greys usually live?
+[s]Well I'll be.
+= pet: hank
+= pet: dolly
+= pet: captain
+@ i041
+[o]text mum
+[o]say ill be home by 9
+[o]actually change it to half 9
+[q]what does it say now
+[o]send
+@ i042
+[t]we live out past Ballyvourney, middle of nowhere like
+[t]the broadband is desperate
+[q]is there any way to boost the signal
+[s]ah sure look
+[t]ill ask the young lad to have a look at the weekend
+= home: ballyvourney
+@ i043
+[o]tell me a dad joke
+[t]i need material, i teach year 5 at a primary school
+[o]one about animals
+[r]theyll groan at that one
+[s]haha
+= work: teach|primary
+@ i044
+[t]I have diabetes type 2 from three years
+[t]doctor say I must walk every day thirty minutes
+[q]it is ok to walk after dinner or better before
+[s]good, thank you
+= about: diabetes
+= goal|about: walk
+@ i045
+[s]hey
+[t]im vegetarian since january
+[t]mostly for the animals
+[t]my boyfriend Jonah still eats meat though
+[q]whats an easy dinner we can both eat
+= about: vegetarian
+= person: jonah boyfriend
+@ i046
+[s]yo
+[t]im obsessed w this band called Glass Harbour rn
+[t]seeing them live in manchester in june w my cousin Tariq
+[q]what should i wear to a gig
+[r]ur so old fashioned lmao
+= like: glass harbour
+= plan: manchester|june
+= person: tariq cousin
+@ i047
+[o]remind me every night at 9 to take my tablets
+[t]im on blood pressure tablets since the summer, keep forgetting
+[q]can you make it repeat
+[r]good girl
+= about: blood pressure
+@ i048
+[s]Morning Amika.
+[t]So I've been offered the head of department role, which is flattering, but it means giving up most of my teaching.
+[t]I've taught chemistry at Ashdown for eleven years.
+[q]How do people usually weigh up that sort of decision?
+[s]Mm. Fair.
+= work: chemistry|ashdown
+= work|about: head department
+@ i049
+[o]play my chill playlist
+[o]shuffle
+[r]no not this one ugh
+[o]skip
+[q]whats this song called
+[s]ok vibes
+@ i050
+[s]Good evening Amika
+[t]my daughter Chiamaka just started primary one
+[t]she cried the first day but now she likes her teacher
+[t]me I am the one missing her sef
+[q]is it normal for the parent to feel like this
+= person: chiamaka daughter
+= person: chiamaka primary
+@ i051
+[q]what time does the chemist on main street close
+[o]look up if theyre open sunday
+[t]my son Leo has asthma so i need his inhaler refilled
+[o]call them
+[s]ok thanks
+= person: leo son
+= person: leo asthma
+@ i052
+[t]me and the missus are doing the lap next year, whole way round in the caravan
+[t]taking long service leave, six months
+[q]whats the best time to hit the top end
+[s]too easy
+= plan: caravan|lap
+@ i053
+[s]morning
+[q]did you sleep
+[r]lol do you even sleep
+[s]weather is miserable
+[s]right off to work
+@ i054
+[t]im 67 next month and ive never been on a plane
+[t]always been scared of flying
+[q]is it true turbulence cant bring a plane down
+[r]youre very reassuring
+= about: 67
+= about|dislike: flying|plane
+@ i055
+[t]I volunteer at the food bank on Wednesdays
+[t]been doing it since I retired from the post office
+[q]do you know if they take home baking
+[s]right you are
+= about|work: volunteer|food
+= work|about: retired|post
+@ i056
+[t]my college friend Sneha is coming to Bangalore next weekend
+[t]we were roommates in hostel for four years
+[q]suggest some places to take her na
+[s]haha she will love that
+[t]she is pure veg by the way
+= person: sneha friend|roommate
+= person: sneha veg
+@ i057
+[o]translate to english please: estoy cansado
+[q]and how I say I am hungry
+[o]repeat
+[r]you speak too fast for me
+[o]more slow please
+@ i058
+[s]ugh
+[t]my upstairs neighbor plays drums at like 11pm
+[t]ive been in this apartment in Tacoma for 3 years and its never been this bad
+[q]can i report that to the landlord
+[s]k
+= home: tacoma
+@ i059
+[r]you got the weather wrong again
+[r]you said no rain
+[q]where do you even get it from
+[o]check again for today
+[r]hm ok ill forgive you
+@ i060
+[t]i wanna be a vet when im older
+[t]mum says i need all 9s in science tho
+[t]we have 3 guinea pigs, Pepper Noodle and Mo
+[q]what gcses do u need
+= goal: vet
+= pet: pepper|noodle|mo|guinea
+@ i061
+[o]start a list for sunday
+[o]lamb, rosemary, potatoes, red wine
+[t]the in laws are vegetarian so i need a second main as well
+[q]any ideas for a veggie main
+[o]add a nut roast then
+= person: laws vegetarian
+@ i062
+[s]Hello again.
+[t]I've sung in the church choir at St Oswin's since I was a girl, sixty years near enough.
+[t]Alto, though my voice isn't what it was.
+[q]Are there exercises for an older voice?
+[s]I shall try that.
+= like|about: choir
+@ i063
+[o]could you set a timer for the eggs please, six and a half minutes
+[q]is that soft or hard boiled do you think
+[o]oh and another one for the toast, two minutes
+[s]lovely
+[r]you are a help
+@ i064
+[t]my grandpa Walt turned 90 on saturday
+[t]he was a machinist in the navy
+[t]he still does the crossword in pen every morning
+[q]whats a good gift for someone who has everything
+= person: walt grandpa
+= person: walt navy|machinist
+= person: walt crossword
+@ i065
+[o]raed my new mesages
+[o]reply ok see u thn
+[r]no u typed it wrong
+[o]fix it
+[s]k thx
+@ i066
+[s]hi
+[t]I just opened my own tailoring shop in Surulere last month
+[t]customers are coming small small
+[q]how can I advertise without plenty money
+[r]you try, thank you
+= work: tailoring|shop
+@ i067
+[o]play rain sounds
+[t]i can never sleep without some noise on, ever since i was little
+[o]set it to stop after an hour
+[q]does that drain battery
+[s]night
+= about: sleep|noise
+@ i068
+[t]my sister Hattie's hen do is in Brighton on the 14th
+[t]I'm maid of honour so I'm organising the whole thing
+[q]what's a good activity for twelve women that isn't a cocktail class
+[s]ooh yes
+= person: hattie sister
+= plan: hen|brighton
+@ i069
+[o]sing happy birthday
+[r]wow that was bad
+[o]do it again but faster
+[r]hahaha stop
+[q]can you whistle
+@ i070
+[t]hate my commute
+[t]hour and a half each way to Croydon
+[t]thinking of getting a bike
+[q]are ebikes worth it
+= dislike: commute
+= plan|goal: bike
+@ i071
+[o]kindly set reminder for electricity bill on 5th
+[o]and one for gas cylinder booking
+[q]can you tell me my reminders
+[r]you are too good
+[s]ok bye
+@ i072
+[s]howya
+[t]we lost our old collie Shep in january, he was fourteen
+[t]the kids want a pup now but im not ready
+[q]how long do people usually wait
+[s]yeah
+= pet: shep
+@ i073
+[o]find me a recipe for jollof
+[t]my fiance Tunde is Nigerian and i want to surprise him
+[q]how spicy is it meant to be
+[o]read me the ingredients
+[s]ok got it
+= person: tunde fiance
+= person: tunde nigerian
+@ i074
+[t]got diagnosed with celiac last spring
+[t]honestly the hardest part is giving up real pizza
+[q]is there a gluten free crust that doesnt taste like cardboard
+[s]ha ok
+= about: celiac
+@ i075
+[r]your alarm sound is horrible
+[o]change it
+[q]what other ones are there
+[o]use the second one
+[s]fine
+@ i076
+[s]bonjour Amika
+[t]I rent a room at a family in Cork, the Hallorans
+[t]I am here for one year for au pair
+[q]what means "grand" when irish people say it
+[s]ah ok! funny
+= home: cork
+= work|about: pair
+= person|home: halloran
+@ i077
+[o]chuck snags and bread on the list
+[o]and tomato sauce
+[q]did we already have ice on there
+[o]nah take it off
+[s]beauty
+@ i078
+[t]im trying to save 10 grand for a deposit by christmas
+[t]got about 6 so far
+[t]i do deliveries on the weekends for extra
+[q]is a lifetime isa worth it
+= goal: deposit|save
+= work: deliveries
+@ i079
+[t]i moved schools in september
+[t]still dont really have friends here
+[t]i like drawing manga tho
+[q]how do u start talking to ppl
+[s]ok ill try
+= about: school
+= like: manga|drawing
+@ i080
+[s]Hi, sorry, long day.
+[t]My mother-in-law Brenda has moved in with us while her flat's being done up, and it's been three weeks now.
+[t]She rearranges my kitchen cupboards.
+[q]How do I bring it up without causing a row?
+[s]Right. Deep breath.
+= person: brenda
+@ i081
+[s]hiya
+[r]you were quiet yesterday
+[t]i start my new job at the council on monday, housing team
+[r]wish me luck
+[s]ta ra
+= work|plan: council
+@ i082
+[t]I am very fond of old Rafi songs
+[t]every morning I am doing yoga for forty minutes on the terrace
+[t]my grandson Aarav says I should make videos
+[q]how does one make a video on phone
+= like: rafi
+= like|about: yoga
+= person: aarav grandson
+@ i083
+[o]set 3 timers
+[o]5 min, 12 min, 20 min
+[q]which one goes first
+[r]duh ok dumb question
+[o]name the 12 one pasta
+@ i084
+[t]fell out with my mate Gaz
+[t]he owes me 200 quid
+[t]been mates since school
+[q]do i just let it go
+= person: gaz
+@ i085
+[r]you sent that to the wrong person
+[r]that was for my boss not my brother
+[q]can you unsend
+[o]then send sorry wrong chat
+[r]im so annoyed with you rn
+@ i086
+[t]We're driving down to Savannah for Thanksgiving to see our son Marcus and the grandbabies.
+[t]It's about nine hours from here.
+[q]Where's a good place to stop halfway?
+[s]Oh nice.
+[t]we usually leave before dawn
+= plan: savannah
+= person: marcus son
+@ i087
+[o]can you put on that radio station, the classical one
+[o]bit quieter please
+[q]what piece is this
+[s]oh I do like that
+[o]leave it on then
+@ i088
+[t]I am driver of taxi in night, eleven years already
+[t]before in my country I was teacher of mathematic
+[q]how I can make my diploma valid here
+[s]thank you very much
+= work: taxi|driver
+= work|about: teacher
+@ i089
+[q]who won the cricket
+[o]check the score again
+[q]when is the next match
+[o]put it in my calendar
+[s]sweet
+@ i090
+[t]i got my braces on today
+[t]everything hurts
+[t]have to keep them for 2 yrs
+[q]what can i even eat
+[s]ok soup it is
+= about: braces
+@ i091
+[o]Please remind me about the hairdresser.
+[o]Thursday at ten.
+[q]Did I say Thursday or Tuesday?
+[o]Thursday then.
+[r]You are patient with me.
+@ i092
+[t]cant stand cricket, never could
+[t]footys my thing, been a Tigers member since 98
+[q]when does the season kick off
+[s]ripper
+= dislike: cricket
+= like: footy|tigers
+@ i093
+[o]read me the news headlines
+[t]my eyes are bad now, macular degeneration, so I can't read the paper any more
+[o]slower please
+[r]You have a clear voice.
+[o]next one
+= about: macular|eyes
+@ i094
+[t]we are five in a two bedroom for Ajah
+[t]me, my wife Ngozi and the three boys
+[t]I want us to pack to a bigger place before December
+[q]how much is three bedroom around Lekki side
+= home: ajah
+= person: ngozi wife
+= person: boys
+= goal|plan: bigger
+@ i095
+[s]evening
+[t]allotment's coming on, got the broad beans in
+[t]had the plot at Fenwick Road nine years now
+[q]when do I plant leeks out
+[s]good stuff
+= like|about|home: allotment|plot
+@ i096
+[t]im learning the fiddle at 52, can you credit it
+[t]my teacher Aoife says im not hopeless
+[q]how long before you can play a reel
+[s]ha fair enough
+= goal|like: fiddle
+= about: 52
+= person: aoife teacher
+@ i097
+[o]put dentist in my calendar for the 22nd at 3
+[o]and remind me the day before
+[t]i havent been in six years im terrified of them
+[q]do they do sedation
+= dislike|about: dentist|terrified
+@ i098
+[s]hey Amika
+[t]my wife Renee just got her nursing license!!
+[t]she starts at St Jude's in the ER in two weeks
+[q]what do you get a new nurse
+[r]you always have good ideas
+= person: renee wife
+= person: renee nursing|nurse
+@ i099
+[o]lights off
+[o]lock the door
+[o]alarm 7
+[o]goodnight playlist
+[s]night
+@ i100
+[s]hi
+[t]so we found out yesterday we're having a girl
+[t]due in July
+[t]thinking Maeve after my nan
+[q]is that hard to spell for people
+[r]aw thanks
+= person: girl|baby
+= plan|person: july|due
+= person: maeve nan

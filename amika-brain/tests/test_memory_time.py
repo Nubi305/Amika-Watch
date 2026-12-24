@@ -132,7 +132,7 @@ def test_an_older_file_opens_with_each_window_from_when_its_fact_was_last_said(h
         CREATE TABLE fact_history (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, kind TEXT NOT NULL,
             text TEXT NOT NULL, at REAL NOT NULL, replaced_at REAL NOT NULL);
         CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
-        INSERT INTO meta VALUES ('life', '1'), ('straight_keys', '2');
+        INSERT INTO meta VALUES ('life', '1'), ('straight_keys', '2'), ('told', '2');
         INSERT INTO facts (key, kind, text, at) VALUES ('work', 'core', 'He works at Fennick Bakery.', 1790000000.0);
         INSERT INTO facts (key, kind, text, at) VALUES ('learned:bakery', 'learned', 'He bakes bread at dawn.', 1790000100.0);
         INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES ('work', 'core', 'They work at Pell Mill.', 1780000000.0, 1790000000.0);

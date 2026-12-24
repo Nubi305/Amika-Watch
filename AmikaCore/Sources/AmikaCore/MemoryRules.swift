@@ -1021,17 +1021,19 @@ public enum MemoryRules {
 
     /// memory.py `_told_of`: the part of a sentence that tells, when it ends by asking; "" for one that only asks.
     static func toldOf(_ sentence: String) -> String {
+        if let who = MemoryTold.knowsMy.search(sentence)?.group(1) { return Py.capFirst(who) + "." }
         guard let m = thenAsks.search(sentence), !asksFirst.test(sentence) else { return "" }
         let told = String(sentence[..<m.start])
         return stems(told).subtracting(smallTalk).count >= 2 ? told : ""
     }
 
     /// What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`).
-    public static func chunksFrom(_ userText: String, limit: Int = 200, skip: [String] = []) -> [String] {
+    public static func chunksFrom(_ userText: String, limit: Int = 200, skip: [String] = [], afterOrder: Bool = false) -> [String] {
         var out: [String] = []
+        var ends = Set<String>()  // how a long breath ends, however few its words
         var current: [String] = []
         var last = ""
-        for said in MemoryTold.toldIn(userText) {
+        for said in MemoryTold.toldIn(userText, afterOrder: afterOrder) {
             var sentence = said
             if ofTheLast.test(said), !last.isEmpty, !current.contains(where: { Py.eq($0, last) }), Py.len(last) + 1 + Py.len(said) <= limit {
                 sentence = "\(last) \(said)"
@@ -1049,13 +1051,14 @@ public enum MemoryRules {
                 out += Py.len(joined) <= limit ? [joined] : [current.joined(separator: " "), first]
                 out += parts.dropFirst()
                 current = []
+                ends.insert(end)
             }
             current.append(end)
         }
         if !current.isEmpty { out.append(current.joined(separator: " ")) }
         return out.filter { c in
             guard !sentences(c).allSatisfy({ s in skip.contains { Py.eq($0, s) } }),
-                  stems(c).subtracting(smallTalk).count >= 2 || (Py.len(c) >= 12 && (feels(c) || MemoryTold.saysMuch.test(c))) || MemoryTold.tells(c) else { return false }
+                  ends.contains(c) || stems(c).subtracting(smallTalk).count >= 2 || (Py.len(c) >= 12 && (feels(c) || MemoryTold.saysMuch.test(c))) || MemoryTold.tells(c) else { return false }
             return !passing(c)
         }
     }
@@ -1635,6 +1638,15 @@ public enum MemoryRules {
             return false
         }
         return true
+    }
+
+    /// Whether a line her mind drew is in what they told her in `said` (memory.py `_borne_out`): at least half its words that
+    /// carry meaning are in the part that tells of their life, and no liking is given them that they did not say.
+    static func borneOut(_ text: String, said: String) -> Bool {
+        let told = MemoryTold.toldIn(said).joined(separator: " ")
+        let of = stems(text).subtracting(saidWords).subtracting(smallTalk)
+        return !of.isEmpty && 2 * of.intersection(stems(told)).count >= of.count && !unliked(text, said: told)
+            && (!learnedLike.test(text) || likingWord.test(told))
     }
 
     /// memory.py `unliked`: a learned like or dislike from words that only state a plain fact and carry no liking word
