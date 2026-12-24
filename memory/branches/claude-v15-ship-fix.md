@@ -157,3 +157,28 @@ The phone checkup's clip goes straight to the analyzer with no listening rule, s
 The 25 s on Home's Talk equals the analyzer's 15 s limit plus the fallback recognizer's 10 s. This is an inference that fits only if the title had changed or the compact microphone button was showing. The reason is dropped at PhoneModel.swift:2766 (`try?`), so Home shows nothing. Not measured. Home's Talk is PhoneWiring.talkTapped; it records a whole clip and transcribes it, with no streaming. See F-voice-85401.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1595 agent","c4cabdc5:L1627 agent"],"by":["claude-code"]} -->
+
+## D-85411 Home's care line scrolls on to the card's first number
+Decision: after her fixed care line, Home scrolls on to the card's first number (`HomeCare.numbersID`), moving only as far as needed, so a card taller than the screen keeps its numbers on screen. Why: Compile 51471884521 failed whole-AccessibilityL at `AmikaPhoneUITests/HomeCareLineUITests.swift:65` ('the card's numbers are not on Home's screen'). The cause is the agent's reading of the code, not measured.
+
+<!-- librarian {"since":"2026-12-24","evidence":["c4cabdc5:L1805 tool","c4cabdc5:L1866 agent","c4cabdc5:L1940 agent"],"by":["claude-code"]} -->
+
+## D-85412 HomeCareLineUITests runs one test per text size
+Decision: `HomeCareLineUITests` has 24 tests, one per text size (12 sizes, whole figure and portrait), each with its own 600 s bound. Why: Compile 51471884521 ran the twelve sizes in one test, so a slow or failing size took the others' time.
+
+<!-- librarian {"since":"2026-12-24","evidence":["c4cabdc5:L1867 tool","c4cabdc5:L1940 agent"],"by":["claude-code"]} -->
+
+## F-ci-85401 Pushing REQUEST.md without [skip ci] also starts release-probe
+A push that changes `docs/compile/REQUEST.md` without `[skip ci]` starts compile.yml; the standing `release-probe` line in that file also starts the release-probe job. b6f3670 started Compile 51492769769 with a release-probe job too. The line was left in place.
+
+<!-- librarian {"since":"2026-12-24","evidence":["c4cabdc5:L1935 agent","c4cabdc5:L1940 agent"],"by":["claude-code"]} -->
+
+## F-tests-85402 TurnCards pin compares Home's card line exactly
+`chatAndHomeDrawTheOneCard` in `AmikaCore/Tests/AmikaCoreTests/TurnCardsTests.swift` pins Home's CrisisCardView(...) (unverified) line as an exact string; changing Home's card line failed it at `TurnCardsTests.swift:396` until the pin was updated to the new line.
+
+<!-- librarian {"since":"2026-12-24","evidence":["c4cabdc5:L1879 tool","c4cabdc5:L1892 agent","c4cabdc5:L1893 tool"],"by":["claude-code"]} -->
+
+## F-voice-85405 Talk fault fix and what is still uncovered
+`UtteranceRecorder` in `AmikaCore/Sources/AmikaCore/WakeWord.swift` took any 60 ms of sound as the first word, so a click at the start plus 1.5 s of quiet ended listening with no words. Fixed in b8064bf (first 0.3 s not judged, sound under 0.2 s a click, nobody speaking 8 s as `noSpeechSeconds`, clip starts 0.5 s before the first word). Not covered: her own voice playing when Talk is tapped; the Watch's `VoiceCapture` has the same shape of rule and is unchanged; haptics fire at HomeStageViews.swift:276 and PhoneAlwaysListening.swift:518 just before listening and are not moved. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-24","evidence":["c4cabdc5:L1721 tool","c4cabdc5:L1725 agent","c4cabdc5:L1745 agent"],"by":["claude-code"]} -->
