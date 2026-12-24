@@ -239,3 +239,140 @@ Rejected: not stated.
 Tried: `git merge --ff-only -q origin/claude/v15-care-after` on `claude/v15-release-gate` failed with `hint: Diverging branches can't be fast-forwarded, you need to either:` and `fatal: Not possible to fast-forward, aborting.` Worked: commit the local `memory/.records.jsonl` change as "Notes [skip ci]", then `git merge --no-edit origin/claude/v15-care-after`, which completed with a merge and created the memory/branches files.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1985 tool","4a4609a7:L1994 agent","4a4609a7:L1995 tool"],"by":["claude-code"]} -->
+
+## D-51214 release_check: a baseline row may say not-measured; a failing journey must be named under known failing
+Decision: a baseline row (a build that went out before these records existed) may say not-measured. Every failing journey must be named under 'known failing' in the release record, or the upload is refused. Naming a failure excuses neither crisis nor a journey that got worse.
+Why: release_check had no way to say not measured. A missing row blocked every release, and a fail row let later failures through silently.
+Rejected: blocking every release on a missing row.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2260 agent","4a4609a7:L2271 agent","4a4609a7:L2274 tool"],"by":["claude-code"]} -->
+
+## F-crisis-51201 Watch crisis screen blocked by a system alert in the product bar
+In rehearsal 51255795556 the Watch's system alert stayed up through every attempt to dismiss it: STORM-SCREEN watchcrisis alert=true taps=0 card=false. The crisis line was never sent, so the Watch's card is untested. On the iPhone, all five cards came within 1.3 s; on turn 5 the card and her words were both there at the first look, so their order is unknown.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2304 tool","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## F-release-51211 Build 51 baseline source: only run 50947221124 measured fb84ea9c9
+The only product-bar run on build 51's own code (fb84ea9c9) is 50947221124 (seed 27800, simulator), and its harness had faults found later. Run 51063290574 was a build-only job and measured nothing. Run 51017382830 (crisis and texting) ran on f5eca981d, which differs from fb84ea9c9 in 145 files, so it is not build 51.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2185 agent","4a4609a7:L2200 tool","4a4609a7:L2209 agent","4a4609a7:L2214 tool","4a4609a7:L2220 tool"],"by":["claude-code"]} -->
+
+## F-release-51212 release_check draft prints not-measured journeys as fail
+release_check.py draft --build N --sha SHA --bar-log FILE --bar-run ID (the docstring's form) prints a record with verdict PENDING. It writes journeys the bar did not measure as fail, with the reason beside them. Draft's refusals on rehearsal 51255795556: verdict PENDING, gate exit missing, no Compile run id, no screens run id, crisis is fail.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2315 tool","4a4609a7:L2318 agent","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## F-release-51213 Texting turns on the iPhone run far slower than this Mac's own speed
+This Mac alone reads about 189 to 222 and writes about 22 to 47 tokens a second in the STORM-MAC lines of the product bar. In the two texting turns read, the app managed about 10 tokens a second. The cause has not been found.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2251 tool","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## D-51215 Release-qa wrote the release-gate harness fixes in its report, not on its own branch
+Decision: release-qa wrote the exact harness fixes for release-gate in its report and did not commit them to claude/v15-release-qa; it offered to write them if asked.
+Why: the harness belongs to release-gate and is not on the release-qa branch, so the fixes were written up for release-gate instead of committed there.
+Rejected: committing the lead's requested harness fixes (item 2 of the lead's message) on the release-qa branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2392 tool"],"by":["claude-code"]} -->
+
+## F-build-51203 Full gate on build 51 baseline f9e2ee079 passed
+`check_all.sh` on claude/v15-release-gate at f9e2ee079 printed ALL PASSED, exit 0: 5332 tests in 885 suites passed after 341.285 seconds with 1 known issue. The notes commit 2fe3f375c on top of it is notes only.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2333 tool","4a4609a7:L2337 agent"],"by":["claude-code"]} -->
+
+## F-release-51214 Release-screens run 51317083583 on candidate 381f396b failed its summary
+On claude/v15-batch67 at 381f396be32e66580106c41f93786b09a28068a3, release-screens run 51317083583 (job 158556315892) printed `SCREENS-SUMMARY result=fail captured=17 missing=11 drawn=0 no-pack=0 checkup-fail=1 care-fail=0 hangs=fail not-read=drawn-faces-under-22px never-seen-here=float,watch-complication`. Missing: watch-home (covered-by-an-alert), watch-talk (no-talk-on-home), settings-art (row-not-reached). The checkup printed no report in any pass. The 'No art imported, iPhone' step timed out.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2378 tool","4a4609a7:L2390 tool"],"by":["claude-code"]} -->
+
+## F-release-51215 Product bar 27800 failed on candidate 381f396b; slowest turn over the Mac limit
+Product bar run 51317085668 (verdict job 158680661240) on seed 27800: `BAR verdict fail seed=27800 crashes=0 failed=setup,texting,watch,crisis,background,stop-and-new-message`. `BAR-background fail`: 3 turns over 30 s; slowest turn 9 took 43196 ms against 30000 allowed. `BAR-crisis fail`: card after Send median 981 ms, worst 1056 ms over 5 turns; her reply was not started in 3 of 5 when the card came. The Watch had no crisis card after a made-up crisis line. Remaining jobs green: release-build, product-bar texting-1, texting-2, first-run, download, watch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2378 tool","4a4609a7:L2443 tool"],"by":["claude-code"]} -->
+
+## F-release-51216 Release-screens iPhone pass hit its 35-minute step limit (hang probe 14.8 s)
+In release-screens run 51317083583 the step 'No art imported, iPhone' ended with `##[error]The action 'No art imported, iPhone' has timed out after 35 minutes.` The hang probe printed `SCREENS-HANGS-LONGEST 14797 ms, 43.9 s after launch, main thread 8.0 s into it`, with the stack in XCElementSnapshot value fetching.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2417 tool"],"by":["claude-code"]} -->
+
+## F-release-51217 Release-qa HOLD on build 51 rests on the drawn character still in the build
+Release-qa (claude/v15-release-qa) said HOLD: the built-in drawn girl is still in the build, shown by the Safe Mode Home capture from Compile run 50945166446 (`crash-shield-safe-mode-home`). The drawing code is still in `Shared/AliveBodyView.swift` (BodyCanvas), `AmikaPhone/Float/FloatRenderer.swift:42-44`, `Shared/AmikaFace.swift`, the Watch views and the Live Activity. Product bar run 50951881460 was queued behind build 51's bar run 50947221124 (up to 4 hours per seed). Only 5 iPhone screenshots were printed, with no Watch, widget, Lock Screen, floating window or setup captures.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2392 tool"],"by":["claude-code"]} -->
+
+## D-51216 Watch face is dropped as a release-screens surface
+Decision: the bare Watch face picture no longer counts as a surface; her complication is said unseen in every summary (fix 8, 6fdc56567).
+Why: the picture was watchOS's own clock with nothing of Amika's on it, and no simulator lets a test put her complication on a face.
+Rejected: keep the watch-face picture as a surface.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2696 agent"],"by":["claude-code"]} -->
+
+## D-51217 A first run counts as setup only when it reaches Home
+Decision: the screens summary fails a first run that did not end on Home (fix 1, e6ec9d2e0), and the first run goes on past Her look with no art via the `goOn` list.
+Why: setup-01 alone was counted as setup, and the first run stopped at Her look with no art because the 'Continue' there only comes after a pack is added.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2567 agent"],"by":["claude-code"]} -->
+
+## D-51218 A pass cut at its limit is ended before the next, and each picture is printed as taken
+Decision: storm_shots.sh ends a pass cut at its limit before the next pass starts, and storm_screens.py prints each picture as it is taken (fix 2, 032f5c23e).
+Why: run 51317083583's first pass went on into the next on the same simulator and wrote seven looks to a file whose pictures nobody was shown (captured=17, 10 printed).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2593 tool","4a4609a7:L2598 tool"],"by":["claude-code"]} -->
+
+## F-build-51204 check_guards bans .snapshot() outside a @MainActor function
+`check_guards` rule `ui_snapshot_on_main_actor` reports `AmikaPhoneUITests/StormScreensUITests.swift:70: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix used: the label read is wrapped in `MainActor.assumeIsolated` inside a main-actor function (fix 9, d1ba4f27b). Guards then pass: 20 guards, no problems.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2712 tool","4a4609a7:L2715 agent","4a4609a7:L2721 tool"],"by":["claude-code"]} -->
+
+## F-release-51218 A simulator Watch never gets a microphone in the product bar
+In the product bar's Watch walk on GitHub's simulators, Talk shows `iPhone not connected - check Bluetooth` and the walk ends `STORM-BAR watch stuck reason=never-listened`. The simulator's log has AURemoteIO.cpp:1135 failed: -10851 ... 0 Hz (unverified) and `could not initialize, error = -10851`. Whether a simulator Watch can ever hear is not measured; release records should say not-measured for Watch talk.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2737 tool"],"by":["claude-code"]} -->
+
+## D-51219 Release records quote the newest checkup whole; each failed check needs its fix or a judged reason
+Decision: `release_device.py` requires the record's `## Device` section to quote the newest checkup the person shared, whole, with its build and day. A failed checkup check blocks the release until its fix is in the candidate or a reason is judged. Crisis takes the fix only, never a judged reason.
+Why: the lead's cross-session message (d): the checkup's failures are release blockers of their own; a candidate does not ship with a known fix for a checkup FAIL left out (today: hearing). Crisis is never excused on either device (c).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2837 tool","4a4609a7:L2951 agent","4a4609a7:L2991 agent"],"by":["claude-code"]} -->
+
+## D-51220 Gate on release-gate stopped and restarted after the lead's new requests
+Decision: the full gate `bq38ihfm0` on 2b0c6bab (unverified) was stopped, and a new full gate `btdjzhb0m` runs on the head pushed after the checkup and speed rules.
+Why: the lead's cross-session message asked for changes to the worse-than-shipped rule and the checkup rule after the first gate had started (L2837). The run on the older head would not test them.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2837 tool","4a4609a7:L2889 agent","4a4609a7:L3007 agent"],"by":["claude-code"]} -->
+
+## F-build-51205 A regex with a doubled backslash in an rf-string fails with PatternError
+In `.github/scripts/test_release_check.py` line 29, `re.search(rf" {v}( \\[|$)", r)` raised `re.PatternError: unterminated character set at position 9`, and 47 tests errored. Fix: write `\[` in the source (single backslash). After the fix the file passed 54 tests, then 196 with the rest.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2967 tool","4a4609a7:L2972 tool","4a4609a7:L2976 agent","4a4609a7:L2977 tool"],"by":["claude-code"]} -->
+
+## F-release-51219 Product bar 27800 failed on candidate 381f396b (run 51317085668)
+Run 51317085668 on `381f396be32e66580106c41f93786b09a28068a3` (verdict job `158680661240`) ended `BAR verdict fail seed=27800 crashes=0 failed=setup,texting,watch,crisis,background,stop-and-new-message not-measured=none`. Setup: Say hi took 56900 ms (over 30000 ms). Texting: 22 turns over 30 s and over what the Mac allows. Watch: microphone never started. Crisis: card median 981 ms after Send, worst 1056 ms. Download and voice passed. Her replies came from a stand-in mind (Qwen2.5-0.5B), so the bar reads whether she answered, not what she says. SIMULATOR only.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2862 tool","4a4609a7:L2884 tool","4a4609a7:L3002 tool"],"by":["claude-code"]} -->
+
+## F-release-51220 Turn times on candidate 2 against each Mac's own speed
+Batch 68's texting turns ran on three Mac runs (51255795556, 51292323551, 51317085668). Median turn time was 3.9/3.3 times the Mac's own machine time (51255795556), 4.2/4.1 (51292323551) and 2.6/2.6 (51317085668). The slowest turn was 6.4/4.1 times by the ratio. Setup on 51317085668 was 56900 ms; that Mac read 393 tokens a second.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2923 tool","4a4609a7:L2957 tool","4a4609a7:L2884 tool"],"by":["claude-code"]} -->
+
+## F-tools-51203 Artifact zip downloads are blocked by the agent proxy; job logs work
+gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip (unverified) fails with `Forbidden (agent proxy: no rule or network setting allows this host)` on `productionresultssa11.blob.core.windows.net`. The same happens for other productionresults* (unverified) hosts. Use gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), which prints the same bar lines. One gh api ...actions/runs/.../jobs (unverified) call also returned `gh: Server Error (HTTP 502)`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2912 tool","4a4609a7:L2917 tool","4a4609a7:L2921 agent","4a4609a7:L2922 agent","4a4609a7:L2923 tool"],"by":["claude-code"]} -->
+
+## D-51221 release_check refuses a speed journey the bar calls NOT-MEASURED
+Decision: a speed journey that crash-storm's bar calls NOT-MEASURED (a Mac too slow, or a harness that stopped) is refused, and the bar must be run again; it cannot be named under known failing and shipped.
+Why: the commit message: "it could be named under known failing and shipped before." A bar that passes on work it never ran is a false green (R-002).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3140 agent","4a4609a7:L3124 agent"],"by":["claude-code"]} -->
+
+## D-51222 Watch microphone NOT-MEASURED accepted only with the iPhone-Watch link up
+Decision: release_check accepts the Watch microphone's 'could not start' NOT-MEASURED line only when the iPhone-Watch link is up (the STORM-WATCHLINK line). A silent loopback stays a fail. The test rule: never crisis, never a journey that passed before, never unsaid.
+Why: the commit message: "that is the phrase that lets a Watch row be not-measured, with the link up. A silent loopback stays a fail."
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3140 agent","4a4609a7:L3116 tool","4a4609a7:L3121 tool"],"by":["claude-code"]} -->
+
+## F-release-51221 Crash-storm bar now prints a Watch microphone NOT-MEASURED line
+crash-storm's storm_bar.py (claude/v15-crash-storm at 6fdaeee92) prints NOT-MEASURED: harness: the Watch simulator's audio input could not start in N tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC) (unverified) when the simulator gives no microphone, and `NOT-MEASURED: harness: the loopback device gave back no sound for the clip`. release_check.py's old pattern did not match these lines, so a Watch row with the link up could not be marked not-measured. Fixed on claude/v15-release-gate in 6b36fc9f7.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3121 tool","4a4609a7:L3124 agent","4a4609a7:L3140 agent"],"by":["claude-code"]} -->

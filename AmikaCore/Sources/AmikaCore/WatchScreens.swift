@@ -759,6 +759,11 @@ public enum WatchHomeLayout {
     }
     /// Spec 4.1: "Last Amika text (2 lines max, truncated)".
     public static let lastTextLines = 2
+    /// How many lines of her last reply the Watch's Home shows: twice as many at the accessibility sizes, and all of
+    /// them (nil: no limit) while the crisis card is beside it (ship-fix 3: her fixed care line is never cut).
+    public static func lastTextLimit(care: Bool, accessibilityText: Bool) -> Int? {
+        care ? nil : lastTextLines * (accessibilityText ? 2 : 1)
+    }
     /// The gap between the bottom buttons.
     public static let buttonGap: Double = AmikaSpacing.s
 

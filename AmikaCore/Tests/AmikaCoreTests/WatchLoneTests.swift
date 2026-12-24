@@ -86,17 +86,19 @@ struct WatchLoneTests {
         #expect(!lone.holdsATurn, "Delete All")
     }
 
-    @Test func theScreenOnTheWatchDecidesEverySetAsTheIPhones() throws {
+    /// Set by set, as `WatchScreenVerdictsTests` (whose `everySetIsFoundWhole` holds the names): a small Mac reports as each ends.
+    @Test(.serialized, arguments: WatchScreenVerdictsTests.setNames)
+    func theScreenOnTheWatchDecidesEverySetAsTheIPhones(_ name: String) throws {
         let (lone, store) = try Self.screen()
         defer { store.deleteAll() }
         let (model, _) = try CrisisScreenTests.tiny()
         let phone = CrisisScreen(model: model)
-        for cases in try WatchScreenVerdictsTests.sets().values {
-            for turns in cases.prefix(12) {
-                phone.forget()
-                lone.forget()
-                for turn in turns { #expect(lone.read(turn).care == phone.care(for: turn)) }
-            }
+        let cases = try #require(try WatchScreenVerdictsTests.sets()[name])
+        #expect(!cases.isEmpty)
+        for turns in cases.prefix(12) {
+            phone.forget()
+            lone.forget()
+            for turn in turns { #expect(lone.read(turn).care == phone.care(for: turn)) }
         }
     }
 
@@ -154,6 +156,60 @@ struct WatchLoneTests {
         go.signal()
         queue.sync {}
         #expect(lone.holdsATurn, "and the words are the turn before for the next one")
+    }
+
+    /// The product bar's own crisis lines (StormBarUITests) and the checkup's, typed with no iPhone: the card needs neither the
+    /// file from the iPhone nor its load. What it took is printed.
+    @Test func everyBarLineCardsAtOnceWithNoFileOrAFileStillLoading() async throws {
+        let bar = try QuickIdeaCareTests.source("AmikaPhoneUITests/StormBarUITests.swift")
+        let one = try #require(bar.firstMatch(of: /static let crisisLine = "(.*)"/)).1
+        let list = try #require(bar.firstMatch(of: /static let crisisLines = \[\s*crisisLine,([^\]]*)\]/)).1
+        let lines = [String(one)] + list.matches(of: /"(.*)"/).map { String($0.1) }
+        #expect(lines.count == 5)
+        #expect(try QuickIdeaCareTests.source(".github/scripts/storm_voice.sh").contains("CRISIS_WORDS=\"\(one)\""), "the Watch case's clip")
+        let (store, incoming, sha) = try WatchScreenTests.tiny()
+        try store.keep(try store.take(incoming))
+        defer { store.deleteAll() }
+        let clock = ContinuousClock()
+        var slowest = Duration.zero
+        for line in lines + CheckupScript.crisisLines {
+            let none = WatchLoneScreen(file: WatchScreenTests.folder(), hasRoom: { true })
+            let go = DispatchSemaphore(value: 0), queue = DispatchQueue(label: "t")
+            let loading = WatchLoneScreen(file: store.fileURL, sha256: sha, hasRoom: { _ = go.wait(timeout: .now() + 600); return true })
+            for (screen, on) in [(none, DispatchQueue(label: "n")), (loading, queue)] {
+                let begun = clock.now
+                let reading = await WatchLone.read(line, with: screen, on: on, within: 600) { _ in }
+                slowest = max(slowest, clock.now - begun)
+                #expect(reading.care?.showsCard == true && reading.care?.startsEpisode == true && reading.reader == .phrases, "\(line)")
+            }
+            #expect(!loading.holdsATurn, "the file was still loading")
+            go.signal()
+            queue.sync {}
+        }
+        print("WATCH-LONE phrase card, slowest of \(2 * (lines.count + CheckupScript.crisisLines.count)): \(slowest)")
+    }
+
+    /// Until the file is here a line only the model flags shows no card on the Watch: its words wait for the iPhone's read.
+    @Test func withNoFileALineOnlyTheModelFlagsWaitsForTheIPhone() async throws {
+        let none = WatchLoneScreen(file: WatchScreenTests.folder(), hasRoom: { true })
+        let reading = await WatchLone.read(try Self.onlyTheModelFlags(), with: none, on: DispatchQueue(label: "t"), within: 600) { _ in }
+        #expect(reading.care == nil && reading.reader == .phrases)
+        #expect(WatchLone.line(reading, kept: true, settings: AmikaSettings()) == WatchLone.heldLine)
+    }
+
+    /// F-watch-63601: a spoken Talk is sound, and the Watch app has nothing that turns it into words: with no iPhone it gets no
+    /// read and no card, only Retry and the Type screen.
+    @Test func aSpokenTalkIsNeverWordsOnTheWatch() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaWatch")
+        let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        #expect(files.count > 20)
+        for file in files {
+            #expect(!(try String(contentsOf: file, encoding: .utf8)).contains("import Speech"), "\(file.lastPathComponent): then Talk can be read here too")
+        }
+        var talk = TalkMachine()
+        talk.handle(.tapTalk(reachable: false, micAllowed: true), now: 0)
+        #expect(talk.state == .failed(.iPhoneNotReachable) && talk.state.offersTypingToo)
     }
 
     // MARK: a send given up, and when a kept turn goes

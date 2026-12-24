@@ -12,7 +12,11 @@ A shared Mac makes 250 ms stops by itself, so their count is printed and decides
 decides that through her checkup. What fails: a stop of 2 s or more, the launch's too; a longest stop over twice the last shipped
 build's on the same kind of Mac (its record's `longest hang`); no freeze log read at all. With no such number it says
 "no baseline". The launch itself, before the main run loop's first turn, is no hang to the app (FreezeLog.isLaunch):
-it is printed apart and is not in the comparison with the last build. Code names only: nothing the person said can be in a freeze log.
+it is printed apart and is not in the comparison with the last build.
+
+The tests read the app's screen on the app's own main thread, and that can stop it: run 51317083583's 14797 ms were
+XCTAutomationSupport writing its log. Such a stop is set aside (`harness_only`), printed whole, and never the launch's.
+Code names only: nothing the person said can be in a freeze log.
 """
 from __future__ import annotations
 
@@ -31,6 +35,39 @@ LAUNCH_S = 0.1     # FreezeLog.isLaunch
 WHERE = "Containers/Data/Application/*/Library/Application Support/CrashShield/freezes.json"
 FIELD = re.compile(r"^(\d+) ms on (.+)$")
 MACHINE = re.compile(r"STORM-MACHINE when=\S+ threads=\d+ prompt-tps=\S+ reply-tps=([\d.]+)")
+
+
+HARNESS = "XCTAutomationSupport"
+KEPT = 4           # FreezeLog.kept: the longest stops the app keeps of one launch
+INNERMOST = 14     # FreezeSample.innermost: past these only the app's own frames are kept
+FRAME = re.compile(r"^(\d+) (\S+)(?: (.*))?$")
+# Every main thread's stack begins in the app's own main (its $main under it): where it started, not what it was doing.
+ENTRY = re.compile(r"^(?:main|_main|\S*\$main\S*)(?: \+0x[0-9a-f]+)?$")
+
+
+def own(frame: str) -> bool:
+    """The app's own code: its image, her mind's library (embedded in it), whatever the app kept past the innermost frames (it keeps only its own there), and
+    a frame whose image nobody could name. Its entry point is not counted."""
+    m = FRAME.match(frame)
+    if not m:
+        return True
+    ours = m[2].startswith("Amika") or m[2] in ("llama", "unknown") or int(m[1]) >= INNERMOST
+    return ours and not ENTRY.match(m[3] or "")
+
+
+def harness_only(stop: dict) -> bool:
+    """Every look the app took at this stop shows the tests' own automation at work, and no code of the app's."""
+    samples = stop.get("samples") or []
+    return stop["startedAt"] >= LAUNCH_S and bool(samples) and all(
+        any((m := FRAME.match(f)) and m[2] == HARNESS for f in s["frames"]) and not any(own(f) for f in s["frames"])
+        for s in samples)
+
+
+def whole(stop: dict) -> str:
+    """One stop's last sample, every frame the app kept."""
+    sample = stop["samples"][-1] if stop.get("samples") else None
+    return (f'{round(stop["seconds"] * 1000)} ms, {stop["startedAt"]:.1f} s after launch, '
+            + (f'main thread {sample["after"]:.1f} s into it: ' + " < ".join(sample["frames"]) if sample else "over before the app looked"))
 
 
 def read_seen(path: Path) -> dict[str, dict]:
@@ -90,9 +127,10 @@ def baseline(records: Path) -> tuple[int, str, int] | str:
 
 def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int] | str) -> list[str]:
     stops = [stop for one in seen.values() for stop in one.get("longest", [])]
+    aside = [s for s in stops if harness_only(s)]
     launches = [s for s in stops if s["startedAt"] < LAUNCH_S]
     launch = round(max((s["seconds"] for s in launches), default=0) * 1000)
-    longest = max((s for s in stops if s["startedAt"] >= LAUNCH_S), key=lambda s: s["seconds"], default=None)
+    longest = max((s for s in stops if s["startedAt"] >= LAUNCH_S and s not in aside), key=lambda s: s["seconds"], default=None)
     ms = round(longest["seconds"] * 1000) if longest else 0
     if isinstance(last, tuple) and last[1] != here:
         last = f"build {last[2]}'s was measured on another kind of Mac ({last[1]})"
@@ -103,19 +141,21 @@ def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int
         why.append(f"the main thread stopped for {ms} ms, the limit is {LIMIT_MS}")
     if launch >= LIMIT_MS:
         why.append(f"the launch stopped the main thread for {launch} ms, the limit is {LIMIT_MS}")
+    for one in seen.values():
+        kept = one.get("longest", [])
+        if len(kept) >= KEPT and any(s in aside for s in kept) and min(s["seconds"] for s in kept) * 1000 >= LIMIT_MS:
+            why.append(f"the tests' own stops fill a launch's list of the {KEPT} longest, so one of the app's of {LIMIT_MS} ms may be missing from it")
     if isinstance(last, tuple) and ms > WORSE * max(last[0], FLOOR_MS):
         why.append(f"{ms} ms is over twice build {last[2]}'s {last[0]} ms on the same kind of Mac")
     speeds = MACHINE.findall(log)
     said = f"{last[0]} ms, build {last[2]}" if isinstance(last, tuple) else f"no baseline: {last}"
     lines = [f'SCREENS-HANGS result={"fail" if why else "pass"} over-250ms={sum(o.get("count", 0) for o in seen.values())} '
-             f'longest-ms={ms} launch-ms={launch} launches={len(seen)} '
+             f'longest-ms={ms} launch-ms={launch} launches={len(seen)} set-aside={len(aside)} '
              f'mac="{here}" reply-tps={"/".join(speeds) or "not-measured"} baseline="{said}"']
     lines += [f"SCREENS-HANGS-FAIL {w}" for w in why]
     if longest:
-        sample = longest["samples"][-1] if longest.get("samples") else None
-        lines.append(f'SCREENS-HANGS-LONGEST {ms} ms, {longest["startedAt"]:.1f} s after launch, '
-                     + (f'main thread {sample["after"]:.1f} s into it: ' + " < ".join(sample["frames"][:8]) if sample
-                        else "over before the app looked"))
+        lines.append(f"SCREENS-HANGS-LONGEST {whole(longest)}")
+    lines += [f"SCREENS-HANGS-ASIDE the tests' own, no code of the app's in it: {whole(s)}" for s in aside]
     return lines
 
 

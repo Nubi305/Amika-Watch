@@ -90,7 +90,7 @@ struct HomeStage: View {
             GeometryReader { geo in
                 let aspect = AliveBodyView.aspect(framing: .threeQuarter)
                 let plan = PhoneHomeLayout.fullBodyPlan(width: Double(geo.size.width), height: Double(geo.size.height),
-                                                        aspect: aspect)
+                                                        aspect: aspect, care: careShown)
                 if plan.beside {
                     HStack(alignment: .center, spacing: AmikaSpacing.s) {
                         // Her words beside her: she keeps to her own column (no wander lane).
@@ -153,8 +153,13 @@ struct HomeStage: View {
             lines.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // ship-fix 3: in care, words taller than all the room there is rest on their end: "call 911" and the card.
+        .defaultScrollAnchor(careShown ? .bottom : nil)
         .frame(height: wordsHeight > 0 ? min(band, wordsHeight) : band)
     }
+
+    /// ship-fix 3: the crisis card is on Home (before her line, or beside it): her words get all the room (fullBodyPlan).
+    private var careShown: Bool { HomeCare.key(model) != nil }
 
     private var lines: some View {
         HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
@@ -296,6 +301,38 @@ private struct HomeGlow: View {
             .frame(width: radius * 2, height: radius * 2)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// What Home's page follows (HomeCare): the card, and each line that lands while it is up (her line comes in above it).
+struct HomeCareFollow: Equatable {
+    let key: String?
+    let lines: Int
+}
+
+/// ship-fix 3 (docs/briefs/ship-fix.md): the crisis card on Home. Her fixed care line and the card's numbers are never
+/// cut there: her whole figure gives her words all the room (HomeStage), and the page brings the card into view
+/// (HomeView), at every text size.
+@MainActor
+enum HomeCare {
+    /// The key of the card Home shows now (HomeWords draws it under this id), nil with none: the early card of a
+    /// turn still running, else the card beside her newest line. Off in Settings: none.
+    static func key(_ model: PhoneModel) -> String? {
+        guard model.settings.crisisCard else { return nil }
+        if let early = model.earlyCard { return early.key }
+        guard let line = model.chat.last(where: \.fromAmika), line.care?.showsCard == true else { return nil }
+        return TurnCards.key(turn: line.turnId ?? line.id.uuidString)
+    }
+
+    /// Brings the card to the bottom of what is visible, her care line above it; again once the new rows are laid
+    /// out (as Chat settles on its card, ChatFollowing).
+    static func show(_ proxy: ScrollViewProxy, key: String) {
+        Task { @MainActor in
+            for pause in [30, 250, 600] {
+                try? await Task.sleep(for: .milliseconds(pause))
+                proxy.scrollTo(Optional(key), anchor: .bottom)  // the card's id is the optional key (HomeWords)
+            }
+        }
     }
 }
 

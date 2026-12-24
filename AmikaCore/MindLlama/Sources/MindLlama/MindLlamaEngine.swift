@@ -247,6 +247,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
     /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
     public private(set) var lastPrefillSeconds: Double = 0
+    /// speed-root: reading her prefix's tokens when the reply built it, and saving and reading back its state file.
+    private var lastPrefixBuildSeconds: Double?
+    private var lastPrefixSaveSeconds: Double?
     /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
     public private(set) var lastKeepSeconds: Double = 0
     /// The last reply ran in the second sequence or the side context (sideSequence: the learn call), leaving her
@@ -429,6 +432,24 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         held = []
     }
 
+    /// Her next replies compute on `threads` CPU threads (both of llama.cpp's counts, as at load), with nothing
+    /// reloaded: the KV, her prefix and what she holds stay. Waits for a reply in progress. False when not loaded.
+    @discardableResult
+    public func setThreads(_ threads: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let context else { return false }
+        let n = Int32(max(1, threads))
+        llama_set_n_threads(context, n, n)
+        if let sideContext { llama_set_n_threads(sideContext, n, n) }
+        return true
+    }
+
+    /// The CPU threads her context computes on now (llama_n_threads); nil when not loaded.
+    public var threads: Int? {
+        lock.lock(); defer { lock.unlock() }
+        return context.map { Int(llama_n_threads($0)) }
+    }
+
     public func cancel() { abortFlag.set() }
 
     /// Ends a load in progress at llama.cpp's next progress callback (it then throws loadFailed). Takes no lock.
@@ -515,6 +536,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lastPrefixUse = .none
         lastRestoreSeconds = 0
         lastPrefillSeconds = 0
+        lastPrefixBuildSeconds = nil
+        lastPrefixSaveSeconds = nil
         lastReusedTokens = kept
         lastReplyTokens = []
         do {
@@ -543,7 +566,12 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                     if abortFlag.isSet { throw Aborted() }
                 } else {
                     llama_memory_clear(llama_get_memory(ctx), true)
+                    let buildStart = Date()
                     try decode(prefixTokens, from: 0, logitsAtEnd: false, ctx: ctx)
+                    llama_synchronize(ctx)
+                    lastPrefixBuildSeconds = Date().timeIntervalSince(buildStart)
+                    let saveStart = Date()
+                    defer { lastPrefixSaveSeconds = Date().timeIntervalSince(saveStart) }
                     if abortFlag.isSet { throw Aborted() }
                     // Read back what was just saved, so this reply runs on the same cell layout as every later
                     // restored one: past the sliding window's ring (1,536 cells) the live layout differs, and
@@ -596,6 +624,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         var pending: [UInt8] = []
         var firstAt: Date?
         var stop = MindStop.length
+        // speed-root: the longest wait between two tokens, and the time spent in the caller's onToken.
+        var (lastAt, maxGap, inCaller) = (0.0, 0.0, 0.0)
         generation: while generated < request.sampling.maxTokens {
             if abortFlag.isSet { stop = .stopped; break }
             let token = llama_sampler_sample(sampler, ctx, -1)
@@ -606,7 +636,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             let (text, rest) = Self.completeUTF8(pending)
             pending = rest
             if firstAt == nil { firstAt = Date() }
-            if !text.isEmpty, !onToken(text) { stop = .stopped; break }
+            let tokenAt = ProcessInfo.processInfo.systemUptime
+            if generated > 1 { maxGap = max(maxGap, tokenAt - lastAt) }
+            lastAt = tokenAt
+            if !text.isEmpty {
+                let going = onToken(text)
+                inCaller += ProcessInfo.processInfo.systemUptime - tokenAt
+                if !going { stop = .stopped; break }
+            }
             if generated >= request.sampling.maxTokens { stop = .length; break }
             do {
                 try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq, batch: replyBatch)
@@ -631,7 +668,11 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
         let counts = MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
                                 firstTokenMs: firstMs, decodeTokensPerSecond: rate)
-        lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
+        var turn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
+        turn.threads = Int(llama_n_threads(ctx))
+        turn.maxGapMs = generated > 1 ? maxGap * 1000 : nil
+        turn.onTokenMs = inCaller * 1000
+        lastTurn = turn
         return (counts, stop)
     }
 
@@ -662,12 +703,15 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// The reply's MindTurnRecord, from its counts and what this engine timed and knows.
     private func record(_ request: MindRequest, _ counts: MindCounts, llamaPrefillMs: Double, side: Bool,
                         stop: MindStop) -> MindTurnRecord {
-        MindTurnRecord(prefixCount: request.prefixCount, prefixUse: lastPrefixUse, promptTokens: counts.promptTokens,
+        var turn = MindTurnRecord(prefixCount: request.prefixCount, prefixUse: lastPrefixUse, promptTokens: counts.promptTokens,
                        cachedTokens: counts.cachedTokens, readTokens: counts.readTokens, generatedTokens: counts.generatedTokens,
                        keepMs: lastKeepSeconds * 1000, restoreMs: lastRestoreSeconds * 1000, prefillMs: lastPrefillSeconds * 1000,
                        llamaPrefillMs: llamaPrefillMs, firstTokenMs: counts.firstTokenMs,
                        decodeTokensPerSecond: counts.decodeTokensPerSecond, compute: _loaded ?? .cpu, metal: onMetal,
                        kvBytes: budget?.kvBytes ?? 0, sideSequence: side, stop: stop)
+        turn.prefixBuildMs = lastPrefixBuildSeconds.map { $0 * 1000 }
+        turn.prefixSaveMs = lastPrefixSaveSeconds.map { $0 * 1000 }
+        return turn
     }
 
     /// Cross-turn reuse: how many of `prompt`'s first tokens the KV already holds (the longest common prefix with the

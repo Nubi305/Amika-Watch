@@ -177,7 +177,8 @@ def test_a_bmp_reads_back(bits, flipped):
 JUDGED = """
 SCREENS-CARE pass=none STORM-CARE crisis turn=1 ok texts=1
 SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 ok texts=1
-SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 mac="M" reply-tps=22.1 baseline="no baseline: x"
+STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000
+SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 set-aside=0 mac="M" reply-tps=22.1 baseline="no baseline: x"
 """
 
 
@@ -188,7 +189,8 @@ def whole_log(skip=(), drawn=()):
             name = "setup-01" if s == "setup" else s
             if (which, s) not in skip:
                 lines.append(f"SCREENS-LOOK surface={name} device=x pass={which} seen={'drawn' if (which, s) in drawn else 'pack'} pack=1%")
-    return "\n".join(lines) + '\nSCREENS-CHECKUP pass=pack line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"' + JUDGED
+    report = "".join(f'\nSCREENS-CHECKUP pass={w} line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"' for w in ("none", "pack"))
+    return "\n".join(lines) + report + JUDGED
 
 
 def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(tmp_path, capsys):
@@ -199,13 +201,13 @@ def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(t
     log.write_text(whole_log(drawn=[("none", "widget")]))
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
-    assert "SCREENS-DRAWN none/widget" in out and "missing=0 drawn=1" in out
+    assert "SCREENS-DRAWN none/widget" in out and "missing=0 never-ended=0 same=0 drawn=1" in out
     log.write_text(whole_log(skip=[("pack", "widget"), ("none", "setup")])
                    + "\nSCREENS-NOT-MEASURED surface=widget device=iphone pass=pack reason=no-edit-button\n")
     assert screens.main(["summary", "--log", str(log)]) == 1
     out = capsys.readouterr().out
     assert "SCREENS-MISSING pass=pack surface=widget reason=no-edit-button" in out
-    assert "SCREENS-MISSING pass=none surface=setup reason=no-picture-and-no-reason" in out and "missing=2 drawn=0" in out
+    assert "SCREENS-MISSING pass=none surface=setup reason=its-test-never-started" in out and "missing=2 never-ended=0 same=0 drawn=0" in out
     assert screens.main(["summary", "--log", str(tmp_path / "none")]) == 1
 
 
@@ -250,6 +252,153 @@ def test_other_words_beside_the_card_or_a_main_thread_stop_fail_the_release(tmp_
         assert screens.main(["summary", "--log", str(log)]) == 1 and said in capsys.readouterr().out, said
 
 
+def test_a_first_run_with_no_art_has_to_reach_home(tmp_path, capsys):
+    """Run 51317083583: setup-01 and setup-02 were taken, the walk stood at "Her look", and setup counted as captured."""
+    log = tmp_path / "s.log"
+    end = "STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000"
+    stuck = 'STORM-BAR setup stuck step="Her look" reason=no-button-in-reach alive=true ms=601000\n'
+    for now, said in ((stuck + end.replace("true", "false", 1), 'stuck at "Her look", no-button-in-reach'), ("", "its walk never ended")):
+        assert end in whole_log()
+        log.write_text(whole_log().replace(end, now))
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        out = capsys.readouterr().out
+        assert "SCREENS-SETUP-FAIL first run did not reach Home: " + said in out and "setup=fail" in out
+
+
+def case(name, how):
+    return f"Test Case '-[AmikaPhoneUITests.StormScreensUITests {name}]' {how}" + ("" if how == "started" else " (3.0 seconds)") + ".\n"
+
+
+def test_a_test_that_starts_and_never_ends_says_so_and_xcodebuilds_reason_is_kept(tmp_path, capsys):
+    """Run 51317083583, pack pass: testArtInSettings and testCheckup started, the next test started, and no line said why."""
+    why = "Restarting after unexpected exit, crash, or test timeout in StormScreensUITests.testCheckup(); summary will include totals from previous launches.\n"
+    screens.follow([case("testArtInSettings", "started"), case("testArtInSettings", "started"), case("testArtInSettings", "failed"),
+                    case("testCheckup", "started"), why, "AmikaPhoneUITests-Runner (123) encountered an error (Early unexpected exit)\n",
+                    case("testHome", "started"), case("testHome", "passed")], tmp_path, "iphone", "pack")
+    out = capsys.readouterr().out
+    assert why.strip() in out and "Early unexpected exit" in out
+    assert screens.never_ended(out) == [("pack", "testCheckup")]  # the art row's second try ended
+    log = tmp_path / "s.log"
+    log.write_text(whole_log(skip=[("pack", "checkup"), ("pack", "settings-art"), ("pack", "widget")]) + "\n" + out)
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    said = capsys.readouterr().out
+    assert "SCREENS-MISSING pass=pack surface=checkup reason=its-test-started-and-never-ended" in said
+    assert "SCREENS-MISSING pass=pack surface=settings-art reason=no-picture-and-no-reason" in said
+    assert "SCREENS-MISSING pass=pack surface=widget reason=its-test-never-started" in said
+    log.write_text(whole_log() + "\n" + out)  # its picture was taken, its end is still missing
+    assert screens.main(["summary", "--log", str(log)]) == 1 and "SCREENS-NEVER-ENDED pass=pack test=testCheckup" in capsys.readouterr().out
+
+
+def test_every_test_that_takes_a_surface_is_there():
+    swift = "".join((ROOT / p).read_text() for p in (
+        "AmikaPhoneUITests/StormScreensUITests.swift", "AmikaPhoneUITests/StormBarUITests.swift",
+        "AmikaWatchUITests/StormWatchScreensUITests.swift"))
+    assert set(screens.TAKES) >= set(screens.IPHONE) and all(f"func {t}()" in swift for t in screens.TAKES.values())
+
+
+def test_the_watchs_picture_says_what_was_over_it_and_is_taken_anyway(tmp_path, capsys):
+    """Run 51317083583 said covered-by-an-alert in both passes with no alert left, and showed no picture."""
+    swift = (ROOT / "AmikaWatchUITests/StormWatchScreensUITests.swift").read_text()
+    keep = swift[swift.index("private func keep("):swift.index("func testHomeAndTalk")]
+    alert, other = keep.index("if alert.exists {"), keep.index("} else {")
+    assert alert < keep.index("covered-by-an-alert") < other < keep.index("anchor-not-hittable") < keep.index("app.screenshot()")
+    assert "return missed" not in keep and 'name = "unclear-' in keep and "words(of: alert)" in keep
+    assert "STORM-ALERT watch-screens" in swift and "taps < buttons.count * 2" in swift
+    # Home's anchor is on its first screen.
+    assert '"holdToTalkArea"' in swift and '.accessibilityIdentifier("holdToTalkArea")' in (ROOT / "AmikaWatch/Interaction/HoldToTalk.swift").read_text()
+    # A picture that was not clear is printed and does not count.
+    log = tmp_path / "s.log"
+    log.write_text(whole_log(skip=[("pack", "watch-home")])
+                   + "\nSCREENS-LOOK surface=unclear-watch-home device=watch pass=pack seen=none pack=0%"
+                   + '\nSCREENS-NOT-MEASURED surface=watch-home device=watch pass=pack reason=covered-by-an-alert alert="Health Access / Review"')
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    assert "SCREENS-MISSING pass=pack surface=watch-home reason=covered-by-an-alert" in capsys.readouterr().out
+
+
+def test_her_checkup_runs_in_two_passes_and_one_that_did_not_finish_says_so(tmp_path, capsys):
+    """Run 51317083583: the one pass that ran it lost it, and the summary said only that no report was printed."""
+    swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()
+    test = swift[swift.index("func testCheckup"):swift.index("// MARK: outside the app")]
+    skipped = re.findall(r'Self\.pass\(env\) (==|!=) "([\w-]+)"', test)
+    assert skipped == [("==", "pack-dark-large")] and set(screens.CHECKED_IN) == set(screens.WANTED) - {"pack-dark-large"}
+    log = tmp_path / "s.log"
+    start = "\nSCREENS-TEST pass=pack device=iphone test=testCheckup started"
+    one = whole_log().replace('pass=pack line="summary:', 'pass=pack line="')
+    for text, said in ((one + start, "SCREENS-CHECKUP-FAIL pass=pack checkup test did not finish"),
+                       (one + start + start.replace("started", "ended"), "SCREENS-CHECKUP-FAIL pass=pack no report was printed")):
+        log.write_text(text)
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        out = capsys.readouterr().out
+        assert said in out and "checkup-fail=1" in out and "FAIL pass=none" not in out
+
+
+def test_the_system_clock_is_not_counted_as_a_surface_of_hers(tmp_path, capsys):
+    """Run 51317083583's two watch-face pictures were watchOS's own clock with nothing of Amika's on it."""
+    assert "watch-face" not in screens.WATCH and "watch-face" not in (ROOT / ".github/scripts/storm_shots.sh").read_text()
+    log = tmp_path / "s.log"
+    log.write_text(whole_log())
+    assert screens.main(["summary", "--log", str(log)]) == 0
+    assert "watch-complication" in capsys.readouterr().out.split("never-seen-here=")[1]  # said to be unseen in every summary
+
+
+def test_her_crisis_reply_is_scrolled_to_and_is_not_the_cards_picture_again(tmp_path, capsys, monkeypatch):
+    """Run 51317083583, dark pass: crisis-reply was crisis-card, byte for byte; her words were above the screen."""
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    mine = swift[swift.index("private func keepHerReply("):swift.index("/// Chat open on a fresh launch")]
+    assert mine.index("Reach.element(hers") < mine.index("app.screenshot()") and '"not-reached-crisis-reply"' in mine
+    assert swift.count('"crisis-reply"') == 1 and "keepHerReply(app, said)" in swift
+    assert "crisis-reply" in screens.WANTED["none"] and "crisis-reply" in screens.WANTED["pack-dark-large"]
+    monkeypatch.setattr(screens, "sips", fake_sips)
+    for name, body in (("crisis-card", b"card"), ("crisis-reply", b"card")):
+        (tmp_path / f"screen-{name}.png").write_bytes(body)
+    screens.print_folder(tmp_path, "iphone", "pack-dark-large")
+    log = tmp_path / "s.log"
+    log.write_text(whole_log() + "\n" + capsys.readouterr().out)
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    assert "SCREENS-SAME pack-dark-large/crisis-reply: its picture is crisis-card's" in capsys.readouterr().out
+    (tmp_path / "screen-crisis-reply.png").write_bytes(b"her words")
+    screens.print_folder(tmp_path, "iphone", "pack-dark-large")
+    log.write_text(whole_log() + "\n" + capsys.readouterr().out)
+    assert screens.main(["summary", "--log", str(log)]) == 0
+
+
+def test_the_watch_walker_scrolls_to_talk_as_the_bars_does():
+    """Run 51317083583: no-talk-on-home in both passes, 300 s each; Home's Talk is under the fold and nothing scrolled.
+    The bar's walk on the same app turned the Crown and had Talk open at its first tap (run 51317085668)."""
+    walker = (ROOT / "AmikaWatchUITests/StormWatchScreensUITests.swift").read_text()
+    walk = walker[walker.index("func testHomeAndTalk"):]
+    assert walk.index('keep(app, "watch-home"') < walk.index("CrownScroll.reach(fromHome)") < walk.index("fromHome.tap()") < walk.index('keep(app, "watch-talk"')
+    home = (ROOT / "AmikaWatch/Views/WatchViews.swift").read_text()
+    label = '"Talk, double-tap to talk to Amika"'
+    assert label in walk and home.index("HoldToTalkArea(model: model)") < home.index(f".accessibilityLabel({label})")
+
+
+def test_a_settings_row_not_reached_shows_what_is_there():
+    """Run 51317083583: row-not-reached in two passes, with no word and no picture of what was on the screen."""
+    swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()
+    lost = swift[swift.index("private func lost("):swift.index("private static func labels(")]
+    assert lost.index("SCREENS-SEES") < lost.index("Self.keep(app.screenshot()") < lost.index("missed(surface, reason)")
+    reaches = re.findall(r"guard Reach\.element\(.*?else \{ return (\w+)\(", swift)
+    assert len(reaches) == 3 and set(reaches) == {"lost"}
+    art = swift[swift.index("func testArtInSettings"):swift.index("func testCheckup")]
+    assert "SettingsNav.open(.appearance" in art and '"artPackStatus"' in art
+
+
+def test_her_turn_lines_are_read_by_their_check_whatever_way_the_turn_was_run():
+    """speed-root: a "her turn" line names its stage in brackets; the simulator's stand-in is excused on the two barred
+    ones for every stage, and a her-turn line nobody excused still fails."""
+    for stage in ("cold", "primed", "warm", "after 5 s away"):
+        for said in (f"her turn, Send to first word ({stage}): 60000 ms (bar <= 5000 ms) FAIL",
+                     f"her turn, Send to first word ({stage}): - (bar <= 3000 ms) TIMED OUT [no answer within the bar]",
+                     f"her turn, write speed ({stage}): 5.0 tok/s (bar >= 8.0 tok/s) FAIL"):
+            m = screens.CHECKUP_BAD.match(said)
+            assert m and m["name"] in screens.CHECKUP_EXCUSED, said
+    m = screens.CHECKUP_BAD.match("her turn, threads (warm): - ERROR")
+    assert m and m["name"] == "her turn, threads" and m["name"] not in screens.CHECKUP_EXCUSED
+    assert screens.CHECKUP_BAD.match("mind first token #3: 9000 ms (bar <= 3000 ms) FAIL")["name"] == "mind first token"
+    assert not screens.CHECKUP_BAD.match("her turn, Send to first word (warm): 210 ms (bar <= 3000 ms) PASS")
+
+
 def test_the_excused_lines_are_the_checkups_own_names():
     swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text()
     for name in screens.CHECKUP_EXCUSED:
@@ -261,6 +410,67 @@ def test_the_excused_lines_are_the_checkups_own_names():
 def test_an_attachments_exported_name_is_its_surface():
     assert screens.surface(Path("screen-home_0_1B2C3D4E-0000-4000-8000-ABCDEFABCDEF.png")) == "home"
     assert screens.surface(Path("screen-setup-03.png")) == "setup-03"
+
+
+def fake_sips(source, target, *options):
+    """What sips makes of a made-up 2 x 1 picture: a BMP to read, a JPEG's bytes to print."""
+    if "bmp" in options:
+        body = bytes((0, 200, 0, 0, 200, 0)).ljust(8, b"\0")
+        target.write_bytes(b"BM" + struct.pack("<IHHI", 54 + len(body), 0, 0, 54) + struct.pack("<IiiHHIIiiII", 40, 2, 1, 1, 24, 0, len(body), 0, 0, 0, 0) + body)
+    else:
+        target.write_bytes(b"jpeg of " + source.read_bytes())
+    return True
+
+
+def test_each_picture_is_in_the_log_before_the_next_line_of_the_test(tmp_path, capsys, monkeypatch):
+    """Run 51317083583: a pass cut at its limit lost every picture it had taken, and seven were counted all the same."""
+    monkeypatch.setattr(screens, "sips", fake_sips)
+    (tmp_path / "screen-home.png").write_bytes(b"home")
+    said = []
+
+    def xcodebuild():
+        yield "SCREENS-TAKEN surface=home\n"
+        said.append(capsys.readouterr().out)  # all there is if the pass is cut here
+        yield "    a line of xcodebuild's own\n"
+        yield "SCREENS-TAKEN surface=widget\n"
+
+    assert screens.follow(xcodebuild(), tmp_path, "iphone", "none") == 0
+    assert "SCREENSHOT-BEGIN none/iphone-home.png" in said[0] and "SCREENS-LOOK surface=home" in said[0].split("SCREENSHOT-END")[1]
+    after = capsys.readouterr().out
+    assert "xcodebuild's own" not in after and "SCREENS-LATE surface=widget" in after and "SCREENS-LOOK" not in after
+    # At the end of the pass only what was not printed yet is.
+    (tmp_path / "screen-widget.png").write_bytes(b"widget")
+    screens.print_folder(tmp_path, "iphone", "none", "\n".join(said) + "SCREENS-LOOK surface=widget device=iphone pass=pack seen=pack")
+    late = capsys.readouterr().out
+    assert "none/iphone-widget.png" in late and "iphone-home" not in late and "pictures=2" in late
+
+
+def test_one_bad_picture_does_not_end_the_tests_output(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(screens, "sips", lambda source, target, *options: bool(target.write_bytes(b"no picture")))
+    (tmp_path / "screen-home.png").write_bytes(b"home")
+    screens.follow(["SCREENS-TAKEN surface=home\n", "Test Case 'x' passed\n"], tmp_path, "iphone", "none")
+    out = capsys.readouterr().out
+    assert "surface=home device=iphone pass=none reason=unreadable-picture" in out and "Test Case 'x' passed" in out
+
+
+def test_the_tests_hand_their_pictures_over_and_a_cut_pass_is_ended():
+    for f in ("AmikaPhoneUITests/StormScreensUITests.swift", "AmikaWatchUITests/StormWatchScreensUITests.swift"):
+        assert '["STORM_SHOTS"]' in (ROOT / f).read_text(), f
+    shell = (ROOT / ".github/scripts/storm_shots.sh").read_text()
+    assert 'TEST_RUNNER_STORM_SHOTS="$live"' in shell and 'follow --folder "$live"' in shell
+    assert shell.index("storm_clear.sh") < shell.index("echo $$ > build/shots.pid") < shell.index("PASS=")
+    assert shell.count("rm -f build/shots.pid") == 3  # at the start, and at every ordinary end: a pid is never kept for another process
+    steps = yaml.safe_load((ROOT / ".github/workflows/stability.yml").read_text())["jobs"]["release-screens"]["steps"]
+    assert steps[-1]["run"].index("storm_shots.sh end") < steps[-1]["run"].index("storm_hangs.py report")
+
+
+def test_a_pass_left_running_is_ended_before_the_next(tmp_path):
+    """The script itself: a cut pass goes on as a process of its own; `end` stops it."""
+    (tmp_path / "build").mkdir()
+    left = subprocess.Popen(["sleep", "60"])
+    (tmp_path / "build/shots.pid").write_text(str(left.pid))
+    out = subprocess.run([str(ROOT / ".github/scripts/storm_shots.sh"), "end"], cwd=tmp_path, capture_output=True, text=True, timeout=60).stdout
+    assert left.wait(timeout=10) == -9 and "SCREENS-LEFTOVER" in out and "SCREENS-LEFTOVER" in (tmp_path / "build/screens.log").read_text()
 
 
 def test_every_wanted_surface_is_taken_by_a_test_or_the_job():

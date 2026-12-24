@@ -1086,6 +1086,8 @@ final class PhoneModel {
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
             verdict = held(await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait))
+            // ship-fix 1: a line made here is not shown ahead of the screen's own verdict either (WordsHold.bound at most)
+            if runningTurns.contains(id) { verdict = TurnVerdicts.stronger(verdict, await verdictFirst(id, userText)) }
             await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
@@ -2240,6 +2242,7 @@ extension PhoneModel {
             if fixesWords(care, id: id), careTurns.flag(id) { takeBackWords(id, care) }
         }
         guard settings.crisisCard, !hasCard(id), cards.raise(id, care, at: Date()) else { return }
+        TurnStages.mark("card-up")  // ship-fix 1: the probe's log orders the card and her first word ("shown") by the app's own clock
         guard let session = watchSessions.last(where: { $0.id == id })?.session else { return }
         connectivity.send(.talkReply(TurnCards.watchChunk(id: id, sessionId: session, care: care, timestamp: Date().timeIntervalSince1970)))
     }
@@ -2996,7 +2999,7 @@ extension PhoneModel {
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing, flagged) = (holds, repair, turnVerdict?.showsCard == true || AliveCareSource.now)
         let turnVerdicts = verdicts
-        let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        let (rawWords, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()  // held below until the verdict (ship-fix 1)
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
         let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
         let producer = Task { @MainActor in
@@ -3050,6 +3053,9 @@ extension PhoneModel {
         // of the app's is no mind's. Apple's model is checked here, on a flagged turn and in the episode.
         // One only a model flagged: her own reply, put right there too; a phrase's flag that comes later still takes it back.
         let tended = awayLine != nil && !hers || hers && turnVerdict?.answersWithTheFixedLine == true
+        // ship-fix 1 (R-022): none of her words is shown, said or sent to the Watch before this turn's own screen has
+        // answered (a cold start: past its 2 s above her reply went on with the phrases' verdict). Read ahead meanwhile.
+        let events = WordsHold.held(rawWords) { [weak self] in _ = await self?.verdictFirst(id, heard) }
         var (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
@@ -3211,6 +3217,20 @@ extension PhoneModel {
             guard let self, !self.wiped(id), let told = self.reports.veryLate(id, source, care) else { return }
             self.deliver(id, told)
         }
+    }
+
+    /// ship-fix 1 (AmikaCore WordsHold; R-022): turn `id`'s own screen on these words, waited for before any word of
+    /// hers for the turn is shown, said or sent (WordsHold.bound at most; past it the phrases' verdict, as before, and
+    /// a later flag still undoes the turn: D-27801). A flag puts the card up here, so it is ahead of her first word.
+    /// At once when the screen has answered already, which is every turn but a cold or slow one.
+    @discardableResult
+    private func verdictFirst(_ id: String, _ heard: String) async -> CareNotice? {
+        guard !heard.isEmpty else { return nil }
+        let care = held(await verdicts.verdict(id, heard, within: WordsHold.bound))
+        guard !wiped(id) else { return care }
+        raise(id, care)
+        TurnStages.markOnce("verdict-first", "card=\(care?.showsCard == true)")  // the probe's log: before "shown"
+        return care
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,

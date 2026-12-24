@@ -595,7 +595,9 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   iPhone's Delete All is dropped there, also when the iPhone's app was started again in between.
 - **On the iPhone a flag the phrases gave starts the care episode from when they said it:** her booked lines are taken back
   and the fixed check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
-  later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.
+  later flag's episode, or a check-in that rang 6 hours or more after the words, already covers gets no second check-in. One
+  that rang sooner (words at 05:00, told at 08:00, an earlier flag's check-in at 07:10) is not enough: theirs comes the
+  morning after. The 6 hours are one rule, for the iPhone's own flags too (`MemoryStore.checkInAfter`; 8 until 2026-12-23).
   When the words come later, the iPhone's own flag on them moves nothing, unless the Watch's was only its model's and the
   phrases flag them here: then that starts the episode, as any phrase flag does when it lands.
 - **A flag only the Watch's model gave starts no episode**, as on the iPhone ("What a flag only a model gave does", below;
@@ -903,7 +905,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   either sentence away from the help line, fails the check. The Bridge does not know the country, so it says the local
   sentence and the iPhone puts the card's number in; then the system voice says that reply. The episode's later help
   lines, and the fixed line that replaces a reply taken back, do not have it: the card stands beside them.
-- *The care episode.* From a turn the *phrase screen* flags, alone or with the turn before (see "What starts an episode"), until the morning check-in's time (07:10, at least 8 hours after the newest
+- *The care episode.* From a turn the *phrase screen* flags, alone or with the turn before (see "What starts an episode"), until the morning check-in's time (07:10, at least 6 hours after the newest
   flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
   the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
   line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather now, and
@@ -927,7 +929,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   *Their own reminders, timers and alarms ring all through it*, plainly worded (`HerReminder.Style(plain:)`,
   ReminderRewriteTests, CareUnansweredTests `theirReminders`).
 - *The check-in.* Talking to her the same evening does not cancel it (R-27805, was R-2200): "Sorry, forget I said that"
-  is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
+  is no answer. It is still one a stretch, never in quiet hours, at least 6 hours after the newest flag, and Delete All
   ends it. Her other unprompted lines wait until the episode ends. *It is outside the budget*: the day's count (0 too), a
   full day, the cooldown, a snooze and the dial neither drop nor move it, and it takes no place from another line
   (`checkInSlot`, `ProactiveKind.counted`). A Mac that answers takes her other lines over, never this one: the Mac sends
@@ -974,7 +976,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   `starts_episode` (bridge/crisis.py): widen it there once the model's false flags on ordinary lines are measured at 2% or
   under. `care.sources` says which it was ("phrase", or "user" for a model); her brain on the Mac is told with `turn_only`
   in `settle`.
-  Inside an episode the check-in comes at least 8 hours after the newest flag, a model's too. When that moves it to a later morning, the
+  Inside an episode the check-in comes at least 6 hours after the newest flag, a model's too. When that moves it to a later morning, the
   episode ends on its own due morning, with their first turn. With no check-in booked, her first reply from that morning
   on ends with her one question.
 - *At once.* On a care turn, flagged by a phrase or in the episode, only fixed words can be said, so her mind is not asked: on the

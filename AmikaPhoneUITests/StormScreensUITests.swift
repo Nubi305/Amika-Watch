@@ -40,12 +40,49 @@ final class StormScreensUITests: XCTestCase {
         attachment.name = "screen-\(surface)"
         attachment.lifetime = .keepAlways
         test.add(attachment)
+        hand(shot.pngRepresentation, surface)
         print("SCREENS-TAKEN surface=\(surface)")
+    }
+
+    /// The picture as a file for the job to print at once (storm_screens.py follow), so a time limit later in the pass
+    /// cannot lose it. One that cannot be written is printed from its attachment when the pass ends.
+    private static func hand(_ png: Data, _ surface: String) {
+        guard let folder = ProcessInfo.processInfo.environment["STORM_SHOTS"], !folder.isEmpty else { return }
+        try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("screen-\(surface).png"), options: .atomic)
     }
 
     private func missed(_ surface: String, _ reason: String) {
         print("SCREENS-NOT-MEASURED surface=\(surface) device=iphone pass=\(Self.pass(env) ?? "-") reason=\(reason)")
         XCTFail("\(surface): \(reason)")
+    }
+
+    /// A row that was not reached: what is on the screen instead, in words and in a picture that does not count.
+    private func lost(_ app: XCUIApplication, _ surface: String, _ reason: String) {
+        print("SCREENS-SEES surface=\(surface) pass=\(Self.pass(env) ?? "-") app-state=\(app.state.rawValue) on-screen=\(Self.labels(app))")
+        Self.keep(app.screenshot(), "not-reached-\(surface)", in: self)
+        missed(surface, reason)
+    }
+
+    /// The labels on screen now, top to bottom, from one snapshot; "id=" where an element has an identifier.
+    private static func labels(_ app: XCUIApplication) -> [String] {
+        // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread.
+        MainActor.assumeIsolated { labelsOnMain(app) }
+    }
+
+    @MainActor
+    private static func labelsOnMain(_ app: XCUIApplication) -> [String] {
+        guard app.state == .runningForeground, let root = try? app.snapshot() else { return ["not-read"] }
+        var found: [String] = []
+        var left: [any XCUIElementSnapshot] = [root]
+        while let node = left.popLast(), found.count < 40 {
+            if !node.label.isEmpty, node.elementType != .application, node.frame.intersects(root.frame) {
+                let words = String(node.label.prefix(50)).replacingOccurrences(of: "\n", with: " ")
+                let said = node.identifier.isEmpty ? words : "\(words) id=\(node.identifier)"
+                if found.last != said { found.append(said) }
+            }
+            left.append(contentsOf: node.children.reversed())
+        }
+        return found
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
@@ -82,9 +119,10 @@ final class StormScreensUITests: XCTestCase {
 
     func testArtInSettings() {
         guard let app = launched() else { return missed("settings-art", "app-did-not-open") }
-        SettingsNav.open(.mind, in: app)
+        SettingsNav.open(.appearance, in: app)  // first in the group (docs/briefs/ship-fix.md, 5)
         let row = element(app, "artPackStatus")
-        guard Reach.element(row, in: app, drags: 30) else { return missed("settings-art", "row-not-reached") }
+        // Thirty drags took six minutes of run 51317083583's first pass for a row that was not there.
+        guard Reach.element(row, in: app, drags: 12) else { return lost(app, "settings-art", "row-not-reached") }
         print("SCREENS-SAYS surface=settings-art pass=\(Self.pass(env) ?? "-") text=\"\(row.label) \((row.value as? String) ?? "")\"")
         settle(1)
         Self.keep(app.screenshot(), "settings-art", in: self)
@@ -94,13 +132,14 @@ final class StormScreensUITests: XCTestCase {
         guard let app = launched() else { return missed("checkup", "app-did-not-open") }
         SettingsNav.open(.about, in: app)
         let link = element(app, "checkupLink")
-        guard Reach.element(link, in: app, drags: 30) else { return missed("checkup", "link-not-reached") }
+        guard Reach.element(link, in: app, drags: 30) else { return lost(app, "checkup", "link-not-reached") }
         link.tap()
         let run = element(app, "checkupRun")
         guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
         // The report is under the fold, so a picture of the page is the same before and after the run (2 to 3 minutes):
-        // one pass runs it and prints its lines.
-        if Self.pass(env) != "pack" {
+        // the plain pass and the pack's run it and print its lines, so one that is lost leaves the other's (run
+        // 51317083583: the only one that ran it never ended, and nobody saw a line of it).
+        if Self.pass(env) == "pack-dark-large" {
             settle(1)
             return Self.keep(app.screenshot(), "checkup", in: self)
         }
@@ -123,7 +162,7 @@ final class StormScreensUITests: XCTestCase {
         guard let app = launched() else { return missed("float", "app-did-not-open") }
         SettingsNav.open(.appearance, in: app)
         let toggle = app.switches["floatSwitch"].firstMatch
-        guard Reach.element(toggle, in: app, drags: 30) else { return missed("float", "no-float-switch") }
+        guard Reach.element(toggle, in: app, drags: 30) else { return lost(app, "float", "no-float-switch") }
         if (toggle.value as? String) != "1" { toggle.switches.firstMatch.tap() }
         guard poll(until: { (toggle.value as? String) == "1" }) else { return missed("float", "switch-stayed-off") }
         Tabs.open("Amika", in: app)
@@ -135,6 +174,7 @@ final class StormScreensUITests: XCTestCase {
             attachment.name = "screen-float-layer"
             attachment.lifetime = .keepAlways
             add(attachment)
+            cut.pngData().map { Self.hand($0, "float-layer") }
             print("SCREENS-TAKEN surface=float-layer")
         } else {
             missed("float-layer", "picture-not-cut")

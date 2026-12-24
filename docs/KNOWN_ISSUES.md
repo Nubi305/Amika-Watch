@@ -1328,8 +1328,8 @@ and compiled only by the lead's Compile.
   care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
   a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
-  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; talking to her
-  the same evening does not cancel it (R-27805), and nothing else of hers is booked until it rang and was answered. A second flag before it rings moves it to the morning slot at least 8 hours after
+  you want to talk."), once a flagged episode, at the morning slot at least 6 hours after the flag; talking to her
+  the same evening does not cancel it (R-27805), and nothing else of hers is booked until it rang and was answered. A second flag before it rings moves it to the morning slot at least 6 hours after
   the newest flag: one check-in an episode, never none. A flag after it rang begins a new episode with its own. A flag the screen gives late is timed by its own turn
   (crisis-reach) and keeps its check-in. The hold reads each turn from
   the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says

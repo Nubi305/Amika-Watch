@@ -90,6 +90,8 @@ public final class GuardedMindEngine: MindEngine, @unchecked Sendable {
 
     public func unload() { inner.unload() }
     public func cancel() { inner.cancel() }
+    /// speed-root: her engine's own answer (the app's governor holds this wrapper, never the engine itself).
+    public func setThreads(_ threads: Int) -> Bool { inner.setThreads(threads) }
 
     public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         crashGuard.begin(inner.loaded ?? .cpu)

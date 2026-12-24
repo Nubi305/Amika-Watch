@@ -7,8 +7,9 @@ import Foundation
 extension MemoryStore {
     /// How far back a flagged turn reaches (memory.py CARE_BEFORE_S).
     public static let careBefore: TimeInterval = 3600
-    /// The least time from a flagged turn to its check-in (memory.py CHECK_IN_AFTER_S; SpeaksFirstLedger).
-    public static let checkInAfter: TimeInterval = 8 * 3600
+    /// The least time from a flagged turn to its check-in: the one rule for a flag of the iPhone's and one the Watch told
+    /// (the lead, 2026-12-23; it was 8 hours). memory.py CHECK_IN_AFTER_S; SpeaksFirstCheckIn.minimumGap.
+    public static let checkInAfter: TimeInterval = 6 * 3600
     /// How long past it an episode they never answered lasts (memory.py CARE_UNANSWERED_S; SpeaksFirstCheckIn.unansweredFor).
     public static let careUnanswered: TimeInterval = 24 * 3600
     /// Her morning slot (memory.py CHECK_IN; SpeaksFirst.morning).

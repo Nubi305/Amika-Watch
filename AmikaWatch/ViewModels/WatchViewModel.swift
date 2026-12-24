@@ -206,7 +206,7 @@ final class WatchViewModel {
         #if DEBUG
         // watch-alone (CrisisUITests): a made-up crisis line typed with no iPhone, through the real path (no text input in a
         // UI test on the Watch). The card comes from the read, not from a seed.
-        if uiTestAlone { typed(CheckupScript.crisisLines[0]) }
+        if uiTestAlone, !uiTestMicFails { typed(CheckupScript.crisisLines[0]) }
         // ci-guards (lead decision): the Watch gets its digest only from the iPhone, so WatchReplyUITests seeds AmikaCore's
         // Demo digest (made-up people). Not saved to the cache; no iPhone here, so a reply queues. DEBUG builds only.
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedDigest") {
@@ -274,6 +274,9 @@ final class WatchViewModel {
         streaming.reset()
         if uiTestMode {
             micLive = true  // UI tests have no mic: "Listening" shows at once, as before
+            #if DEBUG
+            if uiTestMicFails { return uiTestFailTheMic() }
+            #endif
             newTurnForCard("ui-test")
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
@@ -637,6 +640,10 @@ final class WatchViewModel {
         var next = talk
         let mustStopRecorder = next.handle(e, now: Date().timeIntervalSince1970)
         if next != talk { talk = next }
+        if TalkMachine.closesTurn(e, from: before, to: talk.state) {  // before the next tap or launch: neither waits for it
+            receiver.close()
+            keepOpenTurn()
+        }
         // Whenever handle() says so (review r3 B2): the 15 s cap sends the rest; Stop and the iPhone's talk_timeout
         // while still listening only stop the mic, or its tap keeps streaming and the next Talk installs a second one.
         switch talk.recorderStop(mustStop: mustStopRecorder) {
@@ -2132,6 +2139,25 @@ extension WatchViewModel {
     }
 
     private var uiTestAlone: Bool { uiTestMode && ProcessInfo.processInfo.arguments.contains("-AmikaUITestAlone") }
+
+    /// With -AmikaUITestAlone (TalkAfterMicFaultUITests): every Talk's microphone fails, by the app's own path, and a turn
+    /// left open is reopened at launch as on a real Watch.
+    private var uiTestMicFails: Bool { uiTestAlone && ProcessInfo.processInfo.arguments.contains("-AmikaUITestMicFails") }
+
+    #if DEBUG
+    /// The sixth failure of this launch is followed by a made-up crisis line, typed with no iPhone.
+    private func uiTestFailTheMic() {
+        talkId = UUID().uuidString
+        newTurnForCard(talkId)
+        receiver.begin(talkId, at: now)
+        keepOpenTurn()  // as the tick does while the mic starts
+        micRuns += 1
+        micRun = micRuns
+        event(.tapTalk(reachable: true, micAllowed: true))
+        micFailed(.startFailed, run: micRuns)
+        if micRuns == 6 { typed(CheckupScript.crisisLines[0]) }
+    }
+    #endif
 }
 
 // MARK: - watch-real: the audio session's holders, her reply's parts, the mic's start (docs/briefs/watch-real.md)
@@ -2199,6 +2225,7 @@ extension WatchViewModel {
             keepOpenTurn()
         }
         guard !step.otherTurn, !step.duplicate else { return }
+        if step.nothingKept { return event(.nothingKept) }  // the iPhone has no answer to it: the wait is over
         // voice-turns step 4: their words came back empty (EmptyWords). In an open Voice Chat this is no answer: no
         // line, no voice, no transcript entry; Talk is ready and the mic opens again (heardNothing counts the empty
         // listens in a row, as for one the Watch's VAD found empty). Once per turn (replyTextFinal). Never when the
@@ -2388,7 +2415,7 @@ extension WatchViewModel {
 
     /// At launch: a turn that was open when the app went away is asked for again (Thinking, "slow").
     fileprivate func reopenKeptTurn() {
-        guard !uiTestMode, let data = UserDefaults.standard.data(forKey: "amika.replyOpenTurn"),
+        guard !uiTestMode || uiTestMicFails, let data = UserDefaults.standard.data(forKey: "amika.replyOpenTurn"),
               let turn = try? JSONDecoder().decode(ReplyReceiver.OpenTurn.self, from: data) else { return }
         guard let ask = receiver.reopen(turn, at: now) else {
             keepOpenTurn()

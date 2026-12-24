@@ -4,7 +4,7 @@ import Testing
 
 // crisis-reach's rule (the lead: its answer is the rule), point 3: after a flagged turn she may say one fixed,
 // non-generated check-in, at most once per flagged episode: the person's morning slot, never in quiet hours, at least
-// 8 hours after the flagged turn; talking to her the same evening does not cancel it (R-27805); not with her
+// 6 hours after the flagged turn; talking to her the same evening does not cancel it (R-27805); not with her
 // written-ahead lines off.
 // Point 5: the hold lasts until a turn read in full and clear; Delete All clears it. All text here is made up.
 
@@ -31,10 +31,10 @@ struct SpeaksFirstCheckInTests {
 
     @Test func theWordsAreFixedAndHoldNothingOfTheTurn() {
         #expect(SpeaksFirstCheckIn.text == "Thinking of you. I'm here whenever you want to talk.")
-        #expect(SpeaksFirstCheckIn.minimumGap == 8 * 3600)
+        #expect(SpeaksFirstCheckIn.minimumGap == 6 * 3600)
     }
 
-    @Test func itComesTheNextMorningAtLeastEightHoursAfter() {
+    @Test func itComesTheNextMorningAtLeastSixHoursAfter() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         let d = run(&ledger, now: at(2026, 12, 7, 15, 30))
@@ -44,10 +44,10 @@ struct SpeaksFirstCheckInTests {
         #expect(!settings.quietHours.contains(d.slots[0].fireDate, calendar: cal))
     }
 
-    @Test func aMorningUnderEightHoursAwayMovesToTheMorningAfter() {
+    @Test func aMorningUnderSixHoursAwayMovesToTheMorningAfter() {
         var ledger = SpeaksFirstLedger()
-        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0))  // the next slot, 07:10, is 6 h 10 min away
-        let d = run(&ledger, now: at(2026, 12, 8, 1, 5))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 30))  // the next slot, 07:10, is 5 h 40 min away
+        let d = run(&ledger, now: at(2026, 12, 8, 1, 35))
         #expect(d.slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
     }
 
@@ -339,7 +339,7 @@ struct SpeaksFirstCheckInTests {
         _ = run(&ledger, now: at(2026, 12, 7, 15, 30))
         #expect(ledger.bookings.map(\.kind) == [.checkIn])
         // A second flagged turn before it rang: everything pending goes, and the episode's one check-in is booked
-        // again at least 8 h after the newest flag (D-443, phone-eval's round MUST 4): moved, never gone, never two.
+        // again at least 6 h after the newest flag (D-443, phone-eval's round MUST 4): moved, never gone, never two.
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 22, 0))
         ledger.cancelPending(at: at(2026, 12, 7, 22, 0))
         #expect(run(&ledger, now: at(2026, 12, 7, 22, 5)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
