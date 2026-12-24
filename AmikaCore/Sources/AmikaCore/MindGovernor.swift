@@ -121,6 +121,11 @@ public final class MindGovernor: @unchecked Sendable {
     /// What the engine has loaded, as this governor loaded it (never read from the engine while it may be busy).
     private var loadedNow: MindCompute?
     private var residentNow: Int64?
+    /// The CPU threads the loaded engine computes on now (speed-root): what it was loaded with, or last set to.
+    private var threadsNow: Int?
+    /// `load(_:threads:)` asked for this count for the turn that follows it (the pocket's, for a Watch turn): the next
+    /// reply runs on it, and it is forgotten when that reply ends.
+    private var threadsAsked: Int?
     private var resigning = false
     private var cutByResign = false
     /// Crash-hunt (review-62 SHOULD 2): when the reply now holding the engine was told to stop (nil: it was not).
@@ -189,6 +194,7 @@ public final class MindGovernor: @unchecked Sendable {
             current = nil
             stopAskedAt = nil
             readingFrom = nil
+            threadsAsked = nil
             busy = false
             stopPending = false
             forgetIfPending()
@@ -226,6 +232,7 @@ public final class MindGovernor: @unchecked Sendable {
             record?.loadMs = loadMs
             cond.lock(); _lastTurn = record; readingFrom = nil; cond.unlock()
             TurnStages.mark("prompt-read", Self.promptReadDetail(record, compute: compute, attempt: attempt))
+            TurnStages.mark("wrote", Self.wroteDetail(record, cores: ProcessInfo.processInfo.activeProcessorCount))
             let cut = leaveEngine()
             if cut && compute == .gpu && !spoke && attempt == 1 {
                 cond.lock(); _stats.retriedOnCPU += 1; cond.unlock()
@@ -246,11 +253,15 @@ public final class MindGovernor: @unchecked Sendable {
             while resigning { cond.wait() }
             if stopPending { return nil }
             let compute = policy.compute(appActive: appActive, thermal: thermal)
+            // speed-root: her threads are the policy's for the heat there is now, or what the pocket asked for this
+            // turn, whoever loaded her model and when (it kept the first loader's count until it was unloaded: a
+            // Watch turn's 1 of 3 cores for every phone turn after it, a hot load's 2 after it cooled, 4 once hot).
+            let threads = threadsAsked ?? policy.threads(thermal: thermal)
             if loadedNow == compute {
+                followThreads(threads)
                 inEngine = compute
                 return (compute, loadMs)
             }
-            let threads = policy.threads(thermal: thermal)
             TurnStages.mark("engine-load", "compute=\(compute) threads=\(threads)")
             if let ms = try loadUnlocked(compute, threads: threads, wanted: { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }) {
                 loadMs = (loadMs ?? 0) + ms
@@ -259,6 +270,15 @@ public final class MindGovernor: @unchecked Sendable {
                 TurnStages.mark("engine-load-cut", "wanted=\(policy.compute(appActive: appActive, thermal: thermal))")
             }
         }
+    }
+
+    /// With `cond` locked and `busy` held, her model loaded and no reply inside the engine: it computes on `threads`
+    /// from here on, set in place (no reload). An engine that cannot keeps its count.
+    private func followThreads(_ threads: Int) {
+        guard let now = threadsNow, now != threads else { return }
+        guard engine.setThreads(threads) else { return }
+        threadsNow = threads
+        TurnStages.mark("engine-threads", "threads=\(threads) was=\(now)")
     }
 
     /// With `cond` locked and `busy` held: unloads what is there and loads `compute` with the lock released, so no
@@ -271,6 +291,7 @@ public final class MindGovernor: @unchecked Sendable {
         loadCut = false
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         cond.unlock()
         var failure: Error?
         if hadModel { engine.unload() }
@@ -298,6 +319,7 @@ public final class MindGovernor: @unchecked Sendable {
         }
         loadedNow = compute
         residentNow = bytes
+        threadsNow = threads
         nothingReadSinceLoad = true
         return clock().timeIntervalSince(start) * 1000
     }
@@ -318,6 +340,7 @@ public final class MindGovernor: @unchecked Sendable {
             engine.unload()
             loadedNow = nil
             residentNow = nil
+            threadsNow = nil
             _stats.unloads += 1
         }
         let cut = cutByResign
@@ -360,6 +383,17 @@ public final class MindGovernor: @unchecked Sendable {
         return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
             + "prefix=\(r.prefixUse.rawValue) side=\(r.sideSequence) "
             + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
+    }
+
+    /// The wrote line (speed-root): how many tokens her engine wrote and how fast by its own clock, on how many
+    /// threads of how many cores, the longest wait between two tokens, and the time her tokens spent in the caller's
+    /// own work on the engine's thread. Read beside the `token` marks (the same tokens as her turn saw them come).
+    static func wroteDetail(_ record: MindTurnRecord?, cores: Int) -> String {
+        guard let r = record else { return "record=none cores=\(cores)" }
+        return "n=\(r.generatedTokens) " + String(format: "tps=%.1f", r.decodeTokensPerSecond)
+            + " threads=\(r.threads.map(String.init) ?? "?") cores=\(cores) "
+            + "maxGapMs=\(r.maxGapMs.map { String(Int($0.rounded())) } ?? "?") onTokenMs=\(r.onTokenMs.map { String(Int($0.rounded())) } ?? "?")"
+            + " stop=\(r.stop.rawValue)"
     }
 
     /// Crash-hunt breaker (review-62 SHOULD 2): a reply told to stop still holds the engine `stuckAfter` seconds
@@ -455,6 +489,7 @@ public final class MindGovernor: @unchecked Sendable {
                 engine.unload()
                 loadedNow = nil
                 residentNow = nil
+                threadsNow = nil
                 _stats.unloads += 1
             }
         }
@@ -491,6 +526,7 @@ public final class MindGovernor: @unchecked Sendable {
         let choose = { () -> MindCompute in
             wanted == .gpu && self.policy.compute(appActive: self.appActive, thermal: self.thermal) == .gpu ? .gpu : .cpu
         }
+        threadsAsked = max(1, threads)  // for the turn this load is ahead of, also when her model is loaded already
         while true {
             while resigning { cond.wait() }
             let compute = choose()
@@ -534,6 +570,7 @@ public final class MindGovernor: @unchecked Sendable {
                     engine.unload()
                     loadedNow = nil
                     residentNow = nil
+                    threadsNow = nil
                     _stats.unloads += 1
                 }
                 return nil
@@ -569,6 +606,7 @@ public final class MindGovernor: @unchecked Sendable {
         busy = true
         priming = true
         nothingReadSinceLoad = false
+        followThreads(policy.threads(thermal: thermal))
         inEngine = compute
         cond.unlock()
         defer {
@@ -628,6 +666,7 @@ public final class MindGovernor: @unchecked Sendable {
         engine.unload()
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         _stats.unloads += 1
         _stats.idleUnloads += 1
         return true
@@ -649,6 +688,7 @@ public final class MindGovernor: @unchecked Sendable {
         engine.unload()
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         _stats.unloads += 1
         return true
     }

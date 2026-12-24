@@ -33,9 +33,22 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
 
     private func record(_ c: Call) { lock.lock(); _calls.append(c); lock.unlock() }
 
+    /// speed-root: the threads it computes on (from its load, or set since), each count it was set to in place, and
+    /// the count each reply ran on. `canSetThreads` false: an engine that keeps its load's count.
+    private var _threads = 0, _threadSets: [Int] = [], _replyThreads: [Int] = []
+    var canSetThreads = true
+    var threadSets: [Int] { lock.lock(); defer { lock.unlock() }; return _threadSets }
+    var replyThreads: [Int] { lock.lock(); defer { lock.unlock() }; return _replyThreads }
+
+    func setThreads(_ threads: Int) -> Bool {
+        guard canSetThreads else { return false }
+        lock.lock(); _threads = threads; _threadSets.append(threads); lock.unlock()
+        return true
+    }
+
     func load(compute: MindCompute, threads: Int) throws {
         record(.load(compute, threads))
-        lock.lock(); _loaded = compute; lock.unlock()
+        lock.lock(); _loaded = compute; _threads = threads; lock.unlock()
     }
 
     func unload() {
@@ -67,6 +80,7 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
 
     private func run(_ request: MindRequest, on: MindCompute, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         record(.reply(on))
+        lock.lock(); _replyThreads.append(_threads); lock.unlock()
         onReplyStarted?()
         var made = 0
         defer { lock.lock(); cancelled = false; lock.unlock() }

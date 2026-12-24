@@ -776,16 +776,20 @@ final class FirstDayUITests: XCTestCase {
         app.tabBars.buttons["Amika"].tap()
         AuditRules.waitStill(app)
         shot("look-home-before")
-        // The brief says Settings → Appearance; the row is in Settings → Her Mind (run 50596453632: Appearance holds
-        // Theme and Show her full body only). Said first, then the import is tried where the row is.
+        // Her look is under Settings → Appearance, first in the group (docs/briefs/ship-fix.md 5): where a person
+        // looks for it. Asserted, not only recorded: the import below goes on from this very screen.
         SettingsNav.open(.appearance, in: app)
         AuditRules.waitStill(app)
-        shot("look-appearance-has-no-import")
-        if !app.buttons["artPackImport"].firstMatch.exists {
-            miss("her look", expected: "Import Her Art in Settings → Appearance, where a person looks for her look", actual: "Appearance shows \(onScreen(app, .staticText, most: 8)); the row is under Settings → Her Mind")
+        shot("look-appearance-first")
+        let firstRow = element(app, "artPackStatus")
+        let theme = element(app, "themePicker")
+        if !firstRow.exists || !app.buttons["artPackImport"].firstMatch.exists {
+            miss("her look", expected: "her art's row and Import Her Art in Settings → Appearance, on screen as the group opens", actual: "Appearance shows \(onScreen(app, .staticText, most: 8))")
+        } else if theme.exists, firstRow.frame.minY >= theme.frame.minY {
+            miss("her look", expected: "her art's row first in Appearance, above Theme", actual: "her art at y=\(Int(firstRow.frame.minY)), Theme at y=\(Int(theme.frame.minY))")
+        } else {
+            say("[her look] under Appearance, first in the group: her art y=\(Int(firstRow.frame.minY)) theme y=\(theme.exists ? String(Int(theme.frame.minY)) : "below the fold")")
         }
-        SettingsNav.open(.mind, in: app)
-        AuditRules.waitStill(app)
         let status = element(app, "artPackStatus")
         _ = Reach.element(status, in: app)
         say("[her look] before: status label='\(status.exists ? status.label : "none")' value='\(status.exists ? (status.value as? String ?? "") : "")'")
@@ -793,7 +797,7 @@ final class FirstDayUITests: XCTestCase {
         shot("look-appearance-before", key: false)
         let importButton = app.buttons["artPackImport"].firstMatch
         guard Reach.element(importButton, in: app) else {
-            miss("her look", expected: "an Import Her Art button in Settings → Her Mind", actual: "none reachable")
+            miss("her look", expected: "an Import Her Art button in Settings → Appearance", actual: "none reachable")
             return
         }
         importButton.tap()
@@ -824,7 +828,7 @@ final class FirstDayUITests: XCTestCase {
             seeded.tabBars.buttons["Amika"].tap()
             AuditRules.waitStill(seeded)
             shot("look-home-with-seeded-pack")
-            SettingsNav.open(.mind, in: seeded)
+            SettingsNav.open(.appearance, in: seeded)
             let after = element(seeded, "artPackStatus")
         _ = Reach.element(after, in: seeded)
             say("[her look] with the app's seeded made-up pack: status label='\(after.exists ? after.label : "none")' value='\(after.exists ? (after.value as? String ?? "") : "")'")
@@ -857,7 +861,7 @@ final class FirstDayUITests: XCTestCase {
         app.terminate()
         let again = launch(["-AmikaStartState", "lite"])
         guard openChat(again) else { return }
-        SettingsNav.open(.mind, in: again)
+        SettingsNav.open(.appearance, in: again)
         let kept = element(again, "artPackStatus")
         _ = Reach.element(kept, in: again)
         let words = kept.exists ? kept.label + " " + (kept.value as? String ?? "") : "none"
@@ -867,7 +871,7 @@ final class FirstDayUITests: XCTestCase {
         AuditRules.waitStill(again)
         shot("look-home-after-relaunch", key: false)
         // Leave the simulator as it was for the tests after this one.
-        SettingsNav.open(.mind, in: again)
+        SettingsNav.open(.appearance, in: again)
         let remove = again.buttons["artPackRemove"].firstMatch
         if Reach.element(remove, in: again) {
             remove.tap()

@@ -429,6 +429,24 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         held = []
     }
 
+    /// Her next replies compute on `threads` CPU threads (both of llama.cpp's counts, as at load), with nothing
+    /// reloaded: the KV, her prefix and what she holds stay. Waits for a reply in progress. False when not loaded.
+    @discardableResult
+    public func setThreads(_ threads: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let context else { return false }
+        let n = Int32(max(1, threads))
+        llama_set_n_threads(context, n, n)
+        if let sideContext { llama_set_n_threads(sideContext, n, n) }
+        return true
+    }
+
+    /// The CPU threads her context computes on now (llama_n_threads); nil when not loaded.
+    public var threads: Int? {
+        lock.lock(); defer { lock.unlock() }
+        return context.map { Int(llama_n_threads($0)) }
+    }
+
     public func cancel() { abortFlag.set() }
 
     /// Ends a load in progress at llama.cpp's next progress callback (it then throws loadFailed). Takes no lock.
@@ -596,6 +614,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         var pending: [UInt8] = []
         var firstAt: Date?
         var stop = MindStop.length
+        // speed-root: the longest wait between two tokens, and the time spent in the caller's onToken.
+        var (lastAt, maxGap, inCaller) = (0.0, 0.0, 0.0)
         generation: while generated < request.sampling.maxTokens {
             if abortFlag.isSet { stop = .stopped; break }
             let token = llama_sampler_sample(sampler, ctx, -1)
@@ -606,7 +626,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             let (text, rest) = Self.completeUTF8(pending)
             pending = rest
             if firstAt == nil { firstAt = Date() }
-            if !text.isEmpty, !onToken(text) { stop = .stopped; break }
+            let tokenAt = ProcessInfo.processInfo.systemUptime
+            if generated > 1 { maxGap = max(maxGap, tokenAt - lastAt) }
+            lastAt = tokenAt
+            if !text.isEmpty {
+                let going = onToken(text)
+                inCaller += ProcessInfo.processInfo.systemUptime - tokenAt
+                if !going { stop = .stopped; break }
+            }
             if generated >= request.sampling.maxTokens { stop = .length; break }
             do {
                 try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq, batch: replyBatch)
@@ -631,7 +658,11 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
         let counts = MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
                                 firstTokenMs: firstMs, decodeTokensPerSecond: rate)
-        lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
+        var turn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
+        turn.threads = Int(llama_n_threads(ctx))
+        turn.maxGapMs = generated > 1 ? maxGap * 1000 : nil
+        turn.onTokenMs = inCaller * 1000
+        lastTurn = turn
         return (counts, stop)
     }
 

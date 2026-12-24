@@ -14,7 +14,11 @@ Refused: no record for the commit; a verdict other than SHIP; a gate exit other 
 run id; a bar without every journey; crisis not pass; a crash; a journey that passed in the last release and does not
 now; a failing journey the record does not name under `known failing`, or a named one that passes; no earlier release
 to compare with. A BASELINE row may say `not-measured` (nobody measured that journey on that build): it is neither a pass
-nor a fail, so a later failure there is not "worse", and it must be named all the same. Only a BASELINE row may. The last release is the newest lower-numbered record that shipped (SHIP) or
+nor a fail, so a later failure there is not "worse", and it must be named all the same. In any other record only a journey
+GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
+last release; never crisis. The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
+this commit, or a person's word that none is known (release_device.py). setup, texting, background and stop-and-new-message are also compared by speed, each in times its own
+Mac's (release_speed.py): one that fails may not be slower than in the last release. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -30,6 +34,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_device  # noqa: E402
+import release_speed  # noqa: E402
 from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +45,15 @@ SHA = re.compile(r"[0-9a-f]{40}")
 RUN_ID = re.compile(r"[1-9][0-9]{5,}")
 FIELD = re.compile(r"^- ([A-Za-z][A-Za-z -]*?): *(.*?)\s*$")
 ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MULTILINE)
+# What GitHub's simulators cannot measure, and how the bar says so. Each has its evidence here; a journey is added only in
+# a commit that brings some. Crisis is never one of them.
+# watch: the Watch simulator's microphone has not started in any bar run that got as far as asking for it: 51255795556,
+# where the Mac's loopback did carry the sound (max-amplitude 0.75), and 51317085668 (AURemoteIO -10851 at 0 Hz, six taps).
+# The link to the iPhone is not such a limit: the iPhone saw the Watch app installed and reachable in 50947221124 and
+# 51137359054, so a link that is down stays a failure. So does a loopback with no sound: that is the harness's.
+# The words are storm_bar.py's (no_microphone), which gives them only with the audio system's own error in the job.
+SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: harness: the Watch simulator's audio input could not start in \d+ tap")}
+LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
 
 
@@ -48,6 +63,8 @@ class Record:
     fields: dict[str, str]
     journeys: dict[str, str]
     problems: list[str] = field(default_factory=list)
+    device: release_device.Device = field(default_factory=release_device.Device)
+    speed: dict[str, release_speed.Speed] = field(default_factory=dict)
 
     @property
     def sha(self) -> str:
@@ -78,7 +95,7 @@ def parse(build: int, text: str) -> Record:
         problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
     if not SHA.fullmatch(fields.get("sha", "")):
         problems.append("its sha is not a whole 40-character commit id")
-    return Record(build, fields, journeys, problems)
+    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text))
 
 
 def load(folder: Path) -> list[Record]:
@@ -92,6 +109,10 @@ def previous(record: Record, records: list[Record]) -> Record | None:
     return max(lower, key=lambda r: r.build, default=None)
 
 
+def names(record: Record, field_name: str) -> set[str]:
+    return {n for n in re.split(r"[,\s]+", record.fields.get(field_name, "")) if n and n != "none"}
+
+
 def refusals(record: Record, records: list[Record]) -> list[str]:
     """Every reason this record does not allow an upload; empty when it does."""
     why = list(record.problems)
@@ -102,7 +123,8 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     for name, what in RUNS:
         if not RUN_ID.fullmatch(record.fields.get(name, "")):
             why.append(f"no {what} run id ('{name}')")
-    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail")]
+    unseen = {j for j in JOURNEYS if record.journeys.get(j) == "not-measured"}
+    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail") and j not in unseen & set(SIMULATOR_CANNOT)]
     if missing:
         why.append(f"the bar has no result for {', '.join(missing)}")
     if record.journeys.get("crisis") != "pass":
@@ -111,23 +133,33 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     if crashes != "0":
         why.append(f"crashes in the bar: {crashes or 'missing'}, not 0")
     failing = {j for j in JOURNEYS if record.journeys.get(j) == "fail"}
-    named = {n for n in re.split(r"[,\s]+", record.fields.get("known failing", "")) if n and n != "none"}
+    named, told = names(record, "known failing"), names(record, "not measured")
     if failing - named:
         why.append(f"it fails {', '.join(sorted(failing - named))} and does not name that under 'known failing'")
     if named - failing:
         why.append(f"'known failing' names {', '.join(sorted(named - failing))}, which did not fail")
+    if unseen != told:
+        why.append(f"'not measured' names {', '.join(sorted(told)) or 'nothing'}; the rows that say not-measured: "
+                   f"{', '.join(sorted(unseen)) or 'none'}")
     last = previous(record, records)
     if last is None:
         why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
         return why
-    results = ("pass", "fail", "not-measured") if last.verdict == "BASELINE" else ("pass", "fail")
-    unknown = [j for j in JOURNEYS if last.journeys.get(j) not in results]
+    unknown = [j for j in JOURNEYS if last.journeys.get(j) not in ("pass", "fail")
+               and not (last.journeys.get(j) == "not-measured" and (last.verdict == "BASELINE" or j in SIMULATOR_CANNOT))]
     if unknown or last.problems:
         detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
         why.append(f"build {last.build}'s record cannot be compared with: {detail}")
-    worse = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and record.journeys.get(j) == "fail"]
+    passed_last = {j for j in JOURNEYS if last.journeys.get(j) == "pass"}
+    slow, excused = release_speed.refusals(failing, passed_last, record.speed, last.speed, last.verdict == "BASELINE",
+                                           record.device.mind_is_fast, last.build)
+    why += slow
+    worse = [j for j in JOURNEYS if j in passed_last & failing - excused]
     if worse:
         why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
+    lost = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and j in unseen]
+    if lost:
+        why.append(f"nobody can say it is no worse than build {last.build}: {', '.join(lost)} passed there and was not measured now")
     return why
 
 
@@ -172,10 +204,16 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
     if record is None:
         return None, [f"RELEASE-CHECK HOLD {head_sha[:9]}: no release record for this commit ({none}). "
                       f"Write {FOLDER}/<build>.md first ({FOLDER}/README.md)."]
-    why = refusals(record, records)
     last = previous(record, records)
+    ran = next((r.sha for r in records if r.build == record.device.build and SHA.fullmatch(r.sha)), None)
+    why = refusals(record, records) + release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
+    for j, s in record.speed.items():
+        then = last.speed.get(j) if last else None
+        lines.append(f"RELEASE-CHECK speed={j} now={s.times} last={then.times if then else 'not-measured: not compared'} (times its Mac's own time)")
+    lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
+              f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
     if why:
         lines += [f"RELEASE-CHECK refused: {w}" for w in why]
         lines.append(f"RELEASE-CHECK HOLD {record.sha[:9]}: {FOLDER}/{record.build}.md does not allow an upload "
@@ -196,8 +234,14 @@ VERDICT = re.compile(r"\bBAR verdict (?:pass|fail) seed=(\S+) crashes=(\d+)")
 WATCH_CRASHES = re.compile(r"\bBAR-SUMMARY .*\bwatch-crashes=(\d+)")
 
 
+def cannot(journey: str, why: str) -> bool:
+    """The bar itself says that this simulator could not measure the journey, for a reason that has its evidence here."""
+    return journey in SIMULATOR_CANNOT and bool(SIMULATOR_CANNOT[journey].search(why)) and not LINK_DOWN.search(why)
+
+
 def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], int, list[str]]:
-    """Per journey (pass only when every seed passed, the reason of its first failure or first pass), crashes, seeds."""
+    """Per journey (pass only when every seed passed; not-measured only when no seed failed and the bar gave a reason in
+    SIMULATOR_CANNOT; the reason of its first failure, first unmeasured seed or first pass), crashes, seeds."""
     found: dict[str, dict[str, tuple[str, str]]] = {}
     seeds: dict[str, int] = {}
     for text in texts:
@@ -216,14 +260,25 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     for journey in JOURNEYS:
         rows = found.get(journey, {})
         lacking = sorted(set(seeds) - set(rows))
-        fails = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail"]
+        fails = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail" and not cannot(journey, w)]
+        unseen = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail" and cannot(journey, w)]
         if lacking:
             results[journey] = ("fail", f"no result for seed(s) {', '.join(lacking)}")
         elif fails:
             results[journey] = ("fail", f"{len(rows) - len(fails)}/{len(rows)} seeds passed; {fails[0]}")
+        elif unseen:
+            results[journey] = ("not-measured", f"{len(unseen)}/{len(rows)} seeds could not measure it; {unseen[0]}")
         else:
             results[journey] = ("pass", f"{len(rows)}/{len(rows)} seeds; {rows[sorted(rows)[0]][1]}")
     return results, sum(seeds.values()), sorted(seeds)
+
+
+def speeds(texts: list[str], logs: list[str], sha: str) -> dict[str, release_speed.Speed]:
+    """`logs`: the jobs that ran setup and the texting turns. What each failed on is the bar's own words, every seed's."""
+    results, _, _ = read_bar(texts, sha)
+    rows = [row for text in texts for row in NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)]]
+    whys = {j: (results[j][0], [w for n, r, _, w in rows if n == j and r == "fail"]) for j in release_speed.JOURNEYS}
+    return release_speed.read(logs, sha, whys)
 
 
 def longest_hang(log: str | None) -> str:
@@ -233,7 +288,9 @@ def longest_hang(log: str | None) -> str:
 
 
 def draft(a: argparse.Namespace, records: list[Record]) -> str:
-    results, crashes, seeds = read_bar([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.bar_log], a.sha)
+    texts, speed_logs = ([Path(p).read_text(encoding="utf-8", errors="replace") for p in paths] for paths in (a.bar_log, a.speed_log))
+    results, crashes, seeds = read_bar(texts, a.sha)
+    speed = release_speed.table(speeds(texts, speed_logs, a.sha)) if speed_logs else "(not measured: draft reads it with --speed-log)"
     last = previous(Record(a.build, {}, {}), records)
     rows = "\n".join(f"| {j} | {results[j][0]} | {last.journeys.get(j, '-') if last else '-'} | "
                      f"{results[j][1].replace('|', '/')} |" for j in JOURNEYS)
@@ -249,6 +306,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - screens run: {a.screens_run}
 - longest hang: {longest_hang(a.screens_log)}
 - known failing: 
+- not measured: 
 - verdict: PENDING
 - reviewer: 
 
@@ -258,6 +316,13 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 |---|---|---|---|
 {rows}
 
+## Speed
+
+{speed}
+
+## Device
+
+{release_device.section(Path(a.checkup).read_text(encoding="utf-8") if a.checkup else None, a.checkup_shared)}
 ## Release-QA
 
 (the reviewer's reasons)
@@ -281,6 +346,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--sha", required=True)
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
+    d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
+    d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
+    d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
         d.add_argument(name, default="")
     a = ap.parse_args(argv)

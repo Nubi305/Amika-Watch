@@ -81,6 +81,7 @@ struct HomeView: View {
             let stage = PhoneHomeLayout.stage(windowWidth: Double(window.width), windowHeight: Double(window.height),
                                               accessibilityText: typeSize.isAccessibilitySize)
             let visible = max(0, geo.height - AmikaSpacing.s)
+            ScrollViewReader { proxy in  // ship-fix 3: the crisis card is brought into view, with her care line's end
             ScrollView {
                 VStack(alignment: .leading, spacing: AmikaSpacing.l) {
                     HomeStage(model: model, stage: stage, width: geo.width,
@@ -96,6 +97,10 @@ struct HomeView: View {
             .frame(width: geo.width, height: geo.height)
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
             .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
+            .onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in
+                if let key = now.key { HomeCare.show(proxy, key: key) }
+            }
+            }  // ScrollViewReader
         }
         #if DEBUG || targetEnvironment(simulator)  // the Release probe runs on the simulator; never a device build
         .task { ArtPackSync.shared.installUITestFullBodyPack() }  // -AmikaUITestFullBodyPack only

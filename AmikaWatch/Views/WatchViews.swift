@@ -78,7 +78,7 @@ struct AmikaHomeView: View {
                     PetCycleButton()
                     // Twice the lines at accessibility sizes (swiftui-pro round 2): two lines of large text held a few words.
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika)
-                        .lineLimit(WatchHomeLayout.lastTextLines * (typeSize.isAccessibilitySize ? 2 : 1))
+                        .lineLimit(WatchHomeLayout.lastTextLimit(care: model.crisisCard != nil, accessibilityText: typeSize.isAccessibilitySize))
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
