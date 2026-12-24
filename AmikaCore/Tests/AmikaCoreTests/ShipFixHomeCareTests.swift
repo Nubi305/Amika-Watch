@@ -50,12 +50,21 @@ struct ShipFixHomeCareTests {
         #expect(stage.contains("private var careShown: Bool { HomeCare.key(model) != nil }"))
         #expect(stage.contains("proxy.scrollTo(Optional(key), anchor: .bottom)"))
         // the id the page scrolls to is the one the card is drawn under
-        #expect(stage.contains("CrisisCardView(card: card, announceKey: key).id(key)"))
+        #expect(stage.contains("CrisisCardView(card: card, announceKey: key, firstRowID: key.map(HomeCare.numbersID)).id(key)"))
+        // Compile 51471884521 (AccessibilityL): a card taller than the screen rested on its end, its first number
+        // above the top. After the card, the page is brought to the first number, only as far as it must.
+        let bottom = try #require(stage.range(of: "proxy.scrollTo(Optional(key), anchor: .bottom)"))
+        let number = try #require(stage.range(of: "proxy.scrollTo(Optional(numbersID(key)))"))
+        #expect(bottom.lowerBound < number.lowerBound)
+        let card = try Self.source("Shared/CrisisCardView.swift")
+        #expect(card.contains(".id(row.id == rows.first?.id ? firstRowID : nil)"))
         let home = try Self.source("AmikaPhone/Views/PhoneViews.swift")
         let reader = try #require(home.range(of: "ScrollViewReader { proxy in  // ship-fix 3"))
         let follow = try #require(home.range(of: ".onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in"))
         let show = try #require(home.range(of: "if let key = now.key { HomeCare.show(proxy, key: key) }"))
         #expect(reader.lowerBound < follow.lowerBound && follow.lowerBound < show.lowerBound)
+        // and again when Home comes back on screen with the card up
+        #expect(home.contains(".onAppear { if let key = HomeCare.key(model) { HomeCare.show(proxy, key: key) } }"))
     }
 
     @Test("Home's and the Watch's views of her line carry no line limit of their own in care")
@@ -67,5 +76,22 @@ struct ShipFixHomeCareTests {
         let watch = try Self.source("AmikaWatch/Views/WatchViews.swift")
         #expect(watch.contains(".lineLimit(WatchHomeLayout.lastTextLimit(care: model.crisisCard != nil, accessibilityText: typeSize.isAccessibilitySize))"))
         #expect(!watch.contains(".lineLimit(WatchHomeLayout.lastTextLines"))
+    }
+
+    @Test("The Mac test looks at every text size, with her whole figure and without, each in a test of its own")
+    func everySizeHasItsOwnTest() throws {
+        let test = try Self.source("AmikaPhoneUITests/HomeCareLineUITests.swift")
+        let sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL",
+                     "AccessibilityXXL", "AccessibilityXXXL"]
+        for size in sizes {
+            #expect(test.contains("func testWholeFigureAt\(size)TheCareLineAndTheNumbersAreNotCut() { check(size: \"\(size)\", wholeFigure: true) }"))
+            #expect(test.contains("func testPortraitAt\(size)TheCareLineAndTheNumbersAreNotCut() { check(size: \"\(size)\", wholeFigure: false) }"))
+        }
+        #expect(test.components(separatedBy: "    func test").count - 1 == sizes.count * 2)
+        // every assertion of the one long test is still made, and each test has one bound for all its waits
+        #expect(test.contains("XCTAssertTrue(shown && number.isHittable, \"\\(name): the card's numbers are not on Home's screen at rest\")"))
+        #expect(test.contains("XCTAssertTrue(said.contains(Self.ending)"))
+        #expect(test.contains("XCTAssertLessThanOrEqual(lineFrame.maxY, cardFrame.minY + 1"))
+        #expect(test.contains("deadline = Date().addingTimeInterval(600)"))
     }
 }

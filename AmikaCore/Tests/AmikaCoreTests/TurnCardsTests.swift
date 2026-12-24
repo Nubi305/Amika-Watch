@@ -393,7 +393,7 @@ struct TurnCardsTests {
         #expect(chat.contains("ForEach(TurnCards.rows(lines, early: model.earlyCard, turn: \\.turnId"))
         #expect(chat.contains("CrisisCardView(card: card, announceKey: key, firstRowID: ChatScroll.numbersID(key))"))
         #expect(home.contains("CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings)"))
-        #expect(home.contains("CrisisCardView(card: card, announceKey: key).id(key)"))
+        #expect(home.contains("CrisisCardView(card: card, announceKey: key, firstRowID: key.map(HomeCare.numbersID)).id(key)"))  // ship-fix 3: its first number can be scrolled to
         let watch = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
         #expect(watch.contains("            if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString }"),
                 "the model's fuller care is the same card: VoiceOver says it once")

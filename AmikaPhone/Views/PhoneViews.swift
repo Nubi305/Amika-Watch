@@ -100,6 +100,9 @@ struct HomeView: View {
             .onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in
                 if let key = now.key { HomeCare.show(proxy, key: key) }
             }
+            // Coming back to Home (from Chat, where the card came up): the page was not on screen when the card
+            // landed, so it is brought into view again now.
+            .onAppear { if let key = HomeCare.key(model) { HomeCare.show(proxy, key: key) } }
             }  // ScrollViewReader
         }
         #if DEBUG || targetEnvironment(simulator)  // the Release probe runs on the simulator; never a device build

@@ -324,13 +324,20 @@ enum HomeCare {
         return TurnCards.key(turn: line.turnId ?? line.id.uuidString)
     }
 
+    /// The card's first number on Home (CrisisCardView.firstRowID).
+    nonisolated static func numbersID(_ key: String) -> String { "homeCrisisNumbers-\(key)" }
+
     /// Brings the card to the bottom of what is visible, her care line above it; again once the new rows are laid
     /// out (as Chat settles on its card, ChatFollowing).
     static func show(_ proxy: ScrollViewProxy, key: String) {
         Task { @MainActor in
-            for pause in [30, 250, 600] {
+            for pause in [30, 250, 600, 1_200] {
                 try? await Task.sleep(for: .milliseconds(pause))
                 proxy.scrollTo(Optional(key), anchor: .bottom)  // the card's id is the optional key (HomeWords)
+                // At the largest text sizes the card is taller than the screen, and resting on its end left its
+                // first number above the top (Compile 51471884521, AccessibilityL). No anchor: the page moves only
+                // as far as it must for that number to be whole on screen, and not at all where the card fits.
+                proxy.scrollTo(Optional(numbersID(key)))
             }
         }
     }
@@ -389,7 +396,9 @@ private struct HomeWords: View {
         let landed = lines.last.flatMap { last in herChatLine.flatMap { $0.text == last.text ? $0 : nil } }
         if let card = CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings) {
             let key = model.earlyCard?.key ?? landed.map { TurnCards.key(turn: $0.turnId ?? $0.id.uuidString) }
-            CrisisCardView(card: card, announceKey: key).id(key)
+            // Its first number has its own place to scroll to: at the largest text sizes the card is taller than the
+            // screen (HomeCare.show).
+            CrisisCardView(card: card, announceKey: key, firstRowID: key.map(HomeCare.numbersID)).id(key)
         }
     }
 

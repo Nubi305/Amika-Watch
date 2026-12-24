@@ -6,7 +6,8 @@ import XCTest
 /// the edge of the band her words scroll in (her whole figure), and at a large text size the line and the card below
 /// the fold. At every Dynamic Type size, with her whole figure and without it: after the made-up flagged line
 /// (CrisisUITests' own), Home shows the card's own numbers on screen (its first row can be tapped, so it is neither
-/// clipped nor under the fold), and her line is the whole fixed care line. A picture of each is kept.
+/// clipped nor under the fold), and her line is the whole fixed care line. A picture of each is kept. One test a
+/// size (as DynamicTypeUITests' own are split), every size and every assertion kept.
 final class HomeCareLineUITests: XCTestCase {
     static let sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL",
                         "AccessibilityXXL", "AccessibilityXXXL"]
@@ -19,13 +20,18 @@ final class HomeCareLineUITests: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// Each test (one text size, one figure) has ten minutes in all: every wait polls for its event inside what is
+    /// left of them, so one size that fails cannot take the others' time (Compile 51471884521: the twelve sizes in
+    /// one test ran past the probe step).
+    private var deadline = Date.distantFuture
+
     private func poll(_ what: () -> Bool) -> Bool {
-        let started = Date()
-        while !what() && Date().timeIntervalSince(started) < 600 { Thread.sleep(forTimeInterval: 0.25) }
+        while !what() && Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
         return what()
     }
 
     private func check(size: String, wholeFigure: Bool) {
+        deadline = Date().addingTimeInterval(600)
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain", "-AmikaPetState", "idle", "-AmikaHour", "14",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
@@ -69,11 +75,30 @@ final class HomeCareLineUITests: XCTestCase {
         }
     }
 
-    func testWithHerWholeFigureTheCareLineAndTheNumbersAreNeverCutAtAnyTextSize() {
-        for size in Self.sizes { check(size: size, wholeFigure: true) }
-    }
+    // One test a text size and figure, so each has its own bound and a slow one never stops the others starting.
+    func testWholeFigureAtXSTheCareLineAndTheNumbersAreNotCut() { check(size: "XS", wholeFigure: true) }
+    func testWholeFigureAtSTheCareLineAndTheNumbersAreNotCut() { check(size: "S", wholeFigure: true) }
+    func testWholeFigureAtMTheCareLineAndTheNumbersAreNotCut() { check(size: "M", wholeFigure: true) }
+    func testWholeFigureAtLTheCareLineAndTheNumbersAreNotCut() { check(size: "L", wholeFigure: true) }
+    func testWholeFigureAtXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XL", wholeFigure: true) }
+    func testWholeFigureAtXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XXL", wholeFigure: true) }
+    func testWholeFigureAtXXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XXXL", wholeFigure: true) }
+    func testWholeFigureAtAccessibilityMTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityM", wholeFigure: true) }
+    func testWholeFigureAtAccessibilityLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityL", wholeFigure: true) }
+    func testWholeFigureAtAccessibilityXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXL", wholeFigure: true) }
+    func testWholeFigureAtAccessibilityXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXXL", wholeFigure: true) }
+    func testWholeFigureAtAccessibilityXXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXXXL", wholeFigure: true) }
 
-    func testWithoutHerWholeFigureTheCareLineAndTheNumbersAreNeverCutAtAnyTextSize() {
-        for size in Self.sizes { check(size: size, wholeFigure: false) }
-    }
+    func testPortraitAtXSTheCareLineAndTheNumbersAreNotCut() { check(size: "XS", wholeFigure: false) }
+    func testPortraitAtSTheCareLineAndTheNumbersAreNotCut() { check(size: "S", wholeFigure: false) }
+    func testPortraitAtMTheCareLineAndTheNumbersAreNotCut() { check(size: "M", wholeFigure: false) }
+    func testPortraitAtLTheCareLineAndTheNumbersAreNotCut() { check(size: "L", wholeFigure: false) }
+    func testPortraitAtXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XL", wholeFigure: false) }
+    func testPortraitAtXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XXL", wholeFigure: false) }
+    func testPortraitAtXXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "XXXL", wholeFigure: false) }
+    func testPortraitAtAccessibilityMTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityM", wholeFigure: false) }
+    func testPortraitAtAccessibilityLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityL", wholeFigure: false) }
+    func testPortraitAtAccessibilityXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXL", wholeFigure: false) }
+    func testPortraitAtAccessibilityXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXXL", wholeFigure: false) }
+    func testPortraitAtAccessibilityXXXLTheCareLineAndTheNumbersAreNotCut() { check(size: "AccessibilityXXXL", wholeFigure: false) }
 }
