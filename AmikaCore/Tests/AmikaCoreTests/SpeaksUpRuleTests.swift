@@ -193,6 +193,11 @@ struct SpeaksUpPickTests {
         // they spoke of it again yesterday: it is not "some days later" yet
         let again = said + heard(("did some guitar chords tonight", t(9, 20)))
         #expect(picks(.followUp, t(10, 18, 10), said: [guitar], heard: again).isEmpty)
+        // "I've started…", "I took up…" are interests too (the eval's one missed day, on all three seeds)
+        for text in ["I've started birdwatching at the reservoir", "I took up knitting", "I joined a choir"] {
+            let new = src("n", text, on: nil, said: t(7, 19))
+            #expect(picks(.followUp, t(10, 18, 10), said: [new], heard: heard((text, t(7, 19)))).map(\.topic) == [.interest], "\(text)")
+        }
         // not an interest: a question, a thing given up
         let quit = src("q", "I stopped learning piano", on: nil, said: t(7, 19))
         #expect(picks(.followUp, t(11, 18, 10), said: [quit], heard: heard((quit.text, t(7, 19)))).isEmpty)
