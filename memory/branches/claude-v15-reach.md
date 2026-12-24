@@ -153,3 +153,8 @@ Tried: first structural frames, then the dev set. Misses were talk read as a pla
 Running `swift test` from AmikaCore/ works only with the toolchain on the path: cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter 'ReachWaysTests' (unverified). Without it the shell reports swift is not found (see F-tools-55). Used at L1702 to L1767.
 
 <!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1702 tool","95bbb99b:L1756 tool","95bbb99b:L1762 agent"],"by":["claude-code"]} -->
+
+## F-reach-44904 reach step 3: places answers carry an Open in Maps button; gate 0 at 9e9341c
+Branch claude/v15-reach, 2026-12-24. Step 3 (the lead's ruling): she opens nothing by herself. PhoneReach.offer leaves a ReachButton for the turn (TurnAtWork.id); ReachButtonRow (iPhone) and ReachWatchButton (Watch) open Maps or Settings on a tap only; ReachWiringTests.mapsOpensOnlyOnATap pins it by source. Way-there asks read by structure in ReachWays.swift (evals/reach/ways.jsonl, held-out quarter: way 122/122, where 6/6, look-alikes left alone 38/38; first held-out runs 28/29 then 37/38). Where am I: MKReverseGeocodingRequest (signatures read in Apple's docs; what shortAddress holds per spot not verified). Location off: Reach.locationOff + Open Settings. Place reminder's confirmation says where it is listed (both ports). Full gate check_all.sh exit 0 on 9e9341c. Not compiled on a Mac; ReachUITests not run; nothing measured on a device; review-71's blind set not run by this session.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
