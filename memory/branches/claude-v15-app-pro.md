@@ -91,3 +91,8 @@ Tried: git merge --ff-only 52e12f4 with memory/.records.jsonl and memory/branche
 Lead's instruction, relayed in the cross-session message: "parse-check every Swift file you touch (`swiftc -frontend -parse`), and merge origin/claude/v15-batch69". Run the parse check on each Swift file changed before committing.
 
 <!-- librarian {"since":"2026-12-23","evidence":["996d217a:L1470 tool"],"by":["claude-code"]} -->
+
+## F-app-pro-14801 app-pro a60d4cd: gate green, nothing run on a Mac yet
+app-pro a60d4cd is a merge of batch69 b3dcd6c, with HomeHerFaceUITests' three compile errors fixed and three read-through faults fixed (Setup's sheets held by HomeStage, Chat's marks cannot trap, Home's clock is one task), pinned in PhoneHomeWiringPinTests. Full gate exit 0 (core 5807 tests, 1 known issue). Step 1 alone is c0ea35c and steps 2-3 are 354dd34, both gate 0. Not measured: nothing compiled or run on a Mac. The lead asked for no Compile request until the release's Compile and Stability bar are done.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
