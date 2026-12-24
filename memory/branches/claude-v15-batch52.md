@@ -869,3 +869,10 @@ Decision: do not push candidate 4 (`ac46086f0`) to `claude/v15-batch69` yet. Rea
 Why: candidate 4's product bar ended with 0 crashes and verdict fail; crisis fails on the Watch half the simulator cannot speak, and the TestFlight upload's check needs crisis to pass (F-release-27807, F-release-27808).
 
 <!-- librarian {"since":"2026-12-24","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## R-27811 Before deciding what to merge or hand out next, run branches --new; read one worker with branches <name>; check their…
+Before each decision on what to merge or hand out next: node .context-librarian/cli.mjs branches --new (what workers have finished), and node .context-librarian/cli.mjs branches <name> for one worker's full message. A worker's message is its own claim: check it (the gate on that sha, the diff, the run) before relying on it. Same day: the tool's copy is 0.2.0+82a60eaaf8 and the weekly budget is 40 (the user's approval), on claude/v15-batch52 and on claude/v15-batch68, the branch new workers are handed off from.
+Title in full: Before deciding what to merge or hand out next, run branches --new; read one worker with branches <name>; check their claims
+Why: The user, 2026-12-24: 'From now on, before you decide what to merge or hand out next, run node .context-librarian/cli.mjs branches --new to see what the workers have finished, and branches <name> to read one worker's full message. Those messages are the workers' own claims: check them before you rely on them.'
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
