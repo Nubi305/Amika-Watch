@@ -158,3 +158,48 @@ Running `swift test` from AmikaCore/ works only with the toolchain on the path: 
 Branch claude/v15-reach, 2026-12-24. Step 3 (the lead's ruling): she opens nothing by herself. PhoneReach.offer leaves a ReachButton for the turn (TurnAtWork.id); ReachButtonRow (iPhone) and ReachWatchButton (Watch) open Maps or Settings on a tap only; ReachWiringTests.mapsOpensOnlyOnATap pins it by source. Way-there asks read by structure in ReachWays.swift (evals/reach/ways.jsonl, held-out quarter: way 122/122, where 6/6, look-alikes left alone 38/38; first held-out runs 28/29 then 37/38). Where am I: MKReverseGeocodingRequest (signatures read in Apple's docs; what shortAddress holds per spot not verified). Location off: Reach.locationOff + Open Settings. Place reminder's confirmation says where it is listed (both ports). Full gate check_all.sh exit 0 on 9e9341c. Not compiled on a Mac; ReachUITests not run; nothing measured on a device; review-71's blind set not run by this session.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-44908 Reach step 3: places answers never open Maps by themselves
+Decision: a places answer (the way, nearest, what's around, where am I) leaves an Open in Maps button; Maps opens only when the person taps it, on the iPhone (ReachButtonRow) or on the Watch (ReachWatch). PhonePlaces returns a time and a button, not an opened Maps.
+Why: the lead's ruling (ReachUITests header, 2026-12-24). With the iPhone locked or Amika in the background, iOS opens nothing for an app, so a Watch ask can only open the Watch's own Maps on a tap.
+Rejected: opening Maps directly from the errand, as the step-2 glue did (PhoneReach.go: Maps opens when they ask for the way).
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1890 agent","95bbb99b:L1939 tool","95bbb99b:L2012 agent","95bbb99b:L2021 agent","95bbb99b:L2329 agent"],"by":["claude-code"]} -->
+
+## D-44909 Reach step 3: the Open in Maps button belongs to the answer it came with
+Decision: the button is cleared at each new turn (newTurnForCard on the iPhone, beginTypedTurn and wipeThisWatch on the Watch) and on Delete All. It is held in memory only, so it is gone after the app closes.
+Why: the code comment in newTurnForCard: "reach: the Open in Maps button belongs to the answer it came with".
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1939 tool","95bbb99b:L2097 agent","95bbb99b:L2102 tool","95bbb99b:L2329 agent"],"by":["claude-code"]} -->
+
+## D-44910 Reach step 3: location off is said as that, with an Open Settings button
+Decision: when Location is off for Amika, a place ask gets the location-off line with an Open Settings button. No place ask is answered with a Mac-needed line.
+Why: Why: not stated.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L2329 agent"],"by":["claude-code"]} -->
+
+## D-44911 Place reminder confirmation says where the reminder is listed
+Decision: the set line reads "Okay. When you <where>, I'll remind you <thing>. It's listed in Settings, What she can do, Place reminders." in HandsPlaceRemind.setLine (Swift) and place_remind.set_line (Python), with the vectors regenerated.
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1970 agent","95bbb99b:L1981 agent","95bbb99b:L2054 agent"],"by":["claude-code"]} -->
+
+## F-ci-44900 lint_core_access fails when app code calls a non-public AmikaCore name
+`.github/scripts/lint_core_access.py` failed with `AmikaPhone/Services/PhoneReach.swift:405: HandsPlaces.name is not public in AmikaCore`. App code may use only public AmikaCore names; run python3 .github/scripts/lint_core_access.py (unverified) before a gate. Fixed in 9e9341c; the lint then printed "App code uses only public AmikaCore names".
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L2238 tool","95bbb99b:L2254 tool","95bbb99b:L2282 tool"],"by":["claude-code"]} -->
+
+## F-reach-44905 HonestWords reads any line with 'stopped' or 'denied' as a done claim
+A line "I stopped before finding the way." failed the rule that a not-sent line claims no done: `Expectation failed: (!HonestWords.claimsDone(line) → false)` at ReachWiringTests.swift:159. Cause: ActionOutcome.swift doneMarkers includes 'stopped', 'denied', 'approved', 'is set' and 'sent.'. Fix: wayStopped is now "I didn't finish finding the way." (ReachWays.swift).
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L2130 tool","95bbb99b:L2155 agent","95bbb99b:L2165 tool"],"by":["claude-code"]} -->
+
+## F-tests-44904 TurnDoorTests pins every ChatLine(fromAmika: true, in PhoneModel.swift to carry turnId
+noPathPutsHerLineInChatWithoutItsTurn failed with Expectation failed: (bare → [...]).isEmpty → false (unverified) when a new seeded place line in PhoneModel.swift had no turnId. Fix: the seeded line carries its turn (L2253). Any other seed line must carry a turnId or be on the test's allowed list.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L2243 agent","95bbb99b:L2245 tool","95bbb99b:L2253 agent"],"by":["claude-code"]} -->
+
+## F-tests-44905 Place reminder confirmation is pinned in three places
+A change to the set-line text must update: amika-watch-bridge/tests/test_place_remind.py (exact string); AmikaCore/Tests/AmikaCoreTests/HandsPlaceRemindTests.swift line 120 (homeSetOnSetsAtOnce); and the vectors file AmikaCore/Tests/AmikaCoreTests/Fixtures/place_remind_vectors.json, regenerated by `python tools/gen_place_remind_vectors.py` in amika-watch-bridge (`--check` exits 1 while behind). Failure text seen: Expectation failed: (reply.text → ...) == "Okay. When you leave work, I'll remind you to buy bread." (unverified).
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1976 tool","95bbb99b:L1981 agent","95bbb99b:L2049 tool","95bbb99b:L2054 agent"],"by":["claude-code"]} -->
