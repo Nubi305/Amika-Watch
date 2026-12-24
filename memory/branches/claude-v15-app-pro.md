@@ -106,3 +106,20 @@ Tried: a focused swift test --filter ... (unverified) in AmikaCore/ run while `b
 app-pro f54b134 is a merge of batch69 ac46086 (candidate 4 with the Talk fix). Full gate exit 0: core 5814 tests, 1 known issue. Tip c279426 adds notes only. Not measured: nothing compiled or run on a Mac. The one Compile request waits until no release Compile or Stability run is open.
 
 <!-- librarian {"since":"2026-12-24","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-14805 Set for you: what she has set is on Home, always
+Decision: Home shows one row (the next thing to ring, or 'Nothing is set'); tapping it opens a sheet listing each alarm, timer and reminder that has not rung, with its time and a Cancel button. The list reads her hands' ledger (HandsLedger). Cancel runs PhoneHands' own cancel through a new `cancelListed`. Chat's booking or cancel confirmation has a 'See what's set' button that opens the list. Soonest first.
+Why: the lead's order of 2026-12-24, from the person's phone: they asked her for an alarm, she confirmed it, and no screen listed it; an alarm she books lives in Amika, not the Clock app.
+Rejected: newest first, because the ledger keeps no time of booking.
+
+<!-- librarian {"since":"2026-12-24","evidence":["996d217a:L1857 agent","996d217a:L1890 agent","996d217a:L1901 agent","996d217a:L1948 agent","996d217a:L1952 agent"],"by":["claude-code"]} -->
+
+## F-app-pro-14803 app-pro full gate exit 0 on f54b134
+Full gate exit 0 on f54b134, the merge of batch69 ac46086 with the lead's candidate 4 (Talk fix): core `Test run with 5814 tests in 925 suites passed after 542.206 seconds with 1 known issue`; second suite `19 tests in 6 suites passed`. Notes pushed as c279426. Nothing compiled or run on a Mac yet.
+
+<!-- librarian {"since":"2026-12-24","evidence":["996d217a:L1788 tool","996d217a:L1793 agent"],"by":["claude-code"]} -->
+
+## F-build-14806 lint_shared_names.py reads only git-tracked files
+`.github/scripts/lint_shared_names.py` reads only git-tracked files. A new Swift file gave `AmikaPhone/Views/PhoneViews.swift:154: PhoneBooked.shared: no Swift file here declares PhoneBooked` until the file was `git add`ed; after `git add -A` the lints passed (LINTS-DONE, no FAIL). Run `git add` before the lints.
+
+<!-- librarian {"since":"2026-12-24","evidence":["996d217a:L1925 tool","996d217a:L1933 tool","996d217a:L1937 agent","996d217a:L1942 tool"],"by":["claude-code"]} -->
