@@ -175,10 +175,12 @@ struct StopWhileHandsWorkTests {
         #expect(compose.components(separatedBy: "guard !PhoneHands.shared.stoppedHere else").count == 4)
         let handed = try #require(compose.range(of: "PhoneReach.shared.wrist(message:"))
         #expect(compose[..<handed.lowerBound].contains("guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotText) }"))
-        // reach: Maps is not opened after Stop
+        // reach step 3: she opens Maps never, so nothing is opened after Stop; and no button is left after it
         let reach = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneReach.swift")
-        let opens = try #require(reach.range(of: "item.openInMaps(")).lowerBound
-        #expect(reach[..<opens].contains("guard !PhoneHands.shared.stoppedHere else { return .failed(Reach.mapsDidNotOpen) }"))
+        #expect(!reach.contains("openInMaps(") && !reach.contains("UIApplication.shared.open("))
+        let offer = try #require(reach.range(of: "buttons.set(button, turn: turn)")).lowerBound
+        #expect(reach[..<offer].contains("guard let turn = TurnAtWork.id, !PhoneHands.shared.stoppedHere, !PhoneIntentDoor.deleting else { return }"))
+        #expect(reach.contains("guard !PhoneHands.shared.stoppedHere else { return .failed(Reach.wayStopped) }  // Stop: no button after it"))
         #expect(try ResilienceAuditTests.source("AmikaPhone/Services/PhoneMusic.swift").contains("guard !PhoneHands.shared.stoppedHere else"))
     }
 }

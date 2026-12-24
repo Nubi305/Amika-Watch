@@ -147,11 +147,11 @@ import Testing
         case .go(let target, let mode):
             if target == "my car" {
                 guard world.parked != nil else { return out("cant", Reach.noSpot) }
-                return out("maps.open", Reach.opened("your car", .walk), ["what": "my car", "mode": "walk"])
+                return out("maps.way", Reach.wayLine(to: "your car", seconds: 240, mode: .walk, onWatch: false), ["what": "my car", "mode": "walk"])
             }
             if let target, ["home", "work"].contains(target), !world.anchors.contains(target) { return out("cant", Reach.noAnchor(target)) }
-            guard let what = target ?? world.desk.there(now: t)?.name else { return out("ask_back", Reach.noThere) }
-            return out("maps.open", Reach.opened(what, mode), ["what": what, "mode": mode.rawValue])
+            guard let what = target ?? world.desk.there(now: t)?.name else { return out("ask_back", Reach.whereToWay) }
+            return out("maps.way", Reach.wayLine(to: what, seconds: 540, mode: mode, onWatch: false), ["what": what, "mode": mode.rawValue])
         case .around: return out("places.near", "", ["what": "", "general": true])
         case .whereAmI: return out("places.here", Reach.hereLine(street: "Alder Street", town: "Maple Falls", precise: true))
         case .route(let what, let mode):

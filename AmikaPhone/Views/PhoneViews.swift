@@ -335,6 +335,7 @@ struct ChatView: View {
         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
             .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
         if line.fromAmika, last { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
+        if line.fromAmika { ReachButtonRow(turnId: line.turnId, line: line.text) }  // reach step 3: Open in Maps under a places answer; their tap opens it
         if line.mode.madeOnIPhone && line.fromAmika {
             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
         }

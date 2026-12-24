@@ -1142,9 +1142,27 @@ What iOS lets an app know and do, in plain words. Each line says whether it was 
 - **The parked spot needs their precise location.** With only approximate location allowed for Amika she keeps
   their words ("level three row g") and says she cannot pin the spot. Indoors (a garage) GPS may give nothing
   usable; a fix wider than 100 meters is not kept. Not measured on an iPhone.
-- **"Take me there" opens Apple Maps with the route; she does not navigate.** With the iPhone locked or Amika in
-  the background, iOS opens nothing for an app: asked from the Watch, the Watch's own Maps opens instead
-  (`MKMapItem.openInMaps`, watchOS 2+ in Apple's docs); asked any other way, she says to open Amika.
+- **She never opens Maps by herself, and she does not navigate.** "Take me to …", "directions to …", "navigate to
+  …", "how do I get to …" answer with Maps' time and an **Open in Maps** button under her line; Apple Maps opens
+  with the route only when they tap it (`MKMapItem.openInMaps`). Asked from the Watch, the button is on the Watch
+  and opens the Watch's own Maps. Answers to "nearest …", "how long to …" and "what's around here" carry the same
+  button (for what's around: the nearest place she named). The button lives in memory: it is gone after the app
+  is closed, and on the Watch when the next turn begins. Asked by voice with the screen off, they hear the time and
+  have to look at the screen for the button. Whether Maps opens on a real iPhone or Watch: not measured.
+- **The way-there asks are read by their structure, not from a list** (`ReachWays.swift`): a frame, a place, maybe
+  how (on foot, by bus, by train). Tuned on three quarters of `evals/reach/ways.jsonl`, checked on the quarter kept
+  back (`ReachWaysTests`). A place she cannot tell from an idea ("the way to happiness") is left as talk; a place
+  with a name that reads as an idea can be missed the same way. Cycling directions are not offered.
+- **Location not allowed for Amika** is said as exactly that, with an **Open Settings** button (Amika's page in
+  the iPhone's Settings); on the Watch she says where the switch is on the iPhone. The weather's own line for the
+  same case is unchanged.
+- **"Where am I" is the street and town Apple Maps gives for one location fix** (`MKReverseGeocodingRequest`, iOS
+  26). The fix goes to Apple Maps for that lookup, as a Maps search does; neither it nor the answer is kept, and
+  her history says only that she told them. No house number is said. With only approximate location allowed she
+  says the town and why. The street is read from Maps' short address, what stands before its first comma: what
+  Maps puts there for a given spot is not verified against Apple's docs beyond "such as its street address and
+  city", and not measured on an iPhone.
+- **A place reminder's confirmation says where it is listed** (Settings, What she can do, Place reminders).
 - **"What's around here" is Maps' points of interest within a kilometer**, nearest five. Opening hours and whether
   a place is open now are not read.
 - **"Tell Rowan when I'll be there" always asks first**, with Maps' driving time to the last place she found. It

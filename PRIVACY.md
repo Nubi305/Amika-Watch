@@ -89,8 +89,16 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 - **Where you parked:** when you say "remember where I parked", the iPhone takes your location once, precisely
   (within about 100 m or it is not kept), and keeps it with your own words ("level three row g") in a private file
   on the iPhone, left out of backups, for 14 days or until you park again, say "forget where I parked", or Delete
-  All. With only approximate location allowed for Amika she keeps your words and no spot. It goes nowhere; "take me
-  to my car" hands the spot to Apple Maps on your iPhone or Watch, as any route you open there.
+  All. With only approximate location allowed for Amika she keeps your words and no spot. It goes nowhere until
+  you tap Open in Maps under "take me to my car": that hands the spot to Apple Maps on your iPhone or Watch, as any
+  route you open there.
+- **Where am I:** when you ask, the iPhone takes your location once and asks Apple Maps what street and town that
+  is (the location goes to Apple for the lookup, as a Maps search does). She says it and keeps neither the location
+  nor the answer: her memory holds only that she told you where you were. Her spoken line stays in Chat like any
+  of her lines, until you delete it. <!-- AmikaPhone/Services/PhoneReach.swift (whereAmI) -->
+- **Open in Maps:** the button under a places answer holds the place's name and spot in memory only, and nothing
+  goes to Maps until you tap it. Asked from the Watch, the place is sent to your Watch for its own button.
+  <!-- AmikaPhone/Views/ReachButtonRow.swift; AmikaWatch/Services/ReachWatch.swift -->
   <!-- AmikaPhone/Services/PhoneReach.swift; AmikaCore/Sources/AmikaCore/ReachDesk.swift (ParkedSpot) -->
 - **Calls:** iOS tells Amika, while she runs, only that a call began, connected or ended: never who, never a number,
   never what was said. She uses it to offer, once and within her daily limit of unprompted lines, to take a note or a

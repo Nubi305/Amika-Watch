@@ -117,7 +117,7 @@ struct HandsPlaceRemindReplyTests {
 
     @Test func homeSetOnSetsAtOnce() throws {
         let reply = try #require(say("when I leave work remind me to buy bread", anchors: PlaceAnchors(work: work), askFirst: false))
-        #expect(reply.text == "Okay. When you leave work, I'll remind you to buy bread.")
+        #expect(reply.text == "Okay. When you leave work, I'll remind you to buy bread. It's listed in Settings, What she can do, Place reminders.")
         #expect(reply.actions == [.placeRemind(PlaceRemindOrder(id: "p1", ask: PlaceRemindAsk(trigger: .leave, place: .work, what: "buy bread"), spot: work))])
     }
 

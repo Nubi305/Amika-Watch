@@ -81,6 +81,7 @@ struct AmikaHomeView: View {
                         .lineLimit(WatchHomeLayout.lastTextLimit(care: model.crisisCard != nil, accessibilityText: typeSize.isAccessibilitySize))
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
+                    ReachWatchButton(model: model)  // reach step 3: Open in Maps under a places answer; their tap opens it
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() }) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
@@ -209,6 +210,7 @@ struct TalkView: View {
                         ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
                             ChatBubble(text: line, fromAmika: true)
                         }
+                        ReachWatchButton(model: model)  // reach step 3: Open in Maps under a places answer
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     }
                 }

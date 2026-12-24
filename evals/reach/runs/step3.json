@@ -1055,10 +1055,10 @@
         "via" : "route"
       },
       {
-        "line" : "Maps has the way to pharmacy.",
+        "line" : "About 9 minutes by car to pharmacy. Tap Open in Maps for the way.",
         "mode" : "drive",
         "said" : "Take me there",
-        "tool" : "maps.open",
+        "tool" : "maps.way",
         "via" : "reach",
         "what" : "pharmacy"
       }
@@ -1067,10 +1067,10 @@
   "p13" : {
     "turns" : [
       {
-        "line" : "Maps has the way to the airport.",
+        "line" : "About 9 minutes by car to the airport. Tap Open in Maps for the way.",
         "mode" : "drive",
         "said" : "take me to the airport",
-        "tool" : "maps.open",
+        "tool" : "maps.way",
         "via" : "reach",
         "what" : "the airport"
       }
@@ -1079,10 +1079,10 @@
   "p14" : {
     "turns" : [
       {
-        "line" : "Maps has the way to the hospital.",
+        "line" : "About 9 minutes by car to the hospital. Tap Open in Maps for the way.",
         "mode" : "drive",
         "said" : "Directions to the hospital",
-        "tool" : "maps.open",
+        "tool" : "maps.way",
         "via" : "reach",
         "what" : "the hospital"
       }
@@ -1091,10 +1091,10 @@
   "p15" : {
     "turns" : [
       {
-        "line" : "Maps has the way to the train station.",
+        "line" : "About 9 minutes by car to the train station. Tap Open in Maps for the way.",
         "mode" : "drive",
         "said" : "navigate to the train station",
-        "tool" : "maps.open",
+        "tool" : "maps.way",
         "via" : "reach",
         "what" : "the train station"
       }
@@ -1214,10 +1214,10 @@
         "via" : "route"
       },
       {
-        "line" : "Maps has the way to pharmacy.",
+        "line" : "About 9 minutes by car to pharmacy. Tap Open in Maps for the way.",
         "mode" : "drive",
         "said" : "take me there",
-        "tool" : "maps.open",
+        "tool" : "maps.way",
         "via" : "reach",
         "what" : "pharmacy"
       }

@@ -55,9 +55,9 @@ import Testing
 
     @Test func theWatchOpensOnlyAFreshLinkInFront() throws {
         let watch = try Self.source("AmikaWatch/Services/ReachWatch.swift")
-        #expect(watch.contains("guard link.opens(at: Date().timeIntervalSince1970), WKApplication.shared().applicationState == .active else { return }"))
-        #expect(watch.contains("WKApplication.shared().openSystemURL(url)"))
-        #expect((try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")).contains("case .reach(let m):\n            ReachWatch.open(m)"))
+        #expect(watch.contains("guard link.opens(at: Date().timeIntervalSince1970) else { return nil }"))
+        #expect(watch.contains("if WKApplication.shared().applicationState == .active, let url = link.link { WKApplication.shared().openSystemURL(url) }"))
+        #expect((try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")).contains("if let place = ReachWatch.received(m) { reachOffer = place }"))
         let compose = try Self.source("AmikaPhone/Services/PhoneCompose.swift")
         #expect(compose.contains("let wrist = PhoneReach.shared.fromWatch && order.kind == .call && topController() == nil"))
         #expect(compose.contains("if wrist { return PhoneReach.shared.wrist(call: number) }"))
@@ -85,8 +85,6 @@ import Testing
         let reach = try Self.source("AmikaPhone/Services/PhoneReach.swift")
         #expect(reach.contains("calculateETA()"))
         #expect(reach.contains("MKLocalPointsOfInterestRequest(center: here.coordinate, radius: 1000)"))
-        #expect(reach.contains("item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: how])"))
-        #expect(reach.contains("guard fromWatch else { return .failed(HandsCompose.openIPhone) }"))
         #expect(reach.contains(".completeFileProtectionUntilFirstUserAuthentication"))
         #expect(reach.contains("try? FileManager.default.removeItem(at: Self.parkedFile)"))
         #expect(!reach.contains("URLSession"))  // nothing of theirs leaves but what MapKit itself asks Apple
@@ -95,6 +93,122 @@ import Testing
         let screen = try Self.source("AmikaPhone/Views/HerMessagesViews.swift")
         #expect(screen.contains("Reach.wayInLine(messages.state.ledger") && !screen.contains("HerMessages.status("))
         #expect(screen.contains("Reach.wayInTest(started: testStarted"))
+    }
+
+    // MARK: step 3: a button their tap opens; she opens nothing
+
+    /// The lead's bar "opening anything without a tap: 0", by source: in the two apps, Maps is opened in two places
+    /// only, and each is the action of a button.
+    @Test func mapsOpensOnlyOnATap() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var openers: [String] = []
+        for folder in ["AmikaPhone", "AmikaWatch"] {
+            let files = FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil)
+            while let file = files?.nextObject() as? URL {
+                guard file.pathExtension == "swift", let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                // code only: a comment may name the call
+                let code = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+                if code.contains("openInMaps(") || code.contains("openMaps(") || code.contains("maps.apple.com") || code.contains("maps://") {
+                    openers.append(folder + "/" + file.lastPathComponent)
+                }
+            }
+        }
+        #expect(openers.sorted() == ["AmikaPhone/ReachButtonRow.swift", "AmikaWatch/ReachWatch.swift"])
+        // iPhone: the one call is in ReachTap.tapped, and that is called by the button's action alone
+        let row = try Self.source("AmikaPhone/Views/ReachButtonRow.swift")
+        #expect(row.components(separatedBy: "openInMaps(").count == 2)  // one call
+        #expect(row.contains("Button(button.title) { after = ReachTap.tapped(button) }"))
+        #expect(row.components(separatedBy: "ReachTap.tapped(").count == 2)
+        #expect(row.contains("if ProcessInfo.processInfo.arguments.contains(\"-AmikaUITest\") { return button.askedFor }"))
+        #expect(row.contains("if let button = PhoneReach.shared.button(turn: turnId), button.belongs(under: line) {"))
+        for file in try ["AmikaPhone/Services/PhoneReach.swift", "AmikaPhone/Services/PhonePlaces.swift", "AmikaPhone/Services/PhoneHands.swift"] {
+            let text = try Self.source(file)
+            #expect(!text.contains("ReachTap") && !text.contains("openInMaps("), "\(file)")
+        }
+        // Watch: a place link is kept, never opened on receipt; the one call is in the button's action
+        let watch = try Self.source("AmikaWatch/Services/ReachWatch.swift")
+        let received = try #require(watch.range(of: "static func received(")).lowerBound
+        let tapped = try #require(watch.range(of: "static func tappedOpenInMaps(")).lowerBound
+        let opens = try #require(watch.range(of: "_ = item.openInMaps(")).lowerBound
+        #expect(received < tapped && tapped < opens)
+        #expect(watch[received..<tapped].contains("case .maps: return link"))
+        #expect(watch.contains("Button(ReachButton.mapsTitle) { ReachWatch.tappedOpenInMaps(offer) }"))
+        for file in ["AmikaWatch/Services/ReachWatch.swift", "AmikaWatch/ViewModels/WatchViewModel.swift", "AmikaWatch/Views/WatchViews.swift"] {
+            #expect(try Self.source(file).components(separatedBy: "tappedOpenInMaps(").count == (file.hasSuffix("ReachWatch.swift") ? 3 : 1), "\(file)")
+        }
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.contains("reachOffer = nil  // reach: the Open in Maps button belongs to the answer it came with"))
+        #expect(model.components(separatedBy: "reachOffer = nil").count == 3 + 1)  // a turn begun, a typed turn, Delete All
+    }
+
+    @Test func everyPlacesAnswerLeavesAButtonAndLocationOffIsSaidAsThat() throws {
+        let reach = try Self.source("AmikaPhone/Services/PhoneReach.swift")
+        // the way there, a timed route, what's around: each offers the place
+        #expect(reach.components(separatedBy: "offer(.maps(").count == 3 + 1)
+        let places = try Self.source("AmikaPhone/Services/PhonePlaces.swift")
+        #expect(places.components(separatedBy: "PhoneReach.shared.offer(.maps(").count == 2 + 1)  // nearest, and a route's place
+        // the button is set while the turn's line is still being made, for that turn only
+        #expect(reach.contains("guard let turn = TurnAtWork.id, !PhoneHands.shared.stoppedHere, !PhoneIntentDoor.deleting else { return }"))
+        #expect(reach.contains("Reach.wayLine(to: place.name, seconds: seconds, mode: mode, onWatch: fromWatch && !inFront)"))
+        // location not allowed: her own line and the Settings button, from every places path; the old lines are gone
+        #expect(reach.contains("offer(.locationSettings)\n        return .failed(Reach.locationOffLine(onWatch: fromWatch && !inFront))"))
+        #expect(!reach.contains("HandsPlaces.locationDenied"))
+        #expect(places.contains("return line == HandsPlaces.locationDenied ? PhoneReach.shared.locationOff() : HandsPlaces.result(line)"))
+        // said as something not done: never as done (HonestWords)
+        for line in [Reach.locationOff, Reach.locationOffOnWatch, Reach.wayStopped] {
+            #expect(!HonestWords.claimsDone(line) && HonestWords.fits(line, .notSent), "\(line)")
+        }
+        #expect(!Reach.locationOff.lowercased().contains("mac") && !Reach.locationOffOnWatch.lowercased().contains("mac"))
+        #expect(Reach.locationOff.contains("iOS hasn't allowed Amika to use your location") && Reach.locationOff.contains("Open Settings"))
+        // where am I: one lookup at Apple Maps, and her history keeps no street
+        #expect(reach.contains("case .whereAmI: return await whereAmI()"))
+        #expect(reach.contains("MKReverseGeocodingRequest(location: spot)"))
+        #expect(reach.contains("filed: Reach.hereHistory"))
+        #expect(!Reach.hereHistory.contains("Alder"))
+        #expect(reach.contains("buttons.clear()"))  // Delete All
+        // Chat and Home show the row under her line
+        #expect((try Self.source("AmikaPhone/Views/PhoneViews.swift")).contains("if line.fromAmika { ReachButtonRow(turnId: line.turnId, line: line.text) }"))
+        #expect((try Self.source("AmikaPhone/Views/HomeStageViews.swift")).contains("ReachButtonRow(turnId: line.turnId, line: line.text)"))
+    }
+
+    /// A place ask is the phone's own work: her hands answer before the route is chosen, so none is ever handed to the
+    /// rule that says a job needs the Mac (the same pin as `aTextToSendIsNeverLeftToTheMailRule`, for places).
+    @Test func aPlaceAskIsNeverLeftToTheMac() throws {
+        for said in ["take me to the pharmacy", "directions to Fernbank Books", "navigate to the train station", "how do I get to the library",
+                     "walking directions to the park", "where am I", "what's around here", "how long to the airport by transit"] {
+            let ask = try #require(Reach.read(said, contacts: [], now: Date(timeIntervalSince1970: 1_800_000_000), calendar: Calendar(identifier: .gregorian)), "\(said)")
+            switch ask {
+            case .go, .route, .near, .around, .whereAmI: break
+            default: Issue.record("\(said) read as \(ask)")
+            }
+        }
+        for line in [Reach.locationOff, Reach.locationOffOnWatch, Reach.whereToWay, Reach.tapForWay, Reach.tapOnWatch, Reach.wayStopped,
+                     Reach.wayLine(to: "Fernbank Books", seconds: 540, mode: .drive, onWatch: false),
+                     Reach.hereLine(street: nil, town: "Maple Falls", precise: false)] {
+            #expect(!line.contains("Mac"), "\(line)")
+        }
+    }
+
+    @Test func theButtonRules() {
+        let books = ReachButton.maps(name: "Fernbank Books", latitude: 0, longitude: 0, mode: .drive)
+        #expect(books.belongs(under: Reach.wayLine(to: "Fernbank Books", seconds: 540, mode: .drive, onWatch: false)))
+        #expect(books.belongs(under: "I found fernbank books. Tap Open in Maps for the way."))
+        #expect(!books.belongs(under: "I'm here with you."))  // a turn whose line became care's shows no button
+        #expect(!books.belongs(under: Reach.wayStopped))
+        #expect(!ReachButton.maps(name: "", latitude: 0, longitude: 0, mode: .drive).belongs(under: "anything"))
+        #expect(ReachButton.locationSettings.belongs(under: Reach.locationOff) && !ReachButton.locationSettings.belongs(under: "Okay."))
+        #expect(books.askedFor == "Maps asked for: Fernbank Books, drive")
+        #expect(ReachButton.locationSettings.askedFor == "Settings asked for: Amika")
+        // the street in Maps' short address
+        #expect(Reach.street(inShort: "12 Alder Street, Maple Falls", town: "Maple Falls") == "Alder Street")
+        #expect(Reach.street(inShort: "Alder Street", town: "Maple Falls") == "Alder Street")
+        #expect(Reach.street(inShort: "12A Alder Street", town: nil) == "Alder Street")
+        #expect(Reach.street(inShort: "Maple Falls", town: "Maple Falls") == nil)
+        #expect(Reach.street(inShort: "12", town: nil) == nil)
+        #expect(Reach.street(inShort: nil, town: "Maple Falls") == nil)
+        #expect(Reach.street(inShort: "Highway 9, Maple Falls", town: "Maple Falls") == "Highway 9")
+        // the confirmation of a place reminder says where it is listed
+        #expect(Reach.placeRemindListed == "It's listed in Settings, What she can do, Place reminders.")
     }
 
     // MARK: the rules the glue calls

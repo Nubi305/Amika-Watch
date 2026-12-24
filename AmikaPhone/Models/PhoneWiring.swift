@@ -38,7 +38,7 @@ final class PhoneWiring {
         let arguments = ProcessInfo.processInfo.arguments
         // Seeded lines are made up for one test: -AmikaSeedCrisis's saved chat replaced "Say Hi to Amika" in the
         // tests that ran after it (DynamicTypeUITests, CI run 47009983251).
-        if arguments.contains("-AmikaSeedLite") || arguments.contains("-AmikaSeedCrisis") { return false }
+        if arguments.contains("-AmikaSeedLite") || arguments.contains("-AmikaSeedCrisis") || arguments.contains("-AmikaSeedPlace") { return false }
         return !arguments.contains("-AmikaUITestBridge") || arguments.contains("-AmikaUITestKeepCaches")
     }()
     @ObservationIgnored private var cameraLog = CameraLog(now: Date())

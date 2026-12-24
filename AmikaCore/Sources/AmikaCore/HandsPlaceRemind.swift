@@ -332,9 +332,9 @@ public enum HandsPlaceRemind {
 
     static func thing(_ ask: PlaceRemindAsk) -> String { "\(ask.joiner) \(you(ask.what ?? "your reminder"))" }
 
-    /// Her line once the place is watched.
+    /// Her line once the place is watched, and where it is listed (reach step 3, the lead's ruling of 2026-12-24).
     public static func setLine(_ ask: PlaceRemindAsk, name: String? = nil) -> String {
-        "Okay. When you \(whereSaid(ask.trigger, ask.place, name ?? ask.name)), I'll remind you \(thing(ask))."
+        "Okay. When you \(whereSaid(ask.trigger, ask.place, name ?? ask.name)), I'll remind you \(thing(ask)). \(Reach.placeRemindListed)"
     }
 
     /// Ask first, with home or work known: her question before it is set.

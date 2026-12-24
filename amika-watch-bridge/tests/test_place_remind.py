@@ -54,7 +54,7 @@ def test_a_place_she_cannot_find_gets_her_line():
 
 def test_her_lines():
     ask = _ask("remind me to call my mom when I get home")
-    assert place_remind.set_line(ask) == "Okay. When you get home, I'll remind you to call your mom."
+    assert place_remind.set_line(ask) == "Okay. When you get home, I'll remind you to call your mom. It's listed in Settings, What she can do, Place reminders."
     assert place_remind.fire_line(ask) == "You're home. You wanted me to remind you to call your mom."
     assert place_remind.fire_line(ask, plain=True) == "You're home. Reminder: call your mom."
     named = _ask("remind me to buy eggs next time I'm at the store")

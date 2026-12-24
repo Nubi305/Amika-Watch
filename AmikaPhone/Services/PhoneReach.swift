@@ -13,6 +13,8 @@ import UserNotifications
 // Nothing here dials or sends by itself: a call is iOS's own prompt, a text is the message sheet's Send, their Amika
 // Send shortcut (She Sends for Me, their choice), or a yes to her question (ReachDesk.take). Asked from the Watch with
 // the iPhone not in front, the Watch is handed what to open and asks them there (ReachLinkMessage).
+// Step 3 (the lead's ruling, 2026-12-24): nothing here opens Maps or Settings. A places answer leaves a button under
+// her line (`offer`, ReachButton) and only their tap on it opens anything (ReachButtonRow; on the Watch, its own row).
 // Times and distances are MapKit's (MKDirections.calculateETA, CLLocation.distance); none is hers.
 
 @MainActor
@@ -23,6 +25,8 @@ final class PhoneReach {
     var desk = ReachDesk()
     /// This turn came from the Watch (PhoneHands.line sets it as the turn begins; PhoneCompose reads it).
     var fromWatch = false
+    /// The button under her line, by turn (ReachButtonRow reads it). Memory only: gone with the app, and Delete All.
+    private(set) var buttons = ReachButtons()
     private var locator: LocationOnce?
     private var pin: ReachFix?
 
@@ -54,6 +58,7 @@ final class PhoneReach {
     /// Delete All: what waited, the last place, and where they parked.
     func wipe() {
         desk.clear()
+        buttons.clear()
         fromWatch = false
         try? FileManager.default.removeItem(at: Self.parkedFile)
         Task {  // an offer after a call, still waiting or shown
@@ -115,6 +120,7 @@ final class PhoneReach {
         case .around: return await around()
         case .route(let what, let mode): return await route(what, mode)
         case .near(let kind): return await PhonePlaces.result(PlaceAsk(kind: .near, what: kind))
+        case .whereAmI: return await whereAmI()
         case .park(let note): return await park(note)
         case .parked:
             let spot = Self.parked
@@ -190,7 +196,7 @@ final class PhoneReach {
             case .one?, .number?: break
             }
         }
-        guard let here = await rough() else { return .failed(locationLine) }
+        guard let here = await rough() else { return noFix() }
         let to = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
         guard let seconds = await eta(from: here, to: to, .drive) else { return .failed(Reach.noArrival) }
         let body = Reach.arrivalBody(place: place.name, seconds: seconds)
@@ -213,7 +219,31 @@ final class PhoneReach {
 
     // MARK: places
 
-    private var locationLine: String { (locator?.denied ?? false) ? HandsPlaces.locationDenied : HandsPlaces.noLocation }
+    /// The button for this turn's line: kept for the row under it, and handed to the Watch for an ask from the wrist
+    /// (the Watch shows its own button; nothing opens there without their tap either). Nothing after Stop.
+    func offer(_ button: ReachButton) {
+        guard let turn = TurnAtWork.id, !PhoneHands.shared.stoppedHere, !PhoneIntentDoor.deleting else { return }
+        buttons.set(button, turn: turn)
+        if fromWatch, let link = button.link(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970) {
+            PhoneConnectivityManager.shared.send(.reach(link))
+        }
+    }
+
+    /// -AmikaUITest -AmikaSeedPlace: the button of a made-up place under a seeded line (PhoneModel.seedPlaceForUITest).
+    func seedForUITest(_ button: ReachButton, turn: String) { buttons.set(button, turn: turn) }
+
+    /// The button under the line of turn `turn`, if that turn left one.
+    func button(turn: String?) -> ReachButton? { buttons.button(turn: turn) }
+
+    /// iOS has not allowed Amika their location: said as that, with the switch one tap away. Never a Mac's job.
+    func locationOff() -> HandsErrandResult {
+        offer(.locationSettings)
+        return .failed(Reach.locationOffLine(onWatch: fromWatch && !inFront))
+    }
+
+    private func noFix() -> HandsErrandResult {
+        (locator?.denied ?? false) ? locationOff() : .failed(HandsPlaces.noLocation)
+    }
 
     /// The same one reduced-accuracy fix every place lookup uses (LocationOnce).
     private func rough() async -> CLLocation? {
@@ -278,18 +308,22 @@ final class PhoneReach {
 
     /// "How long to the airport by transit", "how long to get home": MapKit's time, said with how.
     private func route(_ what: String, _ mode: ReachAsk.Mode) async -> HandsErrandResult {
-        guard let here = await rough() else { return .failed(locationLine) }
+        guard let here = await rough() else { return noFix() }
         switch await target(what, near: here) {
         case .failure(let line): return line
         case .success(let (item, name)):
             desk.found(ReachDesk.Place(name: name, latitude: item.location.coordinate.latitude, longitude: item.location.coordinate.longitude, at: Date()))
-            return .answered(Reach.routeLine(to: name, seconds: await eta(from: here, to: item, mode), mode: mode), from: HandsErrandResult.maps)
+            let seconds = await eta(from: here, to: item, mode)
+            offer(.maps(name: name, latitude: item.location.coordinate.latitude, longitude: item.location.coordinate.longitude, mode: mode))
+            return .answered(Reach.routeLine(to: name, seconds: seconds, mode: mode), from: HandsErrandResult.maps)
         }
     }
 
-    /// "Take me there", "take me to the airport": Maps opens with the way; from the Watch, the Watch's Maps.
+    /// "Take me there", "take me to the airport", "directions to the pharmacy": Maps' time for the way, and the Open
+    /// in Maps button under her line. She opens nothing: the tap is theirs (ReachButtonRow; the Watch's own row).
     private func go(_ what: String?, _ mode: ReachAsk.Mode, fromWatch: Bool) async -> HandsErrandResult {
         var place: (name: String, latitude: Double, longitude: Double)
+        var here: CLLocation?
         if what == "my car" {
             guard let spot = Self.parked, Date().timeIntervalSince(spot.at) <= ParkedSpot.keeps else { return .answered(Reach.noSpot) }
             guard let lat = spot.latitude, let lon = spot.longitude else {
@@ -297,34 +331,65 @@ final class PhoneReach {
             }
             place = ("your car", lat, lon)
         } else if let what {
-            guard let here = await rough() else { return .failed(locationLine) }
-            switch await target(what, near: here) {
+            guard let fix = await rough() else { return noFix() }
+            here = fix
+            switch await target(what, near: fix) {
             case .failure(let line): return line
             case .success(let (item, name)): place = (name, item.location.coordinate.latitude, item.location.coordinate.longitude)
             }
         } else {
-            guard let there = desk.there(now: Date()) else { return .answered(Reach.noThere) }
+            guard let there = desk.there(now: Date()) else { return .answered(Reach.whereToWay) }
             place = (there.name, there.latitude, there.longitude)
         }
         desk.found(ReachDesk.Place(name: place.name, latitude: place.latitude, longitude: place.longitude, at: Date()))
-        guard inFront else {
-            guard fromWatch else { return .failed(HandsCompose.openIPhone) }
-            PhoneConnectivityManager.shared.send(.reach(.maps(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, name: place.name,
-                                                             latitude: place.latitude, longitude: place.longitude,
-                                                             mode: ReachLinkMessage.Mode(rawValue: mode.rawValue) ?? .drive)))
-            return .answered(Reach.onWrist)
+        // the time is Maps'; without a fix (location off, or none just now) the place and the button are still theirs
+        var seconds: Double?
+        if here == nil { here = await rough() }
+        if let here {
+            seconds = await eta(from: here, to: MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil), mode)
         }
-        guard !PhoneHands.shared.stoppedHere else { return .failed(Reach.mapsDidNotOpen) }  // Stop: nothing opens after it
-        let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
-        item.name = place.name
-        let how = mode == .walk ? MKLaunchOptionsDirectionsModeWalking : mode == .transit ? MKLaunchOptionsDirectionsModeTransit : MKLaunchOptionsDirectionsModeDriving
-        guard item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: how]) else { return .failed(Reach.mapsDidNotOpen) }
-        return .answered(Reach.opened(place.name, mode), from: what == "my car" ? nil : HandsErrandResult.maps)
+        guard !PhoneHands.shared.stoppedHere else { return .failed(Reach.wayStopped) }  // Stop: no button after it
+        self.fromWatch = fromWatch
+        offer(.maps(name: place.name, latitude: place.latitude, longitude: place.longitude, mode: mode))
+        return .answered(Reach.wayLine(to: place.name, seconds: seconds, mode: mode, onWatch: fromWatch && !inFront),
+                         from: what == "my car" ? nil : HandsErrandResult.maps)
+    }
+
+    /// "Where am I": the street and town Maps gives for one fix of the phone's own location (MKReverseGeocodingRequest,
+    /// iOS 26: `init?(location:)`, `getMapItems(completionHandler:)`, `MKMapItem.address?.shortAddress`,
+    /// `addressRepresentations?.cityName`, Apple's docs 2026-12-24). The fix goes to Apple Maps for the lookup, as
+    /// any Maps search does; neither it nor the answer is kept anywhere. With only their approximate location
+    /// allowed, the town alone. What `shortAddress` holds for a given spot: not verified against Apple's docs
+    /// beyond "such as its street address and city" (Reach.street reads it).
+    private func whereAmI() async -> HandsErrandResult {
+        let finder = pin ?? ReachFix()
+        pin = finder
+        if finder.denied { return locationOff() }
+        var spot: CLLocation?
+        var exact = false
+        if let fix = await finder.fix() {
+            (spot, exact) = (CLLocation(latitude: fix.0, longitude: fix.1), true)
+        } else if !finder.denied {
+            spot = await rough()
+        }
+        guard let spot else { return finder.denied || (locator?.denied ?? false) ? locationOff() : .failed(HandsPlaces.noLocation) }
+        guard let request = MKReverseGeocodingRequest(location: spot) else { return .failed(HandsPlaces.unavailable) }
+        let asked = Handed(request)
+        let found = await Deadline.value(within: AwaitBound.maps) { @MainActor () async -> Handed<(String?, String?)>? in
+            await withCheckedContinuation { (done: CheckedContinuation<Handed<(String?, String?)>?, Never>) in
+                asked.value.getMapItems { items, _ in
+                    done.resume(returning: items?.first.map { Handed(($0.address?.shortAddress, $0.addressRepresentations?.cityName)) })
+                }
+            }
+        }
+        guard let (short, town) = found?.value else { return .failed(HandsPlaces.unavailable) }
+        // her history keeps that she told them, never the street
+        return .answered(Reach.hereLine(street: Reach.street(inShort: short, town: town), town: town, precise: exact), filed: Reach.hereHistory)
     }
 
     /// "What's around here": Maps' points of interest within a kilometer, nearest first.
     private func around() async -> HandsErrandResult {
-        guard let here = await rough() else { return .failed(locationLine) }
+        guard let here = await rough() else { return noFix() }
         let asked = Handed(MKLocalPointsOfInterestRequest(center: here.coordinate, radius: 1000))
         let answer = await Deadline.value(within: AwaitBound.maps) { @MainActor () async -> Handed<Result<[MKMapItem], any Error>>? in
             do { return Handed(.success(try await MKLocalSearch(request: asked.value).start().mapItems)) } catch { return Handed(.failure(error)) }
@@ -336,6 +401,11 @@ final class PhoneReach {
             return (error as? MKError)?.code == .placemarkNotFound ? .answered(Reach.aroundLine([], metric: metric)) : .failed(HandsPlaces.unavailable)
         case .success(let items)?:
             let found = items.map { PlaceFound(name: $0.name ?? "", meters: here.distance(from: $0.location)) }
+            // the button is for the nearest one she can name (HandsPlaces.name screens Maps' names)
+            if let nearest = items.filter({ HandsPlaces.name($0.name ?? "") != nil }).min(by: { here.distance(from: $0.location) < here.distance(from: $1.location) }),
+               let name = HandsPlaces.name(nearest.name ?? "") {
+                offer(.maps(name: name, latitude: nearest.location.coordinate.latitude, longitude: nearest.location.coordinate.longitude, mode: .walk))
+            }
             return .answered(Reach.aroundLine(found, metric: metric), from: HandsErrandResult.maps)
         }
     }
@@ -357,7 +427,8 @@ final class PhoneReach {
         let wipes = PhoneNeedsYou.shared.wipes
         let fix = await precise()
         guard fix != nil || note != nil else {
-            return .failed(pin?.approximate == true ? Reach.parkApprox : pin?.denied == true ? HandsPlaces.locationDenied : Reach.parkNeedsWords)
+            if pin?.denied == true { return locationOff() }
+            return .failed(pin?.approximate == true ? Reach.parkApprox : Reach.parkNeedsWords)
         }
         let spot = ParkedSpot(latitude: fix?.0, longitude: fix?.1, note: note, at: Date())
         // a Delete All while the fix was awaited: nothing is kept after it

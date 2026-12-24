@@ -17,14 +17,22 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   that person and She Sends for Me is on; her-messages' guards are as they were. Reply for Me's setup has an Open
   Shortcuts button, a ten-minute "Test With a Real Text", and a status row that says "Working" only when a text
   reached her in the last 3 days, and otherwise that she cannot tell, and what to check.
-- **Places.** "Take me there" / "directions to the airport" open Apple Maps with the route (the Watch's Maps when
-  asked from the Watch); "how long to the airport by transit", "how long to get home", "what's around here";
-  "remember where I parked" / "where did I park" / "take me to my car"; "tell Rowan when I'll be there" writes the
-  text with Maps' time and asks first. Every time and distance is Maps' own.
+- **Places.** "Take me to the pharmacy", "directions to the airport", "navigate to …", "how do I get to …" (with
+  "on foot", "by bus" and the like when they say so) answer with Maps' time and an **Open in Maps** button under
+  her line; Maps opens only when they tap it, on the iPhone or, asked from the Watch, on the Watch. She opens
+  nothing by herself. "Nearest pharmacy", "how long to the airport by transit", "how long to get home" and "what's
+  around here" carry the same button. "Where am I" answers with the street and town from the phone's own location,
+  kept nowhere. When iOS has not allowed Amika their location she says exactly that, with an Open Settings button.
+  "Remember where I parked" / "where did I park" / "take me to my car"; "tell Rowan when I'll be there" writes the
+  text with Maps' time and asks first. A place reminder's confirmation now says where it is listed. Every time and
+  distance is Maps' own. The way-there asks are read by structure (ReachWays.swift): on the quarter of
+  evals/reach/ways.jsonl kept back, 122 of 122 way asks, 6 of 6 "where am I", and 38 of 38 look-alikes left as talk
+  (the first held-out runs left 28 of 29 and then 37 of 38 look-alikes alone, before fixes made from the other
+  three quarters only).
 - What iOS does not allow is in docs/KNOWN_ISSUES.md ("Calls, texts and places she is asked for"). Measured: the
   made-up day of 90 (evals/reach), 48 right and 11 wrong before, 87 right and 0 wrong after, on Linux, for the rules
-  in AmikaCore. Not measured: anything on an iPhone or Watch; the Apple-only glue (PhoneReach.swift, ReachWatch.swift)
-  has not been compiled; the reviewer's blind set of 120.
+  in AmikaCore. Not measured: anything on an iPhone or Watch; the Apple-only glue (PhoneReach.swift, ReachWatch.swift,
+  ReachButtonRow.swift) has not been compiled, and ReachUITests (a tap on the button of a made-up place) has not run; the reviewer's blind set of 120.
 ### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
 - At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
   tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now

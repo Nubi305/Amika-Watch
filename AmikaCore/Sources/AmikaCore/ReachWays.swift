@@ -14,9 +14,30 @@ public enum ReachButton: Sendable, Equatable {
     /// Amika's page in the iPhone's Settings, where Location is switched on.
     case locationSettings
 
+    public static let mapsTitle = "Open in Maps"
+    /// Under the button when its tap opened nothing.
+    public static let didNotOpen = "That didn't open."
+
+    /// What a tap asks for, in words: shown instead of opening anything when a UI test taps the button.
+    public var askedFor: String {
+        switch self {
+        case .maps(let name, _, _, let mode): "Maps asked for: \(name), \(mode.rawValue)"
+        case .locationSettings: "Settings asked for: Amika"
+        }
+    }
+
+    /// Whether her line is the answer this button came with: a turn whose line became something else (care's reply to
+    /// a late flag, a stopped turn's end) shows no button. A place's button goes under a line that names the place.
+    public func belongs(under line: String) -> Bool {
+        switch self {
+        case .maps(let name, _, _, _): !name.isEmpty && line.range(of: name, options: .caseInsensitive) != nil
+        case .locationSettings: line == Reach.locationOff || line == Reach.locationOffOnWatch
+        }
+    }
+
     public var title: String {
         switch self {
-        case .maps: "Open in Maps"
+        case .maps: Self.mapsTitle
         case .locationSettings: "Open Settings"
         }
     }
@@ -90,6 +111,19 @@ public extension Reach {
         }
     }
     static let hereHistory = "I told them where they are."
+    /// The street in Maps' short address ("12 Alder Street, Maple Falls"): what stands before the first comma, without a
+    /// house number (a fix is never that sure), and nil when that is the town itself or nothing a street is called.
+    static func street(inShort short: String?, town: String?) -> String? {
+        guard let first = short?.split(separator: ",").first else { return nil }
+        var words = first.split(separator: " ").map(String.init)
+        while let lead = words.first, lead.contains(where: \.isNumber), words.count > 1 { words.removeFirst() }
+        let street = words.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        guard !street.isEmpty, !street.contains(where: \.isNumber) || words.count > 1,
+              street.lowercased() != town?.lowercased() else { return nil }
+        return street
+    }
+    /// Stop came while Maps was asked: the turn ends with no button.
+    static let wayStopped = "I didn't finish finding the way."
 
     /// Place reminders: where the one just set is listed (PlaceRemindersScreen, under What she can do).
     static let placeRemindListed = "It's listed in Settings, What she can do, Place reminders."

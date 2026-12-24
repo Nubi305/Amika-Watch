@@ -124,6 +124,8 @@ final class WatchViewModel {
     /// one the tests and the latency lab drive (review r3 B1).
     private var voice = ReplyVoiceQueue()
     private var replyText = ""
+    /// reach step 3: the place this turn's answer named, for the Open in Maps button under it (ReachWatchButton).
+    private(set) var reachOffer: ReachLinkMessage?
     /// Crisis care (D-31, docs/CRISIS.md): what the Bridge's guard said of her last reply (and its medical note). In
     /// memory only, gone at the next turn. The card it raises is not: WristCard says how long that stays.
     private(set) var lastCare: CareNotice? {
@@ -255,6 +257,7 @@ final class WatchViewModel {
 
     /// A turn begins: this reply's own verdict is empty again, and the card that is up stays up.
     private func newTurnForCard(_ id: String) {
+        reachOffer = nil  // reach: the Open in Maps button belongs to the answer it came with
         lastCare = nil
         cardMoment(.turnStarted(id: id))
     }
@@ -993,7 +996,9 @@ final class WatchViewModel {
         case .habits(let m):
             HabitsWatchModel.shared.handle(m)  // round 3: their habits from the iPhone (HabitsWatchView.swift)
         case .reach(let m):
-            ReachWatch.open(m)  // reach: a call, a text or a route they asked for from the wrist (ReachWatch.swift)
+            // reach: a call or a text they asked for from the wrist gets the system's confirm; a place is kept for
+            // the Open in Maps button under her reply, and nothing opens without their tap (ReachWatch.swift)
+            if let place = ReachWatch.received(m) { reachOffer = place }
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -1037,6 +1042,7 @@ final class WatchViewModel {
     /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot, the next events and every
     /// key of this app's UserDefaults and of its App Group but DeleteAll.keptKeys (DeleteAll.swift).
     private func wipeThisWatch() {
+        reachOffer = nil  // reach: a place kept for the Open in Maps button
         if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
         talk = TalkMachine()  // no answer or replay left on screen
         // A chunk of her reply sent before the iPhone's wipe matches no turn now (fable-review-app round 11): it is not
@@ -1572,6 +1578,7 @@ extension WatchViewModel {
         sentChunks = SentVoiceChunks()
         uplink = TalkUplink()
         replyText = ""
+        reachOffer = nil  // reach: the last answer's Open in Maps button goes with it
         if kept { lastCare = nil } else { newTurnForCard(talkId) }
         replyTextFinal = false
         replyFallback = false

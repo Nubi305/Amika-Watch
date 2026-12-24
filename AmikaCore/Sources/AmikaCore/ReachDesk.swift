@@ -328,11 +328,6 @@ public extension Reach {
 
     // MARK: her lines: places
 
-    static let noThere = "Where to? Tell me the place and I'll open Maps with the way there."
-    static func opened(_ place: String, _ mode: ReachAsk.Mode) -> String {
-        "Maps has the way to \(place)\(mode == .walk ? " on foot" : mode == .transit ? " by transit" : "")."
-    }
-    static let mapsDidNotOpen = "Maps didn't open."
     static func noAnchor(_ which: String) -> String {
         "I don't know where \(which) is yet. Set it in Settings, Places, and I can time the way there."
     }

@@ -248,9 +248,14 @@ def _thing(ask: PlaceRemindAsk) -> str:
     return f"{ask.joiner} {_you(ask.what or 'your reminder')}"
 
 
+# Where a place reminder is listed on the iPhone (PlaceRemindersScreen), said in the confirmation.
+LISTED = "It's listed in Settings, What she can do, Place reminders."
+
+
 def set_line(ask: PlaceRemindAsk, name: Optional[str] = None) -> str:
-    """Her line once the place is watched: "Okay. When you get home, I'll remind you to call your mom."."""
-    return f"Okay. When you {where(ask.trigger, ask.place, name or ask.name)}, I'll remind you {_thing(ask)}."
+    """Her line once the place is watched, and where it is listed (AmikaCore Reach.placeRemindListed):
+    "Okay. When you get home, I'll remind you to call your mom. It's listed in Settings, What she can do, Place reminders."."""
+    return f"Okay. When you {where(ask.trigger, ask.place, name or ask.name)}, I'll remind you {_thing(ask)}. {LISTED}"
 
 
 def confirm_line(ask: PlaceRemindAsk) -> str:

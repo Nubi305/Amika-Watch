@@ -213,6 +213,7 @@ final class PhoneModel {
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), ProcessInfo.processInfo.arguments.contains("-AmikaSeedPlace") { seedPlaceForUITest() }
         // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows). Resilience: the
         // timer is PhoneResilience's, so a Bridge that is down is asked with backoff, and not at all while offline.
         PhoneResilience.shared.attach(self)
@@ -1759,6 +1760,16 @@ extension PhoneModel {
     fileprivate func seedLiteForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
         chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your Mac is asleep.", at: Date(), mode: .lite))
+    }
+
+    /// -AmikaUITest -AmikaSeedPlace: one made-up places exchange with its Open in Maps button (reach step 3), so the UI
+    /// test can tap it. The place and its spot are made up (0, 0 is open sea).
+    fileprivate func seedPlaceForUITest() {
+        let turn = "seed-place"
+        chat.append(ChatLine(fromAmika: false, text: "Take me to Fernbank Books", at: Date(), turnId: turn))
+        chat.append(ChatLine(fromAmika: true, text: Reach.wayLine(to: "Fernbank Books", seconds: 540, mode: .drive, onWatch: false), at: Date(),
+                             mode: .lite, turnId: turn))
+        PhoneReach.shared.seedForUITest(.maps(name: "Fernbank Books", latitude: 0, longitude: 0, mode: .drive), turn: turn)
     }
 
     /// -AmikaUITest -AmikaSeedCrisis: one made-up exchange the guard flagged, so the UI test sees the card beside her reply.

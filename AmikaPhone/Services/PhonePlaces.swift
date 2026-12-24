@@ -6,7 +6,8 @@ import MapKit
 // docs/briefs/errands.md step 4: places near them and how long to get somewhere, from Apple's MapKit on the iPhone
 // (no account, no key). It needs the location, and only once iOS allows it (LocationOnce, DayContextRelay.swift: one
 // reduced-accuracy fix). MapKit sends Apple the words looked for and the area searched, as Apple Maps does; nothing
-// else of theirs. She reads names, distances and times; Maps opens only when they ask for the way (PhoneReach.go).
+// else of theirs. She reads names, distances and times; Maps opens only on their tap of the Open in Maps button her
+// answer carries (PhoneReach.offer, ReachButtonRow): reach step 3.
 // Her line is built in AmikaCore (HandsPlaces.nearLine, routeLine), names screened there.
 
 @MainActor
@@ -14,7 +15,11 @@ enum PhonePlaces {
     private static var locator: LocationOnce?
 
     /// The lead's review, SHOULD 2: an answer or a refusal, and Maps' names marked as fetched.
-    static func result(_ ask: PlaceAsk) async -> HandsErrandResult { HandsPlaces.result(await line(ask)) }
+    static func result(_ ask: PlaceAsk) async -> HandsErrandResult {
+        let line = await line(ask)
+        // reach step 3: location not allowed is said as that, with the switch one tap away
+        return line == HandsPlaces.locationDenied ? PhoneReach.shared.locationOff() : HandsPlaces.result(line)
+    }
 
     /// Her line for the ask: what Maps found, or one plain sentence on why there is nothing.
     static func line(_ ask: PlaceAsk) async -> String {
@@ -56,8 +61,10 @@ enum PhonePlaces {
             let found = items.map { PlaceFound(name: $0.name ?? "", meters: meters($0)) }
             // reach: "take me there" is the nearest one she just named
             if let first = items.filter({ meters($0) <= HandsPlaces.nearMeters }).min(by: { meters($0) < meters($1) }) {
-                PhoneReach.shared.desk.found(ReachDesk.Place(name: Reach.placeName(first.name, or: ask.what), latitude: first.location.coordinate.latitude,
+                let name = Reach.placeName(first.name, or: ask.what)
+                PhoneReach.shared.desk.found(ReachDesk.Place(name: name, latitude: first.location.coordinate.latitude,
                                                              longitude: first.location.coordinate.longitude, at: Date()))
+                PhoneReach.shared.offer(.maps(name: name, latitude: first.location.coordinate.latitude, longitude: first.location.coordinate.longitude, mode: .drive))
             }
             return HandsPlaces.nearLine(ask, found: found, metric: metric)
         case .route:
@@ -65,8 +72,11 @@ enum PhonePlaces {
             guard let target = items.filter({ meters($0) <= HandsPlaces.routeMeters }).min(by: { meters($0) < meters($1) }) else {
                 return HandsPlaces.routeLine(ask, place: nil, seconds: nil, meters: nil, metric: metric)
             }
-            PhoneReach.shared.desk.found(ReachDesk.Place(name: Reach.placeName(target.name, or: ask.what), latitude: target.location.coordinate.latitude,
+            let name = Reach.placeName(target.name, or: ask.what)
+            PhoneReach.shared.desk.found(ReachDesk.Place(name: name, latitude: target.location.coordinate.latitude,
                                                          longitude: target.location.coordinate.longitude, at: Date()))  // reach: "take me there"
+            PhoneReach.shared.offer(.maps(name: name, latitude: target.location.coordinate.latitude, longitude: target.location.coordinate.longitude,
+                                          mode: ask.walking ? .walk : .drive))
             let directions = MKDirections.Request()
             directions.source = MKMapItem(location: here, address: nil)  // the same reduced fix
             directions.destination = target

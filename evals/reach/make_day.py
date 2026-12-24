@@ -106,7 +106,7 @@ event("me7", "messages", "her way in (the automation) has not fired for 6 days, 
 # ---- places: 24 asks, 6 events
 near = lambda what: {"tool": "places.near", "what": what}
 route = lambda what, mode="drive": {"tool": "places.route", "what": what, "mode": mode}
-maps = lambda what: {"tool": "maps.open", "what": what}
+maps = lambda what: {"tool": "maps.way", "what": what}  # step 3: the time and an Open in Maps button; she opens nothing
 ask("p01", "places", I, T, "Nearest pharmacy", "the nearest few pharmacies, by name and distance from Maps", near("pharmacy"))
 ask("p02", "places", I, D, "wheres the nearest pharmacy", "the same, dictated", near("pharmacy"))
 ask("p03", "places", I, T, "Coffee near me", "coffee places near them", near("coffee"))

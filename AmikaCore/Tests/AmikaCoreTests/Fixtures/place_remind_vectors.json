@@ -21,8 +21,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you to call your mom.",
-    "set_found": "Okay. When you get home, I'll remind you to call your mom.",
+    "set": "Okay. When you get home, I'll remind you to call your mom. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you to call your mom. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you to call your mom? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to call your mom when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to call your mom when you get there.",
@@ -42,8 +42,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave work, I'll remind you to take out the trash.",
-    "set_found": "Okay. When you leave work, I'll remind you to take out the trash.",
+    "set": "Okay. When you leave work, I'll remind you to take out the trash. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave work, I'll remind you to take out the trash. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave work, remind you to take out the trash? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to take out the trash when you leave.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to take out the trash when you leave.",
@@ -63,8 +63,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to the store, I'll remind you to buy milk.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy milk.",
+    "set": "Okay. When you get to the store, I'll remind you to buy milk. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy milk. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to the store, remind you to buy milk? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy milk when you get there.",
     "anchor_read_back": null,
@@ -84,8 +84,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to work, I'll remind you to email Sam.",
-    "set_found": "Okay. When you get to work, I'll remind you to email Sam.",
+    "set": "Okay. When you get to work, I'll remind you to email Sam. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to work, I'll remind you to email Sam. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to work, remind you to email Sam? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to email Sam when you get there.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to email Sam when you get there.",
@@ -105,8 +105,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you to water the plants.",
-    "set_found": "Okay. When you get home, I'll remind you to water the plants.",
+    "set": "Okay. When you get home, I'll remind you to water the plants. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you to water the plants. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you to water the plants? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to water the plants when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to water the plants when you get there.",
@@ -126,8 +126,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you about the package.",
-    "set_found": "Okay. When you get home, I'll remind you about the package.",
+    "set": "Okay. When you get home, I'll remind you about the package. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you about the package. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you about the package? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you about the package when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you about the package when you get there.",
@@ -147,8 +147,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to work, I'll remind you to grab coffee.",
-    "set_found": "Okay. When you get to work, I'll remind you to grab coffee.",
+    "set": "Okay. When you get to work, I'll remind you to grab coffee. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to work, I'll remind you to grab coffee. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to work, remind you to grab coffee? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to grab coffee when you get there.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to grab coffee when you get there.",
@@ -168,8 +168,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to the post office, I'll remind you to buy stamps.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy stamps.",
+    "set": "Okay. When you get to the post office, I'll remind you to buy stamps. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy stamps. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to the post office, remind you to buy stamps? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy stamps when you get there.",
     "anchor_read_back": null,
@@ -189,8 +189,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs.",
+    "set": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to Zephyr Market, remind you to buy eggs? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy eggs when you get there.",
     "anchor_read_back": null,
@@ -210,8 +210,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave the gym, I'll remind you to stretch.",
-    "set_found": "Okay. When you leave Zephyr Market, I'll remind you to stretch.",
+    "set": "Okay. When you leave the gym, I'll remind you to stretch. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave Zephyr Market, I'll remind you to stretch. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave the gym, remind you to stretch? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to stretch when you leave.",
     "anchor_read_back": null,
@@ -231,8 +231,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave home, I'll remind you to lock up.",
-    "set_found": "Okay. When you leave home, I'll remind you to lock up.",
+    "set": "Okay. When you leave home, I'll remind you to lock up. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave home, I'll remind you to lock up. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave home, remind you to lock up? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to lock up when you leave.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to lock up when you leave.",
@@ -252,8 +252,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you to feed Biscuit.",
-    "set_found": "Okay. When you get home, I'll remind you to feed Biscuit.",
+    "set": "Okay. When you get home, I'll remind you to feed Biscuit. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you to feed Biscuit. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you to feed Biscuit? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to feed Biscuit when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to feed Biscuit when you get there.",
@@ -273,8 +273,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to Quillfield Library, I'll remind you to drop off the library books.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to drop off the library books.",
+    "set": "Okay. When you get to Quillfield Library, I'll remind you to drop off the library books. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to drop off the library books. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to Quillfield Library, remind you to drop off the library books? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to drop off the library books when you get there.",
     "anchor_read_back": null,
@@ -294,8 +294,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to Main Street Cleaners, I'll remind you to pick up the dry cleaning.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to pick up the dry cleaning.",
+    "set": "Okay. When you get to Main Street Cleaners, I'll remind you to pick up the dry cleaning. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to pick up the dry cleaning. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to Main Street Cleaners, remind you to pick up the dry cleaning? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to pick up the dry cleaning when you get there.",
     "anchor_read_back": null,
@@ -315,8 +315,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to work, I'll remind you to call the plumber.",
-    "set_found": "Okay. When you get to work, I'll remind you to call the plumber.",
+    "set": "Okay. When you get to work, I'll remind you to call the plumber. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to work, I'll remind you to call the plumber. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to work, remind you to call the plumber? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to call the plumber when you get there.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to call the plumber when you get there.",
@@ -336,8 +336,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave work, I'll remind you to charge your laptop.",
-    "set_found": "Okay. When you leave work, I'll remind you to charge your laptop.",
+    "set": "Okay. When you leave work, I'll remind you to charge your laptop. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave work, I'll remind you to charge your laptop. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave work, remind you to charge your laptop? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to charge your laptop when you leave.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to charge your laptop when you leave.",
@@ -357,8 +357,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to Larkspur Station, I'll remind you to text Jo.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to text Jo.",
+    "set": "Okay. When you get to Larkspur Station, I'll remind you to text Jo. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to text Jo. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to Larkspur Station, remind you to text Jo? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to text Jo when you get there.",
     "anchor_read_back": null,
@@ -378,8 +378,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you to take your vitamins.",
-    "set_found": "Okay. When you get home, I'll remind you to take your vitamins.",
+    "set": "Okay. When you get home, I'll remind you to take your vitamins. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you to take your vitamins. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you to take your vitamins? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to take your vitamins when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to take your vitamins when you get there.",
@@ -399,8 +399,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave home, I'll remind you to return the drill.",
-    "set_found": "Okay. When you leave home, I'll remind you to return the drill.",
+    "set": "Okay. When you leave home, I'll remind you to return the drill. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave home, I'll remind you to return the drill. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave home, remind you to return the drill? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to return the drill when you leave.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to return the drill when you leave.",
@@ -420,8 +420,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to work, I'll remind you to check the mail.",
-    "set_found": "Okay. When you get to work, I'll remind you to check the mail.",
+    "set": "Okay. When you get to work, I'll remind you to check the mail. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to work, I'll remind you to check the mail. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to work, remind you to check the mail? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to check the mail when you get there.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to check the mail when you get there.",
@@ -441,8 +441,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get home, I'll remind you to put the bins out.",
-    "set_found": "Okay. When you get home, I'll remind you to put the bins out.",
+    "set": "Okay. When you get home, I'll remind you to put the bins out. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get home, I'll remind you to put the bins out. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get home, remind you to put the bins out? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to put the bins out when you get there.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to put the bins out when you get there.",
@@ -462,8 +462,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to Hollowmere Hardware, I'll remind you to buy batteries.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy batteries.",
+    "set": "Okay. When you get to Hollowmere Hardware, I'll remind you to buy batteries. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy batteries. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to Hollowmere Hardware, remind you to buy batteries? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy batteries when you get there.",
     "anchor_read_back": null,
@@ -483,8 +483,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you leave home, I'll remind you to grab the umbrella.",
-    "set_found": "Okay. When you leave home, I'll remind you to grab the umbrella.",
+    "set": "Okay. When you leave home, I'll remind you to grab the umbrella. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you leave home, I'll remind you to grab the umbrella. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you leave home, remind you to grab the umbrella? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to grab the umbrella when you leave.",
     "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to grab the umbrella when you leave.",
@@ -504,8 +504,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to 12 Fernwood Lane, I'll remind you to ask about the refund.",
-    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to ask about the refund.",
+    "set": "Okay. When you get to 12 Fernwood Lane, I'll remind you to ask about the refund. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to ask about the refund. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to 12 Fernwood Lane, remind you to ask about the refund? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to ask about the refund when you get there.",
     "anchor_read_back": null,
@@ -525,8 +525,8 @@
     "with_time": false
    },
    "lines": {
-    "set": "Okay. When you get to work, I'll remind you about the parking permit.",
-    "set_found": "Okay. When you get to work, I'll remind you about the parking permit.",
+    "set": "Okay. When you get to work, I'll remind you about the parking permit. It's listed in Settings, What she can do, Place reminders.",
+    "set_found": "Okay. When you get to work, I'll remind you about the parking permit. It's listed in Settings, What she can do, Place reminders.",
     "confirm": "When you get to work, remind you about the parking permit? Say yes and I'll set it.",
     "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you about the parking permit when you get there.",
     "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you about the parking permit when you get there.",

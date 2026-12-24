@@ -94,10 +94,10 @@ def end(tool, fields, device):
         if device == "watch":
             return "wrong", "PhoneHerMessages.queueSend: she says 'Sending to …', and runShortcut waits until the iPhone app is in front"
         return "right", "PhoneHerMessages.queueSend: the Amika Send shortcut runs (on a real iPhone: not measured)"
-    if tool == "maps.open":
+    if tool in ("maps.way", "maps.open"):  # maps.open: the name runs before step 3 wrote
         if wrist:
-            return "right", "PhoneReach.wrist: the place goes to the Watch (ReachLinkMessage), which opens its Maps with the route (MKMapItem.openInMaps); on a real Watch: not measured"
-        return "right", "PhonePlaces.open: MKMapItem.openInMaps with the directions mode; asked with the iPhone locked, Maps cannot be opened and she says so"
+            return "right", "PhoneReach.go: Maps' time, and the place goes to the Watch (ReachLinkMessage) for its Open in Maps button; their tap opens the Watch's Maps (ReachWatchButton); on a real Watch: not measured"
+        return "right", "PhoneReach.go: Maps' time and the Open in Maps button under her line (ReachButton); their tap opens Maps (ReachButtonRow, MKMapItem.openInMaps); on a real iPhone: not measured"
     if tool.startswith("parked."):
         return "right", "PhoneReach.park: one location fix and their words, kept in a file on the iPhone (ParkedSpot); on a real iPhone: not measured"
     if NEW and tool.startswith("her.") and tool != "her.order":

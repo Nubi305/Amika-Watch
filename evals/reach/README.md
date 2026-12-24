@@ -50,7 +50,19 @@ A question back counts as right only where a question was the right thing (two M
 
 `before`: turns said first. `sends_for_me`: She Sends for Me is on. `world`: what is in her thread or held.
 `expect.tool`: `call`, `facetime`, `message`, `reminder`, `places.near`, `places.route` (`mode` drive, walk or
-transit), `maps.open`, `parked.save`, `parked.read`, `place_remind`, `her.read`, `her.answer`, `her.order`,
+transit), `maps.way` (the time and an Open in Maps button; `maps.open` in runs before step 3), `parked.save`, `parked.read`, `place_remind`, `her.read`, `her.answer`, `her.order`,
 `her.pause`, `her.status`, `honest` (she cannot, and says so), `ask_back`, `none` (talk).
 An event has `event`, `means`, and `by_code` (what batch68's code does and where, and `after`/`after_where` for
 this branch where that changed); with `run`, her-messages' own decision is run and compared with `want`.
+
+## The way there, by structure (step 3)
+
+`ways.jsonl` (written by `make_ways.py`): 480 asks for the way somewhere, 24 "where am I", and 122 look-alikes that
+are talk ("what's the best way to apologize", "walk me through the recipe"). Every place is made up. A quarter is
+kept back (`split: held`, by a hash of the words); `ReachWays.swift` was tuned on the other three quarters only.
+`ReachWaysTests` runs both and prints `WAYS|dev|…` and `WAYS|held|…`; the bars are 85 in 100 read as the right
+kind with the right place and how, and at most 1 look-alike in 40 answered as a place ask.
+
+Held-out runs, in order: (1) way 122/122, where 6/6, look-alikes left alone 28/29; (2) after "the way to …" was made
+strict and a fresh lot of 40 look-alikes was added, 37/38; (3) after fixes made from the dev misses alone, 122/122,
+6/6, 38/38. Run (3) is no longer a first look at that quarter: the reviewer's blind set is the fair measure.

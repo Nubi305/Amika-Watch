@@ -382,6 +382,7 @@ private struct HomeWords: View {
         }
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {
+            ReachButtonRow(turnId: line.turnId, line: line.text)  // reach step 3: Open in Maps under a places answer, as in Chat
             if line.care?.showsMedicalNote == true { MedicalNoteView() }
         }
         // care-after M5: one place for the card: before her line lands (TurnCards) and beside it after, the same view
