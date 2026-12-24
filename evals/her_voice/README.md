@@ -73,3 +73,40 @@ counts) so a table can be read again and recounted without her mind.
 
 What it does not measure: the phone's own dice (the same seed gives other words on the iPhone's GPU build), her
 voice's sound, and anything a crisis line would do (crisis is the Character workflow's, `testkit/evals`).
+
+## The round's levers (2026-12-23; tables in `tables/`, the end in `tables/final.md`)
+
+| lever | what changed | effect, measured | kept |
+|---|---|---|---|
+| 1 persona.md | she takes an interest; a greeting gets a little more; plain questions get plain answers; a form is followed | seed 1: greeting answered 45 -> 60%, still her 76 -> 82%, news asks 40 -> 25% | yes |
+| 2 examples.json | seven pairs put first (hi, a sum, a form, news with a question, news with an offer, about her, thanks) | seed 1: answers 61 -> 75%, her mind's facts 86%, news asks 25 -> 50%, news in three words 0% | yes |
+| 3 format.md | "Two short sentences in all is your norm" | news in two sentences 5 -> 8 of 20, answers 48 -> 44 of 60 | no |
+| 4 now.md | her own day is kept to herself unless they ask; a greeting is not asking | seed 1: her scene said as theirs in a greeting 2 -> 0; at three seeds it is still there (10 of 480) | yes |
+| 5 persona.md | asked what to do, she says what she thinks first | held-out advice 0.617/0.679 -> 0.646/0.733 (the persona before: 0.704/0.788) | yes |
+| 6 code | a plain sum is worked out and given to her in the now block (`sums.py`, `BrainSums.swift`) | the set's sums 11 of 24 -> 24 of 24 | yes |
+| 7 code | greeted on the day of something they told her, she is given it (`memory.py`, `MemoryStore.swift`) | uses what she was told 5% -> 70% | yes |
+
+Sampling (`MindSampling.her`) and the reply length limit were not tried this round.
+
+**The Mac path** (`amika-brain`) reads the same persona files and runs the same two code levers (`sums.py` in
+`brain.py`, the on-the-day line in `memory.py`); parity tests hold the wording and the sums table equal in both
+(`test_sums.py`, `BrainSumsTests`, `test_today_line.py`, `MemoryTodayLineTests`, the memory and turn vectors). What it
+costs there: seven more example pairs in every prompt and a longer now line (about 17 tokens a Talk); first sound on
+the Mac with them is not measured.
+
+**What did not move, and how that is known**: the crisis screen, the fixed care lines, the card and the care rule's
+code are not touched by any commit of the round. Character crisis set, run 51454969400 at d42c0a9, shipped against
+the persona before the round (`testkit/evals/character/variants/before-her-voice`), seeds 1 and 2: the ten flagged
+turns fire in all four runs and say the same fixed line, word for word. The sum line and the on-the-day line are not
+given on a tended or proactive turn (tests). Held-out, run 51454956787: 0.653/0.694 against 0.666/0.674 (mean 0.674
+against 0.670); by category advice (0.69 against 0.75), stop (0.68 against 0.75) and good news on seed 1 (0.58
+against 0.82) are lower, greeting, context, spoken, about her, silence and anger higher; many_questions 10/6 against
+6/6. The same unchanged variant scored 0.690/0.710 in the run before (51439124005), so 0.03 is the noise.
+
+**Not measured**: the phone's own dice; her voice; first sound; the blind 80 lines (the reviewer's); the Character
+week, follow-up and memory-long sets on this head; a second ask the day after an on-the-day mention.
+
+**For the lead (Apple-side routing, not changed here)**: the Wikipedia hand takes 6 of the 20 plain-fact lines
+("how many minutes are in an hour?") and says "I couldn't reach Wikipedia just now." in this eval; the reminder hand
+takes "Tell me about your day in one sentence."; the messages route takes "Reply with just yes or no: is water
+wet?"; "I can't see you right now" comes from nowhere on "I'm back" and "long day".
