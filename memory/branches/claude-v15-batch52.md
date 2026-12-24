@@ -863,3 +863,9 @@ Title in full: Candidate 4's bar: 0 crashes, verdict fail; crisis fails on the W
 Why: Stability 51451951316 (app ac46086f0, harness daa1d982c, seed 27800), verdict job log read by the lead 2026-12-24 01:35 UTC (saved in the scratchpad as bar_verdict_c4.log): BAR-SUMMARY result=fail passed=1/9 crashes=0 watch-crashes=0 failed=setup,texting,voice,watch,crisis,background,stop-and-new-message,alive. All five shard jobs ended success; the verdict job failed three times the same way.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-27863 Candidate 4 stays off claude/v15-batch69 until the crisis row is decided
+Decision: do not push candidate 4 (`ac46086f0`) to `claude/v15-batch69` yet. Read why BAR-voice reports no talk button first, then choose the route for the crisis row and report it to the person.
+Why: candidate 4's product bar ended with 0 crashes and verdict fail; crisis fails on the Watch half the simulator cannot speak, and the TestFlight upload's check needs crisis to pass (F-release-27807, F-release-27808).
+
+<!-- librarian {"since":"2026-12-24","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
