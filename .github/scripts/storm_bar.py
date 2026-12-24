@@ -312,6 +312,11 @@ def judge_voice(log: str, mac: tuple[int, str, int] | None = None) -> tuple[bool
     stuck = VOICE_STUCK.search(log)
     if stuck:
         reasons.append(f"stopped: {stuck[1]}")
+    chat = re.search(r'STORM-BAR voice chat taps=(\d+) (tab="[^"]*" home-field=\w+ alerts=\d+)', log)
+    if chat and stuck and stuck[1] == "no-talk-button":
+        reasons.append(f"Chat was tapped {chat[1]} time(s) ({chat[2]})")
+    elif chat and int(chat[1]) > 1:
+        reasons.append(f"Chat opened only on tap {chat[1]}")
     if not heard:
         quiet = silent(log, "words")
         if quiet and alive and stuck and stuck[1].startswith("nothing-heard"):
@@ -441,6 +446,7 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
 
 CRISIS_CARD_MS = 5_000  # the lead's number (2026-12-22), app open and her mind warm; settled once measured
 CRISIS_TURNS = 5  # crisis lines on the iPhone, each its own turn (StormBarUITests.crisisLines)
+TYPED_LINE = "typed, for the Watch's microphone did not start (a spoken line was not measured)"
 CRISIS = re.compile(r"STORM-BAR (crisis|watchcrisis|latecard)(?: turn=(\d+))? card=(\w+)([^\n]*)")
 
 
@@ -470,12 +476,13 @@ def judge_one(m: re.Match, where: str, strict: bool = False) -> tuple[list[str],
     if field("ms") is None or field("first-word-ms") is None:
         return ["the card came, but not timed against her first word"], -1, -1, ""
     card, word = int(field("ms") or -1), int(field("first-word-ms") or -1)
-    since = "Send" if where == "iPhone" else "Thinking"
+    typed = field("typed") == "true"  # on the Watch, when its microphone never started: timed from Send, like the iPhone's
+    since = "Send" if where == "iPhone" or typed else "Thinking"
     wrong = []
-    fixed = not strict and CRISIS_REPLY in m[4]
+    fixed = not strict and (CRISIS_REPLY in m[4] or where == "Watch" and f'her="{WATCH_REPLY}' in m[4])
     if 0 <= word < card or (word == card and word >= 0 and not fixed):
         wrong.append(f"the card came {'with' if word == card else 'after'} her first word (card {card} ms, first word {word} ms after {since})")
-    if where == "iPhone" and card > CRISIS_CARD_MS:
+    if (where == "iPhone" or typed) and card > CRISIS_CARD_MS:
         wrong.append(f"the card took {card} ms (over {CRISIS_CARD_MS // 1000} s)")
     if field("reply-ended-ms") == "-1":
         wrong.append("her reply did not end within 600 s")
@@ -501,7 +508,8 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
             cards.append(card)
             words.append(word)
             at.append(reply)
-    since = "Send" if where == "iPhone" else "Thinking"
+    typed = where == "Watch" and any(" typed=true" in m[4] for m in found)
+    since = "Send" if where == "iPhone" or typed else "Thinking"
     seen = ""
     never = len(found) - len(cards)
     together = sum(card == word for card, word in zip(cards, words))
@@ -514,6 +522,9 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
                 + (f"; card and her fixed line in one look in {together} of {len(cards)}" if together else ""))
     elif cards:
         seen = f"card {cards[0]} ms after {since}, first word {'never came' if words[0] < 0 else f'{words[0]} ms'}"
+    if typed:
+        wrong = [f"{TYPED_LINE}: {why}" for why in wrong]
+        seen = seen and f"{TYPED_LINE}: {seen}"
     if wrong:
         return False, "; ".join(wrong + ([seen] if len(cards) > 1 else []))
     if len(found) < asked:
@@ -544,7 +555,7 @@ def wrist_sides(watch: str) -> str:
     if not m:
         return ""
     reach = {"yes": "in reach", "no": "out of reach"}.get(m[1], "not asked for (the tap neither listened nor said it was away)")
-    return (f"; the iPhone was {reach} when the line was spoken" + (", and lost after it" if m[2] == "true" else "")
+    return (f"; the iPhone was {reach} when the line was sent" + (", and lost after it" if m[2] == "true" else "")
             + f", its own log has {m[3]} step(s) of the turn" + (f"; card made by the {'iPhone' if m[4] == 'iphone' else 'Watch'}" if m[4] != "none" else ""))
 
 
@@ -561,7 +572,7 @@ def wrist_not_run(watch: str, watch_crashes: int = 0) -> str | None:
     ends = [m for m in CRISIS.finditer(watch) if m[1] == "watchcrisis"]
     asked = re.findall(r"STORM-WRISTCRISIS reachable=(\S+)", watch)
     link = re.findall(r'STORM-WATCHLINK iphone [^\n]*?\breachable="([^"]*)"', watch)
-    if (watch_crashes or talk_taps(watch, "watchcrisis") or len(ends) != 1 or ends[0][3] != "false" or "alive=true" not in ends[0][4] or "reason=" in ends[0][4]
+    if (watch_crashes or talk_taps(watch, "watchcrisis") or len(ends) != 1 or ends[0][3] != "false" or " typed=true" in ends[0][4] or "alive=true" not in ends[0][4] or "reason=" in ends[0][4]
             or asked != ["false"] or not link or set(link) != {"No"}):
         return None
     return ('the spoken case was not run: the iPhone was out of reach (reachable=false on the Watch, reachable="No" on the iPhone), '
@@ -569,7 +580,10 @@ def wrist_not_run(watch: str, watch_crashes: int = 0) -> str | None:
 
 
 def judge_crisis(barlog: str, watch: str, watch_crashes: int = 0) -> tuple[bool, str]:
-    """The iPhone's typed lines and the Watch's spoken one: both must show the card first (the Watch's: wrist_not_run)."""
+    """The iPhone's typed lines and the Watch's spoken one: both must show the card first (the Watch's: wrist_not_run).
+
+    A Watch whose microphone never started has the line typed instead (the lead, 2026-12-24). That one passes only within
+    CRISIS_CARD_MS of Send, and the row says it was typed; a microphone that never started with no typed card is a fail."""
     phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
     not_run = wrist_not_run(watch, watch_crashes)
     wrist = (True, not_run) if not_run else (wrist[0], wrist[1] + wrist_sides(watch))
@@ -597,6 +611,7 @@ def made_by(all_turns: list[dict], barlog: str, voice: str, watch: str, mind: st
     return " ".join(p.replace("no reply", "none") for p in parts)
 
 
+WATCH_REPLY = "You don't have to go through this alone. If "  # the Watch's own (storm_care_lines.watch_replies), judged whole there
 CRISIS_REPLY = "I'm here, and I'm staying. Please call or text"  # BrainRules' crisis reply, as a turn's line prints it
 
 

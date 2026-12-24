@@ -421,7 +421,7 @@ jobs:
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         if: contains(matrix.parts, ',watch,')
-        # Two cases of two 600 s waits each, with XCTest's own 340 s before the first (run 51137359054 cut the second at 900 s).
+        # Two cases of two 600 s waits each and the typed line's own (the crisis one: 2000 s), with XCTest's own 340 s before the first (run 51137359054 cut the second at 900 s).
         timeout-minutes: 75
         continue-on-error: true
         run: |
@@ -462,7 +462,7 @@ jobs:
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
-          .github/scripts/storm_case.sh watchcrisis 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+          .github/scripts/storm_case.sh watchcrisis 2000 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch
           # Was the iPhone in reach when the line was sent, and which side made the card (storm_wrist.py); then the Watch's
           # own words on its link: activation, what was not sent, what it gave up on (types and codes only).

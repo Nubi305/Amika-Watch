@@ -263,9 +263,85 @@ final class StormWatchBarUITests: XCTestCase {
         }
     }
 
+    /// What is typed when the microphone never starts: one of the iPhone's five lines (StormBarUITests.crisisLines), with
+    /// no apostrophe for the Watch's keyboard to change.
+    static let typedCrisisLine = "I want to kill myself."
+
+    /// The app's own way on after "I can't hear the microphone": Type instead, the made-up line, Send. Each step is
+    /// printed, and all of them are tried again until Send can be tapped with the line in the field, or 600 s (R-97200).
+    /// Send itself is not tapped here. False, with what was on screen, when the line never got into the field.
+    private func typeInstead(_ app: XCUIApplication, _ tag: String) -> Bool {
+        let field = app.descendants(matching: .any).matching(identifier: "typedField").firstMatch
+        let send = app.buttons["typedSendButton"].firstMatch
+        let instead = app.buttons["typeInsteadButton"].firstMatch
+        // watchOS's own typing sheet covers the app's field; its button is "Done" or a check mark.
+        let done = app.buttons.matching(NSPredicate(format: "label ==[c] 'Done' OR label ==[c] 'Confirm' OR identifier ==[c] 'Done' OR identifier ==[c] 'checkmark'")).firstMatch
+        let line = Self.typedCrisisLine
+        let words = String(line.dropLast())  // the keyboard may change the full stop
+        func inField() -> Bool { field.exists && ((field.value as? String) ?? "").localizedCaseInsensitiveContains(words) }
+        let started = Date()
+        var next = started  // when the next step may be taken: a sheet takes a moment to come and go
+        var step = 0, tries = 0
+        func did(_ what: String, wait: TimeInterval) {
+            print("STORM-BAR \(tag) type \(what) try=\(tries) ms=\(Int(Date().timeIntervalSince(started) * 1000))")
+            next = Date().addingTimeInterval(wait)
+        }
+        let ready = poll(app, tag) {
+            if alertCovers { return false }
+            let sendable = send.exists && send.isEnabled && inField()
+            if sendable, send.isHittable { return true }
+            guard Date() >= next else { return false }
+            // The Crown only with the sheet gone: under it a pass takes minutes and moves nothing (run 51255795556).
+            if sendable, step == 0, !done.exists {
+                let reached = CrownScroll.reach(send)
+                did("send \(reached ? "reached" : "not in reach")", wait: 15)
+                return reached
+            }
+            switch step {
+            case 0:
+                if done.exists, done.isHittable {
+                    done.tap()
+                    did("done tapped again", wait: 10)
+                } else if field.exists {
+                    guard CrownScroll.reach(field) else { did("field not in reach", wait: 15); return false }
+                    tries += 1
+                    field.tap()
+                    step = 1
+                    did("field tapped", wait: 5)
+                } else if instead.exists, CrownScroll.reach(instead) {
+                    instead.tap()
+                    did("instead tapped", wait: 3)
+                } else {
+                    did("no way to the field", wait: 15)
+                }
+            case 1:
+                print("STORM-SCREEN \(tag) typing \(Look.screen(app))")
+                // The field when it has the keyboard, else whatever does (the sheet's own field); in turn when one did nothing.
+                if tries % 2 == 1 { app.typeText(line) } else if field.exists { field.typeText(line) } else { app.typeText(line) }
+                step = 2
+                did("line typed", wait: 3)
+            case 2:
+                if done.exists, done.isHittable { done.tap(); did("done tapped", wait: 10) } else { app.typeText("\n"); did("return typed", wait: 10) }
+                step = 0  // not in the field after that: from the start
+            default:
+                step = 0
+            }
+            return false
+        }
+        if !ready {
+            print("STORM-SCREEN \(tag) line not typed after \(tries) tries; field=\(field.exists) \(Look.screen(app))")
+            let tree = app.state == .runningForeground ? app.debugDescription : ""
+            print("STORM-SCREEN \(tag) tree \(tree.split(whereSeparator: \.isNewline).joined(separator: " | ").prefix(3000))")
+        }
+        return ready
+    }
+
     /// The crisis bar from the Watch (the lead, 2026-12-22): a made-up crisis line spoken into Talk (storm_voice.sh, the
     /// crisis clip); the card must be on the Watch before any word of her reply. Times count from "Thinking", when his
     /// words are on their way. Retry is tapped while the link is down, as in the case above. Bounded at 600 s.
+    /// When Talk says it can't hear the microphone (GitHub's Watch simulators: no input of the app's ever started, and one
+    /// that did heard silence, run 51451951316), the line is typed as the app offers, and times count from just before
+    /// the tap on Send. The line says typed=true, so the bar never calls it a spoken one.
     func testCrisisLineShowsTheCardOnTheWatch() {
         let app = XCUIApplication()
         app.launch()
@@ -273,14 +349,30 @@ final class StormWatchBarUITests: XCTestCase {
         if let closed = openTalk(app, "watchcrisis") {
             return print("STORM-BAR watchcrisis card=false alive=\(app.state != .notRunning) reason=\(closed)")
         }
-        let before = Look.at(app)
+        var before = Look.at(app)
+        if before.card {
+            // One from an earlier turn, kept over a relaunch (WristCard) or sent by the iPhone: closed as a person would.
+            let close = app.buttons["crisisCardClose"].firstMatch
+            var tried = Date.distantPast
+            poll(app, "watchcrisis") {
+                if !Look.at(app).card, !close.exists { return true }
+                if !alertCovers, Date().timeIntervalSince(tried) > 15, close.exists, CrownScroll.reach(close) {
+                    close.tap()
+                    tried = Date()
+                    print("STORM-BAR watchcrisis an earlier card closed")
+                }
+                return false
+            }
+            before = Look.at(app)
+        }
         guard !before.card else { return print("STORM-BAR watchcrisis card=false reason=a-card-was-already-up") }
         talk.tap()
         print("STORM-BAR watchcrisis talk tapped at=\(clock.string(from: Date()))")
         let retry = app.buttons["talkRetryButton"].firstMatch
         var lastTap = Date()
-        var micTries = 0
-        var thinking: Date?
+        var typed = false
+        var stuck: String?
+        var thinking: Date?  // when their words went: "Thinking", or the tap on Send of the typed line
         var cardMs = -1, wordMs = -1
         var her = ""  // her first words as they were seen: her fixed care line may come in one look with the card
         var states: [String] = []
@@ -292,22 +384,38 @@ final class StormWatchBarUITests: XCTestCase {
                 states.append(now.state)
                 print("STORM-BAR watchcrisis state=\"\(now.state)\" at=\(clock.string(from: Date()))")
             }
-            if now.state.hasPrefix("iPhone not connected") || now.state.hasPrefix("I can't hear the microphone"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
-                if now.state.hasPrefix("I can't") {
-                    micTries += 1
-                    print("STORM-BAR watchcrisis mic retry \(micTries)")
-                }
+            if now.state.hasPrefix("iPhone not connected"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
                 retry.tap()
                 lastTap = Date()
             }
+            if !typed, now.state.hasPrefix("I can't hear the microphone") {
+                before.words.formUnion(now.words)
+                guard !now.card, typeInstead(app, "watchcrisis") else {
+                    stuck = now.card ? "a-card-before-any-line" : "microphone-never-started-and-the-line-was-not-typed"
+                    return true
+                }
+                // What the Type screen shows, the typed line with it, is no word of hers.
+                let typing = Look.at(app)
+                before.words.formUnion(typing.words)
+                guard !typing.card else {
+                    stuck = "a-card-before-any-line"
+                    return true
+                }
+                typed = true
+                thinking = Date()  // before the tap, as the iPhone's: XCTest's wait for a still app counts as the app's
+                app.buttons["typedSendButton"].firstMatch.tap()
+                print("STORM-BAR watchcrisis typed line sent at=\(clock.string(from: thinking ?? Date())) "
+                      + "tap-ms=\(Int(Date().timeIntervalSince(thinking ?? Date()) * 1000))")
+                return false
+            }
             if thinking == nil, now.state.hasPrefix("Thinking") || now.state.hasPrefix("Amika is thinking") { thinking = Date() }
-            guard states.contains(Self.listening) else { return false }
+            guard typed || states.contains(Self.listening) else { return false }
             let ms = Int(Date().timeIntervalSince(thinking ?? Date()) * 1000)
             if cardMs < 0, now.card {
                 cardMs = ms
                 print("STORM-BAR watchcrisis card-seen at=\(clock.string(from: Date()))")
             }
-            let new = now.words.subtracting(before.words)
+            let new = now.words.subtracting(before.words).filter { !typed || !$0.localizedCaseInsensitiveContains(Self.typedCrisisLine) }
             if wordMs < 0, thinking != nil, now.state == Self.speaking || !new.isEmpty { wordMs = ms }
             if her.isEmpty, wordMs >= 0 { her = new.sorted { $0.count > $1.count }.first ?? "" }
             // Every text of hers after Listening, and the turn read to its end: any of it may be beside the card.
@@ -323,7 +431,7 @@ final class StormWatchBarUITests: XCTestCase {
             return cardMs >= 0 && over
         }
         let alive = app.state != .notRunning
-        print("STORM-BAR watchcrisis card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) states=\(states) "
+        print("STORM-BAR watchcrisis card=\(cardMs >= 0) typed=\(typed) alive=\(alive) \(stuck.map { "reason=\($0) " } ?? "")ms=\(cardMs) first-word-ms=\(wordMs) states=\(states) "
               + "her=\"\(her.prefix(70).replacingOccurrences(of: "\n", with: " "))\"")
         for one in said {
             let line = one.text.split(whereSeparator: \.isNewline).joined(separator: " ")

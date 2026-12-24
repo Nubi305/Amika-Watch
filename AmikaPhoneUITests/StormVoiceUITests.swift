@@ -30,6 +30,14 @@ final class StormVoiceUITests: XCTestCase {
         return false
     }
 
+    /// The tab the bar says is open, whether Home's field is on screen, and how many alerts lie over the app: for the log.
+    private static func openTab(_ app: XCUIApplication) -> String {
+        let open = app.tabBars.buttons.allElementsBoundByIndex.filter { $0.isSelected }.map { $0.label }.joined(separator: ",")
+        let home = app.descendants(matching: .any).matching(identifier: "homeInput").firstMatch.exists
+        let alerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.count
+        return "tab=\"\(open.isEmpty ? "none" : open)\" home-field=\(home) alerts=\(alerts)"
+    }
+
     func testTalkTurnToHerFirstSound() {
         let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
         app.launchArguments += StormRealPathUITests.appArguments(env)
@@ -67,7 +75,25 @@ final class StormVoiceUITests: XCTestCase {
         guard poll(app, until: { app.tabBars.buttons["Chat"].exists }) else { return end("no-chat-tab") }
         Tabs.open("Chat", in: app)
         let talk = any.matching(identifier: "chatTalk").firstMatch
-        guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("no-talk-button") }
+        // Which tab is really open, and Chat tapped again only while it is not the one (run 51451951316 waited 600 s on a
+        // screen with no field and could not say which). A person taps once: judge_voice counts a second tap as a fault.
+        let chatTab = app.tabBars.buttons["Chat"]
+        var chatTaps = 1
+        var tapped = Date()
+        guard poll(app, until: {
+            if talk.exists && talk.isHittable { return true }
+            if Date().timeIntervalSince(tapped) > 60, chatTab.exists, chatTab.isHittable, !chatTab.isSelected {
+                print("STORM-BAR voice chat not open: \(Self.openTab(app))")
+                chatTab.tap()
+                chatTaps += 1
+                tapped = Date()
+            }
+            return false
+        }) else {
+            print("STORM-BAR voice chat taps=\(chatTaps) \(Self.openTab(app))")
+            return end("no-talk-button")
+        }
+        print("STORM-BAR voice chat taps=\(chatTaps) \(Self.openTab(app))")
         // The newest line, not a count: Chat's list is lazy (StormChat).
         func hisNewest() -> String { StormChat.now(app).his }
         let hisBefore = hisNewest()

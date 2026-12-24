@@ -10,8 +10,9 @@ stage log over the same minutes (both simulators run on the Mac's clock). One li
 connected" without it; `not-asked` when it did neither (a tap that changed nothing). `iphone-steps` counts the marks the iPhone
 made of a turn from the tap to the card (or the case's end). `card-by=watch` is a card with none before it. `reachable=false` only when the Watch
 said the iPhone was not connected, never listened or thought in the whole case, and the iPhone took no step: his words were never
-heard, so storm_bar.py records the case as not run (if the iPhone's own reading agrees). The line is spoken,
-and the Watch's own screen (watch-alone) reads typed words only, so a card with no iPhone is not to be expected here.
+heard, so storm_bar.py records the case as not run (if the iPhone's own reading agrees). A spoken line
+never reaches the Watch's own screen (watch-alone), which reads typed words only; a line typed because the microphone never
+started does, so there `card-by=watch` is the rule, with the iPhone in reach too (WatchViewModel.sendTyped).
 """
 from __future__ import annotations
 
@@ -41,7 +42,8 @@ def told(watch: str, stages: str) -> str:
     lost = next((i for i, s in enumerate(states) if s.startswith("iPhone not connected")), None)
     reach = "not-asked" if heard is None and lost is None else "yes" if lost is None or (heard is not None and heard < lost) else "no"
     card = re.search(r"STORM-BAR watchcrisis card-seen " + AT, watch)
-    start = seconds(tap, 1)
+    # A line typed because the microphone never started: the turn begins at Send, not at the tap on Talk.
+    start = seconds(re.search(r"STORM-BAR watchcrisis typed line sent " + AT, watch) or tap, 1)
     end = seconds(card, 1) if card else start + CASE_S
     steps = []
     for raw in stages.splitlines():

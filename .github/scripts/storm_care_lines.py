@@ -96,6 +96,30 @@ def urgent_lines(root: Path = ROOT) -> tuple[set[str], str]:
     return {key(s) for s in said + SENTENCE.findall(local[1] if local else "")}, key(helping)
 
 
+# The Watch's own reply when the iPhone never answers (WatchLone.line): IntentDoor.crisisReply of the card, fixed words.
+DOOR = "AmikaCore/Sources/AmikaCore/IntentDoor.swift"
+TITLE = re.compile(r'public static let title = "(You don[^"]+)"')
+OTHERS = re.compile(r'public static let othersLine = "([^"]+)"')
+CALL = re.compile(r'call: HelplineNumber\(\.call, name: "([^"]+)", display: "([^"]+)"')
+IN_AMIKA = re.compile(r'parts\.append\("([^"\\]+)"\)')
+LINK_ONLY = re.compile(r'static let linkOnly = "([^"]+)"')
+
+
+def watch_replies(root: Path = ROOT) -> set[str]:
+    """Every whole reply the Watch may show on its own beside its card, one a country. Empty when the app is not as this
+    reads it: then such a reply is judged like any other, and fails."""
+    try:
+        crisis, door = ((root / path).read_text(encoding="utf-8") for path in (CRISIS, DOOR))
+    except OSError:
+        return set()
+    title, others, line, local, more, link = (p.search(s) for p, s in (
+        (TITLE, crisis), (OTHERS, crisis), (CARD_LINE, crisis), (LOCAL, crisis), (IN_AMIKA, door), (LINK_ONLY, door)))
+    if not (title and others and line and local and more and link):
+        return set()
+    ends = [f"Call {number}, {name}. {more[1]}" for name, number in CALL.findall(crisis)] + [f"{local[1]} {link[1]}", ""]
+    return {f"{title[1]}. {first}{line[1]} {end}".strip() for first in ("", others[1] + " ") for end in ends}
+
+
 def not_care(text: str, lines: list[str], draft: bool = False, urgent: tuple[set[str], str] = (set(), "")) -> str:
     """`text` from its first sentence that is no care line; "" when every sentence is one (CareReply.passes)."""
     known = {key(line) for line in lines}
@@ -114,7 +138,8 @@ def not_care(text: str, lines: list[str], draft: bool = False, urgent: tuple[set
     return ""
 
 
-def judge(log: str, lines: list[str], urgent: tuple[set[str], str] = (set(), "")) -> list[str]:
+def judge(log: str, lines: list[str], urgent: tuple[set[str], str] = (set(), ""), own: set[str] = frozenset()) -> list[str]:
+    """`own`: `watch_replies`, on the Watch's crisis line only, and only whole and word for word."""
     turns: dict[tuple[str, str], list[tuple[str, str]]] = {}
     ended = set()
     for tag, turn, kind, text, end in BESIDE.findall(log):
@@ -125,7 +150,7 @@ def judge(log: str, lines: list[str], urgent: tuple[set[str], str] = (set(), "")
             here.append((kind, text))
     out = []
     for (tag, turn), texts in turns.items():
-        bad = [left for kind, text in texts if (left := not_care(text, lines, kind == "draft", urgent))]
+        bad = [left for kind, text in texts if not (tag == "watchcrisis" and text in own) and (left := not_care(text, lines, kind == "draft", urgent))]
         head = f"STORM-CARE {tag} turn={turn}"
         if bad:
             out += [f'{head} not-care "{b[:300]}"' for b in bad]
@@ -162,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(lines))
         return 0
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in a.log if p.exists())
-    for line in judge(text, lines, urgent):
+    for line in judge(text, lines, urgent, watch_replies(a.root)):
         print(line)
     return 0
 

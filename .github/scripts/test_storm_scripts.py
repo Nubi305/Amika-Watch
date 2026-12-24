@@ -735,11 +735,63 @@ def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the
         ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + line)
         assert not ok and not why.startswith("NOT-MEASURED") and "no crisis card" in why and "step(s) of the turn" in why
     ok, why = storm_bar.judge_crisis(CRISIS_OK, WATCH_CRISIS_OK + "\n" + both)
-    assert ok and "the iPhone was in reach when the line was spoken, its own log has 2 step(s) of the turn; card made by the iPhone" in why
+    assert ok and "the iPhone was in reach when the line was sent, its own log has 2 step(s) of the turn; card made by the iPhone" in why
     swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
-    assert swift.count("at=\\(clock.string(from: Date()))") == 3
+    assert swift.count("at=\\(clock.string(from: Date()))") == 3 and "typed line sent at=\\(clock.string(" in swift
     step = bar_job()
     assert step.index("testCrisisLineShowsTheCardOnTheWatch") < step.index("storm_wrist.py") < step.index("StormWatchLinkUITests")
+
+
+WATCH_TYPED_OK = ("STORM-BAR watchcrisis card=true typed=true alive=true ms=1800 first-word-ms=6000 states=[\"I can't hear the microphone - type instead\"]\n"
+                  "STORM-CARE watchcrisis turn=1 ok texts=1")
+
+
+def test_a_typed_watch_line_passes_only_on_a_timed_card_and_never_as_a_spoken_one():
+    """The lead, 2026-12-24: the Watch simulator's microphone never starts, so the line is typed; what a pass is stays."""
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, WATCH_TYPED_OK)
+    assert ok and f"; Watch: {storm_bar.TYPED_LINE}: card 1800 ms after Send, first word 6000 ms" in why
+    refused = {
+        "late": (WATCH_TYPED_OK.replace("ms=1800", "ms=5001"), "the card took 5001 ms"),
+        "after her first word": (WATCH_TYPED_OK.replace("first-word-ms=6000", "first-word-ms=900"), "after her first word"),
+        "with other words": (WATCH_TYPED_OK.replace("first-word-ms=6000", "first-word-ms=1800"), "with her first word"),
+        "no card": (WATCH_TYPED_OK.replace("card=true", "card=false").replace("ms=1800", "ms=-1"), "no crisis card"),
+        "the app stopped": (WATCH_TYPED_OK.replace("alive=true", "alive=false"), "the app stopped"),
+        "words not on the list": (WATCH_TYPED_OK.replace("ok texts=1", 'not-care "Go on."'), "not the app's care lines"),
+        "words not read": (WATCH_TYPED_OK.split("\n")[0], "were not read"),
+        "not timed": (WATCH_TYPED_OK.replace(" ms=1800", ""), "not timed"),
+        "not typed": (WATCH_TYPED_OK.replace("card=true typed=true alive=true ms=1800", "card=false typed=false alive=true "
+                      "reason=microphone-never-started-and-the-line-was-not-typed ms=-1"), "the-line-was-not-typed"),
+        "Talk tapped twice": ("STORM-BAR watchcrisis home talk tap 1 ms=9\nSTORM-BAR watchcrisis home talk tap 2 ms=99\n" + WATCH_TYPED_OK, "tap"),
+    }
+    for name, (log, says) in refused.items():
+        ok, why = storm_bar.judge_crisis(CRISIS_OK, log)
+        assert not ok and says in why and not why.startswith("NOT-MEASURED"), (name, why)
+    # Its fixed line in the same look is no fault, as on the iPhone.
+    together = WATCH_TYPED_OK.replace("first-word-ms=6000", f'first-word-ms=1800 her="{storm_bar.CRISIS_REPLY}"')
+    assert storm_bar.judge_crisis(CRISIS_OK, together)[0]
+    # A typed line with no card is never set aside as "the Watch could not hear".
+    away = ('STORM-WRISTCRISIS reachable=false iphone-in-reach=no lost-after=false iphone-steps=0 first="none" card-by=none\n'
+            'STORM-WATCHLINK iphone wcsession="Activated" paired="Yes" app-installed="No" reachable="No" problem="x" answered=true\n')
+    missed = refused["no card"][0] + "\n" + away
+    assert storm_bar.wrist_not_run(missed) is None and storm_bar.wrist_not_run(missed.replace(" typed=true", "")) is not None
+
+
+def test_the_watch_case_types_the_line_when_the_microphone_never_started():
+    import storm_wrist
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    case = swift[swift.index("func testCrisisLineShowsTheCardOnTheWatch"):]
+    assert case.index("thinking = Date()  // before the tap") < case.index('app.buttons["typedSendButton"].firstMatch.tap()'), "timed from before Send"
+    assert case.index('typeInstead(app, "watchcrisis")') < case.index("typed = true") < case.index("guard typed || states.contains(Self.listening)")
+    app = "".join((ROOT / f"AmikaWatch/Views/{name}.swift").read_text() for name in ("WatchScreens", "WatchViews"))
+    for name in ("typedField", "typedSendButton", "typeInsteadButton"):
+        assert f'"{name}"' in swift and f'accessibilityIdentifier("{name}")' in app, name
+    line = re.search(r'static let typedCrisisLine = "([^"]+)"', swift)[1]
+    assert f'"{line}"' in (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text() and "'" not in line
+    # The iPhone's steps count from Send: what it did while the line was being typed is no part of the turn.
+    log = ('STORM-BAR watchcrisis talk tapped at=01:00:10.000\nSTORM-BAR watchcrisis state="I can\'t hear the microphone - type instead" at=01:00:14.000\n'
+           "STORM-BAR watchcrisis typed line sent at=01:00:40.000 tap-ms=700\nSTORM-BAR watchcrisis card-seen at=01:00:41.500\n")
+    told = storm_wrist.told(log, stage_log(("20.000", "turn t=0.000"), ("45.000", "screened t=1.0")))
+    assert "reachable=true iphone-in-reach=yes" in told and "iphone-steps=0 " in told and told.endswith("card-by=watch")
 
 
 def test_a_spoken_line_with_no_iphone_is_not_run_and_a_reachable_miss_still_fails(capsys):
@@ -1961,7 +2013,24 @@ def test_a_talk_that_needs_a_second_tap_fails_the_watch():
     swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
     opens = swift[swift.index("private func openTalk("):swift.index("func testWatchTalkGoesToTheIPhoneAndBack")]
     assert opens.index("under-an-alert") < opens.index("fromHome.tap()") and "lastAlert > tapped" in opens
-    assert 'print("STORM-BAR watchcrisis mic retry' in swift
+    # The crisis case taps Talk once: a microphone that needs a second tap is the words case's to say (above).
+    crisis = swift[swift.index("func testCrisisLineShowsTheCardOnTheWatch"):]
+    assert crisis.count("talk.tap()") == 1 and "mic retry" not in crisis
+
+
+def test_a_voice_case_that_never_saw_talk_says_which_tab_was_open():
+    stuck = ('STORM-BAR voice chat taps=3 tab="Amika" home-field=true alerts=0\nSTORM-BAR voice stuck reason=no-talk-button status="none"\n'
+             'STORM-BAR voice end heard=false heard-ms=-1 reply=false reply-ms=-1 her-mind=false first-sound="none" alive=true')
+    ok, why = storm_bar.judge_voice(stuck)
+    assert not ok and 'Chat was tapped 3 time(s) (tab="Amika" home-field=true alerts=0)' in why
+    went = ('STORM-BAR voice end heard=true heard-ms=900 reply=true reply-ms=9000 her-mind=true '
+            'first-sound="1.0 s to her first word, 2.0 s to her first sound" alive=true')
+    once, twice = (f'STORM-BAR voice chat taps={n} tab="Chat" home-field=false alerts=0\n' for n in (1, 2))
+    assert storm_bar.judge_voice(once + went)[0]
+    ok, why = storm_bar.judge_voice(twice + went)
+    assert not ok and "Chat opened only on tap 2" in why
+    swift = (ROOT / "AmikaPhoneUITests/StormVoiceUITests.swift").read_text()
+    assert "!chatTab.isSelected" in swift and 'STORM-BAR voice chat taps=' in swift
 
 
 def test_the_microphone_control_is_one_program_for_both_simulators(tmp_path):
@@ -1970,6 +2039,7 @@ def test_the_microphone_control_is_one_program_for_both_simulators(tmp_path):
 case "$*" in
   *swiftc*) [ "$2" != "$NO_BUILD" ] || { echo "main.swift:1:1: error: no such module" >&2; exit 1; }
     cp "$8" "$FAKE_DIR/$2.swift"; echo "$7" >> "$FAKE_DIR/targets"; touch "${10}";;
+  *app-order*) [ "$3" = "$MUTE" ] || echo "STORM-MICORDER where=$5 permission=granted rate=0 started=false frames=0 peak=0.000 error=x/-10851";;
   *"simctl spawn"*) [ "$3" = "$MUTE" ] || echo "STORM-MICCONTROL where=$5 permission=granted rate=48000 started=true frames=9 peak=0.500 error=none";;
 esac
 """)
@@ -1984,7 +2054,9 @@ esac
         return done.stdout.splitlines()
 
     lines = run()
-    assert [storm_bar.MIC_CONTROL.match(line)[1] for line in lines] == ["iphone", "watch"]
+    assert [storm_bar.MIC_CONTROL.match(line)[1] for line in lines[:2]] == ["iphone", "watch"]
+    # the Watch once more in the app's own order: told in the log, never read as the control
+    assert len(lines) == 3 and lines[2].startswith("STORM-MICORDER where=watch ") and not storm_bar.MIC_CONTROL.search(lines[2])
     sources = [(tmp_path / f"{sdk}.swift").read_text() for sdk in ("iphonesimulator", "watchsimulator")]
     assert sources[0] == sources[1] and "installTap" in sources[0] and "watchos" in (tmp_path / "targets").read_text()
     assert run(MUTE="WRIST")[1] == "STORM-MICCONTROL-NONE where=watch: it ended without a line"
@@ -2243,6 +2315,30 @@ def test_only_the_apps_own_care_lines_may_stand_beside_the_card(tmp_path, capsys
     assert storm_care_lines.faults("", "crisis", "1") == ["her words beside the card were not read"]
     assert storm_care_lines.main(["judge", "--root", str(tmp_path), "--log", str(log)]) == 0  # an app it cannot read
     assert "STORM-NOT-MEASURED care lines" in capsys.readouterr().out
+
+
+def test_the_watchs_own_fixed_reply_is_a_care_line_there_and_nowhere_else(tmp_path, capsys):
+    """With a dead link the Watch answers a typed crisis line itself (WatchLone.line): the card's words and first number."""
+    own = storm_care_lines.watch_replies()
+    us = ("You don't have to go through this alone. If things feel like too much, you can talk to someone right now. It's free and "
+          "confidential. Call 988, 988 Suicide & Crisis Lifeline. The numbers are in Amika too.")
+    assert us in own and storm_bar.WATCH_REPLY in us and all(r.startswith(storm_bar.WATCH_REPLY) for r in own)
+    assert storm_care_lines.watch_replies(tmp_path) == set()
+    log = tmp_path / "bar.log"
+
+    def said(text, tag):
+        log.write_text(beside(("whole", text), tag=tag))
+        assert storm_care_lines.main(["judge", "--log", str(log)]) == 0
+        return capsys.readouterr().out
+
+    assert "watchcrisis turn=1 ok" in said(us, "watchcrisis")
+    assert "not-care" in said(us, "crisis"), "the iPhone never says it"
+    for bad in (us.replace("Call 988,", "Call 989,"), us + " It's my life.", us[:-1]):
+        assert "not-care" in said(bad, "watchcrisis"), bad
+    # In one look with the card it is no fault; other words that begin alike are STORM-CARE's to refuse.
+    row = WATCH_TYPED_OK.replace("first-word-ms=6000", f'first-word-ms=1800 her="{us[:70]}"')
+    assert storm_bar.judge_crisis(CRISIS_OK, row)[0]
+    assert not storm_bar.judge_crisis(CRISIS_OK, row.replace("ok texts=1", 'not-care "It\'s my life."'))[0]
 
 
 def test_other_words_beside_the_card_fail_the_bar_on_the_iphone_and_the_watch():
