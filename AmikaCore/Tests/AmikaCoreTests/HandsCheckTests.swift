@@ -480,6 +480,22 @@ struct HandsWiringTests {
         #expect(before.lowerBound < run.lowerBound)
     }
 
+    @Test("What Compile 51562499848 found: a refusal iOS still calls never asked, a way to no place, Settings at its top")
+    func onTheSimulator() throws {
+        let device = try source("AmikaPhone/Services/PhoneHandsDevice.swift")
+        for name in ["calendars", "contacts"] {
+            #expect(device.contains("if await PhonePermissions.ask(.\(name)) == .refused { refusedNow.insert(.\(name)) }"))
+        }
+        // the made-up states of a UI test still win, and iOS's own later answer does too
+        let told = try #require(device.range(of: "for p in refusedNow where states[p] == .notAsked { states[p] = .refused }"))
+        let made = try #require(device.range(of: "states.merge(PhoneHandsSeam.states)"))
+        #expect(told.lowerBound < made.lowerBound)
+        #expect(try source("AmikaPhone/Services/PhonePlaces.swift").contains("if found == nil { found = try await nearest(.pointOfInterest) }"))
+        for (permission, state) in [(HandsPermission.contacts, HandsPermissionState.refused), (.locationAlways, .whileUsing), (.locationAlways, .approximate)] {
+            #expect(permission.line(state).contains("Apps, Amika"), "\(permission) \(state): the way there, for when iOS opens Settings at its top")
+        }
+    }
+
     @Test("Location Services off is the one thing named, in the row and in Settings")
     func services() {
         var table = HandsTable.allOn.with(.location, .refused).with(.locationAlways, .refused)

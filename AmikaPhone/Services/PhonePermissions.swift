@@ -43,7 +43,9 @@ enum PhonePermissions {
             case .fullAccess: return .allowed
             case .denied, .restricted, .writeOnly: return .refused
             default:
-                let granted = (try? await EKEventStore().requestFullAccessToEvents()) ?? false
+                let store = EKEventStore()  // kept until iOS has the answer
+                let granted = (try? await store.requestFullAccessToEvents()) ?? false
+                withExtendedLifetime(store) {}
                 return granted ? .allowed : .refused
             }
         case .contacts:

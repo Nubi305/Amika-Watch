@@ -89,6 +89,7 @@ final class PhoneHandsDevice: HandsDevice {
         case .authorizedAlways: (states[.location], states[.locationAlways]) = (.allowed, precise ? .allowed : .approximate)
         @unknown default: break  // no answer she knows: "iOS did not answer"
         }
+        for p in refusedNow where states[p] == .notAsked { states[p] = .refused }
         states.merge(PhoneHandsSeam.states) { _, made in made }
         var policy = PhoneSoul.policy()
         if PhoneHandsSeam.toolsOn { for tool in AgentPolicy.tools { policy.set(tool.id, AgentPolicy.on) } }
@@ -128,6 +129,10 @@ final class PhoneHandsDevice: HandsDevice {
         }
     }
 
+    /// What iOS refused when a line asked, since launch: after a real "Don't Allow" the calendar's own status still read
+    /// "never asked" in this process (Compile 51562499848), and the line stayed at "Tap to allow".
+    private static var refusedNow: Set<HandsPermission> = []
+
     /// One tap on a permission's line: iOS's own question while it was never asked. True: iOS had one to show, or it is
     /// allowed now; false: only the Settings app can change it.
     static func ask(_ permission: HandsPermission, from state: HandsPermissionState) async -> Bool {
@@ -141,8 +146,8 @@ final class PhoneHandsDevice: HandsDevice {
             // iOS shows its "Change to Always" once, ever, and may show none with an approximate location (Compile
             // 51538682094): when nothing came up and it is not Always, Settings is the place
             return state != .whileUsing || access.promptShown || now == .always
-        case .calendars: _ = await PhonePermissions.ask(.calendars)
-        case .contacts: _ = await PhonePermissions.ask(.contacts)
+        case .calendars: if await PhonePermissions.ask(.calendars) == .refused { refusedNow.insert(.calendars) }
+        case .contacts: if await PhonePermissions.ask(.contacts) == .refused { refusedNow.insert(.contacts) }
         case .reminders: break
         }
         return true

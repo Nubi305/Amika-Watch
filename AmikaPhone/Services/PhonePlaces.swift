@@ -54,50 +54,66 @@ enum PhonePlaces {
             throw finder.denied ? HandsFailure.refused : HandsFailure.noFix
         }
         let here = CLLocation(latitude: fix.0, longitude: fix.1)
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = ask.what
-        request.resultTypes = .pointOfInterest
+        func meters(_ item: MKMapItem) -> Double {
+            here.distance(from: item.location)  // iOS 26: MKMapItem.location (MKPlacemark is deprecated)
+        }
         let radius = ask.kind == .near ? HandsPlaces.nearMeters : HandsPlaces.routeMeters
-        request.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
-        if ask.kind == .route { request.resultTypes = [.pointOfInterest, .address] }
-        let items: [MKMapItem]
+        let region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
+        switch ask.kind {
+        case .near:
+            return .near(try await search(ask.what, .pointOfInterest, in: region).map { PlaceFound(name: $0.name ?? "", meters: meters($0)) })
+        case .route:
+            // The nearest place by that name ("the airport": the closest airport). With addresses in the search Maps may
+            // give none in reach where there are places (Compile 51562499848: a "coffee" near them, and no way to one),
+            // so places alone are asked for before she says there is nothing.
+            func nearest(_ types: MKLocalSearch.ResultType) async throws -> MKMapItem? {
+                do {
+                    return try await search(ask.what, types, in: region).filter { meters($0) <= HandsPlaces.routeMeters }
+                        .min { meters($0) < meters($1) }
+                } catch HandsFailure.nothingFound { return nil }
+            }
+            var found = try await nearest([.pointOfInterest, .address])
+            if found == nil { found = try await nearest(.pointOfInterest) }
+            guard let target = found else { throw HandsFailure.nothingFound }
+            return await route(ask, from: here, to: target)
+        }
+    }
+
+    /// One Maps search, bounded.
+    private static func search(_ what: String, _ types: MKLocalSearch.ResultType, in region: MKCoordinateRegion) async throws -> [MKMapItem] {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = what
+        request.resultTypes = types
+        request.region = region
         let asked = Handed(request)
         let answer = await Deadline.value(within: AwaitBound.maps) { @MainActor () async -> Handed<Result<[MKMapItem], any Error>>? in
             do { return Handed(.success(try await MKLocalSearch(request: asked.value).start().mapItems)) } catch { return Handed(.failure(error)) }
         }
         switch answer?.value {
         case nil: throw HandsFailure.noAnswer
-        case .success(let found)?: items = found
+        case .success(let found)?: return found
         case .failure(let error)?:
             // MapKit's "no results" is an error too: say nothing was found rather than that Maps failed.
             if (error as? MKError)?.code == .placemarkNotFound { throw HandsFailure.nothingFound }
             throw HandsFailure(error)
         }
-        func meters(_ item: MKMapItem) -> Double {
-            here.distance(from: item.location)  // iOS 26: MKMapItem.location (MKPlacemark is deprecated)
+    }
+
+    /// The travel time to a place Maps found, bounded.
+    private static func route(_ ask: PlaceAsk, from here: CLLocation, to target: MKMapItem) async -> Answer {
+        let directions = MKDirections.Request()
+        directions.source = MKMapItem(location: here, address: nil)  // the same reduced fix
+        directions.destination = target
+        directions.transportType = ask.walking ? .walking : .automobile
+        let route = Handed(directions)
+        let eta = await Deadline.value(within: AwaitBound.travelTime) { @MainActor () async -> Handed<Result<MKDirections.ETAResponse, any Error>>? in
+            do { return Handed(.success(try await MKDirections(request: route.value).calculateETA())) } catch { return Handed(.failure(error)) }
         }
-        switch ask.kind {
-        case .near:
-            return .near(items.map { PlaceFound(name: $0.name ?? "", meters: meters($0)) })
-        case .route:
-            // The nearest place by that name ("the airport": the closest airport).
-            guard let target = items.filter({ meters($0) <= HandsPlaces.routeMeters }).min(by: { meters($0) < meters($1) }) else {
-                throw HandsFailure.nothingFound
-            }
-            let directions = MKDirections.Request()
-            directions.source = MKMapItem(location: here, address: nil)  // the same reduced fix
-            directions.destination = target
-            directions.transportType = ask.walking ? .walking : .automobile
-            let route = Handed(directions)
-            let eta = await Deadline.value(within: AwaitBound.travelTime) { @MainActor () async -> Handed<Result<MKDirections.ETAResponse, any Error>>? in
-                do { return Handed(.success(try await MKDirections(request: route.value).calculateETA())) } catch { return Handed(.failure(error)) }
-            }
-            let place = target.name ?? ask.what
-            switch eta?.value {
-            case .success(let found)?: return .route(place: place, seconds: found.expectedTravelTime, meters: found.distance, why: nil)
-            case .failure(let error)?: return .route(place: place, seconds: nil, meters: nil, why: HandsFailure(error))
-            case nil: return .route(place: place, seconds: nil, meters: nil, why: .noAnswer)
-            }
+        let place = target.name ?? ask.what
+        switch eta?.value {
+        case .success(let found)?: return .route(place: place, seconds: found.expectedTravelTime, meters: found.distance, why: nil)
+        case .failure(let error)?: return .route(place: place, seconds: nil, meters: nil, why: HandsFailure(error))
+        case nil: return .route(place: place, seconds: nil, meters: nil, why: .noAnswer)
         }
     }
 }

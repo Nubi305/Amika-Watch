@@ -162,10 +162,10 @@ public extension HandsPermission {
         switch state {
         case .allowed: return "Allowed."
         case .notAsked: return "Not asked yet. Tap to allow."
-        case .refused: return "Off. Tap to change it in Settings."
+        case .refused: return "Off. Tap to change it in Settings, under Apps, Amika."
         case .restricted: return "Restricted on this iPhone, by Screen Time or a profile."
-        case .whileUsing: return "Only while using. She needs Always to remind you at a place. Tap to change it."
-        case .approximate: return "Precise Location is off. She needs it to remind you at a place. Tap to change it."
+        case .whileUsing: return "Only while using. She needs Always to remind you at a place. Tap to change it: Settings, Apps, Amika, Location."
+        case .approximate: return "Precise Location is off. She needs it to remind you at a place. Tap to change it: Settings, Apps, Amika, Location."
         case .addOnly: return "Add Events Only. She needs Full Access to read your day. Tap to change it."
         case .limited: return "Only the people you picked. Tap to change it."
         case .notNeeded: return "Not needed."

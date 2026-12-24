@@ -273,7 +273,12 @@ struct AgentToolsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { table = await PhoneHandsDevice.current() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { table = await PhoneHandsDevice.current() } }  // back from Settings
+            guard phase == .active else { return }
+            Task {  // back from Settings, or from iOS's own question, whose answer can land a moment later
+                table = await PhoneHandsDevice.current()
+                try? await Task.sleep(for: .seconds(1))
+                table = await PhoneHandsDevice.current()
+            }
         }
         .onAppear {
             policy = PhoneSoul.policy()

@@ -126,7 +126,16 @@ final class HandsProofUITests: XCTestCase {
             return true
         }
         if !row("Location").waitForExistence(timeout: 60) {
-            said("its page has no Location row; going by Apps")  // printed, and a failure: one tap should land on her page
+            // iOS opened Settings at its top, not at her page (Compile 51562499848). Printed, not a failure of
+            // hers: the line names the way, and that way is what must work. A second tap, to know if only the first misses.
+            print("MEASURE HANDS Settings opened at \(settings.navigationBars.firstMatch.identifier), not at her page")
+            app.activate()
+            let line = element(app, "hands.permission.locationAlways")
+            if line.waitForExistence(timeout: 20) { line.tap() }
+            _ = settings.wait(for: .runningForeground, timeout: 60)
+            print("MEASURE HANDS Settings on a second tap: her page \(row("Location").waitForExistence(timeout: 20))")
+        }
+        if !row("Location").exists {
             guard tapRow("Apps", swipes: 8), tapRow("Amika", swipes: 8) else { return said("no Apps > Amika") }
         }
         guard tapRow("Location") else { return said("no Location row") }

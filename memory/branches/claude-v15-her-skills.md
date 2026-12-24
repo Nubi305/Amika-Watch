@@ -324,3 +324,11 @@ Full core `swift test` on this Linux PC took 709.9 s, 846.9 s and 854.6 s (5,885
 Compile 51550877693 (iOS 26.2 simulator): location allowed While Using through Amika's approximate prompt, then requestAlwaysAuthorization showed no prompt. A search summary of Apple forum thread 845158 reports the same on iOS 26.6.1 and the 26.4 simulator, and that without the key in AmikaPhone/Info.plist the prompt comes; the thread itself could not be opened (HTTP 429). Not checked on a real iPhone. The Location always line in What she can do opens Settings when no prompt came. The key stays (D-3910); dropping it is the lead's decision.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-hands-22006 Her hands in the simulator: 10 of 12 read back; three things Compile 51562499848 showed
+Compile 51562499848 (587d5233c, third try, iOS simulator): with permissions granted, alarm, timer, reminder, urgent reminder, calendar event, read today's events, place search, leave-time nudge, place reminder and contact lookup were done and read back, 0 made-up items left. Drive time answered "Maps found no place" (it had passed in Compile 51550877693). Message draft is blocked: Messages is not set up on the simulator. testC passed: each refusal in turn is named, 0 left.
+1. After a real "Don't Allow" the calendar line stayed "Not asked yet" for 600 s in the same process; the next launch read "refused". The cause inside iOS is not known. Fix: the answer to the question is kept (PhoneHandsDevice.refusedNow) and the line is read again a second after the app is active.
+2. Drive time: Maps can give no place in reach when addresses are in the search. Why it did here is not known. Fix: places alone are searched before she says there is nothing.
+3. openSettingsURLString opened Settings at its top, not at Amika's page. Apps > Amika > Location worked, so the lines name that way. Not tried on a real iPhone.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
