@@ -142,6 +142,12 @@ struct HandsStep6Tests {
         #expect(a[1].ledger.pending(.alarm, now: tue2110).count == 1)
         let b = run(["set a timer for 10 minutes", "set a timer for 10 minutes"])
         #expect(b[1].reply?.actions.isEmpty == true && b[1].reply?.text.hasPrefix("That timer is already running:") == true)
+        // the same length three minutes on is a second timer (two pots), not the same ask twice
+        var ledger = HandsLedger()
+        let first = Hands.reply(to: "set a timer for 10 minutes", intent: .timer, clock: clock(tue2110), ledger: ledger, id: "a")
+        books(first).forEach { ledger.add($0, now: tue2110) }
+        let later = tue2110.addingTimeInterval(180)
+        #expect(books(Hands.reply(to: "set a timer for 10 minutes", intent: .timer, clock: clock(later), ledger: ledger, id: "b")).count == 1)
         // another time, another length, or "another": a second one is set
         #expect(run(["set an alarm for 8am tomorrow", "set an alarm for 9am tomorrow"])[1].ledger.pending(.alarm, now: tue2110).count == 2)
         #expect(run(["set a timer for 10 minutes", "set a timer for 5 minutes"])[1].ledger.pending(.timer, now: tue2110).count == 2)
@@ -181,6 +187,13 @@ struct HandsStep6Tests {
     @Test func anOrderInTheTurnIsStillAnOrder() {
         #expect(Hands.intent("did you hear me? set a timer for 3 minutes") == .timer)
         #expect(Hands.intent("can you add an alarm for 6:30am") == .alarm)
+        #expect(HandsDid.asked("did you set the alarm? set another for 9am tomorrow") == nil)
+        // (read as before step 6: the rules take nothing of this one, and her mind answers; never the record's "Yes")
+        #expect(Hands.intent("did you set the alarm? set another for 9am tomorrow") == nil)
+        // plain new orders the rules read as a change, or not at all, before step 6
+        let made = run(["could you make an alarm for 7:15am tomorrow", "now add a reminder at 10am to call Dana", "save a reminder for 8am to bring my lunch"])
+        #expect(made.map { books($0.reply).first?.kind } == [.alarm, .reminder, .reminder], "\(made.map { $0.reply?.text ?? "nil" })")
+        #expect(Hands.intent("make an alarm on my heart") == nil)
         #expect(Hands.intent("show me my alarms") == .listAlarms)
         #expect(run(["show me my alarms"])[0].reply?.text == HandsLine.noAlarms)
     }

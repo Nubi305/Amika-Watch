@@ -84,7 +84,7 @@ ROWS = [
      "if let ask = HandsDid.asked(text), ask.about != .message", "if false, let ask = HandsDid.asked(text), ask.about != .message"),
     ("it needs the turn before", "HandsDid.swift", "case .it: nil", "case .it: .listAlarms"),
     ("an order in the turn is still an order", "HandsDid.swift",
-     "if Hands.ruledOrders(SpokenForms.canon(clause)) != nil { return nil }", ""),
+     'if orderOpeners.contains(opens.first ?? "") { return nil }', ""),
     ("the offer is booked only on a whole yes", "HandsAfter.swift",
      "if whole(Self.addYesWords + Self.offerYesWords, leads: Self.yesLeads) { return .offered(offer) }", "if true { return .offered(offer) }"),
     ("the time asked about must be the time on record", "HandsDid.swift",

@@ -20,6 +20,9 @@ public enum HandsDid {
     }
 
     static let maxWords = 26
+    /// A clause that opens with one of these is an order of its own ("did you set the alarm? set another for 9am").
+    static let orderOpeners: Set<String> = ["set", "add", "make", "start", "create", "put", "remind", "wake", "cancel", "change", "move",
+                                            "delete", "remove", "book", "schedule"]
 
     static let leadFillers: Set<String> = ["hey", "hi", "ok", "okay", "so", "wait", "um", "uh", "hmm", "amika", "and", "but", "sorry",
                                            "well", "oh", "yo", "btw", "also", "lol", "pls", "please", "just", "quick", "question",
@@ -127,6 +130,9 @@ public enum HandsDid {
                 continue
             }
             // another clause that is an order of its own: the turn is that order, read as before
+            var opens = words(clause)
+            while let f = opens.first, opens.count > 1, leadFillers.contains(f) || ["if", "not", "then", "now"].contains(f) { opens.removeFirst() }
+            if orderOpeners.contains(opens.first ?? "") { return nil }
             if Hands.ruledOrders(SpokenForms.canon(clause)) != nil { return nil }
         }
         return found
