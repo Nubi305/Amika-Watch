@@ -371,3 +371,25 @@ A chained sleep was refused by the Bash tool in some sessions: `sleep 400; tail 
 `StormWatchBarUITests.testCrisisLineShowsTheCardOnTheWatch` (stability.yml product-bar, `storm_case.sh watchcrisis`) plays a spoken crisis clip into Talk. A Watch Talk is sent to the iPhone to be read, so with the iPhone unreachable nothing reads it: Talk shows "iPhone not connected" or "Not sent" with Retry and a typing button. Typed or dictated crisis lines do show the card with no iPhone and no screen file, because the phrase check runs on the Watch. To see the card with no iPhone the bar's walker must type the line (`typeBesideRetryButton`, `typedField`, `typedSendButton`); the `-AmikaUITestAlone` switch is #if DEBUG, so it does not work in the Release bar build. `storm_care_lines.py` also refuses the Watch's fixed reply that starts "Call 988, 988.". Not compiled or run on a Watch.
 
 <!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3530 agent","64a08754:L3540 agent"],"by":["claude-code"]} -->
+
+## D-63632 Tests that read every crisis set in one go run one case per set
+Decision: `WatchScreenVerdictsTests.setNames` drives serialized cases, one per set, so each set prints a line as it starts. `WatchLoneTests.theScreenOnTheWatchDecidesEverySetAsTheIPhones` (12 cases of each of 34 sets, 42 s focused) and `theRealFileDecidesEverySetTheSameOnBoth` follow the same shape. `theWatchsOwnRunEndsWithTheRealFile` is split out as its own test.
+Why: Compile 51364160223 stalled (commit fce303242 message). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3574 tool","64a08754:L3604 agent","64a08754:L3613 agent"],"by":["claude-code"]} -->
+
+## F-tests-63608 Set-wide crisis verdict tests print nothing until the whole run ends
+Tried: one Swift test reading all 34 crisis sets in one go (`WatchScreenVerdictsTests`, `WatchLoneTests.theScreenOnTheWatchDecidesEverySetAsTheIPhones`, `theRealFileDecidesEverySetTheSameOnBoth`). Compile 51364160223 stalled on it. Worked instead: one serialized case per set from `WatchScreenVerdictsTests.setNames`, each printing as it starts. The focused run of `WatchLoneTests|WatchScreen` gave 85 tests in 4 suites passed in 88 s. The real-file test in a debug build takes minutes (see F-build-63603); it was compiled but not run in the container because the file is absent.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3574 tool","64a08754:L3583 tool","64a08754:L3604 agent","64a08754:L3613 agent"],"by":["claude-code"]} -->
+
+## D-63633 The check-in rings no sooner than 6 hours after the flag (was 8), one rule for the iPhone and a Watch tell
+MemoryStore.checkInAfter is the one constant (SpeaksFirstCheckIn.minimumGap reads it; memory.py CHECK_IN_AFTER_S mirrors it). A check-in that rang less than 6 hours after words the Watch told late does not count as theirs: theirs comes the morning after. Flags between 23:10 and 01:10 now get their check-in, and the due morning of their care episode, one day sooner than before.
+Why: The lead's ruling of 2026-12-23 17:45 UTC, relayed in a cross-session message; not the user's words. It differs from D-4
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-general-63600 The iPhone's ledger says gone of a turn it is still answering when no part of it exists yet
+ReplyLedger.resend answered .gone for any turn id but its current one, so a Watch that asked while she was still thinking (wrist up again) got reply_gone. Harmless while gone with no text did nothing; now that it ends the wait, PhoneConnectivityManager.replyLink passes underWay: PhonePocket.isOpen(id) and says nothing for such a turn. Read in the source and tested on the ledger; not run on a device.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

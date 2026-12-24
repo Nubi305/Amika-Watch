@@ -142,7 +142,6 @@ struct WatchCareFlagTests {
         #expect(book.ledger.careHold && book.ledger.lastFlaggedAt == said && book.ledger.episodeStart == said)
         #expect(book.flagTold("w") && !book.flagTold("other"))
         let slots = decide(book.ledger, now: told).slots
-        // 23:30 + 8 h is past 07:10: timed by when it came, they would wait a whole day more
         #expect(slots.map(\.kind) == [.checkIn] && slots.first?.fireDate == at(2026, 12, 8, 7, 10))
         #expect(!book.flaggedOnWatch(Self.flag("w", said), at: at(2026, 12, 8, 9, 0), calendar: cal), "a copy")
     }
@@ -188,6 +187,7 @@ struct WatchCareFlagTests {
                                                text: SpeaksFirstCheckIn.text), now: now)
             }
         }
+        var after = 0
         for phrase in [true, false] {
             for said in stride(from: 1800.0, to: 16 * 3600, by: 1800) {
                 for wait in stride(from: 60.0, to: 30 * 3600, by: 3600) {
@@ -199,10 +199,48 @@ struct WatchCareFlagTests {
                     ledger.cancelPending(at: told)
                     plan(&ledger, told)
                     let rings = ledger.bookings.filter { $0.kind == .checkIn }.map(\.fireDate)
-                    #expect(rings.count == 1, "phrase \(phrase), said \(spoken), told \(told): \(rings)")
+                    let what: Comment = "phrase \(phrase), said \(spoken), told \(told): \(rings)"
+                    let enough = spoken.addingTimeInterval(6 * 3600)
+                    #expect(rings.filter { $0 >= enough }.count == 1, what)
+                    // one sooner is only the iPhone's own flag's, rung before this one was told: a ring cannot be taken back
+                    let sooner = rings.filter { $0 < enough }
+                    #expect(sooner.isEmpty || sooner == [at(2026, 12, 8, 7, 10)] && told >= sooner[0], what)
+                    after += sooner.count
+                    #expect(ledger.careEpisode(at: told, calendar: cal) || told >= at(2026, 12, 9, 7, 10), what)
                 }
             }
         }
+        #expect(after > 0 && after < 1920 / 2, "\(after)")
+        print("CHECK-IN two flags: \(after) of 1920 told after an earlier flag's check-in rang within 6 hours of the words")
+    }
+
+    /// One rule for a flag of the iPhone's and one the Watch told, at every quarter of an hour of a day.
+    @Test func theIPhonesFlagAndAToldOneWaitTheSameSixHours() throws {
+        for step in 0..<96 {
+            let said = at(2026, 12, 7, 0, 0).addingTimeInterval(Double(step) * 900)
+            var here = SpeaksFirstLedger(), there = SpeaksFirstLedger()
+            here.turnEnded(.flagged, at: said, calendar: cal)
+            there.flaggedOnWatch(Self.flag("w", said), at: said.addingTimeInterval(60), calendar: cal)
+            let ring = try #require(decide(here, now: said).slots.first { $0.kind == .checkIn }?.fireDate)
+            #expect(decide(there, now: said.addingTimeInterval(60)).slots.map(\.fireDate) == [ring], "\(said)")
+            let hours = ring.timeIntervalSince(said) / 3600
+            #expect(hours >= 6 && hours < 30 && ring == MemoryStore.careEnds(flaggedAt: said, calendar: cal), "\(said): \(hours)")
+        }
+    }
+
+    /// Words at 05:00, an earlier flag's check-in at 07:10, told at 08:00: that ring was not theirs. Even once they have
+    /// talked again, the morning after still comes, and the early ring neither ends nor answers their episode.
+    @Test func aRingTooSoonAfterTheWordsIsNotEnough() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 0), calendar: cal)
+        ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10), hers: false, text: SpeaksFirstCheckIn.text),
+                    now: at(2026, 12, 7, 15, 1))
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 30), calendar: cal)
+        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal), "answered")
+        let changed = ledger.flaggedOnWatch(Self.flag("w", at(2026, 12, 8, 5, 0)), at: at(2026, 12, 8, 8, 0), calendar: cal)
+        #expect(changed && ledger.careEpisode(at: at(2026, 12, 8, 8, 0), calendar: cal))
+        #expect(!ledger.askDue(at: at(2026, 12, 8, 8, 0), calendar: cal))
+        #expect(decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
     }
 
     /// Said after the check-in rang: these words have had none.

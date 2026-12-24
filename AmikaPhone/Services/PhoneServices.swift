@@ -106,7 +106,8 @@ final class PhoneConnectivityManager: NSObject {
                 break
             }
             // Voice the Watch has played, or too old to play (over 50 s), comes back numbered and silent.
-            switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {
+            // Never "gone" for a turn still answered here: the Watch ends its wait on it.
+            switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter, underWay: PhonePocket.shared.isOpen(id)) {
             case .parts(let parts):
                 for part in parts where replies.allows(.talkReply(part)) {
                     deliver(.talkReply(part))

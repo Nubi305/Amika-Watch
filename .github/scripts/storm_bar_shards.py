@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     texts = {"bar": "", "voice": "", "watch": "", "download": ""}
     realpath: list[str] = []
     speeds: list[str] = []
+    macs: dict[str, list] = {}
     crashes = watch_crashes = asked = 0
     parts: list[str] = []
     apps: set[str] = set()
@@ -59,6 +60,16 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 watch_crashes += int(count)
         apps |= set(re.findall(r"[0-9a-f]{40}", storm_bar.read(str(folder / "app"))))
+        if there:
+            mac = storm_bar.machine(storm_bar.read(str(folder / "machine.log")))
+            print(f"STORM-MAC {shard['shard']} seed={a.seed}: " + (storm_bar.slow_mac(mac) or
+                  f"{mac[0] / storm_bar.REFERENCE_MS:.1f} times build 51's Mac's time; {mac[1]}"))
+            for said in storm_bar.speeds(storm_bar.read(str(folder / "machine.log"))):
+                print(f"STORM-MAC {shard['shard']} seed={a.seed} measured {said}")
+            for part in mine:
+                # The crisis row is the iPhone's lines and the Watch's: both Macs count.
+                for journey in JOURNEYS.get(part, (part,)) + (("crisis",) if part == "watch" else ()):
+                    macs.setdefault(journey, []).append(mac)
         if "texting" in mine:
             asked += shard["last"] - shard["first"] + 1
             log = storm_bar.read(str(folder / "product-bar.log"))
@@ -83,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         texts["watch"] += "STORM-STOPPED watchcrisis: not asked in this run\n"
     only = "" if set(parts) >= {"texting", *LOGS} else ",".join(j for p in parts for j in JOURNEYS.get(p, (p,)))
     return storm_bar.report(realpath, texts["bar"], crashes, asked or 50, a.seed, texts["download"], texts["voice"], texts["watch"],
-                            watch_crashes, speeds, only, control=a.control, app=next(iter(apps), ""))
+                            watch_crashes, speeds, only, control=a.control, macs=macs, app=next(iter(apps), ""))
 
 
 if __name__ == "__main__":
