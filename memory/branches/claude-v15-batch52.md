@@ -903,3 +903,9 @@ Rulings by the lead. (1) her-skills, first job: checkup rows that DO each abilit
 Why: The user, 2026-12-24: 'Build her to be able to do things ok so dose she have her own internal alarm clock ? Maps for location ? I need her to be able to really do things'. Code read by the lead: build 51 (fb84ea9c9) has PhoneHandsAlarmKit.swift (alarms and timers through AlarmKit where iOS has it, else a notification), HandsPlaces.swift (near me and drive time from MapKit in a closed grammar; 'she never starts navigation or opens anything'), PhoneLeaveTime.swift and PhonePlaceReminders.swift.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## R-27812 On a problem or a new area, search the notes first: search now finds what other branches learned; check those claims
+When the lead or a worker hits a problem or starts a new area: node .context-librarian/cli.mjs search <words> first (from 0.2.0+583efd8c41 it also returns notes from other branches, marked 'From branch'). A note from another branch is that agent's claim: check it against the code, the run or the gate before relying on it. Put this line in each worker's addendum. Same day: the tool's copy is 0.2.0+583efd8c41 on claude/v15-batch52 and claude/v15-batch68; 'backfill --list' on batch52 exits 1 with 'Cannot create a string longer than 0x1fffffe8 characters' (reported to the user; not run with --yes).
+Why: The user, 2026-12-24: 'From now on, when you or a worker hits a problem or starts a new area, run node .context-librarian/cli.mjs search <words> first: it now also finds what the other branches learned. Those notes are other agents' claims, so check them before you rely on them.'
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
