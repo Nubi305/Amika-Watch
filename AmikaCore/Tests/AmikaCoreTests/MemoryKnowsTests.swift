@@ -8,9 +8,9 @@ import Testing
 struct MemoryKnowsParityTests {
     struct Line: Decodable {
         let line: String, untold: Bool, told_in: [String], moment: Bool, they: String, as_you: String, as_they: String, shape: String
-        let sorted: [MemoryJSON], asked: [String]?
+        let sorted: [MemoryJSON], asked: [String]?, someone: String, just_asks: Bool
     }
-    struct Asked: Decodable { let kinds: [String], lines: [String], tell: String, keys: [String] }
+    struct Asked: Decodable { let kinds: [String], lines: [String], tell: String, keys: [String], say: [String] }
     struct Talk: Decodable { let id: String, facts: [[MemoryJSON]], today: String, known: [[MemoryJSON]], profile: [Asked] }
     struct Table: Decodable { let lines: [Line], talks: [Talk] }
 
@@ -42,6 +42,8 @@ struct MemoryKnowsParityTests {
             if case .number(let sure) = r.sorted[1] { #expect(abs(sorter.sure - sure) < 1e-5, "\(r.line)") }
             check("by words", r.line, MemoryKnows.byWords(r.line), r.sorted[2].string ?? "-")
             check("asked", r.line, MemoryKnows.askedOfMe(r.line), r.asked)
+            check("someone", r.line, MemoryKnows.askedOfSomeone(r.line), r.someone)
+            check("just asks", r.line, MemoryKnows.justAsks(r.line), r.just_asks)
         }
         #expect(off.isEmpty, "\(off.count) off\n\(off.prefix(12).joined(separator: "\n"))")
     }
@@ -65,6 +67,8 @@ struct MemoryKnowsParityTests {
                 if got.lines != a.lines || got.tell != a.tell || got.keys != a.keys {
                     off.append("\(t.id) \(a.kinds)\n   swift  \(got)\n   python \(a.lines) \(a.tell)")
                 }
+                let say = MemoryKnows.spoken(known, a.kinds, today: today, dayOf: Self.day)
+                if say != a.say { off.append("\(t.id) says \(a.kinds)\n   swift  \(say)\n   python \(a.say)") }
             }
         }
         #expect(off.isEmpty, "\(off.count) off\n\(off.prefix(12).joined(separator: "\n"))")

@@ -616,6 +616,7 @@ class Recall:
     moments: tuple[str, ...]  # older exchanges that fit the message
     follow_up: str = ""       # the one open thread to ask him about now (`follow_up_line`), or ""
     check: str = ""           # one fact she is unsure of, to check lightly instead of stating it (`CHECK_LINE`), or ""
+    say: tuple[str, ...] = ()  # her whole answer, when it is what she knows and nothing else (knows.spoken): her mind is not asked
 
     def block(self) -> str:
         """The lines that go into her context; empty when she remembers nothing that fits."""
@@ -2509,6 +2510,7 @@ def whose(text: str) -> str:
     return "mine" if first is me else stem(_POSSESSIVE.sub("", first.group(0)).lower())
 
 
+JUST_TOLD_TURNS, JUST_TOLD_MINUTES = 6, 60  # how far back she looks for what they told her and she has not learned yet
 PRONOUN_MINUTES = 180
 _CAPITALS = _Rule(r"\b[A-Z]{2,5}s?\b")
 _ROLE_OF = _Rule(rf"\b(?!(?i:what|who|where|when|how|it|that|there|here)'s)([A-Z][\w-]+)'s\s+(?:(?i:new|old)\s+)?(?i:({_ROLE}))\b(?!')")
@@ -4151,13 +4153,14 @@ class MemoryStore:
         shown = sorted(picked, key=lambda f: order[f.key])
         if not (shown or was or moments or follow_up or note or quiet) and (about := self._about_me(message, facts, today, budget, True)) is not None:
             return about
+        say = () if note or quiet or moment else self._says_none(message, facts, shown)
         check = "" if follow_up or quiet else self._check(shown, lines, now, mark)
         if mark and picked and not quiet:  # how often she used each fact (the memory screen's "Why do you remember this?")
             with self.lock:
                 assert self.db is not None
                 self.db.execute(f"UPDATE facts SET used = used + 1, used_at = ? WHERE key IN ({', '.join('?' * len(picked))})",
                                 [now, *[f.key for f in picked]])  # nosec B608: marks only; one statement, one write
-        return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check)
+        return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check, say)
 
     def _who_asked(self, message: str, facts: list[Fact], fact_stems: dict[str, frozenset[str]], relations: dict[str, str]) -> frozenset[str]:
         """The people a question is about, by stems: who it names, and the name of whom it names by what they are to them
@@ -4197,10 +4200,76 @@ class MemoryStore:
         kinds = knows.asked_of_me(message)
         if kinds is None:
             return None
-        lines, tell, _keys = knows.profile(knows.knowledge(facts), kinds, today, max(budget, knows.PROFILE_TOKENS))
+        fresh, clear = self._just_told(facts)
+        known = knows.knowledge(facts + fresh)
+        lines, tell, _keys = knows.profile(known, kinds, today, max(budget, knows.PROFILE_TOKENS))
         if not lines and len(kinds) < len(knows.KINDS) and not nothing_else:
             return None  # nothing by that kind: her notes may still have it ("What are my hobbies?", "I'm knitting a cardigan")
-        return Recall(tuple(lines), (), "", tell)
+        say = knows.spoken(known, kinds, today) if clear and knows.just_asks(message) else ()
+        return Recall(tuple(lines), (), "", tell, say)
+
+    def _says_none(self, message: str, facts: list[Fact], shown: list[Fact]) -> tuple[str, ...]:
+        """What she says when they ask what she knows of a kind ("What do I like?") or of someone ("... about my brother?")
+        and they never told her: her notes came up with something else, and her mind would make an answer out of that. ()
+        when she may know: a note she could not sort is among those that came up, or some note or turn speaks of them."""
+        from . import knows
+
+        if not knows.just_asks(message):
+            return ()
+        if (who := knows.asked_of_someone(message)):
+            words = knows.words_for(who)
+            if any(words & stems(f.text) for f in facts) or any(words & stems(text) for text in self._said_with(who)):
+                return ()
+            return knows.say_no_one(who)
+        kinds = knows.asked_of_me(message)
+        if kinds is None:
+            return ()
+        fresh, clear = self._just_told(facts)
+        if not clear:
+            return ()
+        known = knows.knowledge(facts + fresh)
+        sorted_keys = {k.key for k in known}
+        if any(f.key.startswith("life:") and f.key not in sorted_keys for f in shown):
+            return ()
+        return knows.spoken(known, kinds, date.fromtimestamp(self.clock()))
+
+    def _just_told(self, facts: list[Fact]) -> tuple[list[Fact], bool]:
+        """(what they told her in the last turns that no fact holds yet, whether she can go by it). A turn's words wait
+        for the crisis screen's verdict before they are learned, and she is not to say "You haven't told me" of what they
+        said a moment ago. Read here only, never written. Not clear: one of those turns is flagged, or speaks of distress;
+        then her mind answers, as on any other turn."""
+        fresh: list[Fact] = []
+        held = {_unwrapped(f.text) for f in facts} | {f.text for f in facts}
+        done = self._forget_done()
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT turn_id, at, user_text FROM turns WHERE kind = 'talk' AND at > ? ORDER BY id DESC LIMIT ?",
+                                   (self.clock() - JUST_TOLD_MINUTES * 60, JUST_TOLD_TURNS)).fetchall()
+            for turn_id, at, text in rows:  # newest first: from one that taught her something back, all are learned
+                if self._is_hard(turn_id, text):
+                    return [], False
+                if self.db.execute("SELECT 1 FROM facts WHERE turn_id = ? LIMIT 1", (turn_id,)).fetchone() is not None:
+                    break
+                if turn_id in done or asks_forget(text):
+                    continue
+                if _USED_TO_FEEL.search(text) or _GONE_OFF.search(text) or _LIKE_NOW.search(text):
+                    return [], False  # it changes what a fact says: hers to say once it is learned
+                people = [(key, kind, line) for key, kind, line in facts_from(text) if kind == "person"]
+                told = [(f"life:now:{turn_id}:{n}", "said", line) for n, line in enumerate(told_in(text))]
+                fresh[:0] = [Fact(key, kind, line, at, None, line.split(" is ")[0] if kind == "person" else None)
+                             for key, kind, line in told + people if line not in held]
+        return fresh, True
+
+    def _said_with(self, who: str) -> list[str]:
+        """What they said in turns still kept with one of the words for someone, flagged turns too; not the asking itself."""
+        from . import knows
+
+        words = sorted(knows.words_for(who))
+        like = " OR ".join("user_text LIKE ?" for _ in words)
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute(f"SELECT user_text FROM turns WHERE kind = 'talk' AND ({like})", [f"%{w}%" for w in words]).fetchall()  # nosec B608: marks only
+        return [row[0] for row in rows if not knows.asked_of_someone(row[0])]
 
     def _done_since(self, facts: list[Fact], shown: list[Fact]) -> dict[str, Fact]:
         """For each event of theirs in `shown` that has come: the later note that says it is done, which takes its place."""

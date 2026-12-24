@@ -113,6 +113,12 @@ async def _no_words() -> AsyncIterator[tuple[list, bool]]:
         yield nothing
 
 
+async def _known_words(say: tuple[str, ...]) -> AsyncIterator[tuple[list, bool]]:
+    """Her answer when it is what she knows of them (memory.Recall.say): ready, her mind is not asked."""
+    for i, line in enumerate(say):
+        yield [Segment(line, "casual_smile")], i + 1 < len(say)
+
+
 class AmikaBrain(Brain):
     on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
 
@@ -984,6 +990,9 @@ class AmikaBrain(Brain):
             # until it is whole (no first sentence goes out early), and made honest if the model was not.
             asked = not proactive and honesty.asks(mind_heard, [t.text for t in self.history if t is not turn
                                                                and getattr(t, "kind", "talk") == "talk"])
+            # "What do you know about me?": she answers it from what she knows, word for word (memory-max; a small model
+            # put things nobody told it in). Every rule on her mind's words stands down: none of these are its words.
+            ready = () if proactive or asked or tended or images or soul_lead is not None else recall.say
             # trust-care: on a turn the crisis card shows for, her reply is held until whole and made sure to stay
             # with him and name help (crisis_care.py).
             turn.flagged, turn.care = bool(crisis), bool(care)  # type: ignore[attr-defined]  # read by _archive: not learned from
@@ -998,29 +1007,29 @@ class AmikaBrain(Brain):
             given = [his for his, _hers in history] + [recall.block()]
             # Round 54c2 (D-470 2): or an ask with no "my" after a thing a row they gave holds whole, with a value of
             # the type the ask word wants (recall_care.asks_thing)
-            recalled = not proactive and not asked and not tended and (
+            recalled = not proactive and not asked and not tended and not ready and (
                 recall_care.asks(mind_heard) or recall_care.asks_thing(mind_heard, given))
             unheld = recalled and not recall_care.held(mind_heard, given, full_context)
             # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
             # Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
             # sentence in a closed claim shape around a name or number nothing she was shown holds goes
             # (recall_care.cut). Nothing left: a fallback line.
-            wide = not proactive and not asked and not tended and not recalled and recall_care.asks_wide(mind_heard)
+            wide = not proactive and not asked and not tended and not ready and not recalled and recall_care.asks_wide(mind_heard)
             ground = recall_care.Ground([mind_heard, *given, full_context], derive=given) if recalled or wide else None
             trimmed = False
             seen = 0
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
             # until whole and replaced if it names her story without making it hers (story_care.py).
-            story = (not proactive and not asked and not tended and not unheld and self.persona is not None
+            story = (not proactive and not asked and not tended and not ready and not unheld and self.persona is not None
                      and story_care.asks_his_life(mind_heard))
             # Round 2h-1: an inbox ask that reads as his life only by its sender ("did I get anything from my mum?") is
             # deed care's, unless her reply gives him her story as his: then it is story's, as when story care took it.
             # Her reply decides, so it is held until whole.
-            inbox = (not proactive and not asked and not tended and not unheld and not story and self.persona is not None
+            inbox = (not proactive and not asked and not tended and not ready and not unheld and not story and self.persona is not None
                      and story_care.asks_his_inbox(mind_heard))
             # Her own story: asked her age, birthday or home, she answers from her persona, never another value and
             # never hers given as his. Her reply is held until whole and put right (canon_care.py).
-            canon = (None if proactive or asked or tended or unheld or story
+            canon = (None if proactive or asked or tended or ready or unheld or story
                      else canon_care.asks(mind_heard, self._canon))
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
@@ -1030,7 +1039,7 @@ class AmikaBrain(Brain):
             # a turn tier 1 takes unheld is recall's: deed care does not run on it. Tier 2's turn is deed-checked after
             # tier 2's cut (the lead's ruling on 43-1); what he gave her (his earlier turns and her recall block, the
             # ground recall stands on) counts as given there, so a price he pays and told her is his, not a live value.
-            taken = proactive or asked or tended or unheld or story or bool(canon) or bool(images) \
+            taken = proactive or asked or tended or bool(ready) or unheld or story or bool(canon) or bool(images) \
                 or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
             deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
@@ -1073,18 +1082,18 @@ class AmikaBrain(Brain):
             playing = not proactive and not asked and not tended and honesty.plays(mind_heard, [t.text for t in self.history if t is not turn
                                                                    and getattr(t, "kind", "talk") == "talk"])
             # In care only fixed lines are said (crisis_care): her mind is not asked, so they come at once.
-            written = _no_words() if tended and not own_words else self._segments(history, text, full_context, turn.stop, sent, images, early)
+            written = _no_words() if tended and not own_words else _known_words(ready) if ready else self._segments(history, text, full_context, turn.stop, sent, images, early)
             async for fresh, more in written:
-                if not playing:  # false whatever he asked: on every turn, first; a game he set up is the game's
+                if not playing and not ready:  # false whatever he asked: on every turn, first; a game he set up is the game's
                     fresh, fired = honesty.backstop(fresh)
                     backstopped = backstopped or fired
-                if day and not tended:
+                if day and not tended and not ready:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
                     if fired:
                         self.day_fired += 1
                         log.info("day care: a sentence gave her own day to him as his; it was left out")
                         fresh = [x for x in fresh if x.text != greeting] if said else fresh
-                if not tended:
+                if not tended and not ready:
                     fresh, fired = recall_care.trim_names(fresh, names, persons)
                     if fired:
                         self.name_fired += 1

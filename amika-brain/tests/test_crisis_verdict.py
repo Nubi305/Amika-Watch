@@ -183,9 +183,19 @@ def test_the_next_turns_prompt_holds_the_held_turns_words(start, clients, fake_o
     client = clients(url)
     client.say(TOLD, "t1", context=CONTEXT, verdict_id="v1")
     settle(client, "v1", False)
-    client.say("What do I love doing?", "t2", context=CONTEXT, verdict_id="v2")
-    asked = [body for body in fake_ollama.chats if "What do I love doing?" in str(body)]
+    client.say("Any idea for my afternoon?", "t2", context=CONTEXT, verdict_id="v2")
+    asked = [body for body in fake_ollama.chats if "Any idea for my afternoon?" in str(body)]
     assert asked and any(TOLD in str(m.get("content")) for m in asked[-1]["messages"][:-1])
+
+
+def test_what_the_held_turn_told_is_in_her_own_answer(start, clients, fake_ollama):
+    """No fact yet, and she does not say they never told her (knows.py, her answer word for word)."""
+    brain, url, store, persona = start(mind(fake_ollama), learn_idle_s=60)
+    client = clients(url)
+    client.say(TOLD, "t1", context=CONTEXT, verdict_id="v1")
+    settle(client, "v1", False)
+    said = str(client.say("What do I love doing?", "t2", context=CONTEXT, verdict_id="v2"))
+    assert "haven't told me" not in said and not [b for b in fake_ollama.chats if "What do I love doing?" in str(b)], said
 
 
 def test_with_no_turn_after_it_the_real_timer_learns_it(start, clients, fake_ollama, monkeypatch):

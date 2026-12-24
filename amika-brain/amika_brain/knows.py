@@ -620,10 +620,9 @@ def asked_of_me(message: str) -> Optional[tuple[str, ...]]:
     return next((kinds for rx, kinds in _ONE_OF_ME if rx.search(s)), None)
 
 
-def profile(known: Iterable[Known], kinds: tuple[str, ...], today: date, budget: int = PROFILE_TOKENS) -> tuple[list[str], str, list[str]]:
-    """(her lines, one a kind; what she is told to do with them; the facts they came from) for a question about
-    themself. The newest of each kind come first, one of each before a second of any, as far as the budget goes. A plan
-    whose day has gone by is out."""
+def _picked(known: Iterable[Known], kinds: tuple[str, ...], today: date, budget: int, most: int = 1000) -> dict[str, list[Known]]:
+    """What she brings up for a question about themself, by kind. The newest of each kind come first, one of each before a
+    second of any, as far as the budget (and `most` in all) goes. A plan whose day has gone by is out."""
     old = (today - timedelta(days=PLAN_DAYS)).isoformat()
     groups: dict[str, list[Known]] = {k: [] for k in _ASKED_ORDER if k in kinds}
     for k in sorted(known, key=lambda k: (m._THEIR_LOVE.search(k.told) is None, -k.at)):  # their partner before the others
@@ -633,17 +632,129 @@ def profile(known: Iterable[Known], kinds: tuple[str, ...], today: date, budget:
             continue
         groups[k.kind].append(k)
     picked: dict[str, list[Known]] = {k: [] for k in groups}
-    used = 0
+    used = taken = 0
     for i in range(max((len(g) for g in groups.values()), default=0)):
         for kind, group in groups.items():
-            if i < len(group):
+            if i < len(group) and taken < most:
                 cost = m.tokens(group[i].told) + (4 if not picked[kind] else 0)
                 if used + cost <= budget:
                     picked[kind].append(group[i])
-                    used += cost
+                    used, taken = used + cost, taken + 1
+    return picked
+
+
+def profile(known: Iterable[Known], kinds: tuple[str, ...], today: date, budget: int = PROFILE_TOKENS) -> tuple[list[str], str, list[str]]:
+    """(her lines, one a kind; what she is told to do with them; the facts they came from) for a question about themself."""
+    picked = _picked(known, kinds, today, budget)
     lines = [f"{_GROUP[kind]}: {' '.join(k.told for k in found)}" for kind, found in picked.items() if found]
     count = sum(len(found) for found in picked.values())
     if not count:
         return [], TELL_NONE.format(what=_WHAT[kinds[0] if len(kinds) < len(KINDS) else ""]), []
     keys = list(dict.fromkeys(k.key for found in picked.values() for k in found))
     return lines, TELL_FEW if count < FEW else TELL_ALL, keys
+
+
+# ---------------------------------------------------------------------------------- her answer, in her own fixed words
+# A small model asked "What do you know about me?" says things nobody told it, whatever its prompt holds (memory-max: "You
+# like manga", her own liking, to someone who had told her none). So she answers it from what she knows, word for word, and
+# her mind is not asked.
+SPOKEN = 8           # things in one answer: more is a list read out
+SPOKEN_WORDS = 18    # a longer line is left for them to ask about
+_OPENERS = ("Okay, here's what I know about you.", "Let's see. This is what you've told me.", "Of course I remember.")
+_MORE = "There's more, but that's what comes to mind first."
+_SO_FAR = "That's what I've got so far."
+_ASK_NEXT = (("like", "What do you love doing?"), ("person", "Who's important to you?"), ("goal", "What are you hoping to do or learn?"),
+             ("work", "What fills your days?"))
+_SAY_NONE = {"": "You haven't told me much about yourself yet, and I don't want to guess. What do you love doing?",
+             "like": "You haven't told me what you like yet. What's something you love?",
+             "dislike": "You haven't told me what you don't like yet. What can't you stand?",
+             "person": "You haven't told me who's in your life yet. Who's important to you?",
+             "goal": "You haven't told me what you're working on yet. What would you love to do or learn?"}
+_SAY_NO_ONE = "You haven't told me about your {who} yet, so I won't guess. What should I know?"
+# "You love jazz." and "You love rowing." are one sentence: "You love rowing and jazz."
+_SAME_START = _R(r"^(You(?:'re| are)? (?:really |also )?(?:love|like|enjoy|hate|dislike|don't like|can't stand|want to|learning)) ([^,;:.!?]+)\.$")
+_SMALL_REST = 5
+
+
+def _joined(things: list[str]) -> str:
+    return things[0] if len(things) == 1 else ", ".join(things[:-1]) + " and " + things[-1]
+
+
+def _run_together(lines: list[str]) -> list[str]:
+    out: list[list[str]] = []  # [the shared start or "", what follows...]
+    for line in lines:
+        found = _SAME_START.search(line)
+        if found and len(found.group(2).split()) <= _SMALL_REST and not re.search(r"\b(?:and|but|or|you|your|it)\b", found.group(2)):
+            if (at := next((o for o in out if o[0] == found.group(1)), None)) is not None:
+                at.append(found.group(2))
+            else:
+                out.append([found.group(1), found.group(2)])
+        else:
+            out.append(["", line])
+    return [f"{o[0]} {_joined(o[1:])}." if o[0] else o[1] for o in out]
+
+
+_NAMES_ONLY = _R(r"^(.+?) is your ([\w' -]+)\.$")
+_LIVES_OR_FROM = _R(r"^You live in or come from (.+?)\.$")
+
+
+def _once(found: list[Known], beside: list[Known]) -> list[Known]:
+    """The lines without "Callum is your mate." where another says it too ("Your mate Callum is moving out"); their name before the rest."""
+    def told(k: Known) -> bool:
+        name = _NAMES_ONLY.search(k.text)
+        return name is not None and any(o is not k and name.group(1) in o.text and name.group(2) in o.text for o in beside)
+    return sorted((k for k in found if not told(k)), key=lambda k: not k.text.startswith("Your name is "))  # who they are first
+
+
+def _aloud(line: str) -> str:
+    if (found := _LIVES_OR_FROM.search(line)) is not None:
+        line = f"You live in {found.group(1)}, or come from there."
+    return line if line[-1:] in ".!?" else line + "."
+
+
+def just_asks(message: str) -> bool:
+    """Whether a message is that one question and nothing else: with anything beside it, her mind answers the whole."""
+    return len(m._sentences(message)) == 1 and not m._asked_apart(message) and len(message.split()) <= 14
+
+
+def spoken(known: Iterable[Known], kinds: tuple[str, ...], today: date) -> tuple[str, ...]:
+    """Her answer to a question about themself, a part for each breath (at most three): what she knows, each line as they
+    are shown it on the memory screen; when that is little, she says so and asks one thing; when nothing, only that."""
+    whole = len(kinds) == len(KINDS)
+    known = list(known)
+    short = [k for k in known if len(k.text.split()) <= SPOKEN_WORDS]
+    picked = _picked(short, kinds, today, 10_000, SPOKEN)
+    beside = [k for found in picked.values() for k in found]
+    left = sum(len(found) for found in _picked(known, kinds, today, 1_000_000).values()) > len(beside)
+    picked = {kind: _once(found, beside) for kind, found in picked.items()}
+    count = sum(len(found) for found in picked.values())
+    if not count:
+        return (_SAY_NONE[""],) if whole else () if any(k.kind in kinds for k in known) else (_SAY_NONE[kinds[0]],)
+    lines = [line for found in picked.values() for line in _run_together([_aloud(k.text) for k in found])]
+    out = [_OPENERS[len(known) % len(_OPENERS)]] if whole and count >= FEW else []
+    out.append(" ".join(lines))
+    if whole and count < FEW and not left:
+        out.append(_SO_FAR + " " + next(ask for kind, ask in _ASK_NEXT if not picked[kind]))  # under four: some kind is missing
+    elif left:
+        out.append(_MORE)
+    return tuple(out)
+
+
+_OF_SOMEONE = _R(r"\b(?:what\s+(?:do|did|can)\s+(?:you|u)\s+(?:know|remember|tell\s+me)|tell\s+me|what\s+have\s+i\s+(?:told|said\s+to)\s+(?:you|u))\s+(?:everything\s+)?about\s+my\s+((?:[\w-]+\s+){0,1}[\w-]+)" + _END, _I)
+
+
+def asked_of_someone(message: str) -> str:
+    """Whom of theirs a message asks what she knows of ("What do you know about my brother?": "brother"), or ""."""
+    found = _OF_SOMEONE.search(m.straight(message))
+    who = found.group(1).lower() if found else ""
+    return who if who and m.stem(who.split()[-1]) in m._KIN_STEMS | m._ROLE_STEMS else ""
+
+
+def words_for(who: str) -> frozenset[str]:
+    """The stems a note on them would hold: "brother", and what else a brother is called."""
+    word = m.stem(who.split()[-1])
+    return frozenset({word} | m.SYNONYMS.get(word, set()))
+
+
+def say_no_one(who: str) -> tuple[str, ...]:
+    return (_SAY_NO_ONE.format(who=who),)

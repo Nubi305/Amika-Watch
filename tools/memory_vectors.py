@@ -638,7 +638,9 @@ KNOWS_ASKED = [  # made up: a question about themself, or one that only looks li
     "What do you know about me?", "What have you learned about me so far?", "what do i like", "What don\u2019t I like?",
     "Who are my people?", "What are my plans?", "What are my hobbies?", "What do I like on my pizza?", "Do you know what time it is?",
     "Does anyone know about me?", "Tell me everything you remember about me.", "What am I trying to learn?", "What pets do I have?",
-    "What do people know about me?", "Where do I live?", "What do I do for work?", "Do you remember me saying that?"]
+    "What do people know about me?", "Where do I live?", "What do I do for work?", "Do you remember me saying that?",
+    "What do you know about my brother?", "tell me about my best friend", "what have i told you about my job", "Tell me about my brother and his job.",
+    "What do you know about me? And what's the time?", "I had a long day at work. What do you know about me?"]
 
 
 def record_knows(out: Path) -> Path:
@@ -672,7 +674,7 @@ def record_knows(out: Path) -> Path:
             asked = []
             for kinds in (knows.KINDS, ("like",), ("person",), ("goal", "plan")):
                 got, tell, keys = knows.profile(known, kinds, day_of(at), 90)
-                asked.append({"kinds": list(kinds), "lines": got, "tell": tell, "keys": keys})
+                asked.append({"kinds": list(kinds), "lines": got, "tell": tell, "keys": keys, "say": list(knows.spoken(known, kinds, day_of(at)))})
             talks.append({"id": f"{name}/{case['id']}", "facts": [[f.key, f.kind, f.text, f.at, f.person] for f in facts],
                           "today": day_of(at).isoformat(),
                           "known": [[k.kind, k.text, k.person, k.key, k.event_on, k.source, k.told] for k in known], "profile": asked})
@@ -682,7 +684,8 @@ def record_knows(out: Path) -> Path:
 
     rows = [{"line": line, "untold": memory.untold(line), "told_in": memory.told_in(line), "moment": bool(memory._of_the_moment(line)),
              "they": memory.they_line(line), "as_you": knows.as_you(line), "as_they": knows.as_they(line), "shape": knows._shape(knows.as_you(line)),
-             "sorted": sorter(line), "asked": list(knows.asked_of_me(line) or []) or None}
+             "sorted": sorter(line), "asked": list(knows.asked_of_me(line) or []) or None,
+             "someone": knows.asked_of_someone(line), "just_asks": knows.just_asks(line)}
             for one in lines for line in dict.fromkeys((one, one.replace("'", "\u2019"), one.replace("'", "").lower()))]
     path = out / "knows.json"
     path.write_text(json.dumps({"lines": rows, "talks": talks}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")

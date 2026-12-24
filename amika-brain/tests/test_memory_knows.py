@@ -366,3 +366,80 @@ def test_the_word_list_is_the_one_its_lines_make():
     kinds, start, weights = knows._sorter()
     assert kinds == ("none", *knows.KINDS) and len(start) == len(kinds)
     assert len(weights) > 5000 and all(len(w) == len(kinds) for w in weights.values())
+
+
+# --------------------------------------------------------------------------------------------- her answer, word for word
+ALL = "What do you know about me?"
+
+
+def test_what_she_says_of_them_is_only_what_they_told_her(store):
+    say(store, "I love rowing", "My mate Callum is moving out", "I drive a bus for work", "I love jazz", "I'm learning Portuguese")
+    answer = store.recall(ALL).say
+    assert answer[0] in knows._OPENERS and len(answer) == 2
+    assert answer[1] == "Your mate Callum is moving out. You drive a bus for work. You love jazz and rowing. You're learning Portuguese."
+    assert store.recall("What do I like?").say == ("You love jazz and rowing.",)
+
+
+def test_when_she_knows_little_she_says_so_and_asks_one_thing(store):
+    assert store.recall(ALL).say == (knows._SAY_NONE[""],)
+    say(store, "I love rowing")
+    assert store.recall(ALL).say == ("You love rowing.", "That's what I've got so far. Who's important to you?")
+    assert store.recall("What don't I like?").say == (knows._SAY_NONE["dislike"],)
+
+
+def test_what_comes_up_beside_the_question_is_never_made_into_a_liking(store):
+    """The real mind said "You like manga" here: only a dentist appointment had come up."""
+    say(store, "I've got a dentist appointment on Monday at 3", "My sister Maya is visiting on Friday")
+    found = store.recall("What do I like?")
+    assert found.say == (knows._SAY_NONE["like"],)
+
+
+def test_someone_they_never_told_her_of_is_not_guessed(store):
+    say(store, "My sister Wren is a baker")
+    assert store.recall("What do you know about my brother?").say == knows.say_no_one("brother")
+    assert store.recall("What do you know about my sister?").say == ()
+    store.add_turn("t9", "my bro is a pain sometimes", "Ha.", "Ha.")  # said, never made a fact: she doesn't say they never did
+    assert store.recall("What do you know about my brother?").say == ()
+
+
+def test_the_question_asked_before_is_no_word_on_him(store):
+    store.add_turn("t9", "What do you know about my brother?", "Nothing yet.", "Nothing yet.")
+    assert store.recall("What do you know about my brother?").say == knows.say_no_one("brother")
+
+
+@pytest.mark.parametrize("text", ["I had a horrible day. What do you know about me?", "What do you know about me? And what's the time?",
+                                  "What do you know about jazz?", "Hi there"])
+def test_with_anything_beside_it_her_mind_answers(store, text):
+    say(store, "I love rowing")
+    assert store.recall(text).say == ()
+
+
+def test_never_on_a_turn_in_care(store):
+    say(store, "I love rowing")
+    assert store.recall(ALL, calm=False).say == ()
+
+
+def test_a_long_line_is_left_for_them_to_ask_about(store):
+    long = "My sister Nell is a nurse at the big hospital over the river where they do all the hearts and the lungs and the knees"
+    say(store, "I love rowing", long)
+    answer = " ".join(store.recall(ALL).say)
+    assert "lungs" not in answer and knows._MORE in answer and "so far" not in answer
+
+
+def test_their_name_comes_first(store):
+    say(store, "My name is Sam", "I'm allergic to nuts")
+    assert store.recall("Who am I?").say[0] == "Your name is Sam. You're allergic to nuts."
+
+
+def test_what_they_said_a_moment_ago_is_known_before_it_is_learned(store):
+    """Their words wait for the crisis screen's verdict before they are learned: she is not to say they never told her."""
+    store.add_turn("t1", "I love rowing", "Oh!", "Oh!")
+    assert store.recall("What do I like?").say == ("You love rowing.",) and store.facts() == []
+    store.add_turn("t2", "I've gone off rowing", "Oh.", "Oh.")
+    assert store.recall("What do I like?").say == ()  # it changes what a fact would say: her mind answers
+
+
+def test_what_was_just_said_on_a_flagged_turn_is_not_read_back(store):
+    store.add_turn("t1", "I love rowing", "Oh!", "Oh!")
+    store.flag_turn("t1", turn_only=True)
+    assert store.recall(ALL).say == ()

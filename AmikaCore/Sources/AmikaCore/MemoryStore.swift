@@ -115,7 +115,11 @@ public struct MemoryRecall: Equatable, Sendable {
     /// One fact she is unsure of, to check lightly instead of stating it (`MemoryRules.checkLine`), or "".
     public var check: String
 
-    public init(facts: [String] = [], moments: [String] = [], followUp: String = "", check: String = "") {
+    /// Her whole answer, when it is what she knows and nothing else (`MemoryKnows.spoken`): her mind is not asked.
+    public var say: [String]
+
+    public init(facts: [String] = [], moments: [String] = [], followUp: String = "", check: String = "", say: [String] = []) {
+        self.say = say
         self.facts = facts
         self.moments = moments
         self.followUp = followUp
@@ -2175,12 +2179,13 @@ public final class MemoryStore: @unchecked Sendable {
         }
         if ordered.isEmpty, was.isEmpty, moments.isEmpty, followUp.isEmpty, !note, !quiet,
            let about = try aboutMe(message, today: today, budget: budget, nothingElse: true) { return about }
+        let say = note || quiet || moment != nil ? [] : try saysNone(message, shown: ordered, today: today)
         let check = followUp.isEmpty && !quiet ? try checkLine(ordered, lines, now: now, mark: mark) : ""
         if mark && !quiet && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
             let holes = Array(repeating: "?", count: ordered.count).joined(separator: ", ")  // one statement, one write
             try write("UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (\(holes))", [.real(now)] + ordered.map { .text($0.key) })
         }
-        return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check)
+        return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check, say: say)
     }
 
     /// The first fact in her lines she is unsure of (suspected, or where they live or work said `staleDays` ago), not

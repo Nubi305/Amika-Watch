@@ -66,7 +66,7 @@ extension MemoryStore {
 
     /// memory.py `_is_hard`: a message her voice never deletes: flagged, around a flagged one, or with words of crisis:
     /// the memory rule's, and the phrase screen's, for a flag that is late or missing.
-    private func isHard(_ turnId: String, _ text: String) throws -> Bool {
+    func isHard(_ turnId: String, _ text: String) throws -> Bool {
         if MemoryRules.distress.test(text) || CrisisScreen.phraseFlag(text, previous: nil) { return true }
         return !(try read("SELECT 1 FROM flagged_turns WHERE turn_id = ? UNION SELECT 1 FROM care_turns WHERE turn_id = ?",
                           [.text(turnId), .text(turnId)])).isEmpty

@@ -153,12 +153,15 @@ extension MemoryStore {
     /// What she knows of them, by kind (MemoryKnows): always what her facts say now, so a Forget or a Fix of the fact is one
     /// of the knowledge too. memory.py's `knowledge`. Asked again, only the notes from the first that changed are read. The
     /// first time after a launch reads them all (`warmKnowledge`), and a talk beside it is not kept waiting for the store.
-    public func knowledge() throws -> [MemoryKnown] {
+    public func knowledge() throws -> [MemoryKnown] { try knowledge(with: []) }
+
+    /// `fresh`: what they told her a moment ago and she has not learned yet (`justTold`), read after what she keeps.
+    func knowledge(with fresh: [MemoryFact]) throws -> [MemoryKnown] {
         let (facts, knows) = try { () throws -> ([MemoryFact], MemoryKnows.Kept) in
             lock.lock(); defer { lock.unlock() }
             return (try self.facts(), try factIndex().knows)
         }()
-        return knows.knowledge(facts, dayOf: day)
+        return knows.knowledge(facts + fresh, dayOf: day)
     }
 
     /// Reads what she knows ahead of being asked, off the turn's path.
@@ -168,10 +171,70 @@ extension MemoryStore {
     /// do with it; nil for any other question. `nothingElse`: her notes had nothing that fits either.
     func aboutMe(_ message: String, today: MemoryDay, budget: Int, nothingElse: Bool = false) throws -> MemoryRecall? {
         guard let kinds = MemoryKnows.askedOfMe(message) else { return nil }
-        let (lines, tell, _) = MemoryKnows.profile(try knowledge(), kinds, today: today, budget: max(budget, MemoryKnows.profileTokens), dayOf: day)
+        let (fresh, clear) = try justTold(), known = try knowledge(with: fresh)
+        let (lines, tell, _) = MemoryKnows.profile(known, kinds, today: today, budget: max(budget, MemoryKnows.profileTokens), dayOf: day)
         // nothing by that kind: her notes may still have it ("What are my hobbies?", "I'm knitting a cardigan")
         if lines.isEmpty, kinds.count < MemoryKnows.kinds.count, !nothingElse { return nil }
-        return MemoryRecall(facts: lines, check: tell)
+        let say = clear && MemoryKnows.justAsks(message) ? MemoryKnows.spoken(known, kinds, today: today, dayOf: day) : []
+        return MemoryRecall(facts: lines, check: tell, say: say)
+    }
+
+    /// memory.py `_says_none`: what she says when they ask what she knows of a kind ("What do I like?") or of someone ("...
+    /// about my brother?") and they never told her: her notes came up with something else, and her mind would make an answer
+    /// out of that. Empty when she may know: a note she could not sort is among those that came up, or some note or turn
+    /// speaks of them.
+    func saysNone(_ message: String, shown: [MemoryFact], today: MemoryDay) throws -> [String] {
+        guard MemoryKnows.justAsks(message) else { return [] }
+        let who = MemoryKnows.askedOfSomeone(message)
+        if !who.isEmpty {
+            let words = MemoryKnows.wordsFor(who)
+            if try facts().contains(where: { !words.isDisjoint(with: MemoryRules.stems($0.text)) }) { return [] }
+            if try saidWith(words).contains(where: { !words.isDisjoint(with: MemoryRules.stems($0)) }) { return [] }
+            return MemoryKnows.sayNoOne(who)
+        }
+        guard let kinds = MemoryKnows.askedOfMe(message) else { return [] }
+        let (fresh, clear) = try justTold()
+        if !clear { return [] }
+        let known = try knowledge(with: fresh), sorted = Set(known.map(\.key))
+        if shown.contains(where: { $0.key.hasPrefix("life:") && !sorted.contains($0.key) }) { return [] }
+        return MemoryKnows.spoken(known, kinds, today: today, dayOf: day)
+    }
+
+    static let justToldTurns = 6, justToldMinutes = 60.0  // how far back she looks for what she has not learned yet
+
+    /// memory.py `_just_told`: what they told her in the last turns that no fact holds yet, and whether she can go by it. A
+    /// turn's words wait for the crisis screen's verdict before they are learned, and she is not to say "You haven't told me"
+    /// of what they said a moment ago. Read here only, never written. Not clear: one of those turns is flagged, or speaks of
+    /// distress, or changes what a fact says; then her mind answers, as on any other turn.
+    func justTold() throws -> (fresh: [MemoryFact], clear: Bool) {
+        typealias R = MemoryRules
+        lock.lock(); defer { lock.unlock() }
+        let rows = try read("SELECT turn_id, at, user_text FROM turns WHERE kind = 'talk' AND at > ? ORDER BY id DESC LIMIT ?",
+                            [.real(clock() - Self.justToldMinutes * 60), .int(Int64(Self.justToldTurns))])
+        if rows.isEmpty { return ([], true) }
+        let facts = try self.facts(), done = try forgetDone()
+        let held = Set(facts.map { R.unwrapped($0.text) } + facts.map(\.text))
+        var fresh: [MemoryFact] = []
+        for row in rows {  // newest first: from one that taught her something back, all are learned
+            let id = row[0].text ?? "", at = row[1].real ?? 0, text = row[2].text ?? ""
+            if try isHard(id, text) { return ([], false) }
+            if !(try read("SELECT 1 FROM facts WHERE turn_id = ? LIMIT 1", [.text(id)])).isEmpty { break }
+            if done.contains(id) || ForgetSpoken.isStrict(text) { continue }
+            if R.usedToFeel.test(text) || R.goneOff.test(text) || R.likeNow.test(text) { return ([], false) }
+            let told = MemoryTold.toldIn(text).enumerated().map { MemoryFact(key: "life:now:\(id):\($0.offset)", kind: "said", text: $0.element, at: at) }
+            let people = R.factsFrom(text).filter { $0.kind == "person" }.map {
+                MemoryFact(key: $0.key, kind: $0.kind, text: $0.text, at: at, person: $0.text.components(separatedBy: " is ")[0])
+            }
+            fresh = (told + people).filter { !held.contains($0.text) } + fresh
+        }
+        return (fresh, true)
+    }
+
+    /// memory.py `_said_with`: what they said in turns still kept with one of the words, flagged turns too; not the asking.
+    private func saidWith(_ words: Set<String>) throws -> [String] {
+        let like = Array(repeating: "user_text LIKE ?", count: words.count).joined(separator: " OR ")
+        return try read("SELECT user_text FROM turns WHERE kind = 'talk' AND (\(like))", words.sorted().map { .text("%\($0)%") })
+            .compactMap { $0[0].text }.filter { MemoryKnows.askedOfSomeone($0).isEmpty }
     }
 
     /// memory.py `_done_since`: for each event of theirs in `shown` that has come: the later note that says it is done,

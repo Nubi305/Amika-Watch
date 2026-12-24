@@ -434,11 +434,11 @@ public enum MemoryKnows {
         return oneOfMe.first { $0.0.test(message) }?.1
     }
 
-    /// Her lines, one a kind; what she is told to do with them; the facts they came from, for a question about themself. The
-    /// newest of each kind come first, one of each before a second of any, as far as the budget goes. A plan whose day has
-    /// gone by is out.
-    static func profile(_ known: [MemoryKnown], _ kinds: [String], today: MemoryDay, budget: Int = profileTokens,
-                        dayOf: (Double) -> MemoryDay) -> (lines: [String], tell: String, keys: [String]) {
+    /// What she brings up for a question about themself, by kind, in the order she says them. The newest of each kind come
+    /// first, one of each before a second of any, as far as the budget (and `most` in all) goes. A plan whose day has gone by
+    /// is out.
+    static func picked(_ known: [MemoryKnown], _ kinds: [String], today: MemoryDay, budget: Int, most: Int = 1000,
+                       dayOf: (Double) -> MemoryDay) -> [(kind: String, found: [MemoryKnown])] {
         let old = today.adding(days: -planDays), order = askedOrder.filter { kinds.contains($0) }
         var groups: [String: [MemoryKnown]] = [:]
         typealias Row = (i: Int, k: MemoryKnown, love: Bool)
@@ -452,18 +452,25 @@ public enum MemoryKnows {
             if k.kind == "plan", k.eventOn.map({ $0 < today.iso }) ?? (dayOf(k.at) < old) { continue }
             groups[k.kind, default: []].append(k)
         }
-        var picked: [String: [MemoryKnown]] = [:], used = 0
+        var picked: [String: [MemoryKnown]] = [:], used = 0, taken = 0
         for i in 0..<(groups.values.map(\.count).max() ?? 0) {
             for kind in order {
-                guard let group = groups[kind], i < group.count else { continue }
+                guard let group = groups[kind], i < group.count, taken < most else { continue }
                 let cost = R.tokens(group[i].told) + (picked[kind] == nil ? 4 : 0)
                 if used + cost <= budget {
                     picked[kind, default: []].append(group[i])
                     used += cost
+                    taken += 1
                 }
             }
         }
-        let shown = order.compactMap { kind in picked[kind].map { (kind, $0) } }
+        return order.compactMap { kind in picked[kind].map { (kind, $0) } }
+    }
+
+    /// Her lines, one a kind; what she is told to do with them; the facts they came from, for a question about themself.
+    static func profile(_ known: [MemoryKnown], _ kinds: [String], today: MemoryDay, budget: Int = profileTokens,
+                        dayOf: (Double) -> MemoryDay) -> (lines: [String], tell: String, keys: [String]) {
+        let shown = picked(known, kinds, today: today, budget: budget, dayOf: dayOf)
         if shown.isEmpty {
             let asked = kinds.count < Self.kinds.count ? what[kinds.first ?? ""] ?? "anything" : "anything"
             return ([], tellNone.replacingOccurrences(of: "{what}", with: asked), [])

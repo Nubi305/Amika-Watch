@@ -332,7 +332,9 @@ def test_wipe_forgets_everything_on_disk(start, clients, home):
     assert b"Sam" not in left and b"Larkhaven" not in left
     assert brain.persona.user_name == "" and brain.persona.city == ""  # nor in the prompt of the brain that is running
     mind = brain.mind
-    client.say("Who am I?", "t3")
+    assert "haven't told me" in str(client.say("Who am I?", "t2b"))  # her own answer: nothing is known
+    brain.history.clear()
+    client.say("Good morning", "t3")
     assert mind.calls[-1][0] == [] and "remember" not in mind.calls[-1][2]
 
 
@@ -1314,3 +1316,27 @@ def test_round_56_4_the_stand_down_ends_when_the_game_does():
     assert not honesty.plays("what's for dinner", game + ["out of character: brb"])
     assert not honesty.plays("what's for dinner", game + ["hm"] * honesty.ROLE_PLAY_TURNS)  # it lasted its turns
     assert honesty.plays("what's for dinner", game + ["hm"] * (honesty.ROLE_PLAY_TURNS - 1))
+
+
+# ------------------------------------------------------------------------------------------------ what she knows of them
+def test_asked_what_she_knows_of_them_she_says_it_and_her_mind_is_not_asked(start, clients):
+    mind = StubMind('[casual_happy]"You like manga."')
+    _brain, url, store = start(mind)
+    store.learn_from("I love rowing. My sister Maya is a nurse.")
+    events = clients(url).say("What do you know about me?", "t1")
+    assert mind.calls == [] and [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    assert "You love rowing." in events[1][1]["reply"] and "nurse" in events[1][1]["reply"]
+    assert "manga" not in str(events)
+    clients(url).say("Hello", "t2")
+    assert len(mind.calls) == 1
+
+
+def test_on_a_flagged_turn_the_care_lines_come_first(start, clients):
+    mind = StubMind()
+    _brain, url, store = start(mind)
+    store.learn_from("I love rowing.")
+    context = ("[Context: time 21:00] His words may mean he is in crisis: no teasing; say you are here and staying, and ask him "
+               "to call or text a crisis line or someone he trusts now.")
+    assert crisis_care.flagged(context)
+    events = clients(url).say("What do you know about me?", "t1", context)
+    assert crisis_care.STAY.text in str(events) and "rowing" not in str(events)

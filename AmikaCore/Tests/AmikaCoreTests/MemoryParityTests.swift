@@ -117,7 +117,7 @@ struct MemoryParityTests {
     static func json(_ day: MemoryDay?) -> MemoryJSON { day.map { .object(["date": .string($0.iso)]) } ?? .null }
     static func json(_ r: MemoryRecall) -> MemoryJSON {
         .object(["facts": .array(r.facts.map { .string($0) }), "moments": .array(r.moments.map { .string($0) }),
-                 "follow_up": .string(r.followUp), "check": .string(r.check), "block": .string(r.block())])
+                 "follow_up": .string(r.followUp), "check": .string(r.check), "say": strings(r.say), "block": .string(r.block())])
     }
     static func strings(_ list: [String]) -> MemoryJSON { .array(list.map { .string($0) }) }
 
