@@ -219,9 +219,6 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// the weather, music, a message or a call) goes to the Mac only while its tool runs without asking; off or ask
     /// first, the iPhone's hands take it and gate it there (AgentHands.gate). nil: the Mac's own gate decides.
     public static func of(_ text: String, afterMail: Bool = false, policy: AgentPolicy? = nil) -> MacNeed? {
-        // ask-right step 6: "show me where you made the alarm", "where is it" ask about her own bookings: never the
-        // Mac's Look or tools. Her hands answer from their record (HandsDid), or her mind does.
-        if let ask = HandsDid.asked(text), ask.about != .message, ask.about != .event { return nil }
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
@@ -235,6 +232,8 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // hands add it (read back, on their yes) when the Mac is away (Hands.onPhone).
         // errands step 3: the weather too stays the Mac's while it is there (its Bridge asks Open-Meteo).
         // errands steps 5 and 7: music, a message or a call too (the Bridge's tools, while the Mac is there).
+        // ask-right step 6: "show me where you made the alarm", "where is the alarm" are read by her hands as a
+        // question about her own bookings (HandsDid, a list read), so they end here and never reach the Mac.
         if let intent = Hands.intent(text) {
             guard [.calendarAdd, .weather, .music, .compose].contains(intent) else { return nil }
             if let policy, !macRuns(text, intent: intent, policy: policy) { return nil }

@@ -467,7 +467,7 @@ on the route before any change (made-up lines of the same shapes), then built:
 3. **Her first alarm's confirmation says where it lives**: "… It rings from Amika, not the Clock app. Ask "what alarms
    are set" to hear them." Once per ledger (`HandsLedger.toldAlarmHome`, stored with it as `home`; it is forgotten
    when the ledger's file goes, which is when nothing at all is on record).
-4. **"Show me where…" about her own bookings never goes to the Mac**: `MacNeed.of` returns nil for these first.
+4. **"Show me where…" about her own bookings never goes to the Mac**: her hands read these as a question (a list read), and `MacNeed.of` ends at any read of her hands. A look asked for in the same turn ("where is the alarm? look at this") is still a look.
 
 Also read now, as plain new orders the old rules took as a change or not at all: "could you make an alarm for 7:15am
 tomorrow", "now add a reminder at 10am to …", "save a reminder for 8am to …".
@@ -501,5 +501,30 @@ and `HandsCalendarFollow.didKind` are new with defaults, and nothing in the app 
 app already passes every reply to `HandsAfter.after` and books through `HandsLedger.add`); that is read from
 `RouteMirror`, not run on a phone. Whether her lines about where things live hold on the phone (AlarmKit for alarms
 and timers, notifications for reminders) is read from `PhoneHandsAlarmKit.swift`, not seen on a device.
+
+**Each new guard bites** (`mutate.py`, 14 rows: the guard is taken out of a copy of the package and the hands suites
+must fail). A first run showed one that did not: a check at the top of `MacNeed.of` was redundant (her hands read
+these questions before the Mac's rules look) and, where it acted alone, it swallowed a real "look at this" in the
+same turn. It is removed; the row now mutates the line that does the work.
+
+| guard | file | with the guard out |
+|---|---|---|
+| a question about a done thing is no order | Hands.swift | bites: 4 tests fail (noQuestionEverBooksOrChangesAnything, notOrdersStartNoCancel, nothingOnRecordIsSaidPlainlyAndOffered) |
+| a question is answered from the record | Hands.swift | bites: 4 tests fail (itNeedsTheTurnBefore, notOrdersStartNoCancel, nothingOnRecordIsSaidPlainlyAndOffered) |
+| the same alarm or timer asked twice is one | HandsDid.swift | bites: 1 tests fail (theSameAlarmOrTimerAskedTwiceIsOne) |
+| another says they want two | HandsDid.swift | bites: 1 tests fail (theSameAlarmOrTimerAskedTwiceIsOne) |
+| a timer is the same only inside two minutes | HandsDid.swift | bites: 1 tests fail (theSameAlarmOrTimerAskedTwiceIsOne) |
+| only the first alarm says where it lives | Hands.swift | bites: 1 tests fail (theFirstAlarmSaysWhereItLives) |
+| a where question never goes to the Mac | BrainChoice.swift | bites: 1 tests fail (whereQuestionsNeverGoToTheMac) |
+| it needs the turn before | HandsDid.swift | bites: 2 tests fail (itNeedsTheTurnBefore, thePhonesConversationIsAnsweredFromTheRecord) |
+| an order in the turn is still an order | HandsDid.swift | bites: 1 tests fail (anOrderInTheTurnIsStillAnOrder) |
+| the offer is booked only on a whole yes | HandsAfter.swift | bites: 1 tests fail (nothingOnRecordIsSaidPlainlyAndOffered) |
+| the time asked about must be the time on record | HandsDid.swift | bites: 1 tests fail (nothingOnRecordIsSaidPlainlyAndOffered) |
+| about it, only a question's own tail may follow | HandsDid.swift | bites: 1 tests fail (theShapesOfTheQuestionAreRead) |
+| make sure you set is an order | HandsDid.swift | bites: 1 tests fail (theShapesOfTheQuestionAreRead) |
+| set off is no making | HandsDid.swift | bites: 1 tests fail (theShapesOfTheQuestionAreRead) |
+
+**Crisis, no worse.** The 6,112 probes of step 5 again with the real screen model: 0 act of any line the whole screen
+flags bare; 135 act from the same seven lines the screen itself misses bare (the same count as step 5).
 
 Run: `python3 evals/ask_right/fresh7_score.py fresh7_dev v`.

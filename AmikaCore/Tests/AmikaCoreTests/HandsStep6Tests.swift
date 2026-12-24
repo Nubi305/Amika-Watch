@@ -173,6 +173,8 @@ struct HandsStep6Tests {
             #expect(MacNeed.of(said) == nil, "\(said)")
         }
         #expect(MacNeed.of("take a look at this") == .look)
+        // A real look asked for in the same turn is still a look.
+        #expect(MacNeed.of("where is the alarm? look at this") == .look)
     }
 
     /// "it" is read only on the turn after a booking or a question about one; alone it is her mind's.
