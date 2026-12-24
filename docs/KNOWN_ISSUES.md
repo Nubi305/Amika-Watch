@@ -1364,3 +1364,10 @@ real iPhone: not measured there.
   Swift only: the Bridge's hands do not have these forms. The app's side (a wordless message asks; a reminder's
   thing in the next turn replaces the empty one; the carried words screened before the hands) is not compiled or
   run here.
+- **A question about something she did is answered from her record; three things are not** (ask-right step 6): "did
+  you set the alarm", "is it set", "show me where you made the alarm" are answered with what is on record and never
+  book again; the same alarm asked twice is one. Not done: a question about a calendar event gets the plain calendar
+  read; a question about a message gets one fixed line (she opens the sheet, the person sends, and no record of
+  sending exists); "did you do it" with no kind named is read only on the turn right after a booking or a question
+  about one. Look-alike new orders on this worker's unseen lines are done 13 of 15 (held out) and 40 of 45, under the
+  bar of 38 of 40. The app side is not compiled or run on a phone; the reviewer's blind set has not been scored.

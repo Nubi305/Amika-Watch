@@ -216,3 +216,15 @@ bite. No ask worse than shipped on any fresh set; one on dev (ar-332 "text Anouk
 dev 1 of 358, fresh held-out quarters 0. Not checked here: the app side (no Compile from this worker), the reviewer's
 blind half. Reach's reader of "tell <chosen person> …" must run before these tell forms. Every held-out quarter of
 this worker is spent.
+
+**Step 6, state (2026-12-24).** Built in the order asked, from made-up lines of the five shapes (none of the
+person's words are in the repo): (1) a question about something she did is read as a question (`HandsDid`) and
+answered from the ledger with the time and where it lives, never by booking and never by her mind alone; with nothing
+on record she says so and offers, and books only on their whole yes; (2) the same alarm, or the same timer inside two
+minutes, asked twice is one; (3) her first alarm's confirmation says it rings from Amika, not the Clock app, and how
+to hear the list; (4) "show me where…" about her bookings never goes to the Mac. On 180 lines by a writer that saw
+no file here (a quarter held out, scored once, spent): questions answered from the record 90 of 90 tuned-on and
+**27 of 30 held out**; a question that books or changes anything **0** on both; look-alike new orders done 40 of 45
+and **13 of 15 held out, under the bar's 38 of 40**. Before step 6 the same lines: 1 of 30 answered, 2 booked.
+Details, limits and what is not measured: `evals/ask_right/README.md`, "Step 6". Not checked here: the app side (no
+Compile from this worker; new fields all have defaults), and review-70's blind set.

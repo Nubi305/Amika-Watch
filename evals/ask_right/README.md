@@ -443,3 +443,63 @@ For the app (not compiled here): `HandsSlot.turn` takes `timeZone:` (default `.c
 Run: `python3 evals/ask_right/fresh6_score.py fresh6_dev v`; `python3 evals/ask_right/fresh_score.py fresh5_dev`; `python3 evals/ask_right/mutate.py`;
 `python evals/ask_right/crisis_probes.py build P && (cd AmikaCore && ASK_RIGHT_LINES=P swift test --filter
 FreshLinesBenchTests) && MODEL_DIR=… python evals/ask_right/crisis_probes.py score P`.
+
+## Step 6: a question about something she did is a question (the lead's message of 2026-12-24)
+
+From a typed conversation on the phone (build 51): after "Alarm set for tomorrow at 8am", a three-word "did you do
+it" went to her mind (small talk), "did you add the alarm" was read as a new alarm with no time, the same question with
+the time in it booked a second alarm, and "show me where you made the alarm" answered "That needs a Mac". Reproduced
+on the route before any change (made-up lines of the same shapes), then built:
+
+1. **`HandsDid`** reads the question by structure: how the turn opens (did you / have you / is it / did it / where /
+   show me where / are you sure / it's not in my clock app), a verb of making, and what it is about (an alarm, a
+   timer, a reminder, a list, a message, or "it"). Everyday spellings: "u", no question mark, missing apostrophes,
+   one-letter typos of the kind words and the longer verbs. `Hands.ruled` returns the *read* of that kind (never an
+   order), and `Hands.reply` answers from the ledger before anything else reads the turn: "Yes. Your alarm is set for
+   tomorrow at 8am. It rings from Amika on this phone, not the Clock app." With nothing on record: "No, I have no
+   alarm set right now. Tell me the time and I'll set one." With the time in the question and nothing at that time:
+   "Want me to set one for tomorrow at 8am?", booked only on their whole yes in the next turn (`HandsReply.offers`,
+   `HandsAfter`). The reply of a question never carries an action. "It" alone is read only on the turn after a
+   booking or a question about one (`HandsSlot`, `didKind`); alone it stays her mind's.
+2. **The same alarm or timer asked twice is one** (`HandsDid.once`): a second alarm for the same time and name, or a
+   second timer of the same length and name inside two minutes, books nothing and says it is already set. "Another",
+   "a second", "one more" say they want two.
+3. **Her first alarm's confirmation says where it lives**: "… It rings from Amika, not the Clock app. Ask "what alarms
+   are set" to hear them." Once per ledger (`HandsLedger.toldAlarmHome`, stored with it as `home`; it is forgotten
+   when the ledger's file goes, which is when nothing at all is on record).
+4. **"Show me where…" about her own bookings never goes to the Mac**: `MacNeed.of` returns nil for these first.
+
+Also read now, as plain new orders the old rules took as a change or not at all: "could you make an alarm for 7:15am
+tomorrow", "now add a reminder at 10am to …", "save a reminder for 8am to …".
+
+**Lines.** 180 by a writer that saw no file of this repo (120 questions in five families, 60 look-alike orders),
+a quarter per family held out by a seeded shuffle and scored once (`fresh7_score.py`). A question is right when the
+hands answer it, do nothing, and say Yes with what is on record (or No when nothing is).
+
+| set | questions right | a question that books or changes anything | look-alike orders done |
+|---|---|---|---|
+| dev, before step 6 (`f8fc5d63a`) | 1 of 90 | 6 | 37 of 45 |
+| dev, now | 90 of 90 | 0 | 40 of 45 |
+| held-out, before | 1 of 30 | 2 | 12 of 15 |
+| held-out, now (scored once) | 27 of 30 | 0 | 13 of 15 |
+
+No line of either set is worse than before. The orders still missed are ones the rules did not read before either
+("ok set it up, alarm for 7:25am", a typo in the order verb, "need a 35 minute timer started", a question and an
+order in one turn); the lead's bar of 38 of 40 on real orders is not met on these sets (88% on dev, 87% held out).
+The earlier sets are unchanged: `cases_dev` 316 of 358 with 1 wrong, 0 of 102 talk taken, and every fresh set of
+steps 3 to 5 line for line the same.
+
+**Shipped rows changed with the behaviour** (each in the tests, with the reason): alarm confirmation lines in
+`HandsTests`, `HandsRound6Tests` and `HandsRound18Tests` now carry the clause of item 3 (they book into an empty
+ledger); `HandsRound24Tests` had "is my gym alarm still set?" as her mind's, and it is now answered from the record
+(nothing cancelled, no slot).
+
+**Not done, not measured.** A question about a calendar event goes to the calendar read as it did; a message asked
+about gets one fixed line (she opens the sheet and the person sends; no record of sending exists in the package). The
+app is not compiled here: `HandsReply.offers`, `HandsAfter.Step.offered/.offerDeclined`, `HandsLedger.toldAlarmHome`
+and `HandsCalendarFollow.didKind` are new with defaults, and nothing in the app has to change for the behaviour (the
+app already passes every reply to `HandsAfter.after` and books through `HandsLedger.add`); that is read from
+`RouteMirror`, not run on a phone. Whether her lines about where things live hold on the phone (AlarmKit for alarms
+and timers, notifications for reminders) is read from `PhoneHandsAlarmKit.swift`, not seen on a device.
+
+Run: `python3 evals/ask_right/fresh7_score.py fresh7_dev v`.
