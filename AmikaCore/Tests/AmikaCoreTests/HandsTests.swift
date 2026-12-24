@@ -383,7 +383,8 @@ struct HandsBookingTests {
         ]
         for (said, at, line) in cases {
             let r = try #require(reply(said), "\(said)")
-            #expect(r.text == line, "\(said)")
+            // ask-right step 6: the first alarm in a ledger says where her alarms live
+            #expect(r.text == line + " " + HandsDid.alarmHome, "\(said)")
             #expect(booked(r).first?.fireAt == hDate(at).timeIntervalSince1970, "\(said)")
             #expect(booked(r).first?.kind == .alarm)
             #expect(r.ifBookingFails == HandsLine.alarmNotAllowed)
@@ -392,7 +393,7 @@ struct HandsBookingTests {
         #expect(booked(reply("Set an alarm for 7am")).first?.text == "Alarm")
         #expect(Hands.intent("set an alarm") == nil)  // an alarm needs a time or a day (D-422)
         // Weekdays, read as reminders read them (round 2): Tuesday 2026-12-01, so Friday is 2026-12-04.
-        #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
+        #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am. " + HandsDid.alarmHome)
         #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)
         #expect(reply("set an alarm for next week at 7")?.text == HandsTimer.cannotAlarm)
         #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotRepeat)

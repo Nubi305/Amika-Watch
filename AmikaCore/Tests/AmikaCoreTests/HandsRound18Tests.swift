@@ -65,7 +65,7 @@ struct HandsRound18Tests {
     /// The name they give after the time or the duration is kept, as before it.
     @Test func namesAfterTheTimeOrDuration() {
         #expect(booked(reply("set an alarm for 5:45pm for choir"))?.name == "choir")
-        #expect(reply("alarm for 5:45pm for choir")?.text == "Okay. Your choir alarm is set for 5:45pm.")
+        #expect(reply("alarm for 5:45pm for choir")?.text == "Okay. Your choir alarm is set for 5:45pm. " + HandsDid.alarmHome)
         #expect(booked(reply("wake me at six for the gym"))?.name == "gym")
         #expect(booked(reply("timer for twelve minutes for the rice"))?.name == "rice")
         #expect(reply("set a timer for 12 minutes for the rice")?.text == "Okay. Your rice timer for 12 minutes starts now.")

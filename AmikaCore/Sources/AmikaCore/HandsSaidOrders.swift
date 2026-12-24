@@ -6,7 +6,7 @@ import Foundation
 // "set a timer for ..."; "actually never mind the timer" is "cancel the timer". Anything more is left as said.
 
 enum HandsSaidOrders {
-    static let lead = #"^\W*(?:(?:hey|ok|okay|so|just|actually|amika|please|oh|um|uh|alright)\b\W*)*"#
+    static let lead = #"^\W*(?:(?:hey|ok|okay|so|just|actually|amika|please|oh|um|uh|alright|now)\b\W*)*"#
     static let asking = #"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"#
     static let number = #"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?|thirty(?:[ -]five)?|forty(?:[ -]five)?|fifty|sixty|ninety|half an?)"#
     static let length = "(" + number + #"\s*(?:-\s*)?(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)(?:\s+and\s+a\s+half)?)"#
@@ -31,6 +31,9 @@ enum HandsSaidOrders {
         lead + #"(?:turn|switch|shut)\s+off\s+(?:the|my)\s+((?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s+(?:o'clock|fifteen|thirty|forty[ -]five))?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?))\s+one\W*$"#,
         // 7: "I wonder if I have anything Wednesday afternoon" is "do I have anything Wednesday afternoon".
         lead + #"(?:i\s+wonder|i\s+was\s+wondering|i'm\s+wondering|wondering)\s+(?:if|whether)\s+i\s+(?:have|got)\s+(anything|something)\b(.*)$"#,
+        // 8 (ask-right step 6): "could you make an alarm for 7:15am tomorrow", "create a new timer for 5 minutes": a
+        //    new one, made; never a change of one they have ("make" alone reads as a move).
+        lead + #"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|please\s+)?(?:make|create)\s+(?:me\s+)?(an?|another|a\s+new|a\s+second|one\s+more)\s+((?:alarm|timer)\s+(?:for|at|of)\s+\S.*)$"#,
     ]
     static let compiled = patterns.map(HandsPattern.init)
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && wakeWords.regex != nil }
@@ -54,6 +57,9 @@ enum HandsSaidOrders {
         if let m = compiled[4].search(s), let rest = m.group(1), let when = wakeTime(rest) { return "wake me up \(when)" }
         if let m = compiled[5].search(s), let thing = m.group(1) { return "cancel \(thing)" }
         if let m = compiled[6].search(s), let time = m.group(1) { return "turn off the \(time) alarm" }
+        if let m = compiled[8].search(s), let det = m.group(1), let rest = m.group(2) {
+            return "set \(["a", "an"].contains(det) ? det : "another") \(rest)"
+        }
         return text
     }
 }

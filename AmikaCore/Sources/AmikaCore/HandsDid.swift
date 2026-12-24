@@ -91,7 +91,7 @@ public enum HandsDid {
     }
 
     static let split: [String: [String]] = [
-        "u": ["you"], "ya": ["you"], "yu": ["you"], "ur": ["your"], "r": ["are"], "didnt": ["did"], "didn't": ["did"], "did'nt": ["did"],
+        "u": ["you"], "ya": ["you"], "yu": ["you"], "yuo": ["you"], "yoy": ["you"], "yiu": ["you"], "yoi": ["you"], "oyu": ["you"], "ur": ["your"], "r": ["are"], "didnt": ["did"], "didn't": ["did"], "did'nt": ["did"],
         "havent": ["have"], "haven't": ["have"], "hasnt": ["has"], "hasn't": ["has"], "isnt": ["is", "not"], "isn't": ["is", "not"],
         "wasnt": ["was", "not"], "wasn't": ["was", "not"], "arent": ["are", "not"], "aren't": ["are", "not"],
         "wheres": ["where", "is"], "where's": ["where", "is"], "whered": ["where", "did"], "where'd": ["where", "did"],

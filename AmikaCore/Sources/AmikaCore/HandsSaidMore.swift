@@ -98,8 +98,8 @@ enum HandsSaidMore {
 
     // MARK: reminders
 
-    static let remindWord = #"(?:an?|another)\s+(?:quick\s+)?reminder"#
-    static let remindHead = #"(?:(?:set|make|create|add|put\s+in|put|schedule|leave|get|have)(?:\s+me)?(?:\s+up)?\s+"# + remindWord
+    static let remindWord = #"(?:an?|another|a\s+second|a\s+new|one\s+more)\s+(?:quick\s+)?reminder"#
+    static let remindHead = #"(?:(?:set|make|create|add|save|put\s+in|put|schedule|leave|get|have)(?:\s+me)?(?:\s+up)?\s+"# + remindWord
         + #"|reminder|nudge\s+me|ping\s+me|give\s+me\s+a\s+(?:nudge|shout|heads\s+up)|don'?t\s+let\s+me\s+forget|make\s+sure\s+i\s+(?:remember|don'?t\s+forget)|help\s+me\s+remember)"#
     /// A wish for one ("i need a reminder …") is an order only with its when: "i need a reminder that things get
     /// better" is talk.

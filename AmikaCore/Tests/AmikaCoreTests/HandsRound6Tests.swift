@@ -83,8 +83,8 @@ struct HandsRound6Tests {
             let b = try #require(booked(reply(said, at: c)).first, "\(said)")
             #expect(b.fireAt == c.wall(daysAhead: days, hour: hour, minute: minute)!.timeIntervalSince1970, "\(said) at \(c.now)")
         }
-        #expect(reply("wake me at half past six", at: clock(14))?.text == "Okay. Alarm set for tomorrow at 6:30am.")
-        #expect(reply("wake me at eleven", at: clock(9))?.text == "Okay. Alarm set for 11am.")
+        #expect(reply("wake me at half past six", at: clock(14))?.text == "Okay. Alarm set for tomorrow at 6:30am. " + HandsDid.alarmHome)
+        #expect(reply("wake me at eleven", at: clock(9))?.text == "Okay. Alarm set for 11am. " + HandsDid.alarmHome)
     }
 
     /// Their name for a timer or an alarm is kept: in her line, in the list, and to cancel by.
@@ -96,7 +96,7 @@ struct HandsRound6Tests {
         #expect(booked(reply("set a timer for ten minutes")).first?.name == nil)
         #expect(booked(reply("set a 10 minute timer")).first?.name == nil)
         let yoga = booked(reply("set an alarm for yoga at 7am")).first
-        #expect(yoga?.name == "yoga" && reply("set an alarm for yoga at 7am")?.text == "Okay. Your yoga alarm is set for tomorrow at 7am.")
+        #expect(yoga?.name == "yoga" && reply("set an alarm for yoga at 7am")?.text == "Okay. Your yoga alarm is set for tomorrow at 7am. " + HandsDid.alarmHome)
         #expect(booked(reply("set an alarm called piano lesson for 8pm")).first?.name == "piano lesson")
         #expect(booked(reply("set an alarm for 7am")).first?.name == nil)
         #expect(booked(reply("set my wake-up alarm for 7am")).first?.name == nil)

@@ -179,12 +179,16 @@ struct HandsRound24Tests {
         for said in ["should I cancel my alarm", "can I cancel my alarm later", "don't cancel my gym alarm", "I don't want to turn off my alarm",
                      "my brother said to cancel my alarm", "I was going to cancel my alarm", "I almost deleted my alarm",
                      "I cancelled my alarm yesterday", "never turn off my alarm", "I meant to cancel my alarm", "how do I cancel an alarm",
-                     "is my gym alarm still set?", "have you turned off my alarm", "was my alarm cancelled", "have you cancelled my alarm",
+                     "have you turned off my alarm", "was my alarm cancelled", "have you cancelled my alarm",
                      "does my alarm cancel itself"] {
             var app = App(ledger)
             let r = app.say(said)
             #expect(r == nil && app.slot.asked == nil, "\(said): \(r?.text ?? "nil")")
         }
+        // ask-right step 6: "is my gym alarm still set?" is answered from the record (it was her mind's): nothing cancelled, no slot
+        var asked = App(ledger)
+        let still = asked.say("is my gym alarm still set?")
+        #expect(cancelled(still).isEmpty && still?.actions.isEmpty == true && still?.text.hasPrefix("Yes. You have 2 alarms") == true && asked.slot.asked == nil)
         for said in ["cancel my alarm", "could you cancel my gym alarm please", "would you mind turning off my alarm", "please turn my alarm off"] {
             var app = App(ledger)
             #expect(app.say(said)?.asksWhich == .alarm, "\(said)")
