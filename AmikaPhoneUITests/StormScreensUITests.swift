@@ -145,7 +145,7 @@ final class StormScreensUITests: XCTestCase {
         }
         run.tap()
         let report = element(app, "checkupReport")
-        guard poll(until: { report.exists && report.label.contains("summary:") }) else { return missed("checkup", "no-report-in-time") }
+        guard CheckupReading.wait(app, for: "summary:") else { return missed("checkup", "no-report-in-time") }
         // Every line: storm_screens.py names the ones that failed. "Her look: ..." is among them once the checkup has it
         // (claude/v15-one-look). The report holds numbers, the model's name and versions only (CheckupReport).
         for line in report.label.split(separator: "\n") { print("SCREENS-CHECKUP pass=\(Self.pass(env) ?? "-") line=\"\(line)\"") }

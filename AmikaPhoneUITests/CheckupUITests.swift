@@ -41,7 +41,7 @@ final class CheckupUITests: XCTestCase {
         XCTAssertTrue(run.waitForExistence(timeout: 10), "the checkup screen did not open")
         run.tap()
         let report = element(app, "checkupReport")
-        XCTAssertTrue(poll { report.exists && report.label.contains("summary:") }, "no report within 600 s")
+        XCTAssertTrue(CheckupReading.wait(app, for: "summary:"), "no report within 600 s")
         let text = report.label
         for line in text.split(separator: "\n") { print("MEASURE CHECKUP \(line)") }
         XCTAssertTrue(text.hasPrefix("Amika checkup"), text)

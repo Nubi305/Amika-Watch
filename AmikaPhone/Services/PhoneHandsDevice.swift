@@ -136,9 +136,11 @@ final class PhoneHandsDevice: HandsDevice {
         case .alarms: await PhoneHandsAlarms.ask()
         case .location: _ = await PhonePermissions.ask(.location)
         case .locationAlways:
-            let now = await PhonePlaceAccess().requestAlways()
-            // iOS shows its "Change to Always" once, ever: after that nothing comes up, and Settings is the place
-            return state != .whileUsing || now != .whenInUse
+            let access = PhonePlaceAccess()
+            let now = await access.requestAlways()
+            // iOS shows its "Change to Always" once, ever, and may show none with an approximate location (Compile
+            // 51538682094): when nothing came up and it is not Always, Settings is the place
+            return state != .whileUsing || access.promptShown || now == .always
         case .calendars: _ = await PhonePermissions.ask(.calendars)
         case .contacts: _ = await PhonePermissions.ask(.contacts)
         case .reminders: break

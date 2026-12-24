@@ -200,7 +200,7 @@ final class ReleaseProbeUITests: XCTestCase {
         guard run.waitForExistence(timeout: 30) else { XCTFail("checkup: the screen did not open"); return }
         run.tap()
         let report = element(app, "checkupReport")
-        let ended = poll(app) { report.exists && report.label.contains("summary:") }
+        let ended = poll(app) { CheckupReading.look(app, for: "summary:") }
         guard alive(app, "checkup", "run") else { screenshot(app, "probe-checkup-dead"); return }
         XCTAssertTrue(ended, "checkup: no report within 600 s")
         let text = report.label

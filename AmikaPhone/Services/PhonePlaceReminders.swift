@@ -106,8 +106,8 @@ final class PhonePlaceAccess: NSObject, PlaceAccessing, CLLocationManagerDelegat
     static let purposeKey = "PlaceReminders"
     private let manager = CLLocationManager()
     private var waiting: CheckedContinuation<Void, Never>?
-    /// The prompt is showing: the app went inactive after the request.
-    private var promptShown = false
+    /// iOS showed its prompt: the app went inactive after the request.
+    private(set) var promptShown = false
 
     override init() {
         super.init()

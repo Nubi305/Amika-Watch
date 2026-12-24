@@ -42,7 +42,7 @@ final class HandsProofUITests: XCTestCase {
     private func openCheckup(_ app: XCUIApplication) -> Bool {
         SettingsNav.open(.about, in: app)
         let link = element(app, "checkupLink")
-        guard Reach.element(link, in: app, drags: 40, below: { true }) else { XCTFail("no Run her checkup"); return false }
+        guard CheckupReading.reach(link, in: app) else { XCTFail("no Run her checkup"); return false }
         link.tap()
         return true
     }
@@ -51,15 +51,10 @@ final class HandsProofUITests: XCTestCase {
     private func run(_ app: XCUIApplication, _ name: String) -> [String] {
         guard openCheckup(app) else { return [] }
         let button = element(app, "handsRun")
-        guard Reach.element(button, in: app, drags: 40, below: { true }) else { XCTFail("no Test Her Hands"); return [] }
+        guard CheckupReading.reach(button, in: app) else { XCTFail("no Test Her Hands"); return [] }
         button.tap()
         let report = element(app, "checkupReport")
-        XCTAssertTrue(poll {
-            if report.exists && report.label.contains("made-up items left behind") { return true }
-            // the report is under the rows, in a lazy list
-            if element(app, "handsRun").exists || element(app, "hands.left").exists { Reach.drag(app, up: true) }
-            return false
-        }, "\(name): no report within 600 s")
+        XCTAssertTrue(CheckupReading.wait(app, for: "made-up items left behind"), "\(name): no report within 600 s")
         let rows = report.label.split(separator: "\n").map(String.init).filter { $0.hasPrefix("her hands") }
         for row in rows { print("MEASURE HANDS \(name) | \(row)") }
         XCTAssertEqual(rows.count, Self.abilities.count + 1, "\(name): \(rows)")
@@ -75,22 +70,65 @@ final class HandsProofUITests: XCTestCase {
     private func tapLine(_ permission: String, in app: XCUIApplication, answer labels: [String]) {
         let line = element(app, "hands.permission.\(permission)")
         guard Reach.element(line, in: app, drags: 20) else { return XCTFail("no line for \(permission)") }
+        let before = line.label
         line.tap()
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         guard alert.waitForExistence(timeout: 20) else { return print("MEASURE HANDS no prompt for \(permission): \(line.label)") }
         print("MEASURE HANDS prompt for \(permission): \(alert.label) \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
-        for label in labels where alert.buttons[label].exists {
-            alert.buttons[label].tap()
-            break
+        press(labels, on: alert)
+        // Contacts ask twice (Continue, then which to share); the line reads the new state once iOS has the last answer.
+        let settled = poll {
+            if alert.exists { press(labels, on: alert); return false }
+            return line.exists && line.label != before
         }
-        _ = poll { !alert.exists }
         print("MEASURE HANDS line \(permission): \(line.label)")
+        XCTAssertTrue(settled, "\(permission): the line stayed \(before)")
+    }
+
+    /// The first of `labels` the alert has a button for. By its beginning: "Share All 6 Contacts" has a count in it.
+    private func press(_ labels: [String], on alert: XCUIElement) {
+        for label in labels {
+            let button = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+            if button.exists, button.isHittable { return button.tap() }
+        }
+    }
+
+    /// iOS may show no "Change to Always" (with an approximate location it showed none: Compile 51538682094): the line's
+    /// tap then opens Amika's page in Settings, and Always and Precise Location are set there, as a person would.
+    private func alwaysInSettings(_ app: XCUIApplication) {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        guard settings.wait(for: .runningForeground, timeout: 60) else {
+            return XCTFail("Location always: no prompt, and its tap did not open Settings")
+        }
+        func said(_ what: String) {
+            let texts = settings.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map { $0.label }.filter { !$0.isEmpty }
+            XCTFail("Settings: \(what); on screen: \(texts)")
+        }
+        func row(_ name: String) -> XCUIElement {
+            settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND (elementType == %lu OR elementType == %lu)",
+                name, XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
+        }
+        let location = row("Location")
+        guard location.waitForExistence(timeout: 60) else { return said("no Location row") }
+        location.tap()
+        let always = row("Always")
+        guard always.waitForExistence(timeout: 60) else { return said("no Always row") }
+        always.tap()
+        let precise = settings.switches["Precise Location"].firstMatch
+        guard precise.waitForExistence(timeout: 60) else { return said("no Precise Location switch") }
+        if (precise.value as? String) != "1" {
+            let knob = precise.switches.firstMatch
+            (knob.exists ? knob : precise).tap()
+        }
+        if !poll({ (precise.value as? String) == "1" }) { said("Precise Location stayed off") }
+        print("MEASURE HANDS Always and Precise Location set in Settings")
+        app.activate()
     }
 
     private func openAbilities(_ app: XCUIApplication) -> Bool {
         SettingsNav.open(.mind, in: app)
         let link = element(app, "settings.agentTools")
-        guard Reach.element(link, in: app, drags: 40, below: { true }) else { XCTFail("no What she can do"); return false }
+        guard CheckupReading.reach(link, in: app) else { XCTFail("no What she can do"); return false }
         link.tap()
         return true
     }
@@ -105,13 +143,13 @@ final class HandsProofUITests: XCTestCase {
         reset(XCUIApplication())
         let app = launch([])
         guard openAbilities(app) else { return }
-        let allow = ["Allow Full Access", "Allow While Using App", "Change to Always Allow", "Share All Contacts", "Continue", "Allow", "OK"]
+        let allow = ["Allow Full Access", "Allow While Using App", "Change to Always Allow", "Share All", "Continue", "Allow", "OK"]
         for permission in ["notifications", "alarms", "location", "locationAlways", "calendars", "contacts"] {
             tapLine(permission, in: app, answer: allow)
-            // contacts ask twice (Continue, then which to share)
-            let second = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-            if permission == "contacts", second.waitForExistence(timeout: 5) {
-                for label in allow where second.buttons[label].exists { second.buttons[label].tap(); break }
+            if permission == "locationAlways", !element(app, "hands.permission.locationAlways").label.contains("Allowed.") {
+                alwaysInSettings(app)
+                // iOS can end an app whose permission changes in Settings: it is back at Home then
+                if !element(app, "hands.permission.calendars").waitForExistence(timeout: 20), !openAbilities(app) { return }
             }
         }
         app.terminate()
@@ -157,9 +195,13 @@ final class HandsProofUITests: XCTestCase {
             guard openCheckup(app) else { continue }
             if size == Self.sizes[0] {  // the rows are kept: one run is enough for every size
                 let button = element(app, "handsRun")
-                XCTAssertTrue(Reach.element(button, in: app, drags: 40, below: { true }))
+                XCTAssertTrue(CheckupReading.reach(button, in: app))
                 button.tap()
-                _ = poll { element(app, "handsRun").exists }
+                XCTAssertTrue(CheckupReading.wait(app, for: "made-up items left behind"), "no rows within 600 s")
+                app.terminate()  // opened again below, at the top of the list
+                app.launchArguments.removeAll { $0 == "-AmikaUITestResetCaches" }
+                app.launch()
+                guard openCheckup(app) else { continue }
             }
             let width = app.windows.firstMatch.frame.width
             for ability in Self.abilities {
