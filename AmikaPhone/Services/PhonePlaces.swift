@@ -57,23 +57,25 @@ enum PhonePlaces {
         func meters(_ item: MKMapItem) -> Double {
             here.distance(from: item.location)  // iOS 26: MKMapItem.location (MKPlacemark is deprecated)
         }
-        let radius = ask.kind == .near ? HandsPlaces.nearMeters : HandsPlaces.routeMeters
-        let region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
+        func around(_ radius: Double) -> MKCoordinateRegion {
+            MKCoordinateRegion(center: here.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
+        }
+        let region = around(ask.kind == .near ? HandsPlaces.nearMeters : HandsPlaces.routeMeters)
         switch ask.kind {
         case .near:
             return .near(try await search(ask.what, .pointOfInterest, in: region).map { PlaceFound(name: $0.name ?? "", meters: meters($0)) })
         case .route:
-            // The nearest place by that name ("the airport": the closest airport). With addresses in the search Maps may
-            // give none in reach where there are places (Compile 51562499848: a "coffee" near them, and no way to one),
-            // so places alone are asked for before she says there is nothing.
-            func nearest(_ types: MKLocalSearch.ResultType) async throws -> MKMapItem? {
+            // The nearest place by that name ("the airport": the closest airport). Over the whole reach Maps may give none
+            // where there are some near them, with addresses in the search or without (Compiles 51562499848, 51585095433:
+            // a "coffee" near them, and no way to one). So the search the near ask makes comes before "nothing".
+            func nearest(_ types: MKLocalSearch.ResultType, in area: MKCoordinateRegion) async throws -> MKMapItem? {
                 do {
-                    return try await search(ask.what, types, in: region).filter { meters($0) <= HandsPlaces.routeMeters }
+                    return try await search(ask.what, types, in: area).filter { meters($0) <= HandsPlaces.routeMeters }
                         .min { meters($0) < meters($1) }
                 } catch HandsFailure.nothingFound { return nil }
             }
-            var found = try await nearest([.pointOfInterest, .address])
-            if found == nil { found = try await nearest(.pointOfInterest) }
+            var found = try await nearest([.pointOfInterest, .address], in: region)
+            if found == nil { found = try await nearest(.pointOfInterest, in: around(HandsPlaces.nearMeters)) }
             guard let target = found else { throw HandsFailure.nothingFound }
             return await route(ask, from: here, to: target)
         }

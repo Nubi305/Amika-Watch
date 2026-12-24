@@ -17,7 +17,7 @@ final class EventKitCalendarSource: CalendarEventSource, @unchecked Sendable {
     let store = EKEventStore()
 
     var access: CalendarAccess {
-        switch EKEventStore.authorizationStatus(for: .event) {
+        switch PhoneCalendarAccess.status {
         case .notDetermined: .notDetermined
         case .fullAccess: .granted
         default: .denied  // denied, restricted, write-only: we cannot read
@@ -41,7 +41,7 @@ final class EventKitCalendarSource: CalendarEventSource, @unchecked Sendable {
     }
 
     func requestAccess() async -> Bool {
-        (try? await store.requestFullAccessToEvents()) ?? false
+        PhoneCalendarAccess.heard(try? await store.requestFullAccessToEvents())
     }
 }
 

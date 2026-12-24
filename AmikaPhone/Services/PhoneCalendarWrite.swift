@@ -16,8 +16,8 @@ import AmikaCore
 extension EventKitCalendarSource {
     /// Saves the event; nil when iOS saved it, else her line for why not.
     func add(_ draft: CalendarDraft) async -> String? {
-        if EKEventStore.authorizationStatus(for: .event) == .notDetermined { _ = await requestAccess() }
-        let status = EKEventStore.authorizationStatus(for: .event)
+        if PhoneCalendarAccess.status == .notDetermined { _ = await requestAccess() }
+        let status = PhoneCalendarAccess.status
         guard status == .fullAccess || status == .writeOnly else { return HandsCalendarAdd.notAllowed }
         // off the main thread (the save is synchronous); no answer in time: it may still be saved, and she says that
         let saved = await OffMain.read(within: AwaitBound.personalRead) { [refusal = HandsRefusal.current] in self.save(draft, noting: refusal) }
@@ -30,7 +30,7 @@ extension EventKitCalendarSource {
 
     /// her-skills: moves or takes off the one event she read back; nil when iOS did it, else her line for why not.
     func change(_ change: CalendarChange) async -> String? {
-        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return HandsCalendarChange.notAllowed }
+        guard PhoneCalendarAccess.status == .fullAccess else { return HandsCalendarChange.notAllowed }
         guard let failed = await OffMain.read(within: AwaitBound.personalRead, { self.make(change) }) else {
             return HandsCalendarChange.unconfirmed
         }

@@ -332,3 +332,10 @@ Compile 51562499848 (587d5233c, third try, iOS simulator): with permissions gran
 3. openSettingsURLString opened Settings at its top, not at Amika's page. Apps > Amika > Location worked, so the lines name that way. Not tried on a real iPhone.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-hands-22007 EventKit's status can stay 'never asked' in the process that asked, after Allow too; drive time falls back to the near s
+Compile 51585095433 (3db8ba30a, iOS simulator): after "Allow Full Access" the calendar line stayed "Not asked yet" for 600 s; the next launch read it right. The refused case (F-hands-22006) passed. Every check of hers now goes by PhoneCalendarAccess.status, which keeps iOS's answer to the question for as long as iOS's own status still says never asked. Not known: whether a real iPhone does this.
+Drive time failed again with places alone searched over 200 km, so that fix of F-hands-22006 was not enough; now the 10 km search of the near ask, which passed in every run, comes before "nothing".
+Settings opened at its top page on a second tap too. testD (text sizes) did not finish in 11 minutes.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->

@@ -39,12 +39,12 @@ enum PhonePermissions {
                 return granted ? .allowed : .refused
             }
         case .calendars:
-            switch EKEventStore.authorizationStatus(for: .event) {
+            switch PhoneCalendarAccess.status {
             case .fullAccess: return .allowed
             case .denied, .restricted, .writeOnly: return .refused
             default:
                 let store = EKEventStore()  // kept until iOS has the answer
-                let granted = (try? await store.requestFullAccessToEvents()) ?? false
+                let granted = PhoneCalendarAccess.heard(try? await store.requestFullAccessToEvents())
                 withExtendedLifetime(store) {}
                 return granted ? .allowed : .refused
             }

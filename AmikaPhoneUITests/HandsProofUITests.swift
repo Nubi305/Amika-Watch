@@ -180,9 +180,8 @@ final class HandsProofUITests: XCTestCase {
                 if !element(app, "hands.permission.calendars").waitForExistence(timeout: 20), !openAbilities(app) { return }
             }
         }
-        app.terminate()
-        let again = launch([])
-        for row in run(again, "granted") where !row.contains("made-up items left behind") {
+        // in the same process, as a person does: what they just allowed must work before any relaunch
+        for row in run(app, "granted") where !row.contains("made-up items left behind") {
             if row.contains("message draft"), row.contains("Messages is not set up on this iPhone") { continue }
             XCTAssertTrue(row.contains(": done and read back") && row.hasSuffix(" PASS"), row)
         }
@@ -219,6 +218,8 @@ final class HandsProofUITests: XCTestCase {
     /// The rows at every text size: each is reached, whole inside the screen's width, with its words in it.
     func testDRowsAtEveryTextSize() {
         for size in Self.sizes {
+            let started = Date()
+            defer { print("MEASURE HANDS rows at \(size): \(Int(Date().timeIntervalSince(started))) s") }
             let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"], reset: size == Self.sizes[0])
             guard openCheckup(app) else { continue }
             if size == Self.sizes[0] {  // the rows are kept: one run is enough for every size

@@ -480,17 +480,18 @@ struct HandsWiringTests {
         #expect(before.lowerBound < run.lowerBound)
     }
 
-    @Test("What Compile 51562499848 found: a refusal iOS still calls never asked, a way to no place, Settings at its top")
+    @Test("What Compile 51562499848 found: an answer iOS still calls never asked, a way to no place, Settings at its top")
     func onTheSimulator() throws {
-        let device = try source("AmikaPhone/Services/PhoneHandsDevice.swift")
-        for name in ["calendars", "contacts"] {
-            #expect(device.contains("if await PhonePermissions.ask(.\(name)) == .refused { refusedNow.insert(.\(name)) }"))
+        #expect(try source("AmikaPhone/Services/PhoneCalendarAccess.swift").contains("guard now == .notDetermined, let answer = told.answer else { return now }"))
+        // every other file goes by it: none reads EventKit's own status, or asks past the place that keeps the answer
+        for name in ["DayContextRelay", "PhoneCalendarWrite", "PhonePermissions", "PhoneHandsDevice"] {
+            let text = try source("AmikaPhone/Services/\(name).swift")
+            #expect(text.contains("PhoneCalendarAccess.status"), "\(name)")
+            #expect(!text.contains("EKEventStore.authorizationStatus"), "\(name)")
+            #expect(text.components(separatedBy: "requestFullAccessToEvents").count
+                == text.components(separatedBy: "PhoneCalendarAccess.heard(try? await store.requestFullAccessToEvents())").count, "\(name)")
         }
-        // the made-up states of a UI test still win, and iOS's own later answer does too
-        let told = try #require(device.range(of: "for p in refusedNow where states[p] == .notAsked { states[p] = .refused }"))
-        let made = try #require(device.range(of: "states.merge(PhoneHandsSeam.states)"))
-        #expect(told.lowerBound < made.lowerBound)
-        #expect(try source("AmikaPhone/Services/PhonePlaces.swift").contains("if found == nil { found = try await nearest(.pointOfInterest) }"))
+        #expect(try source("AmikaPhone/Services/PhonePlaces.swift").contains("found = try await nearest(.pointOfInterest, in: around(HandsPlaces.nearMeters))"))
         for (permission, state) in [(HandsPermission.contacts, HandsPermissionState.refused), (.locationAlways, .whileUsing), (.locationAlways, .approximate)] {
             #expect(permission.line(state).contains("Apps, Amika"), "\(permission) \(state): the way there, for when iOS opens Settings at its top")
         }
