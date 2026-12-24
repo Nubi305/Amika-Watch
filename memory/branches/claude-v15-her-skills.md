@@ -319,3 +319,8 @@ Full core `swift test` on this Linux PC took 709.9 s, 846.9 s and 854.6 s (5,885
 `rsync` is not available here: `/bin/bash: line 22: rsync: command not found`. Sync the warm copy with a cp loop over `git diff --name-only HEAD` plus untracked files instead.
 
 <!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4415 tool"],"by":["claude-code"]} -->
+
+## F-place-reminders-22000 iOS shows no Always prompt after While Using when NSLocationDefaultAccuracyReduced is true
+Compile 51550877693 (iOS 26.2 simulator): location allowed While Using through Amika's approximate prompt, then requestAlwaysAuthorization showed no prompt. A search summary of Apple forum thread 845158 reports the same on iOS 26.6.1 and the 26.4 simulator, and that without the key in AmikaPhone/Info.plist the prompt comes; the thread itself could not be opened (HTTP 429). Not checked on a real iPhone. The Location always line in What she can do opens Settings when no prompt came. The key stays (D-3910); dropping it is the lead's decision.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
