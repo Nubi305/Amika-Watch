@@ -430,3 +430,14 @@ Recording the brain's memory tests only writes calls named in the op list in too
 Method: git worktree add -q --detach <dir> HEAD (unverified) in the repo, then symlink `amika-watch-bridge/.venv` into that worktree and run the failing tests there with `.venv/bin/python -m pytest -q -p no:cacheprovider`. Here the 6 Bridge tests failed in 1.84 s on the base, and the lint scripts failed the same way. Remove it afterwards with `git worktree remove --force`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7474 agent","87e2473a:L7483 agent","87e2473a:L7484 tool"],"by":["claude-code"]} -->
+
+## D-54326 What do you know about me? is answered in code, word for word; her mind is not asked
+MemoryKnows.spoken / knows.spoken build the answer from what she knows; little or nothing known is said so, with one question. Never on a care turn. Rejected: a stricter prompt note (tried, invented anyway).
+Why: The 4B model, given the right lines in its prompt, still said things nobody told it (You like manga).
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-memory-54309 Knowledge sorting misses the .85 right-kind bar on unseen talk
+First sight on six blind sets: .609, .846, .423, .414, .60, .522; blind4, never tuned on, .696 on the final rules. A 4B model as the sorter: 19 of 30 told lines right, at least 6 noise lines taken, so the learning call is off in the app. docs/MEMORY_MAX.md.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
