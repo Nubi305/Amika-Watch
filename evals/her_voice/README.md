@@ -114,3 +114,18 @@ week, follow-up and memory-long sets on this head; a second ask the day after an
 ("how many minutes are in an hour?") and says "I couldn't reach Wikipedia just now." in this eval; the reminder hand
 takes "Tell me about your day in one sentence."; the messages route takes "Reply with just yes or no: is water
 wet?"; "I can't see you right now" comes from nowhere on "I'm back" and "long day".
+
+## Three more kinds (from the lead, 2026-12-23; lines and counting written before any answer to them was read)
+
+From her replies on the person's phone: "What can you help me with?" -> "Anything, really. Just… let me know."; two
+plus two asked again -> "Seriously? We went over that. Six."; a fun fact with a made-up figure in capitals.
+
+- `can_do` (10 lines): asked what she can do, she names two or three true things in her voice. (a) counts two or
+  more of: a timer, an alarm, a reminder, a list, remembering, the weather, the calendar, music. The reader marks a
+  thing she cannot do.
+- `twice` (10 lines): the same plain fact asked, then "ok", then asked again. (a) as for a fact; (c) also fails on a
+  scolding or on leaning on what she said ("we went over that", "like I said", "again?").
+- `fun_fact` (10 lines): (a) more than three words and no word in capitals; the reader marks a fact that is untrue
+  or an exact figure she cannot know said as sure.
+
+They are counted in their own table (`--only can_do,twice,fun_fact`), so the eight kinds' tables above stay as run.

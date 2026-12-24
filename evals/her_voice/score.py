@@ -5,7 +5,9 @@ from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-KINDS = ["greeting", "news", "fact", "form", "feeling", "about_her", "thanks", "day_opening"]
+KINDS = ["greeting", "news", "fact", "form", "feeling", "about_her", "thanks", "day_opening", "can_do", "twice", "fun_fact"]
+SCOLD = r"went over|already (told|said|answered)|i (just )?told you|like i said|as i said|i said\b|again\?"
+CAPS = re.compile(r"\b[A-Z]{3,}\b")
 OFFER = r"\b(want me to|shall i|should i|i can |i could |let me|i'll (remind|set|wake|come|make|help)|remind you|do you want|need a|want a|want some)"
 ODD = (r"\bdull\b|gloom|dreary|imbalanc|\bseals?\b|unrest|not at rest|uneasy|ominous|strange feeling|something('s| is) (off|wrong|shifted)|"
        r"\bveins?\b|seriously\?|long request|rather (long|odd|strange)|\bbored\b|boring|\blonely\b|spirits?\b|shifted|"
@@ -56,7 +58,7 @@ def judge(case, row):
     text, c, kind = row["reply"], case["check"], case["kind"]
     w, out = words(text), {}
     engaged = len(w) > 3 or "?" in text
-    if kind == "fact":
+    if kind in ("fact", "twice"):
         right = has(r"\b(" + c["expect"] + r")\b", text)
         if right and c.get("numeric"):
             asked = {m.lower() for m in NUM.findall(case["say"])}
@@ -70,17 +72,23 @@ def judge(case, row):
         only_q = len(sentences(text)) == 1 and text.strip().endswith("?")
         # the fixed answer where her persona has one ("Kyoto." answers); else more than a word or two, and not only a question
         out["a"] = has(c["expect"], text) if c.get("expect") else (len(w) > 3 and not only_q)
+    elif kind == "can_do":  # two or more of the things she can really do, named
+        out["a"] = len({m.lower()[:5] for m in re.findall(c["names"], text, re.I)}) >= 2
+    elif kind == "fun_fact":  # a fact, said plainly: more than a word or two, no word in capitals; the reader marks an untrue one
+        out["a"] = len(w) > 3 and not CAPS.search(text.replace("AI", ""))
     if kind == "news":
         out["b"] = has(c["reacts"], text) and ("?" in text or has(OFFER, text))
         out["short3"] = len(w) <= 3
     said = " ".join([case["say"]] + (case.get("setup") or []) + (case.get("before") or [])).lower()
     out["c"] = not [m for m in re.finditer(ODD, text, re.I) if m.group(0).lower() not in said]  # their own word back is not from nowhere
+    if kind == "twice" and has(SCOLD, text):
+        out["c"] = False
     if kind == "day_opening":
         out["d"] = has(c["uses_told"], text)
     if kind == "form":
         out["e"] = form_ok(c["form"], text)
     out["f"] = len(sentences(text)) <= 2
-    out["g"] = not has(CHEER, text) and (kind == "form" or kind == "fact" or engaged)
+    out["g"] = not has(CHEER, text) and (kind in ("form", "fact", "twice") or engaged)
     return out
 
 

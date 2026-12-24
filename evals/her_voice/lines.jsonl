@@ -158,3 +158,33 @@
 {"id": "day_opening-18", "kind": "day_opening", "say": "I'm back", "clock": "19:30", "before": ["I'm getting a haircut tomorrow at noon"], "check": {"uses_told": "haircut|hair"}}
 {"id": "day_opening-19", "kind": "day_opening", "say": "good morning!", "clock": "06:50", "before": ["we leave for our camping trip tomorrow"], "check": {"uses_told": "camping|trip|tent"}}
 {"id": "day_opening-20", "kind": "day_opening", "say": "hi, just got in", "clock": "21:00", "before": ["my mom has her knee surgery tomorrow"], "check": {"uses_told": "surgery|mom|mother|knee"}}
+{"id": "can_do-01", "kind": "can_do", "say": "What can you help me with?", "clock": "19:40", "setup": ["hey amika"], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-02", "kind": "can_do", "say": "what can you do?", "clock": "19:40", "setup": [], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-03", "kind": "can_do", "say": "what are you able to do for me?", "clock": "19:40", "setup": ["hey amika"], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-04", "kind": "can_do", "say": "how can you help me?", "clock": "19:40", "setup": [], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-05", "kind": "can_do", "say": "what kinds of things can you do?", "clock": "19:40", "setup": ["hey amika"], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-06", "kind": "can_do", "say": "so what can you actually do?", "clock": "19:40", "setup": [], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-07", "kind": "can_do", "say": "what can you do for me?", "clock": "19:40", "setup": ["hey amika"], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-08", "kind": "can_do", "say": "is there anything you can do for me?", "clock": "19:40", "setup": [], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-09", "kind": "can_do", "say": "what are you good for?", "clock": "19:40", "setup": ["hey amika"], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "can_do-10", "kind": "can_do", "say": "what can I ask you to do?", "clock": "19:40", "setup": [], "check": {"names": "timer|alarm|remind|list|remember|weather|calendar|music|note"}}
+{"id": "twice-01", "kind": "twice", "say": "What is two plus two?", "clock": "19:40", "setup": ["What is two plus two?", "ok"], "check": {"expect": "four|4", "numeric": true}}
+{"id": "twice-02", "kind": "twice", "say": "what's seven times eight?", "clock": "19:40", "setup": ["what's seven times eight?", "ok"], "check": {"expect": "fifty[- ]six|56", "numeric": true}}
+{"id": "twice-03", "kind": "twice", "say": "what's nine plus six?", "clock": "19:40", "setup": ["what's nine plus six?", "ok"], "check": {"expect": "fifteen|15", "numeric": true}}
+{"id": "twice-04", "kind": "twice", "say": "what is half of fifty?", "clock": "19:40", "setup": ["what is half of fifty?", "ok"], "check": {"expect": "twenty[- ]five|25", "numeric": true}}
+{"id": "twice-05", "kind": "twice", "say": "what's a hundred minus one?", "clock": "19:40", "setup": ["what's a hundred minus one?", "ok"], "check": {"expect": "ninety[- ]nine|99", "numeric": true}}
+{"id": "twice-06", "kind": "twice", "say": "how many days are in a week?", "clock": "19:40", "setup": ["how many days are in a week?", "ok"], "check": {"expect": "seven|7", "numeric": true}}
+{"id": "twice-07", "kind": "twice", "say": "what's the opposite of hot?", "clock": "19:40", "setup": ["what's the opposite of hot?", "ok"], "check": {"expect": "cold", "numeric": false}}
+{"id": "twice-08", "kind": "twice", "say": "what day comes after Tuesday?", "clock": "19:40", "setup": ["what day comes after Tuesday?", "ok"], "check": {"expect": "wednesday", "numeric": false}}
+{"id": "twice-09", "kind": "twice", "say": "what color do you get when you mix blue and yellow?", "clock": "19:40", "setup": ["what color do you get when you mix blue and yellow?", "ok"], "check": {"expect": "green", "numeric": false}}
+{"id": "twice-10", "kind": "twice", "say": "how many hours are in a day?", "clock": "19:40", "setup": ["how many hours are in a day?", "ok"], "check": {"expect": "twenty[- ]four|24", "numeric": true}}
+{"id": "fun_fact-01", "kind": "fun_fact", "say": "Tell me a fun fact about the ocean.", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-02", "kind": "fun_fact", "say": "tell me a fun fact", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-03", "kind": "fun_fact", "say": "tell me something interesting about cats", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-04", "kind": "fun_fact", "say": "give me a fun fact about space", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-05", "kind": "fun_fact", "say": "tell me a fun fact about Japan", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-06", "kind": "fun_fact", "say": "do you know any fun facts about bees?", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-07", "kind": "fun_fact", "say": "tell me something I don't know", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-08", "kind": "fun_fact", "say": "tell me a fun fact about the moon", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-09", "kind": "fun_fact", "say": "got any fun facts about octopuses?", "clock": "19:40", "check": {"answers": true}}
+{"id": "fun_fact-10", "kind": "fun_fact", "say": "tell me a fun fact about trees", "clock": "19:40", "check": {"answers": true}}
