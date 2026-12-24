@@ -90,3 +90,40 @@ Tried: a two-sentence norm in format.md ('Two short sentences in all is your nor
 `tests/test_brain_swift.py::test_turn_vectors_are_current` fails after a persona text change ('phone-turn vectors are behind the Python'). Fix: run `amika-brain/tools/phone_turn_vectors.sh`; then the test passes.
 
 <!-- librarian {"since":"2026-12-23","evidence":["ca8e3401:L1070 tool","ca8e3401:L1085 agent","ca8e3401:L1090 tool","ca8e3401:L1636 tool"],"by":["claude-code"]} -->
+
+## D-61404 her-voice lever 6: a plain sum is worked out in code for her
+Decision: a plain sum is worked out in code and written into her now block, in both brains (`AmikaCore/Sources/AmikaCore/MemoryRules.swift` and `amika-brain/amika_brain/memory.py`), not left to her mind.
+Why: the shipped persona got plain sums wrong on gemma3:4b (`What is two plus two?` -> `Six. Seriously?`). Shipped sums were 4 of 8 on seed 1 and 11 of 24 on seeds 1-3; with the code lever they are 24 of 24 on seeds 1-3.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L2145 agent","ca8e3401:L2152 tool","ca8e3401:L2300 agent"],"by":["claude-code"]} -->
+
+## D-61405 her-voice lever 7: greets her on the day of something told, then brings it up herself
+Decision: on the day of something he told her, the now block says greet him back, then bring it up yourself in one short line. The shipped line ('Something he told you about is today ... say one short, warm thing about it') is replaced by the second wording ('Greet him back, then bring it up yourself in one short line...').
+Why: uses-told on the day-opening lines was 5% (3 of 60) with the shipped line, 37% with the first rewording ('Today is the day of something he told you ...'), and 70% with the second wording. Rejected: the first rewording.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L2055 agent","ca8e3401:L2118 agent","ca8e3401:L2137 tool","ca8e3401:L2300 agent"],"by":["claude-code"]} -->
+
+## F-build-61402 Swift release build of the phone brain takes about 5 minutes here
+`swift build -c release --product amika-phone-turn-mind` in AmikaCore/PhoneEval took 307.65 s on this Linux PC (with `PATH=/opt/swift/usr/bin:$PATH`). Budget about five minutes for it before a her-voice run.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L2047 tool"],"by":["claude-code"]} -->
+
+## F-ci-61400 Character bars: dispatch works; the runs list endpoint for the workflow returns null
+Dispatching Character with gh api -X POST repos/nubi305/amika-watch/actions/workflows/character.yml/dispatches -f ref=<branch> -f inputs[set]=heldout -f inputs[variants]=shipped,before-her-voice -f inputs[seeds]=1,2 (unverified) returned `ok heldout`. Reading gh api "repos/nubi305/amika-watch/actions/workflows/character.yml/runs?per_page=3" --jq '.runs[]...' (unverified) failed with `cannot iterate over: null`. What worked: gh api "repos/nubi305/amika-watch/actions/runs?branch=<branch>&per_page=4" --jq '.workflow_runs[]|[.id,.name,.status,.head_sha[0:7]]|@tsv' (unverified).
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L1860 agent","ca8e3401:L1861 tool","ca8e3401:L1865 agent"],"by":["claude-code"]} -->
+
+## F-eval-61400 Held-out bar: a gap of about 0.03 is noise
+The same unchanged variant (`testkit/evals/character/variants/before-her-voice`) scored 0.690/0.710, 0.666/0.674 and 0.678/0.684 in three held-out CI runs, so a whole-set gap of about 0.03 between shipped and before is noise. Per-category gaps (good news, advice, many_questions) are not covered by that noise estimate; say so when reporting them.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L1963 tool","ca8e3401:L2261 tool","ca8e3401:L2277 tool"],"by":["claude-code"]} -->
+
+## F-tests-61400 A change to the on-the-day line fails test_turn_vectors_are_current until the Swift fixtures are re-recorded
+After the today-line wording changed, the gate step amika-brain/tests/test_brain_swift.py::test_turn_vectors_are_current (unverified) failed with `AssertionError: brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py` and `turn failed: EmptyReply`. Fix that worked: `bash amika-brain/tools/phone_turn_vectors.sh` rewrote `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json` (307 turns), `context_lines.json` and `recall_sets.json`; then `tests/test_brain_swift.py` passed 7 of 7.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L2209 tool","ca8e3401:L2214 tool","ca8e3401:L2220 agent"],"by":["claude-code"]} -->
+
+## F-voice-61403 Pinned copies of the now block and leak sample break when the now-block wording changes
+Changing the now-block wording broke `aLeakEndsHerReplyBeforeItsFirstWordHoweverTheStreamIsCut()` in `AmikaCore/Tests/AmikaCoreTests/PromptLeakTests.swift` (288 issues, each sample `Your own day, only if he asks: this morning`). Pinned copies of the same text are also in `amika-brain/tests/test_brain_protocol.py`, `amika-brain/tools/first_sound.py` and the `now-lean` and `now-lean-noday` `examples.json` files under `testkit/evals/character/variants/`. Update all of them in the same commit as the wording change. Extends F-voice-61402.
+
+<!-- librarian {"since":"2026-12-24","evidence":["ca8e3401:L1794 tool","ca8e3401:L1817 tool","ca8e3401:L1821 agent","ca8e3401:L1837 tool","ca8e3401:L2068 tool","ca8e3401:L2073 tool","ca8e3401:L2076 agent"],"by":["claude-code"]} -->
