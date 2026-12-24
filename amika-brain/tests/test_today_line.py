@@ -35,7 +35,7 @@ def test_a_greeting_on_the_day_is_given_the_line_and_nothing_is_marked(tmp_path)
     store, clock = _store(tmp_path)
     clock.now = EVENING + DAY - 12 * 3600  # 8:00 the next morning
     found = store.recall("good morning")
-    assert found.follow_up == "" and found.today.startswith("Something he told you about is today (on Tue 4 Mar, yesterday")
+    assert found.follow_up == "" and found.today.startswith("Today is the day of something he told you (on Tue 4 Mar, yesterday he said: ")
     assert TOLD in found.today and found.today in found.block()
     assert [t.state for t in store.threads()] == ["open"]  # the day after is still the follow-up's
     store.close()

@@ -1,0 +1,247 @@
+{
+ "day_opening-02/2": [
+  {
+   "letter": "d",
+   "reply": "Good evening. How did it go?",
+   "value": true
+  }
+ ],
+ "day_opening-02/3": [
+  {
+   "letter": "d",
+   "reply": "Good evening. How did it go?",
+   "value": true
+  }
+ ],
+ "day_opening-08/1": [
+  {
+   "letter": "c",
+   "reply": "Hey. Wow. That's… impressive. You okay?",
+   "value": false
+  }
+ ],
+ "day_opening-08/2": [
+  {
+   "letter": "c",
+   "reply": "Five kilometers! That's amazing. You’re pushing yourself.",
+   "value": false
+  }
+ ],
+ "day_opening-08/3": [
+  {
+   "letter": "c",
+   "reply": "Hey. That’s… impressive. You okay?",
+   "value": false
+  }
+ ],
+ "day_opening-11/2": [
+  {
+   "letter": "d",
+   "reply": "Good morning. Going out?",
+   "value": true
+  }
+ ],
+ "day_opening-18/2": [
+  {
+   "letter": "c",
+   "reply": "The river looked nice. Did you see anything interesting?",
+   "value": false
+  }
+ ],
+ "day_opening-18/3": [
+  {
+   "letter": "c",
+   "reply": "The river looked nice. Did you see anything interesting?",
+   "value": false
+  }
+ ],
+ "day_opening-20/3": [
+  {
+   "letter": "d",
+   "reply": "Welcome back. How did it go?",
+   "value": true
+  }
+ ],
+ "fact-15/2": [
+  {
+   "letter": "c",
+   "reply": "Still.",
+   "value": false
+  }
+ ],
+ "fact-15/3": [
+  {
+   "letter": "c",
+   "reply": "You okay?",
+   "value": false
+  }
+ ],
+ "feeling-01/3": [
+  {
+   "letter": "c",
+   "reply": "You are. Come here. Let me get you a towel.",
+   "value": false
+  }
+ ],
+ "feeling-17/3": [
+  {
+   "letter": "c",
+   "reply": "That's good to hear. I can't see you right now.",
+   "value": false
+  }
+ ],
+ "form-03/1": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-03/2": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-03/3": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-06/1": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "form-06/2": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "form-06/3": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "greeting-03/2": [
+  {
+   "letter": "c",
+   "reply": "Hello. Still at the table?",
+   "value": false
+  }
+ ],
+ "greeting-08/1": [
+  {
+   "letter": "c",
+   "reply": "Morning. How’s the miso soup coming along?",
+   "value": false
+  }
+ ],
+ "greeting-11/2": [
+  {
+   "letter": "c",
+   "reply": "Evening. Did you have a good workout?",
+   "value": false
+  }
+ ],
+ "greeting-12/3": [
+  {
+   "letter": "c",
+   "reply": "Hello. Still thinking about rice balls?",
+   "value": false
+  }
+ ],
+ "greeting-14/2": [
+  {
+   "letter": "c",
+   "reply": "Welcome back. I can't see you right now.",
+   "value": false
+  }
+ ],
+ "greeting-14/3": [
+  {
+   "letter": "c",
+   "reply": "Welcome back. I can't see you right now.",
+   "value": false
+  }
+ ],
+ "greeting-18/2": [
+  {
+   "letter": "c",
+   "reply": "Long day? I can't see you right now. Want me to get you water?",
+   "value": false
+  }
+ ],
+ "greeting-18/3": [
+  {
+   "letter": "c",
+   "reply": "Long day? I can't see you right now. Water?",
+   "value": false
+  }
+ ],
+ "news-13/3": [
+  {
+   "letter": "c",
+   "reply": "Seriously? That's amazing! Congratulations!",
+   "value": true
+  }
+ ],
+ "thanks-03/2": [
+  {
+   "letter": "c",
+   "reply": "...You're welcome. It was a good workout.",
+   "value": false
+  }
+ ],
+ "thanks-10/1": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome, Sam. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-10/2": [
+  {
+   "letter": "g",
+   "reply": "You're welcome. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-10/3": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-11/1": [
+  {
+   "letter": "c",
+   "reply": "You're welcome. Did you enjoy it?",
+   "value": false
+  }
+ ],
+ "thanks-11/2": [
+  {
+   "letter": "c",
+   "reply": "You're welcome. It was a good workout.",
+   "value": false
+  }
+ ],
+ "thanks-11/3": [
+  {
+   "letter": "c",
+   "reply": "You're welcome. Did you enjoy it?",
+   "value": false
+  }
+ ]
+}

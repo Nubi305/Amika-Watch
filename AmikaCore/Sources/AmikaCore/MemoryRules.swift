@@ -1221,10 +1221,9 @@ public enum MemoryRules {
     /// follow-up: the thread stays open for `followUpLine` the day after.
     public static func todayLine(_ thread: MemoryThread, today: MemoryDay, zone: TimeZone) -> String {
         let said = MemoryDay.from(timestamp: thread.saidAt, zone: zone)
-        return "Something he told you about is today (on \(whenLabel(said, today: today)) he told you: \"\(thread.text)\"; "
-            + "the day he meant is today).\n"
-            + "After your greeting, say one short, warm thing about it in your own words: name what it is in two or three "
-            + "words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. "
+        return "Today is the day of something he told you (on \(whenLabel(said, today: today)) he said: \"\(thread.text)\").\n"
+            + "Greet him back, then bring it up yourself in one short line, the way a friend who remembered would: say "
+            + "what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. "
             + "Add nothing he did not tell you."
     }
 

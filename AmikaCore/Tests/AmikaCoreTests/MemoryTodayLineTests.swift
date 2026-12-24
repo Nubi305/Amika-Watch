@@ -24,8 +24,8 @@ struct MemoryTodayLineTests {
         let (store, clock) = try Self.store()
         clock.set(Self.evening + 12 * 3600)  // 8:00 the next morning
         let found = try store.recall("good morning")
-        #expect(found.followUp.isEmpty && found.today.hasPrefix("Something he told you about is today (on "), "\(found.today)")
-        #expect(found.today.contains(", yesterday he told you: \"\(Self.told)\"") && found.block().contains(found.today))
+        #expect(found.followUp.isEmpty && found.today.hasPrefix("Today is the day of something he told you (on "), "\(found.today)")
+        #expect(found.today.contains(", yesterday he said: \"\(Self.told)\").") && found.block().contains(found.today))
         #expect(try store.threads().map(\.state) == ["open"])  // the day after is still the follow-up's
         store.close()
     }

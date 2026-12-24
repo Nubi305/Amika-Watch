@@ -1202,10 +1202,9 @@ def today_line(thread: Thread, today: date) -> str:
     morning" on the appointment's day said nothing of it). Not a follow-up: the thread stays open for `follow_up_line`
     the day after."""
     said = date.fromtimestamp(thread.said_at)
-    return (f"Something he told you about is today (on {when_label(said, today)} he told you: \"{thread.text}\"; "
-            f"the day he meant is today).\n"
-            f"After your greeting, say one short, warm thing about it in your own words: name what it is in two or three "
-            f"words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. "
+    return (f"Today is the day of something he told you (on {when_label(said, today)} he said: \"{thread.text}\").\n"
+            f"Greet him back, then bring it up yourself in one short line, the way a friend who remembered would: say "
+            f"what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. "
             f"Add nothing he did not tell you.")
 
 
