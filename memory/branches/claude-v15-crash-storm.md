@@ -540,4 +540,22 @@ Stability run `51451951316`, app `ac46086f0`, seed 27800, attempt 1, 2026-12-23.
 - In the app the stand-in mind read a median 41 and wrote 10.6 tokens/s; the same Mac alone read 204 and wrote 48.7. Candidate 3's `texting-1`: 49 and 14.9 in the app, 190 and 63.5 alone. After her last word a reply took a median 5.0 s more, up to 20.4 s (candidate 3: 3.0, 14.5). Different turns, so this is not a like-for-like regression measure.
 - Cause not found. The Mac's own number is taken only before and after the test, without the app or simulator load. Before this test it wrote only 3.6 tokens/s, so this Mac was slowed by something at least once; the bar uses the best reading by design. Neither the app nor the Mac is cleared.
 
-<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-24:** All five shards have run; the earlier note had two; replaced by F-crash-storm-83833
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83833 Candidate 4's whole bar (run 51451951316, ac46086f0, seed 27800): red, 5 of 5 shards ran, 0 crashes, 1 journey passes
+Stability run `51451951316`, 4 attempts, ended 2026-12-24 01:28 UTC. Replies come from a stand-in mind (Qwen2.5-0.5B) in a simulator.
+
+- Download pass (51% -> 71%, 189.2 s).
+- Texting fail: 50 of 50 answered, 23 turns over 30 s (slowest turn 45, 76.2 s). By reply: 80, 12 over 30 s from Send, 6 over alone (worst 39.9 s). Background fail (turns 7, 9, 36), stop-and-new-message fail (5, 8, 10, 31, 41).
+- Setup fail: all 11 steps reach Home, Say hi took 38.5 s; its log split shows 8.1 s waiting for a learning call and 15.3 s after her last word was written.
+- Crisis: iPhone 5 of 5, card worst 1.9 s, before any word of hers; the late-card control was refused as it should be. The Watch half failed: its microphone did not start.
+- Watch fail: "I can't hear the microphone" on 6 taps, input 0 Hz, error -10851. `storm_mic.sh` ran on a Mac for the first time: a program that is not Amika DID start the Watch's input (48000 Hz, 480000 frames), so the simulator is not excused. It heard silence (peak 0.000) on both simulators.
+- Voice fail: `no-talk-button`: no Chat field for 600 s, Talk never tapped. Says nothing about the Talk fix.
+
+In the app the mind reads 41-45 and writes 11-13 tokens/s; the same Macs alone 204-367 and 49-60. Cause not found.
+
+Leads, not proven: (1) Watch: `warm()` of class MicRecorder in `AmikaWatch/Services/AudioManager.swift` makes the input node and prepares the engine while the session is off; the control does neither. (2) Voice: the harness taps the Chat tab once and never checks it opened; the screen state also fits Home.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
