@@ -76,13 +76,22 @@ final class HandsProofUITests: XCTestCase {
         guard alert.waitForExistence(timeout: 20) else { return print("MEASURE HANDS no prompt for \(permission): \(line.label)") }
         print("MEASURE HANDS prompt for \(permission): \(alert.label) \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
         press(labels, on: alert)
-        // Contacts ask twice (Continue, then which to share); the line reads the new state once iOS has the last answer.
+        // Contacts ask twice: Continue, then which to share, on a screen of a process of its own (since iOS 18, as other
+        // developers report; Compile 51550877693 found no alert there). The line reads the new state after the last answer.
+        let which = XCUIApplication(bundleIdentifier: "com.apple.ContactsUI.LimitedAccessPromptView")
+        var told = false
         let settled = poll {
             if alert.exists { press(labels, on: alert); return false }
+            if permission == "contacts", [.runningForeground, .runningBackground].contains(which.state), which.buttons.firstMatch.exists {
+                if !told { print("MEASURE HANDS second question for contacts: \(which.buttons.allElementsBoundByIndex.map { $0.label })") }
+                told = true
+                press(labels, on: which)
+                return false
+            }
             return line.exists && line.label != before
         }
         print("MEASURE HANDS line \(permission): \(line.label)")
-        XCTAssertTrue(settled, "\(permission): the line stayed \(before)")
+        XCTAssertTrue(settled, "\(permission): the line stayed \(before); the second question's process: state \(which.state.rawValue)")
     }
 
     /// The first of `labels` the alert has a button for. By its beginning: "Share All 6 Contacts" has a count in it.
@@ -101,16 +110,26 @@ final class HandsProofUITests: XCTestCase {
             return XCTFail("Location always: no prompt, and its tap did not open Settings")
         }
         func said(_ what: String) {
-            let texts = settings.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map { $0.label }.filter { !$0.isEmpty }
-            XCTFail("Settings: \(what); on screen: \(texts)")
+            let lines = settings.debugDescription.split(separator: "\n").filter { $0.contains("label: '") || $0.contains("identifier: '") }
+            print("MEASURE HANDS Settings: \(what)")
+            for line in lines.prefix(60) { print("MEASURE HANDS Settings | \(line.trimmingCharacters(in: .whitespaces).prefix(200))") }
+            XCTFail("Settings: \(what)")
         }
         func row(_ name: String) -> XCUIElement {
-            settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND (elementType == %lu OR elementType == %lu)",
-                name, XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
+            settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
         }
-        let location = row("Location")
-        guard location.waitForExistence(timeout: 60) else { return said("no Location row") }
-        location.tap()
+        func tapRow(_ name: String, swipes: Int = 0) -> Bool {
+            let found = row(name)
+            for _ in 0..<swipes where !(found.waitForExistence(timeout: 5) && found.isHittable) { settings.swipeUp() }
+            guard found.waitForExistence(timeout: 60), found.isHittable else { return false }
+            found.tap()
+            return true
+        }
+        if !row("Location").waitForExistence(timeout: 60) {
+            said("its page has no Location row; going by Apps")  // printed, and a failure: one tap should land on her page
+            guard tapRow("Apps", swipes: 8), tapRow("Amika", swipes: 8) else { return said("no Apps > Amika") }
+        }
+        guard tapRow("Location") else { return said("no Location row") }
         let always = row("Always")
         guard always.waitForExistence(timeout: 60) else { return said("no Always row") }
         always.tap()
