@@ -41,7 +41,8 @@ struct ShipFixTalkClockTests {
     @Test("The clock is longer than the longest recording that has sound, so it never cuts one short")
     func longerThanARecording() {
         let recorder = UtteranceRecorder(sampleRate: AudioFormat.uploadSampleRate)
-        #expect(AwaitBound.recording >= recorder.maxSeconds + 5)
+        // The longest: a first word just before the no-speech limit, then the most that is kept.
+        #expect(AwaitBound.recording > recorder.noSpeechSeconds + recorder.maxSeconds + 1)
         #expect(AwaitBound.recording > recorder.noSpeechSeconds)
     }
 }

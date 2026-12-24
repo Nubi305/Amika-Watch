@@ -136,7 +136,50 @@ branch's history, none run on a Mac:
 
 `HomeCareLineUITests` (fix 3) is the pin app-pro keeps green.
 
-## Live hearing on the real iPhone (build 51): an empty transcript
+## Live listening ended after about a second (the lead's measurement on the real iPhone): the app
+
+The rule by code, before this fix. From the tap to the end of listening:
+
+| where | recorder | ways it ends, and when |
+|---|---|---|
+| Home's Talk (`PhoneWiring.startTalk`) | `PhoneWakeCapture` `.request` -> `UtteranceRecorder` | first word then 1.5 s of quiet; 10 s of sound; no word in 5 s ("I didn't catch that"); a tap (cancel); microphone refused or busy; since baecc99 the 20 s clock |
+| Chat's Talk (`StreamingRelay`, `capture.start(.request)`) | the same recorder | the same, with its own 20 s clock (review-62) |
+| The request after a wake (`PhoneListening`) | the same recorder | the same |
+| The checkup's clip | none: her voice's clip goes straight to the analyzer | no listening rule; its 0.11 is the first-phrase fault (item 6), not this one |
+| The Watch's Talk | `VoiceCapture` (`AmikaCore/Sources/AmikaCore/VoiceCapture.swift:91`), not this recorder | first buffer over the voice peak, then its own pause; 15 s cap |
+
+The fault: "first word" was any 60 ms over the start level (3 frames of 20 ms, -40 dBFS). A click when the
+microphone starts or the finger taps is that. The recorder then took the quiet after it as the end of speech: done
+1.56 s after the click, with a clip of no words, which transcribes to nothing: no "You:" line, Talk back to idle,
+"I didn't catch that - try again" from the Lite path. That is the lead's +2.6 s listening, +3.8 s gone. Which
+sound started it on the phone: not measured; the rule that let any short sound do it is what the code shows.
+
+The fix (`AmikaCore/Sources/AmikaCore/WakeWord.swift`, `UtteranceRecorder`), for all three iPhone callers at once:
+- the microphone's first 0.3 s is kept but not judged;
+- sound shorter than 0.2 s is a click, not a word: it does not start the turn, so no pause after it can end it;
+- only after real speech does 1.5 s of quiet end it;
+- someone who says nothing gets 8 s (was 5);
+- what is sent on starts 0.5 s before their first word and is 10 s at most, so two seconds of quiet at the start
+  cost nothing; the longest recording is 18.5 s, inside the 20 s clock.
+
+Tests. Linux: `ShipFixLiveListeningTests` (7; on the old recorder: 9 issues), one of them the lead's clip: a click,
+two seconds of quiet, a sentence, a 0.9 s pause, a sentence: both kept, ended 1.5 s after the last word.
+`UtteranceRecorderTests.nobodySpeaks` now expects 8 s, as asked. Mac:
+`HeardWholeClipTests.testTwoSecondsOfQuietThenTwoSentencesAreRecordedWholeAndHeard` (her voice, through the
+recorder, then the analyzer; prints `MEASURE LIVE-LISTENING ...`). Not compiled or run on a Mac or a device.
+
+The Watch's Talk does not share the code but has the same shape: one buffer over the peak is "voice", and its
+pause then ends the turn (`VoiceCapture.feed`). Not changed here (the Watch's files, and nothing measured on a
+Watch); if the Watch shows the same second-long listening, the same two guards belong there.
+
+Checkup rows for a real phone (specified, not built: the checkup's rows and the release scripts that read their
+labels are not this branch's):
+- "live listening: seconds before it gave up with no speech": start `PhoneWakeCapture` in `.request` in a quiet
+  room, time to `onRequest(nil)`; expected 8, a reading near 1.6 was this fault, none by 20 is no samples.
+- "words heard after a 2 s start": her voice's clip with 2 s of quiet before it through `UtteranceRecorder` then
+  `LiteListener.transcribe`; word match against the line.
+
+## Live hearing on the real iPhone (build 51): an empty transcript (read before the measurement above)
 
 Read by code only; nothing here was run on a device. The cause on the phone: not measured.
 

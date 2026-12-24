@@ -777,7 +777,7 @@ public struct CameraLog: Codable, Sendable, Equatable {
 // MARK: - The iPhone's Talk button (spec 4.2 screen 1, 19.4 Chat Empty)
 
 /// Tap to talk: she listens until you stop speaking (UtteranceRecorder: 1.5 s of silence, 10 s at most, or nothing
-/// heard in 5 s), then answers. A tap, not a hold: VoiceOver and Switch Control cannot hold a button. A tap while
+/// heard in 8 s), then answers. A tap, not a hold: VoiceOver and Switch Control cannot hold a button. A tap while
 /// she listens cancels the turn.
 public struct PhoneTalk: Sendable, Equatable {
     public enum State: Sendable, Equatable {
