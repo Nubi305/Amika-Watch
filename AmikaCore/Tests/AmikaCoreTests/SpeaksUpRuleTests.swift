@@ -320,6 +320,44 @@ struct SpeaksUpCheckTests {
         #expect(check("Tomorrow's the presentation. I'm with you.", .eve) == .pass("Tomorrow's the presentation. I'm with you."))
     }
 
+    /// Lines her real mind wrote in the 3-seed run that passed the check and should not have: each now falls to her
+    /// second try or the fixed line. The whole question beside each shows the guard is not a blanket no.
+    @Test func clippedQuestionsALivingPersonRememberedAndTheirNameAsAnothers() {
+        let day = at(2026, 12, 7, 19, 0, cal).timeIntervalSince1970
+        let exam = SpeaksFirstSource(key: "x", text: "my statistics exam is on Thursday", eventOn: "2026-12-10", at: day)
+        let went = SpeaksUpPick(topic: .went, source: exam, dayWord: "yesterday")
+        let after = at(2026, 12, 11, 7, 10, cal)
+        func c(_ line: String, _ pick: SpeaksUpPick, name: String? = "Dara", people: [String] = []) -> SpeaksFirstGate.Verdict {
+            SpeaksUp.check(line, pick: pick, ring: after, calendar: cal, heldName: name, people: people)
+        }
+        #expect(c("Statistics exam go?", went) == .drop("not a whole how-did-it-go"))
+        #expect(c("The statistics exam went?", went) == .drop("not a whole how-did-it-go"))
+        #expect(c("How did the statistics exam go?", went) == .pass("How did the statistics exam go?"))
+        #expect(c("The statistics exam, how was it?", went) == .pass("The statistics exam, how was it?"))
+        let mum = SpeaksFirstSource(key: "m", text: "my mum visits on Thursday", eventOn: "2026-12-10", at: day)
+        #expect(c("How did your mum go?", SpeaksUpPick(topic: .went, source: mum, dayWord: "yesterday")) == .drop("a person asked as the thing"))
+        #expect(c("How did your mum's visit go?", SpeaksUpPick(topic: .went, source: mum, dayWord: "yesterday")) == .pass("How did your mum's visit go?"))
+        let today = SpeaksUpPick(topic: .today, source: mum, dayWord: "today")
+        let morning = at(2026, 12, 10, 7, 10, cal)
+        #expect(SpeaksUp.check("Today, Dara, I'm remembering your mum.", pick: today, ring: morning, calendar: cal, heldName: "Dara")
+                == .drop("a word of loss"))
+        #expect(SpeaksUp.check("Your mum visits today, Dara. I hope it goes well.", pick: today, ring: morning, calendar: cal, heldName: "Dara")
+                == .pass("Your mum visits today, Dara. I hope it goes well."))
+        // a person's dated news, after its day: asked whole and as past; their own name is never a third person
+        let hip = SpeaksFirstSource(key: "h", text: "my dad gets his new hip on Thursday", eventOn: "2026-12-10", at: day)
+        let dad = SpeaksUpPick(topic: .person, source: hip, owner: "dad")
+        let later = at(2026, 12, 12, 18, 10, cal)
+        func d(_ line: String) -> SpeaksFirstGate.Verdict { SpeaksUp.check(line, pick: dad, ring: later, calendar: cal, heldName: "Dara") }
+        #expect(d("How is Dara's dad getting on with his new hip?") == .drop("their name as another's"))
+        #expect(d("Your dad's new hip going well?") == .drop("not a whole how-did-it-go"))
+        #expect(d("How is your dad getting on with his new hip?") == .pass("How is your dad getting on with his new hip?"))
+        #expect(SpeaksUp.fixed(dad) == "You told me: \"My dad gets his new hip on Thursday.\" How did that go?")
+        #expect(SpeaksUp.instruction(dad, ring: later, calendar: cal, heldName: "Dara").contains("That day has passed."))
+        var undated = hip
+        undated.eventOn = nil
+        #expect(SpeaksUp.fixed(SpeaksUpPick(topic: .person, source: undated, owner: "dad")).hasSuffix("How is that going?"))
+    }
+
     /// "the final" is the thing (the noun); "finally" is only a feeling word, and never names it.
     @Test func theFinalIsAThingAndFinallyIsNot() {
         let final = SpeaksFirstSource(key: "f", text: "our five-a-side final is on Thursday", eventOn: "2026-12-10",

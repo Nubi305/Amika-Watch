@@ -399,8 +399,15 @@ public enum SpeaksUp {
                 + "most 14 words, in your own voice: ask him about it." + (plainer ? " Use the form: Any news on …?" : "")
                 + " Do not assume he did anything yet. No day words." + rules
         case .person:
+            let who = pick.owner.map(display) ?? "them"
+            // a dated thing of theirs is over by now (the pick waits for its end): asked as past, never "is it going well"
+            if !(s.eventOn ?? "").isEmpty {
+                return lead + told + "\nThat day has passed." + whose + "\nWrite ONE short question of at most 14 words, in your own voice: "
+                    + "ask him how it went for \(who)" + (plainer ? ". Use the form: How did … go?" : " (the plain way: How did … go?).")
+                    + " Do not guess how it went. No day words." + rules
+            }
             return lead + told + "\nThat was some days ago." + whose + "\nWrite ONE short question of at most 14 words, in your own voice: "
-                + "ask him how it is going for \(pick.owner.map(display) ?? "them")." + (plainer ? " Use the form: How is … getting on with …?" : "")
+                + "ask him how it is going for \(who)." + (plainer ? " Use the form: How is … getting on with …?" : "")
                 + " Do not guess how it is going. No day words." + rules
         case .hello:
             return lead
@@ -431,6 +438,13 @@ public enum SpeaksUp {
     static let dayWords = re(#"\b(today|tonight|tomorrow|yesterday|this (?:morning|afternoon|evening|week|weekend)|last night|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:'s)?\b"#)
     static let guilt = re(#"\b(?:miss(?:ed|ing)? you|where (?:have|did|are) you|long time|forgot(?:ten)?|ignor\w+|been quiet|so quiet|silent|disappear\w*|stranger|abandon\w*|finally|at last|worried about you|lonely|without you)\b"#)
     static let yourThing = re(#"\byour\s+([a-z']+)"#)
+    /// "How did … go?", "How was …?": the whole plain question, not a clipped one ("The exam… go?").
+    static let howPast = re(#"\bhow (?:did|was|were)\b"#)
+    static let how = re(#"\bhow\b"#)
+    /// "remembering your mum" reads as a loss nobody told her of.
+    static let loss = re(#"\b(?:remembering|in memory|memory of)\b"#)
+    /// "How did your mum go?": a person asked after as if they were the thing.
+    static let personGo = re(#"\bhow (?:did|was|were) (?:(?:your|his|her|their|the) )?([a-z]+)(?:'s)? go\b"#)
 
     /// The check. `.pass(line)` or `.drop(why)`: why names the rule, never her words or theirs.
     public static func check(_ raw: String, pick: SpeaksUpPick, ring: Date, calendar: Calendar, heldName: String?,
@@ -451,6 +465,20 @@ public enum SpeaksUp {
         if SpeaksFirstGate.liveWords(text, own: pick.asks ? theirs + " news" : theirs) { return .drop("live fact") }
         let questions = text.filter { $0 == "?" }.count
         if pick.asks ? questions != 1 : questions != 0 { return .drop(pick.asks ? "no single question" : "a question where a wish was asked") }
+        // found on her real mind (round 13): clipped questions, a living person "remembered", their name as a third person
+        let lower = text.lowercased()
+        if found(loss, lower) && !found(loss, theirs.lowercased()) { return .drop("a word of loss") }
+        if !held.isEmpty, held != pick.owner?.lowercased(), lower.contains(held + "'s ") || lower.contains(held + "' ") {
+            return .drop("their name as another's")
+        }
+        if pick.topic == .went {
+            if !found(howPast, lower) { return .drop("not a whole how-did-it-go") }
+            if let m = personGo.firstMatch(in: lower, range: NSRange(lower.startIndex..., in: lower)), let r = Range(m.range(at: 1), in: lower),
+               relationWords.contains(String(lower[r])) || people.contains(where: { $0.lowercased() == lower[r] }) {
+                return .drop("a person asked as the thing")
+            }
+        }
+        if pick.topic == .person, !(pick.source?.eventOn ?? "").isEmpty, !found(how, lower) { return .drop("not a whole how-did-it-go") }
         // the day words: only the frame's, or one their own sentence holds for the same day
         let ringDay = SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar)
         let range = NSRange(text.startIndex..., in: text)
@@ -522,7 +550,8 @@ public enum SpeaksUp {
         case .interest:
             return quoted.map { "You told me: \"\($0).\" Any news on that?" } ?? "Any news on the thing you told me about?"
         case .person:
-            return quoted.map { "You told me: \"\($0).\" How is that going?" } ?? "How are your people doing?"
+            let dated = !(pick.source?.eventOn ?? "").isEmpty
+            return quoted.map { "You told me: \"\($0).\" " + (dated ? "How did that go?" : "How is that going?") } ?? "How are your people doing?"
         case .hello:
             let lines = ["Hey. Just saying hi.", "Hi. I'm here whenever you want to talk.", "Hey you. Just checking in."]
             return lines[abs(seed) % lines.count]
