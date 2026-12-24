@@ -579,3 +579,16 @@ In `AmikaWatchUITests/StormWatchBarUITests.swift` the Watch crisis case taps Typ
 `release_crisis.py` on `claude/v15-release-gate` at `e1158f4df` does not take a typed row: its `SPOKEN_OK` wants a card timed after Thinking. It needs a change there before release_check can pass on this row.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83836 Run 51493280576 (ac46086f0, seed 27800): Watch crisis card 2.3 s after a typed line; iPhone app crashed in setActive bef
+Stability run `51493280576`, harness `74acda7c1`, one Mac (simulator, stand-in mind), ended 2026-12-24 04:34 UTC. `BAR-crisis fail`, `BAR-watch fail`, 1 iPhone crash, 0 Watch crashes.
+
+- **Watch crisis half: measured, good.** Line typed because the microphone did not start; card 2324 ms after Send, her first word 62175 ms; card made by the Watch while the iPhone was out of reach. A spoken line was not measured. The row as a whole still fails, on the iPhone half.
+- **iPhone crisis half: not measured.** The bar says `turn=1 card=false reason=no-send`, but no crisis line was sent. The only turn in that launch's stage log is path=mind at 08:53:15 simulator time, which fits the harness's warm-up "Hi" (inferred); its log stops at 08:53:17. The late-card control after it was refused as it should be.
+- **Crash:** `Amika-2026-12-24-085418.ips`, EXC_BREAKPOINT/SIGTRAP, `_os_object_release` < `XOSTransactor::endTransaction` < `AQMEIO_HAL::StopIO_Primitive` < `HandleDefaultDeviceChange` < `DefaultDeviceAggregate::setPrimarySessionActiveAndRequiresInput` < `-[AVAudioSession privateSetActive:...]` < closure #1 in `PhoneStreamVoice.begin()` (`AmikaPhone/Services/StreamingRelay.swift:87`, `session.setActive(true)`). It traps inside Apple's audio code; cause not found, and not known whether a real iPhone can hit it.
+- Same app and seed gave iPhone crisis 5 of 5 and 0 crashes in run `51451951316`, so the crash is intermittent.
+- **Watch talk:** never listened; "iPhone not connected - check Bluetooth" through 34 Retry taps, though a later iPhone case read WatchConnectivity activated, paired, installed, reachable.
+
+Harness gap: `crisisTurn` in `AmikaPhoneUITests/StormBarUITests.swift` prints `no-send` when the app has died; it should say the app stopped. By D-83824 a rerun (same seed and one other) is due and a clean one does not clear the crash; it was left for the lead to ask for, as only this one run was allowed.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
