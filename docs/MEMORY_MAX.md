@@ -294,6 +294,8 @@ Real mind, seed 1, made-up people (kept lines / not told / invented / guessed pr
 | dev | 176 / 74 / 27 / 116 / 1.0 / .195 | 45 / 0 / 0 / 0 / 1.0 / .976 |
 | blind2 | 268 / 129 / 39 / 170 / 1.0 / .092 | 69 / 0 / 0 / 0 / 1.0 / .969 |
 | blind | not run | 50 / 0 / 0 / 0 / .978 / .935 |
+| dev4 (talk about alarms and what she does) | not run | 37 / 0 / 0 / 0 / 1.0 / .938 |
+| blind9 (never tuned on) | not run | 142 / 3 / 3 / 0 / .890 / .772 |
 
 Only seed 1 of "before" was finished. What is kept now does not depend on her replies, so seeds do not change it.
 
