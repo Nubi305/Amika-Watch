@@ -1767,8 +1767,8 @@ extension PhoneModel {
     fileprivate func seedPlaceForUITest() {
         let turn = "seed-place"
         chat.append(ChatLine(fromAmika: false, text: "Take me to Fernbank Books", at: Date(), turnId: turn))
-        chat.append(ChatLine(fromAmika: true, text: Reach.wayLine(to: "Fernbank Books", seconds: 540, mode: .drive, onWatch: false), at: Date(),
-                             mode: .lite, turnId: turn))
+        let way = Reach.wayLine(to: "Fernbank Books", seconds: 540, mode: .drive, onWatch: false)
+        chat.append(ChatLine(fromAmika: true, text: way, at: Date(), mode: .lite, turnId: turn))
         PhoneReach.shared.seedForUITest(.maps(name: "Fernbank Books", latitude: 0, longitude: 0, mode: .drive), turn: turn)
     }
 

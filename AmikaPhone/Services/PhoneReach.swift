@@ -401,9 +401,10 @@ final class PhoneReach {
             return (error as? MKError)?.code == .placemarkNotFound ? .answered(Reach.aroundLine([], metric: metric)) : .failed(HandsPlaces.unavailable)
         case .success(let items)?:
             let found = items.map { PlaceFound(name: $0.name ?? "", meters: here.distance(from: $0.location)) }
-            // the button is for the nearest one she can name (HandsPlaces.name screens Maps' names)
-            if let nearest = items.filter({ HandsPlaces.name($0.name ?? "") != nil }).min(by: { here.distance(from: $0.location) < here.distance(from: $1.location) }),
-               let name = HandsPlaces.name(nearest.name ?? "") {
+            // the button is for the nearest one she can name (Maps' names are screened as HandsPlaces screens them)
+            if let nearest = items.filter({ HandsPlaceRemind.screenedName($0.name ?? "") != nil })
+                .min(by: { here.distance(from: $0.location) < here.distance(from: $1.location) }),
+               let name = HandsPlaceRemind.screenedName(nearest.name ?? "") {
                 offer(.maps(name: name, latitude: nearest.location.coordinate.latitude, longitude: nearest.location.coordinate.longitude, mode: .walk))
             }
             return .answered(Reach.aroundLine(found, metric: metric), from: HandsErrandResult.maps)
