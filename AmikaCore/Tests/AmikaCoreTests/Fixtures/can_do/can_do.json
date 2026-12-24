@@ -1,0 +1,204 @@
+{
+ "rows": [
+  {
+   "text": "What can you help me with?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what can you do?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what are you able to do for me?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "how can you help me?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what kinds of things can you do?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "so what can you actually do?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what can you do for me?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "is there anything you can do for me?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what are you good for?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what can I ask you to do?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "What can you really do",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "how could you help",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what sorts of things can you do for me",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what can I ask you?",
+   "asks": true,
+   "line": "(He is asking what you can do. What you can really do for him: set a timer, an alarm or a reminder; keep a list for him; remember what he tells you. Name two or three of these in your own words, like someone offering, not a list. Claim nothing else as a thing you do.)"
+  },
+  {
+   "text": "what can you do about this noise?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "can you help me with my homework?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what can I do?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what do you think I can do?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "how can you help with that?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what can you help me with my taxes on?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "hi",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what can you see?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "how can I help you?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what could you do about it",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "what can you tell me about Kyoto?",
+   "asks": false,
+   "line": ""
+  },
+  {
+   "text": "can you do me a favour",
+   "asks": false,
+   "line": ""
+  }
+ ],
+ "facts": [
+  {
+   "text": "Tell me a fun fact about the ocean.",
+   "fact": true
+  },
+  {
+   "text": "tell me a fun fact",
+   "fact": true
+  },
+  {
+   "text": "tell me something interesting about cats",
+   "fact": true
+  },
+  {
+   "text": "give me a fun fact about space",
+   "fact": true
+  },
+  {
+   "text": "do you know any fun facts about bees?",
+   "fact": true
+  },
+  {
+   "text": "tell me something I don't know",
+   "fact": true
+  },
+  {
+   "text": "got any fun facts about octopuses?",
+   "fact": true
+  },
+  {
+   "text": "Tell me a random fact",
+   "fact": true
+  },
+  {
+   "text": "tell me something cool",
+   "fact": true
+  },
+  {
+   "text": "that's a fun fact",
+   "fact": false
+  },
+  {
+   "text": "hi",
+   "fact": false
+  },
+  {
+   "text": "tell me something about yourself",
+   "fact": false
+  },
+  {
+   "text": "is that a fact?",
+   "fact": false
+  },
+  {
+   "text": "tell me about your day",
+   "fact": false
+  },
+  {
+   "text": "what's the capital of France?",
+   "fact": false
+  },
+  {
+   "text": "in fact I was late",
+   "fact": false
+  },
+  {
+   "text": "that was fun",
+   "fact": false
+  }
+ ]
+}

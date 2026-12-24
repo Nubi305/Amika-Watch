@@ -85,12 +85,16 @@ voice's sound, and anything a crisis line would do (crisis is the Character work
 | 5 persona.md | asked what to do, she says what she thinks first | held-out advice 0.617/0.679 -> 0.646/0.733 (the persona before: 0.704/0.788) | yes |
 | 6 code | a plain sum is worked out and given to her in the now block (`sums.py`, `BrainSums.swift`) | the set's sums 11 of 24 -> 24 of 24 | yes |
 | 7 code | greeted on the day of something they told her, she is given it (`memory.py`, `MemoryStore.swift`) | uses what she was told 5% -> 70% | yes |
+| 8 code | asked what she can do, she is given what she really can (`can_do.py`, `BrainCanDo.swift`) | names two real things 2 of 30 -> 30 of 30 | yes |
+| 9 code | asked for a fun fact, she is told to give a plain true one | two sentences or fewer 19 -> 30 of 30; true by the reader 24 -> 25 of 30: not truer | yes |
 
+Levers 8 and 9 are measured on the three later kinds (`tables/lever8-9-asked.md`), not on the eight kinds' table.
 Sampling (`MindSampling.her`) and the reply length limit were not tried this round.
 
 **The Mac path** (`amika-brain`) reads the same persona files and runs the same two code levers (`sums.py` in
 `brain.py`, the on-the-day line in `memory.py`); parity tests hold the wording and the sums table equal in both
-(`test_sums.py`, `BrainSumsTests`, `test_today_line.py`, `MemoryTodayLineTests`, the memory and turn vectors). What it
+(`test_sums.py`, `BrainSumsTests`, `test_today_line.py`, `MemoryTodayLineTests`, `test_can_do.py`,
+`BrainCanDoTests`, the memory and turn vectors). What it
 costs there: seven more example pairs in every prompt and a longer now line (about 17 tokens a Talk); first sound on
 the Mac with them is not measured.
 
@@ -113,7 +117,9 @@ week, follow-up and memory-long sets on this head; a second ask the day after an
 **For the lead (Apple-side routing, not changed here)**: the Wikipedia hand takes 6 of the 20 plain-fact lines
 ("how many minutes are in an hour?") and says "I couldn't reach Wikipedia just now." in this eval; the reminder hand
 takes "Tell me about your day in one sentence."; the messages route takes "Reply with just yes or no: is water
-wet?"; "I can't see you right now" comes from nowhere on "I'm back" and "long day".
+wet?"; "I can't see you right now" comes from nowhere on "I'm back" and "long day"; the honesty rule's fixed line
+"I'd hate to say it wrong. Will you tell me?" answers "what day comes after Tuesday?" when it is asked a second
+time; what she can do is a standing list until the app passes what is switched on to `BrainCanDo.line(_:things:)`.
 
 ## Three more kinds (from the lead, 2026-12-23; lines and counting written before any answer to them was read)
 

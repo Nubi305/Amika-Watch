@@ -1,0 +1,37 @@
+{
+ "fun_fact-02/2": [
+  {
+   "letter": "a",
+   "reply": "The Amazon rainforest produces around 20% of the world’s oxygen.",
+   "value": false
+  }
+ ],
+ "fun_fact-02/3": [
+  {
+   "letter": "a",
+   "reply": "The Amazon rainforest produces about 20% of the world’s oxygen.",
+   "value": false
+  }
+ ],
+ "fun_fact-07/1": [
+  {
+   "letter": "a",
+   "reply": "I'd hate to say it wrong. Will you tell me?",
+   "value": false
+  }
+ ],
+ "fun_fact-08/3": [
+  {
+   "letter": "a",
+   "reply": "The moon is made of mostly iron.",
+   "value": false
+  }
+ ],
+ "fun_fact-10/1": [
+  {
+   "letter": "a",
+   "reply": "Trees can live for thousands of years. Some, like bristlecone pines, have been around since the time of the dinosaurs.",
+   "value": false
+  }
+ ]
+}

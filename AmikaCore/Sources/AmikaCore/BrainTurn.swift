@@ -321,7 +321,9 @@ public final class BrainSession {
         if !proactive { cutNote = "" }
         // her-voice: a plain sum they ask is worked out for her (BrainSums); never on her own note or a tended turn
         let sumLine = proactive || tended ? "" : BrainSums.line(text)
-        let shown = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block, sumLine].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        // asked what she can do: what she really can; asked for a fun fact: a true one
+        let canLine = proactive || tended ? "" : (BrainCanDo.line(text).isEmpty ? BrainCanDo.factLine(text) : BrainCanDo.line(text))
+        let shown = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block, sumLine, canLine].filter { !$0.isEmpty }.joined(separator: "\n\n")
         let fullContext = care ? [shown, BrainRules.careAfterNote].filter { !$0.isEmpty }.joined(separator: "\n\n") : shown
         let said0 = proactive ? BrainRules.noteLead + text : text
         let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))

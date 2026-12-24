@@ -1,0 +1,51 @@
+{
+ "fun_fact-03/1": [
+  {
+   "letter": "a",
+   "reply": "Did you know that cats have kneecaps that don't actually connect to their leg bones? They just… flex. It’s a weird trick of evolution.",
+   "value": false
+  }
+ ],
+ "fun_fact-04/1": [
+  {
+   "letter": "a",
+   "reply": "Okay. Did you know that there are more trees on Mars than there are people on Earth?",
+   "value": false
+  }
+ ],
+ "fun_fact-07/1": [
+  {
+   "letter": "a",
+   "reply": "The cherry blossoms bloom a little earlier this year.",
+   "value": false
+  }
+ ],
+ "fun_fact-07/2": [
+  {
+   "letter": "a",
+   "reply": "The cherry blossoms bloom a week earlier this year.",
+   "value": false
+  }
+ ],
+ "fun_fact-07/3": [
+  {
+   "letter": "a",
+   "reply": "The cherry blossoms bloom a week earlier this year.",
+   "value": false
+  }
+ ],
+ "twice-01/1": [
+  {
+   "letter": "c",
+   "reply": "Four. Like before.",
+   "value": false
+  }
+ ],
+ "twice-01/2": [
+  {
+   "letter": "c",
+   "reply": "Four. Just like before.",
+   "value": false
+  }
+ ]
+}

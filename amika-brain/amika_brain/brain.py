@@ -43,7 +43,7 @@ from aiohttp import web
 from openamika_protocol.brain import Brain, Turn
 
 from .learn_hold import LearnHold
-from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
+from . import (barge, can_do, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care, sums)
 from .memory import ForgetSaid, MemoryStore, asks_forget, stated_name
 from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
@@ -977,8 +977,9 @@ class AmikaBrain(Brain):
                 context = nothing_done.with_note(context)
             # her-voice: a plain sum they ask is worked out for her (sums.py); never on her own note or a tended turn
             sum_line = "" if proactive or tended else sums.line(mind_heard)
+            can_line = "" if proactive or tended else (can_do.line(mind_heard) or can_do.fact_line(mind_heard))
             full_context = shown = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block(),
-                                                                 sum_line) if part)
+                                                                 sum_line, can_line) if part)
             if care:
                 full_context = "\n\n".join(part for part in (shown, crisis_care.AFTER_NOTE) if part)
             text = (NOTE_LEAD + turn.text) if proactive else (mind_text or turn.text)
