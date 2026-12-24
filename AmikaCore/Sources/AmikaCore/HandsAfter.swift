@@ -40,6 +40,10 @@ public struct HandsAfter: Sendable, Equatable {
         case clear(String)
         case clearDeclined
         case clearAsked(String)
+        /// ask-right step 6: their yes to the alarm or timer she offered after a question about one ("Want me to set
+        /// one for tomorrow at 8am?"); their no.
+        case offered(HandsBooking)
+        case offerDeclined
     }
 
     /// errands steps 1 and 2: an event she read back, or a list she asked to clear, waiting for their yes.
@@ -47,6 +51,8 @@ public struct HandsAfter: Sendable, Equatable {
         public let draft: CalendarDraft?
         public let clear: String?
         public let at: Date
+        /// ask-right step 6: an alarm or a timer she offered to set (HandsDid): booked only on their whole yes.
+        public var offer: HandsBooking?
     }
     public private(set) var proposal: Proposal?
     /// errands step 2: the list she just read or changed, for a whole "clear it" on the very next turn.
@@ -202,6 +208,9 @@ public struct HandsAfter: Sendable, Equatable {
                                        "whoops"]
     static let politeLeads: [[String]] = [["can", "you"], ["could", "you"], ["would", "you"], ["will", "you"], ["please"],
                                           ["hold", "on"], ["no", "wait"], ["go", "ahead", "and"]]
+    /// ask-right step 6: a whole yes to "Want me to set one for …?", besides the add's own.
+    static let offerYesWords: [[String]] = [["set", "it"], ["set", "one"], ["yes", "set", "it"], ["please", "do"], ["do", "it"], ["go", "ahead"],
+                                            ["yes", "please"], ["set", "it", "up"], ["add", "it"], ["start", "it"], ["start", "one"]]
     static let yesLeads: Set<String> = ["yes", "yeah", "yep", "yup", "ok", "okay", "sure"]
     static let noLeads: Set<String> = ["no", "nope", "nah"]
 
@@ -238,7 +247,7 @@ public struct HandsAfter: Sendable, Equatable {
         guard waitingConfirm != nil || waitingProposal != nil || shownList != nil || waitingAct != nil || late != nil else { return nil }
         var w = HandsCancelParse.words(said)
         let lists = Self.yesWords + Self.noWords + Self.undoWords + Self.backWords + Self.takeBackWords
-            + (waitingProposal != nil ? Self.addYesWords + Self.addNoWords : []) + (shownList != nil ? Self.clearItWords : [])
+            + (waitingProposal != nil ? Self.addYesWords + Self.addNoWords : []) + (waitingProposal?.offer != nil ? Self.offerYesWords : []) + (shownList != nil ? Self.clearItWords : [])
         // A question is no answer, but a whole "do it" (which opens like one) is.
         if HandsCancelParse.isQuestion(said), !lists.contains(w) { return nil }
         var trimmed = true
@@ -274,6 +283,10 @@ public struct HandsAfter: Sendable, Equatable {
         }
         // errands step 1: only a whole yes adds the event she read back; a whole no drops it, and so does anything else.
         if let p = waitingProposal {
+            if let offer = p.offer {
+                if whole(Self.addYesWords + Self.offerYesWords, leads: Self.yesLeads) { return .offered(offer) }
+                return whole(Self.addNoWords, leads: Self.noLeads) ? .offerDeclined : nil
+            }
             if whole(Self.addYesWords, leads: Self.yesLeads) { return p.draft.map { .add($0) } ?? p.clear.map { .clear($0) } }
             // Real tasks step 2: a clear she asked about is also yes to "all of it", or to the list's own name ("the
             // grocery list"), the one she named.
@@ -317,15 +330,22 @@ public struct HandsAfter: Sendable, Equatable {
         case .clear(let name)?: return HandsLists.reply(cleared: name)
         case .clearDeclined?: return HandsReply(text: HandsLists.clearDeclined, undoable: false)
         case .clearAsked(let name)?: return HandsLists.clearAsk(name, count: nil)
+        case .offered(let b)?:
+            // booked as the order she offered, from the clock of their yes (a timer runs its whole length from now)
+            if b.kind == .timer, let lasts = b.lasts {
+                return HandsTimer.timer("set a timer for \(HandsTimer.spokenDuration(lasts))", clock: clock, id: b.id)
+            }
+            return HandsTimer.alarm("set an alarm for \(HandsDid.offerWhen(b, clock: clock))", clock: clock, id: b.id)
+        case .offerDeclined?: return HandsReply(text: Self.offerDeclinedLine, undoable: false)
         }
     }
 
     /// What the reply did, once its actions are done (PhoneHands.line, RouteMirror): a confirm waits, an act can be
     /// undone, an undo leaves nothing.
     public mutating func after(_ reply: HandsReply, booked: [HandsBooking], cancelled: [HandsBooking], now: Date) {
-        if reply.proposes != nil || reply.proposesClear != nil {
+        if reply.proposes != nil || reply.proposesClear != nil || reply.offers != nil {
             forget()
-            proposal = Proposal(draft: reply.proposes, clear: reply.proposesClear, at: now)
+            proposal = Proposal(draft: reply.proposes, clear: reply.proposesClear, at: now, offer: reply.offers)
         } else if let name = reply.listShown {
             forget()
             listShown = Shown(name: name, at: now)
@@ -371,6 +391,7 @@ public struct HandsAfter: Sendable, Equatable {
         return HandsTimer.cancelNow(still, kind: kind, clock: clock)  // their yes: the only way more than one goes
     }
 
+    public static let offerDeclinedLine = "Okay, I set nothing."
     public static let declinedLine = "Okay, I cancelled nothing."
 
     /// Round 30b (33-8): their part of the turn filed for the Undo button (PhoneModel.undoHands): its label.

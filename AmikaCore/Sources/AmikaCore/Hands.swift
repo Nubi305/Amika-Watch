@@ -149,6 +149,8 @@ public enum Hands {
     /// The rules come first: a form (HandsSaidMore) is asked only when they read nothing in the turn as said, and its
     /// order is used only when they read it. So no form reads over an order the rules already take.
     static func said(_ text: String) -> (text: String, free: [String]) {
+        // Step 6: a question about something she did is kept as said: no form reads an order into it.
+        if HandsDid.asked(text) != nil { return (text, []) }
         let canon = SpokenForms.canon(text)
         let own = HandsSaidOrders.order(canon)
         if own != canon { return (own, []) }
@@ -169,6 +171,14 @@ public enum Hands {
 
     /// What the rules read in a turn already in their forms.
     static func ruled(_ text: String) -> HandsIntent? {
+        // Step 6: a question about something she did is never an order: the read of that kind carries it to her
+        // answer from the record (HandsDid.reply). About "it" alone, only the turn after a booking knows (HandsSlot).
+        if let ask = HandsDid.asked(text) { return HandsDid.intent(ask.about) }
+        return ruledOrders(text)
+    }
+
+    /// The orders and reads the rules take, questions about done things aside.
+    static func ruledOrders(_ text: String) -> HandsIntent? {
         // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
         if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
@@ -524,17 +534,21 @@ public struct HandsLedger: Codable, Sendable, Equatable {
     /// needs-you: reminders whose time passed while still booked (not cancelled), dropped from `items` by `add`, kept
     /// `firedKept` so NeedsYou can list them at read time (`fired(now:)`). Never read by the hands' own decisions.
     public private(set) var firedItems: [HandsBooking] = []
+    /// ask-right step 6: an alarm has been booked into this ledger, so her confirmation has said where her alarms
+    /// live (HandsDid.alarmHome); she does not say it again while this ledger is kept.
+    public private(set) var toldAlarmHome = false
     public static let firedKept: TimeInterval = 7 * 86_400
 
     public init(items: [HandsBooking] = []) { self.items = items }
 
-    enum CodingKeys: String, CodingKey { case items, fired }
+    enum CodingKeys: String, CodingKey { case items, fired, home }
 
     /// A ledger saved before needs-you has no "fired": it reads as none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         items = try c.decodeIfPresent([HandsBooking].self, forKey: .items) ?? []
         firedItems = try c.decodeIfPresent([HandsBooking].self, forKey: .fired) ?? []
+        toldAlarmHome = try c.decodeIfPresent(Bool.self, forKey: .home) ?? false
     }
 
     /// "fired" is written only when it holds something, so a ledger without fired reminders encodes as before.
@@ -542,6 +556,7 @@ public struct HandsLedger: Codable, Sendable, Equatable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(items, forKey: .items)
         if !firedItems.isEmpty { try c.encode(firedItems, forKey: .fired) }
+        if toldAlarmHome { try c.encode(true, forKey: .home) }
     }
 
     /// needs-you: the reminders whose time has passed, within `firedKept`, from the ledger and the clock alone.
@@ -563,6 +578,7 @@ public struct HandsLedger: Codable, Sendable, Equatable {
 
     public mutating func add(_ booking: HandsBooking, now: Date) {
         keepFired(now: now)
+        if booking.kind == .alarm { toldAlarmHome = true }
         items = pending(now: now).filter { $0.id != booking.id }
         items.append(booking)
         items = Array(items.sorted { $0.fireAt < $1.fireAt }.prefix(Self.maxItems))
@@ -667,6 +683,10 @@ public struct HandsReply: Sendable, Equatable {
     /// place-remind: she asked for home's or work's address, or read a place reminder back; their next turn answers
     /// it (PlaceRemindWait). Nothing is watched on this turn.
     public var placeWaits: PlaceRemindWait.Pending?
+    /// ask-right step 6: the alarm or timer she offered to set after a question about one with nothing on record
+    /// ("Want me to set one for tomorrow at 8am?"). Nothing is booked on this turn; their next turn's whole yes books
+    /// it (HandsAfter).
+    public var offers: HandsBooking?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -893,8 +913,12 @@ extension Hands {
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
                              places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
-        let made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
+        var made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
                         screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst)
+        // Step 6, item 3: the first alarm booked into this ledger says where her alarms live, and how to hear them.
+        if !careEpisode, !ledger.toldAlarmHome, let r = made, r.actions.count == 1, case .book(let b) = r.actions[0], b.kind == .alarm {
+            made?.text += " " + HandsDid.alarmHome
+        }
         return careEpisode ? made.map { HandsCare.plain($0, clock: clock) } : made  // care-after: no names, no words of theirs
     }
 
@@ -911,11 +935,29 @@ extension Hands {
         if read.text != SpokenForms.canon(text), HandsVet.flagged(read.text, screen: screen, bridge: bridge) { return nil }
         // Step 5: the same for the rules' own orders. What any order carries of their words is read as their own.
         if HandsSaidVet.flagged(text, screen: screen) { return nil }
+        let asked = text
         let text = read.text
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
             return held
+        }
+        // Step 6: a question about something she did is answered from the record, and does nothing. In the care
+        // episode the plain list answers it, as it does any read.
+        if among == nil, !careEpisode, let ask = HandsDid.asked(asked) {
+            switch (ask.about, intent) {
+            case (.alarm, _), (.it, .listAlarms):
+                return HandsDid.reply(ask, kind: .alarm, said: asked, clock: clock, ledger: ledger, id: id)
+            case (.timer, _), (.it, .listTimers):
+                return HandsDid.reply(ask, kind: .timer, said: asked, clock: clock, ledger: ledger, id: id)
+            case (.reminder, _), (.it, .listReminders):
+                return HandsDid.reply(ask, kind: .reminder, said: asked, clock: clock, ledger: ledger, id: id)
+            case (.list, _):
+                if let r = HandsDid.listReply(asked, source: lists) { return r }
+            case (.message, _):
+                return HandsReply(text: HandsDid.messageLine, undoable: false)
+            default: break
+            }
         }
         // Real tasks round 3: two orders in one turn, each one the rules take on its own, each through these same
         // gates. Anything less is not split: the whole is read as before, and her mind takes it when no rule does.
@@ -1023,7 +1065,8 @@ extension Hands {
                 }
                 return Self.both(one(two.first, 1), one(two.second, 2)) ?? HandsReply(text: HandsSaidFix.oneAtATime)
             }
-            return HandsSaidFix.named(HandsTimer.timer(text, clock: clock, id: id), said: text, clock: clock, id: id)
+            return HandsDid.once(HandsSaidFix.named(HandsTimer.timer(text, clock: clock, id: id), said: text, clock: clock, id: id),
+                                 said: text, pending: ledger.pending(.timer, now: clock.now), clock: clock)
         case .listTimers:
             let timers = ledger.pending(.timer, now: clock.now)
             if careEpisode, let plain = HandsCare.list(timers, clock: clock) { return plain }
@@ -1035,7 +1078,8 @@ extension Hands {
         case .cancelTimer:
             return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, spoken: among)
         case .alarm:
-            return HandsSaidTimes.checked(HandsTimer.alarm(text, clock: clock, id: id), said: text, clock: clock)
+            return HandsDid.once(HandsSaidTimes.checked(HandsTimer.alarm(text, clock: clock, id: id), said: text, clock: clock),
+                                 said: text, pending: ledger.pending(.alarm, now: clock.now), clock: clock)
         case .cancelAlarm:
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:

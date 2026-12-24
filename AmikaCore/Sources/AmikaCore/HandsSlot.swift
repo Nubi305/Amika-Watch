@@ -77,6 +77,9 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     /// a next turn that is only the half ("evening", "6pm") completes it. Their words, held as `thing` is: in memory
     /// for the slot's 2 minutes at most, never stored or sent.
     public var halfOrder: String?
+    /// ask-right step 6: the kind she just booked or was just asked about, for a next turn that asks about "it"
+    /// ("did you do it", "is it set", "show me where it is").
+    public var didKind: HandsBooking.Kind?
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -136,6 +139,10 @@ public struct HandsSlot: Sendable, Equatable {
         if read == nil, asked == nil, let kind = follow?.booked, let order = Self.changeFollowUp(said, kind: kind), let intent = Hands.intent(order) {
             read = (intent, order, nil)
         }
+        // Step 6: "did you do it", "is it set", "where is it" on the turn after a booking or a question about one.
+        if read == nil, asked == nil, let kind = follow?.didKind, HandsDid.asked(said)?.about == .it {
+            read = (HandsDid.intent(kind), said, nil)
+        }
         if let r = read {
             switch r.intent {
             case .places:
@@ -169,6 +176,22 @@ public struct HandsSlot: Sendable, Equatable {
         }
         if let r = read, r.intent == .timer || r.intent == .alarm {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, booked: r.intent == .timer ? .timer : .alarm)
+        }
+        if let r = read {
+            let kind: HandsBooking.Kind? = switch r.intent {
+            case .timer: .timer
+            case .alarm: .alarm
+            case .reminder: .reminder
+            case .listTimers: HandsDid.asked(r.text) != nil ? .timer : nil
+            case .listAlarms: HandsDid.asked(r.text) != nil ? .alarm : nil
+            case .listReminders: HandsDid.asked(r.text) != nil ? .reminder : nil
+            default: nil
+            }
+            if let kind {
+                var f = calendarFollow ?? HandsCalendarFollow(day: nil, at: now)
+                f.didKind = kind
+                calendarFollow = f
+            }
         }
         if let r = read, r.intent == .calendar {
             calendarFollow = HandsCalendarFollow(day: HandsCalendarAsk.day.search(SpokenForms.canon(r.text))?.group(0)?.lowercased(), at: now)

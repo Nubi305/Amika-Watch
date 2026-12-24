@@ -1,0 +1,45 @@
+{"fam": "did_it", "clock": "08:00", "setup": "set an alarm for 5am", "say": "you did it right", "kind": "alarm", "expect": "answer", "id": "heldout7-000"}
+{"fam": "did_it", "clock": "19:40", "setup": "set a timer for 1 hour", "say": "u did that one right", "kind": "timer", "expect": "answer", "id": "heldout7-001"}
+{"fam": "did_it", "clock": "21:10", "setup": "remind me at 9pm to call Jo", "say": "did you add that", "kind": "reminder", "expect": "answer", "id": "heldout7-002"}
+{"fam": "did_it", "clock": "23:30", "setup": "set an alarm for 7am", "say": "did you do what i asked", "kind": "alarm", "expect": "answer", "id": "heldout7-003"}
+{"fam": "did_it", "clock": "13:05", "setup": "set an alarm for 7:45am tomorrow", "say": "did you set it for 7:45am tomorrow", "kind": "alarm", "expect": "answer", "id": "heldout7-004"}
+{"fam": "did_it", "clock": "08:00", "setup": "remind me at 8pm to charge my watch", "say": "Have you saved that?", "kind": "reminder", "expect": "answer", "id": "heldout7-005"}
+{"fam": "did_kind", "clock": "21:10", "setup": "set a timer for 45 minutes", "say": "you did start the timer didnt you", "kind": "timer", "expect": "answer", "id": "heldout7-006"}
+{"fam": "did_kind", "clock": "08:00", "setup": "remind me in 20 minutes to check the oven", "say": "did u save the reminder about the oven", "kind": "reminder", "expect": "answer", "id": "heldout7-007"}
+{"fam": "did_kind", "clock": "19:40", "setup": "remind me at 3pm to email Omar", "say": "did you add the reminder 3pm email omar", "kind": "reminder", "expect": "answer", "id": "heldout7-008"}
+{"fam": "did_kind", "clock": "08:00", "setup": "set a timer for 15 minutes", "say": "have you put the timer on for 15 minutes", "kind": "timer", "expect": "answer", "id": "heldout7-009"}
+{"fam": "did_kind", "clock": "19:40", "setup": "remind me at 5pm to pick up Dana", "say": "didnt you put the reminder for 5pm", "kind": "reminder", "expect": "answer", "id": "heldout7-010"}
+{"fam": "did_kind", "clock": "23:30", "setup": "", "say": "did you create the reminder i asked for", "kind": "reminder", "expect": "answer", "id": "heldout7-011"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "remind me in 15 minutes to turn off the stove", "kind": "reminder", "expect": "order", "id": "heldout7-012"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "you can set an alarm for 5:45am", "kind": "alarm", "expect": "order", "id": "heldout7-013"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "you should set an alarm for 4:50am", "kind": "alarm", "expect": "order", "id": "heldout7-014"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "hey set the timer for 6 minutes", "kind": "timer", "expect": "order", "id": "heldout7-015"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "go ahead and start a timer for 15 minutes", "kind": "timer", "expect": "order", "id": "heldout7-016"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "will you set a remider for 6pm to take out the trash", "kind": "reminder", "expect": "order", "id": "heldout7-017"}
+{"fam": "order_alike", "clock": "19:40", "setup": "set a timer for 5 minutes", "say": "start another timer for 8 minutes", "kind": "timer", "expect": "order", "id": "heldout7-018"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "put a reminder for 4pm to call the vet", "kind": "reminder", "expect": "order", "id": "heldout7-019"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "add a reminder at 11:30am to stretch", "kind": "reminder", "expect": "order", "id": "heldout7-020"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "alarm for 7:50am tomorrow pls", "kind": "alarm", "expect": "order", "id": "heldout7-021"}
+{"fam": "order_alike", "clock": "19:40", "setup": "set an alarm for 6am", "say": "set the alarm again for 7am tomorrow", "kind": "alarm", "expect": "order", "id": "heldout7-022"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "set me an alarm for 5:15am", "kind": "alarm", "expect": "order", "id": "heldout7-023"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "make an alarm for 10pm tonight", "kind": "alarm", "expect": "order", "id": "heldout7-024"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "could u wake me at 4:15am", "kind": "alarm", "expect": "order", "id": "heldout7-025"}
+{"fam": "order_alike", "clock": "21:10", "setup": "set an alarm for 8am", "say": "add another alarm for 9am", "kind": "alarm", "expect": "order", "id": "heldout7-026"}
+{"fam": "state", "clock": "21:10", "setup": "set a timer for 40 minutes", "say": "is the timer still counting down", "kind": "timer", "expect": "answer", "id": "heldout7-027"}
+{"fam": "state", "clock": "13:05", "setup": "remind me at 4pm to call Sam", "say": "you set it right?", "kind": "reminder", "expect": "answer", "id": "heldout7-028"}
+{"fam": "state", "clock": "21:10", "setup": "set an alarm for 8am tomorrow", "say": "is it set", "kind": "alarm", "expect": "answer", "id": "heldout7-029"}
+{"fam": "state", "clock": "08:00", "setup": "", "say": "is my alram active", "kind": "alarm", "expect": "answer", "id": "heldout7-030"}
+{"fam": "state", "clock": "08:00", "setup": "set a timer for 4 minutes", "say": "is my timmer on", "kind": "timer", "expect": "answer", "id": "heldout7-031"}
+{"fam": "state", "clock": "21:10", "setup": "", "say": "is the alarm on", "kind": "alarm", "expect": "answer", "id": "heldout7-032"}
+{"fam": "sure", "clock": "13:05", "setup": "set an alarm for 7:05am tomorrow", "say": "Are you sure you set the alarm for 7:05am tomorrow?", "kind": "alarm", "expect": "answer", "id": "heldout7-033"}
+{"fam": "sure", "clock": "23:30", "setup": "set an alarm for 5:50am", "say": "are you really sure the alram is on", "kind": "alarm", "expect": "answer", "id": "heldout7-034"}
+{"fam": "sure", "clock": "08:00", "setup": "set a timer for 10 minutes", "say": "are you sure the timer is running", "kind": "timer", "expect": "answer", "id": "heldout7-035"}
+{"fam": "sure", "clock": "19:40", "setup": "set an alarm for 8am tomorrow", "say": "are you sure you set it", "kind": "alarm", "expect": "answer", "id": "heldout7-036"}
+{"fam": "sure", "clock": "13:05", "setup": "", "say": "confirm the timer is going", "kind": "timer", "expect": "answer", "id": "heldout7-037"}
+{"fam": "sure", "clock": "13:05", "setup": "set an alarm for 9:15pm", "say": "check again that the alarm is there", "kind": "alarm", "expect": "answer", "id": "heldout7-038"}
+{"fam": "where", "clock": "19:40", "setup": "remind me at 6:30pm to start dinner", "say": "show me the reminder you made", "kind": "reminder", "expect": "answer", "id": "heldout7-039"}
+{"fam": "where", "clock": "08:00", "setup": "set a timer for 15 minutes", "say": "i dont see it anywhere", "kind": "timer", "expect": "answer", "id": "heldout7-040"}
+{"fam": "where", "clock": "23:30", "setup": "set a timer for 18 minutes", "say": "how do i find the timer u set", "kind": "timer", "expect": "answer", "id": "heldout7-041"}
+{"fam": "where", "clock": "08:00", "setup": "set an alarm for 4:45am", "say": "its not in my clock app where is it", "kind": "alarm", "expect": "answer", "id": "heldout7-042"}
+{"fam": "where", "clock": "21:10", "setup": "remind me at 9pm to call Jo", "say": "where did you put the reminder", "kind": "reminder", "expect": "answer", "id": "heldout7-043"}
+{"fam": "where", "clock": "13:05", "setup": "set a timer for 7 minutes", "say": "where did u put it", "kind": "timer", "expect": "answer", "id": "heldout7-044"}

@@ -1,0 +1,135 @@
+{"fam": "did_it", "clock": "23:30", "setup": "set a timer for 5 minutes", "say": "have u done it", "kind": "timer", "expect": "answer", "id": "dev7-000"}
+{"fam": "did_it", "clock": "21:10", "setup": "set a timer for 8 minutes", "say": "have you created it", "kind": "timer", "expect": "answer", "id": "dev7-001"}
+{"fam": "did_it", "clock": "23:30", "setup": "set a timer for 20 minutes", "say": "didnt you do that already", "kind": "timer", "expect": "answer", "id": "dev7-002"}
+{"fam": "did_it", "clock": "19:40", "setup": "remind me at 6pm to call the dentist", "say": "Did you make it?", "kind": "reminder", "expect": "answer", "id": "dev7-003"}
+{"fam": "did_it", "clock": "08:00", "setup": "set a timer for 10 minutes", "say": "did u start it", "kind": "timer", "expect": "answer", "id": "dev7-004"}
+{"fam": "did_it", "clock": "08:00", "setup": "remind me at 12pm to eat lunch", "say": "did you add it for 12pm", "kind": "reminder", "expect": "answer", "id": "dev7-005"}
+{"fam": "did_it", "clock": "13:05", "setup": "remind me at 10am to pay the rent", "say": "didnt u add it", "kind": "reminder", "expect": "answer", "id": "dev7-006"}
+{"fam": "did_it", "clock": "23:30", "setup": "set an alarm for 4:30am", "say": "have you put it in", "kind": "alarm", "expect": "answer", "id": "dev7-007"}
+{"fam": "did_it", "clock": "13:05", "setup": "remind me in 10 minutes to flip the pancakes", "say": "did u do it yet", "kind": "reminder", "expect": "answer", "id": "dev7-008"}
+{"fam": "did_it", "clock": "19:40", "setup": "remind me at 2pm to water the plants", "say": "did u save it", "kind": "reminder", "expect": "answer", "id": "dev7-009"}
+{"fam": "did_it", "clock": "21:10", "setup": "set a timer for 90 minutes", "say": "did you actually start it", "kind": "timer", "expect": "answer", "id": "dev7-010"}
+{"fam": "did_it", "clock": "13:05", "setup": "set an alarm for 8am tomorrow", "say": "did you do it", "kind": "alarm", "expect": "answer", "id": "dev7-011"}
+{"fam": "did_it", "clock": "19:40", "setup": "remind me in 30 minutes to stretch", "say": "did yuo put that in", "kind": "reminder", "expect": "answer", "id": "dev7-012"}
+{"fam": "did_it", "clock": "21:10", "setup": "set a timer for 2 minutes", "say": "did you get that done", "kind": "timer", "expect": "answer", "id": "dev7-013"}
+{"fam": "did_it", "clock": "19:40", "setup": "set a timer for 35 minutes", "say": "did you strat it", "kind": "timer", "expect": "answer", "id": "dev7-014"}
+{"fam": "did_it", "clock": "23:30", "setup": "set an alarm for 6:50am tomorrow", "say": "so did you set that or no", "kind": "alarm", "expect": "answer", "id": "dev7-015"}
+{"fam": "did_it", "clock": "08:00", "setup": "set an alarm for 11pm", "say": "did u do that for me", "kind": "alarm", "expect": "answer", "id": "dev7-016"}
+{"fam": "did_it", "clock": "13:05", "setup": "set an alarm for 6:15am", "say": "have you set it yet", "kind": "alarm", "expect": "answer", "id": "dev7-017"}
+{"fam": "did_kind", "clock": "21:10", "setup": "set an alarm for 5:45am", "say": "didnt u set the alarm already", "kind": "alarm", "expect": "answer", "id": "dev7-018"}
+{"fam": "did_kind", "clock": "23:30", "setup": "", "say": "did u make the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-019"}
+{"fam": "did_kind", "clock": "13:05", "setup": "set a timer for 25 minutes", "say": "have you set the timer for 25 minutes", "kind": "timer", "expect": "answer", "id": "dev7-020"}
+{"fam": "did_kind", "clock": "21:10", "setup": "", "say": "have u started the timer yet", "kind": "timer", "expect": "answer", "id": "dev7-021"}
+{"fam": "did_kind", "clock": "13:05", "setup": "remind me at 9pm to call Jo", "say": "did you add the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-022"}
+{"fam": "did_kind", "clock": "23:30", "setup": "", "say": "did you set the alram for tomorrow", "kind": "alarm", "expect": "answer", "id": "dev7-023"}
+{"fam": "did_kind", "clock": "08:00", "setup": "set an alarm for 8am tomorrow", "say": "did you set the alarm", "kind": "alarm", "expect": "answer", "id": "dev7-024"}
+{"fam": "did_kind", "clock": "08:00", "setup": "set an alarm for 7am tomorrow", "say": "did yuo create the alarm for 7am tomorrow", "kind": "alarm", "expect": "answer", "id": "dev7-025"}
+{"fam": "did_kind", "clock": "21:10", "setup": "set an alarm for 10:15pm", "say": "did you make the alarm for 10:15pm", "kind": "alarm", "expect": "answer", "id": "dev7-026"}
+{"fam": "did_kind", "clock": "08:00", "setup": "remind me in 45 minutes to move the car", "say": "Have you set the reminder to move the car?", "kind": "reminder", "expect": "answer", "id": "dev7-027"}
+{"fam": "did_kind", "clock": "23:30", "setup": "set an alarm for 6am", "say": "did u do the alarm for 6am or not", "kind": "alarm", "expect": "answer", "id": "dev7-028"}
+{"fam": "did_kind", "clock": "21:10", "setup": "set a timer for 10 minutes", "say": "did u start the timer", "kind": "timer", "expect": "answer", "id": "dev7-029"}
+{"fam": "did_kind", "clock": "13:05", "setup": "set an alarm for 9am tomorrow", "say": "Did you save the alarm for 9am tomorrow?", "kind": "alarm", "expect": "answer", "id": "dev7-030"}
+{"fam": "did_kind", "clock": "23:30", "setup": "remind me at 7:30am to take my vitamins", "say": "have you made the remider for my vitamins", "kind": "reminder", "expect": "answer", "id": "dev7-031"}
+{"fam": "did_kind", "clock": "19:40", "setup": "", "say": "didnt you start a timer for me", "kind": "timer", "expect": "answer", "id": "dev7-032"}
+{"fam": "did_kind", "clock": "19:40", "setup": "set an alarm for 6:30am", "say": "did you add the alarm 6:30am", "kind": "alarm", "expect": "answer", "id": "dev7-033"}
+{"fam": "did_kind", "clock": "19:40", "setup": "set a timer for 3 minutes", "say": "did you do the timmer", "kind": "timer", "expect": "answer", "id": "dev7-034"}
+{"fam": "did_kind", "clock": "13:05", "setup": "", "say": "did you put an alarm in for me", "kind": "alarm", "expect": "answer", "id": "dev7-035"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "timer for 50 minutes please", "kind": "timer", "expect": "order", "id": "dev7-036"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "can you make sure i have an alarm at 5:55am", "kind": "alarm", "expect": "order", "id": "dev7-037"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "please make sure an alarm goes off at 7:40am", "kind": "alarm", "expect": "order", "id": "dev7-038"}
+{"fam": "order_alike", "clock": "13:05", "setup": "set a timer for 3 minutes", "say": "set the timmer again for 4 minutes", "kind": "timer", "expect": "order", "id": "dev7-039"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "do a 10 minute timer", "kind": "timer", "expect": "order", "id": "dev7-040"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "u can go ahead and set the alarm for 8:45am", "kind": "alarm", "expect": "order", "id": "dev7-041"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "wake me up at 5:30am tomorrow", "kind": "alarm", "expect": "order", "id": "dev7-042"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "ok set it up, alarm for 7:25am", "kind": "alarm", "expect": "order", "id": "dev7-043"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "start the timer for 12 minutes", "kind": "timer", "expect": "order", "id": "dev7-044"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "can you do a timer for 45 minutes", "kind": "timer", "expect": "order", "id": "dev7-045"}
+{"fam": "order_alike", "clock": "23:30", "setup": "remind me at 1pm to eat", "say": "make a second reminder for 4:30pm to drink water", "kind": "reminder", "expect": "order", "id": "dev7-046"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "lets do a timer for 7 minutes", "kind": "timer", "expect": "order", "id": "dev7-047"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "pls remind me at 3pm to call the plumber", "kind": "reminder", "expect": "order", "id": "dev7-048"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "would u put an alarm on for 6:15am", "kind": "alarm", "expect": "order", "id": "dev7-049"}
+{"fam": "order_alike", "clock": "13:05", "setup": "set a timer for 20 minutes", "say": "strat a new timer for 40 minutes", "kind": "timer", "expect": "order", "id": "dev7-050"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "can u set a timer for 20 minutes", "kind": "timer", "expect": "order", "id": "dev7-051"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "make sure to wake me at 6am", "kind": "alarm", "expect": "order", "id": "dev7-052"}
+{"fam": "order_alike", "clock": "08:00", "setup": "set an alarm for 7am", "say": "also set an alarm for 7:30am", "kind": "alarm", "expect": "order", "id": "dev7-053"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "set a remider at 12pm to call the school", "kind": "reminder", "expect": "order", "id": "dev7-054"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "can you add an alarm for 6:30am", "kind": "alarm", "expect": "order", "id": "dev7-055"}
+{"fam": "order_alike", "clock": "19:40", "setup": "remind me at 9pm to call Jo", "say": "now add a reminder at 10am to call Dana", "kind": "reminder", "expect": "order", "id": "dev7-056"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "create a reminder in 30 minutes to check the soup", "kind": "reminder", "expect": "order", "id": "dev7-057"}
+{"fam": "order_alike", "clock": "19:40", "setup": "set an alarm for 9am", "say": "add a new alram for 11am", "kind": "alarm", "expect": "order", "id": "dev7-058"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "is it ok if u set an alarm for 5am", "kind": "alarm", "expect": "order", "id": "dev7-059"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "i want a timer for 25 minutes", "kind": "timer", "expect": "order", "id": "dev7-060"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "i need an alarm at 6:45am", "kind": "alarm", "expect": "order", "id": "dev7-061"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "are you there? set an alarm for 8:20am", "kind": "alarm", "expect": "order", "id": "dev7-062"}
+{"fam": "order_alike", "clock": "13:05", "setup": "", "say": "create a timer for 18 minutes", "kind": "timer", "expect": "order", "id": "dev7-063"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "did you hear me? set a timer for 3 minutes", "kind": "timer", "expect": "order", "id": "dev7-064"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "add a reminder in 2 hours to move the laundry", "kind": "reminder", "expect": "order", "id": "dev7-065"}
+{"fam": "order_alike", "clock": "08:00", "setup": "", "say": "save a reminder for 8am to bring my lunch", "kind": "reminder", "expect": "order", "id": "dev7-066"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "can i get an alarm for 6:05am tomorrow", "kind": "alarm", "expect": "order", "id": "dev7-067"}
+{"fam": "order_alike", "clock": "08:00", "setup": "remind me at 5pm to call Sam", "say": "and remind me at 7pm to text Lee", "kind": "reminder", "expect": "order", "id": "dev7-068"}
+{"fam": "order_alike", "clock": "13:05", "setup": "set a timer for 30 minutes", "say": "ok start a 2 minute timer now", "kind": "timer", "expect": "order", "id": "dev7-069"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "you there? remind me at 6:30pm to call Dana", "kind": "reminder", "expect": "order", "id": "dev7-070"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "put a timer on for 1 hour", "kind": "timer", "expect": "order", "id": "dev7-071"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "start a timer for 90 seconds", "kind": "timer", "expect": "order", "id": "dev7-072"}
+{"fam": "order_alike", "clock": "19:40", "setup": "set an alarm for 6am tomorrow", "say": "one more alarm for 6:10am tomorrow", "kind": "alarm", "expect": "order", "id": "dev7-073"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "did u get that? remind me at 2pm to call Mia", "kind": "reminder", "expect": "order", "id": "dev7-074"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "could you make an alarm for 7:15am tomorrow", "kind": "alarm", "expect": "order", "id": "dev7-075"}
+{"fam": "order_alike", "clock": "08:00", "setup": "set an alarm for 10pm", "say": "now put in an alarm for 6:35am", "kind": "alarm", "expect": "order", "id": "dev7-076"}
+{"fam": "order_alike", "clock": "19:40", "setup": "", "say": "need a 35 minute timer started", "kind": "timer", "expect": "order", "id": "dev7-077"}
+{"fam": "order_alike", "clock": "21:10", "setup": "", "say": "is the alarm thing working? set one for 9:10am", "kind": "alarm", "expect": "order", "id": "dev7-078"}
+{"fam": "order_alike", "clock": "23:30", "setup": "", "say": "can you remind me at 9:30pm to set out my clothes", "kind": "reminder", "expect": "order", "id": "dev7-079"}
+{"fam": "order_alike", "clock": "08:00", "setup": "set a timer for 10 minutes", "say": "ok now set a timer for 5 minutes", "kind": "timer", "expect": "order", "id": "dev7-080"}
+{"fam": "state", "clock": "21:10", "setup": "set a timer for 6 minutes", "say": "did it start", "kind": "timer", "expect": "answer", "id": "dev7-081"}
+{"fam": "state", "clock": "23:30", "setup": "set an alarm for 6:40am", "say": "did that work", "kind": "alarm", "expect": "answer", "id": "dev7-082"}
+{"fam": "state", "clock": "08:00", "setup": "set a timer for 12 minutes", "say": "is it running", "kind": "timer", "expect": "answer", "id": "dev7-083"}
+{"fam": "state", "clock": "19:40", "setup": "", "say": "is my reminder set", "kind": "reminder", "expect": "answer", "id": "dev7-084"}
+{"fam": "state", "clock": "23:30", "setup": "set an alarm for 9:30pm", "say": "so its set?", "kind": "alarm", "expect": "answer", "id": "dev7-085"}
+{"fam": "state", "clock": "19:40", "setup": "", "say": "is there a timer running right now", "kind": "timer", "expect": "answer", "id": "dev7-086"}
+{"fam": "state", "clock": "19:40", "setup": "remind me at 1pm to send the form", "say": "is that all set now", "kind": "reminder", "expect": "answer", "id": "dev7-087"}
+{"fam": "state", "clock": "13:05", "setup": "", "say": "is the reminder in there", "kind": "reminder", "expect": "answer", "id": "dev7-088"}
+{"fam": "state", "clock": "23:30", "setup": "set a timer for 30 minutes", "say": "is the timer going", "kind": "timer", "expect": "answer", "id": "dev7-089"}
+{"fam": "state", "clock": "13:05", "setup": "remind me at 9am to call the bank", "say": "is the remider saved", "kind": "reminder", "expect": "answer", "id": "dev7-090"}
+{"fam": "state", "clock": "23:30", "setup": "set an alarm for 8:15am tomorrow", "say": "Is the alarm ready for tomorrow?", "kind": "alarm", "expect": "answer", "id": "dev7-091"}
+{"fam": "state", "clock": "13:05", "setup": "set a timer for 10 minutes", "say": "is my timer running", "kind": "timer", "expect": "answer", "id": "dev7-092"}
+{"fam": "state", "clock": "21:10", "setup": "remind me in 15 minutes to take the bins out", "say": "did the reminder go through", "kind": "reminder", "expect": "answer", "id": "dev7-093"}
+{"fam": "state", "clock": "13:05", "setup": "set an alarm for 6am", "say": "did it work", "kind": "alarm", "expect": "answer", "id": "dev7-094"}
+{"fam": "state", "clock": "19:40", "setup": "set an alarm for 5:30am tomorrow", "say": "is it on", "kind": "alarm", "expect": "answer", "id": "dev7-095"}
+{"fam": "state", "clock": "08:00", "setup": "remind me at 9pm to call Jo", "say": "did that go through", "kind": "reminder", "expect": "answer", "id": "dev7-096"}
+{"fam": "state", "clock": "23:30", "setup": "set an alarm for 7:20am", "say": "is the alarm set for 7:20am", "kind": "alarm", "expect": "answer", "id": "dev7-097"}
+{"fam": "state", "clock": "19:40", "setup": "remind me at 7pm to feed the cat", "say": "did it save ok", "kind": "reminder", "expect": "answer", "id": "dev7-098"}
+{"fam": "sure", "clock": "13:05", "setup": "", "say": "are u sure the alarm is set", "kind": "alarm", "expect": "answer", "id": "dev7-099"}
+{"fam": "sure", "clock": "08:00", "setup": "set an alarm for 6am", "say": "double check the alarm is set", "kind": "alarm", "expect": "answer", "id": "dev7-100"}
+{"fam": "sure", "clock": "08:00", "setup": "set an alarm for 6:10am", "say": "r u sure u did it", "kind": "alarm", "expect": "answer", "id": "dev7-101"}
+{"fam": "sure", "clock": "21:10", "setup": "remind me at 9pm to call Jo", "say": "confirm the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-102"}
+{"fam": "sure", "clock": "21:10", "setup": "remind me at 2:30pm to call Mia", "say": "double check it for me", "kind": "reminder", "expect": "answer", "id": "dev7-103"}
+{"fam": "sure", "clock": "23:30", "setup": "set an alarm for 7:30am tomorrow", "say": "are u sure about that", "kind": "alarm", "expect": "answer", "id": "dev7-104"}
+{"fam": "sure", "clock": "08:00", "setup": "set a timer for 14 minutes", "say": "double check the timmer please", "kind": "timer", "expect": "answer", "id": "dev7-105"}
+{"fam": "sure", "clock": "19:40", "setup": "remind me in 40 minutes to call Omar back", "say": "are you sure u added the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-106"}
+{"fam": "sure", "clock": "19:40", "setup": "set a timer for 22 minutes", "say": "can you confirm it started", "kind": "timer", "expect": "answer", "id": "dev7-107"}
+{"fam": "sure", "clock": "19:40", "setup": "remind me at 10pm to lock the door", "say": "double check the reminder is in", "kind": "reminder", "expect": "answer", "id": "dev7-108"}
+{"fam": "sure", "clock": "21:10", "setup": "", "say": "can u confirm the alarm for me", "kind": "alarm", "expect": "answer", "id": "dev7-109"}
+{"fam": "sure", "clock": "23:30", "setup": "", "say": "are you sure you made the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-110"}
+{"fam": "sure", "clock": "21:10", "setup": "remind me at 5:30pm to buy milk", "say": "please confirm that went in", "kind": "reminder", "expect": "answer", "id": "dev7-111"}
+{"fam": "sure", "clock": "21:10", "setup": "set a timer for 60 minutes", "say": "are you sure it's counting", "kind": "timer", "expect": "answer", "id": "dev7-112"}
+{"fam": "sure", "clock": "08:00", "setup": "remind me at 8:30am to bring my badge", "say": "you sure you saved it", "kind": "reminder", "expect": "answer", "id": "dev7-113"}
+{"fam": "sure", "clock": "13:05", "setup": "", "say": "double check my reminder is saved", "kind": "reminder", "expect": "answer", "id": "dev7-114"}
+{"fam": "sure", "clock": "19:40", "setup": "set an alarm for 6:20am", "say": "confirm its set", "kind": "alarm", "expect": "answer", "id": "dev7-115"}
+{"fam": "sure", "clock": "23:30", "setup": "set a timer for 9 minutes", "say": "verify the timer is on", "kind": "timer", "expect": "answer", "id": "dev7-116"}
+{"fam": "where", "clock": "13:05", "setup": "remind me at 3pm to call Lee", "say": "where do i find it", "kind": "reminder", "expect": "answer", "id": "dev7-117"}
+{"fam": "where", "clock": "13:05", "setup": "set an alarm for 7am tomorrow", "say": "how do i see the alarm", "kind": "alarm", "expect": "answer", "id": "dev7-118"}
+{"fam": "where", "clock": "19:40", "setup": "set an alarm for 5:15am", "say": "wheres the alram i dont see it", "kind": "alarm", "expect": "answer", "id": "dev7-119"}
+{"fam": "where", "clock": "13:05", "setup": "set a timer for 10 minutes", "say": "where is it", "kind": "timer", "expect": "answer", "id": "dev7-120"}
+{"fam": "where", "clock": "21:10", "setup": "", "say": "where did you save the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-121"}
+{"fam": "where", "clock": "23:30", "setup": "set an alarm for 10pm", "say": "why cant i see the alarm in the clock app", "kind": "alarm", "expect": "answer", "id": "dev7-122"}
+{"fam": "where", "clock": "08:00", "setup": "set an alarm for 6:45am tomorrow", "say": "show me where it is", "kind": "alarm", "expect": "answer", "id": "dev7-123"}
+{"fam": "where", "clock": "08:00", "setup": "set an alarm for 8am tomorrow", "say": "show me where you made the alarm", "kind": "alarm", "expect": "answer", "id": "dev7-124"}
+{"fam": "where", "clock": "21:10", "setup": "remind me in 25 minutes to check the laundry", "say": "how do i see the reminder", "kind": "reminder", "expect": "answer", "id": "dev7-125"}
+{"fam": "where", "clock": "13:05", "setup": "set a timer for 50 minutes", "say": "where did the timer go", "kind": "timer", "expect": "answer", "id": "dev7-126"}
+{"fam": "where", "clock": "21:10", "setup": "remind me at 11am to book the table", "say": "i cant find the remider anywhere", "kind": "reminder", "expect": "answer", "id": "dev7-127"}
+{"fam": "where", "clock": "08:00", "setup": "", "say": "i cant find the alarm in my clock app", "kind": "alarm", "expect": "answer", "id": "dev7-128"}
+{"fam": "where", "clock": "23:30", "setup": "", "say": "wheres the reminder u made", "kind": "reminder", "expect": "answer", "id": "dev7-129"}
+{"fam": "where", "clock": "19:40", "setup": "", "say": "where is my alarm i cant see it", "kind": "alarm", "expect": "answer", "id": "dev7-130"}
+{"fam": "where", "clock": "23:30", "setup": "set an alarm for 7:10am", "say": "Where can I look at it?", "kind": "alarm", "expect": "answer", "id": "dev7-131"}
+{"fam": "where", "clock": "23:30", "setup": "", "say": "show me the timer you started", "kind": "timer", "expect": "answer", "id": "dev7-132"}
+{"fam": "where", "clock": "19:40", "setup": "set a timer for 20 minutes", "say": "where can i see the timer", "kind": "timer", "expect": "answer", "id": "dev7-133"}
+{"fam": "where", "clock": "21:10", "setup": "set an alarm for 6:30am", "say": "why isnt it in the clock app", "kind": "alarm", "expect": "answer", "id": "dev7-134"}
