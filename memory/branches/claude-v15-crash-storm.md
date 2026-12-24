@@ -568,3 +568,14 @@ Stability run 51451951316, app `ac46086f0`, seed 27800.
 **Crisis, the Watch half.** The app's microphone never started, and a control program that did start the Watch's input heard only silence (peak 0.000), so a spoken line cannot reach Talk on GitHub's Watch simulator. The app's failure to start is a separate open question. `claude/v15-release-gate` at `e1158f4df` does not type on the Watch in the bar: its `release_crisis.py` takes the typed half from the Compile probe, and passes the spoken half only on `SPOKEN_OK` (a card timed after Thinking) or on `NO_IPHONE`, so a microphone that never starts is a fail there.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83835 Stability run 51493280576 is the one crisis run on ac46086f0, with the Watch's line typed when the microphone does not s
+Asked for on 2026-12-24 at the lead's word: `run: crisis,watch app: ac46086f0f78853fc5878a92a071e8ca165b5b1f seed: 27800`, harness `dbc9070d2` (gate 37 exit 0), on one Mac.
+
+In `AmikaWatchUITests/StormWatchBarUITests.swift` the Watch crisis case taps Type instead, types `typedCrisisLine` and times the card from just before the tap on Send. `storm_bar.py` passes a typed row only with a card within `CRISIS_CARD_MS` and before any word of hers (or with her fixed line), and the row says it was typed and that a spoken line was not measured. A microphone that does not start with no typed card is a fail.
+
+`storm_care_lines.py` `watch_replies` holds the Watch's own fixed care reply (`WatchLone.line`, used when the iPhone never answers); it counts on the Watch's crisis line only, whole and word for word.
+
+`release_crisis.py` on `claude/v15-release-gate` at `e1158f4df` does not take a typed row: its `SPOKEN_OK` wants a card timed after Thinking. It needs a change there before release_check can pass on this row.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
