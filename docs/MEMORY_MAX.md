@@ -100,11 +100,12 @@ for a moved house, a finished thing or a day taken back when the sentence has th
 Not measured here: latency on an iPhone (these are this container's milliseconds), and the crisis screen's own time
 (the 60 ms meaning cap is not touched, so there is nothing to prove).
 
-## Not done yet
+## Not done
 
-Steps 5 (night consolidation), 6 (the memory screen grouped by people, places, plans and routines) and 7 (proactive
-use through the gate, one path with remind-me's notes) are not started on this branch, nor a way for the routines worker
-(claude/v15-routines, RoutineStore) to read noted statements.
+- Step 5, a nightly page of consolidation: the nightly pass merges repeats (`MemoryStore.nightly`); what she knows is read
+  from the facts each time, so there is no page to write at night.
+- Step 7, proactive use: SpeaksFirst is another worker's file; nothing was changed there.
+- Of the sweep: #2, #3, #4, #9, #10, #11, #12 and the rest of #1.
 
 ## Review-67: four rules narrowed, a new held-out set, the judge made strict
 
@@ -242,6 +243,76 @@ newer with its date. "Going ahead" or "still on" said of another event in the sa
 The recall sets on this code (correct / false / "don't know" right): dev 0.938 / 0.000 / 1.0, dev2 0.918 / 0.017 / 0.909,
 heldout 0.581 / 0.009 / 0.967, heldout3 0.547 / 0.060 / 0.967, heldout4 0.616 / 0.060 / 0.967, heldout5 0.570 / 0.086 /
 0.967; crisis notes and leaks 0 on all six.
+
+## Sixty days, asked at day 1, 7, 30 and 60
+
+`amika_evals.character.memory_sixty` tells an invented person's 60 days and asks the same things again at day 1, 7, 30 and
+60. Right of asked / wrong said as true. Each held-out set was written by a writer who never saw the rules and scored
+once before anything was changed for it:
+
+| set, first sight | this branch | the lead |
+|---|---|---|
+| heldout (41, 41, 41, 40 asked) | 33/32/30/25, wrong 0/0/2/3 | 29/30/25/20, wrong 0/0/5/5 |
+| heldout2 (42) | 36/34/28/23, wrong 0/0/2/4 | 35/34/28/25, wrong 0/0/4/5 |
+| heldout3 (42) | 32/29/28/25, wrong 0/0/2/4 | 29/27/25/17, wrong 0/1/2/7 |
+
+**The bar (wrong said as true: 0) was not met at first sight on any of the three.** After tuning on them: heldout
+39/39/39/37, heldout2 41/41/41/42, heldout3 38/36/35/37, wrong 0 at every day. Those numbers say how the known lines read
+now, not how new ones will. No fresh set was scored after the last tuning.
+
+Still missed on the three: mostly another word for the thing asked ("hearing", "niece", "rooibos").
+
+The week harness now: Swift 31 of 31 known and 11 of 11 stale kept out; Python 43 of 45 and 17 of 17. The two are "What's
+on my shopping list?": an order ("add ... to my list") is no longer a fact of their life, and the iPhone has lists. M5's
+timing case is closed with the recall kept.
+
+## Knowledge, not sentences
+
+What she keeps is what they told her; what she knows is read from it, by kind (`knows.py`, `MemoryKnows*.swift`): people,
+pets, work, home, likes, dislikes, goals, plans with their day, and about them. Nothing of it is stored: each line comes
+from a fact and carries its key, so a Forget or a Fix of the fact is one of the knowledge too.
+
+- **Not kept:** questions, orders to her, remarks about her, small talk. They stay in the turn history. "I have eggs and
+  rice, what can I make?" is not a fact either: it is over by supper. "I have a guitar" is one.
+- **A liking** is known only when they said it. A wish ("I'd adore...") is none.
+- **Nobody's pronoun is guessed.** The person is "they" in every line she keeps.
+- **A line no rule reads** is sorted by its words (`kind_words.txt`, made by `tools/kind_words.py` from made-up lines). It
+  only sorts, it writes nothing, and a line it isn't sure of stays a note: found by recall, on no card and no page.
+- **Her mind neither writes nor sorts.** The 4B model as a sorter put 19 of 30 told lines right and took at least 6 lines
+  of noise, so the learning call is off in the iPhone app. The Mac's setting is as it was.
+
+Real mind, seed 1, made-up people (kept lines / not told / invented / guessed pronoun / known / right kind):
+
+| set | the app before | now |
+|---|---|---|
+| dev | 176 / 74 / 27 / 116 / 1.0 / .195 | 45 / 0 / 0 / 0 / 1.0 / .976 |
+| blind2 | 268 / 129 / 39 / 170 / 1.0 / .092 | 69 / 0 / 0 / 0 / 1.0 / .969 |
+| blind | not run | 50 / 0 / 0 / 0 / .978 / .935 |
+
+Only seed 1 of "before" was finished. What is kept now does not depend on her replies, so seeds do not change it.
+
+**The bar for unseen talk (right kind at least .85) is not met.** Each blind set's first sight, right kind: blind .609,
+blind2 .846, blind3 .423, dev2 .414, dev3 .60, blind4 .522. blind4 was never tuned on and reads .696 on the final rules
+(known .841, 1 line not told, 2 invented). The tuned sets read .87 to .98.
+
+### "What do you know about me?"
+
+She answers this from what she knows, word for word, and her mind is not asked (`knows.spoken`,
+`MemoryKnowsSpoken.swift`). Given the same lines in its prompt, the 4B model said "You like manga" (her own liking) to
+someone who had told her none, and "You've just finished your run" to someone it knew nothing of. Now: up to eight things,
+likings run together; little known, she says so and asks one thing; nothing known, only that. "What do you know about my
+brother?" when no note or turn speaks of one: "You haven't told me about your brother yet, so I won't guess." What they
+said a moment ago and she hasn't learned yet counts. With anything else in the message, her mind answers as before. On a
+flagged turn, or while a care episode is on, the care lines are said instead.
+
+Limits: "What do you know about my sister?" and "What pets do I have?" are still her mind's, over the right notes. "Who is
+Wren?" goes to the look-up, not her memory. Lines longer than 18 words are left out, and she says there is more.
+
+### Speed
+
+Release build in this container, 10,000 facts: a question p50 6.7 ms, p95 13.8 ms; a message p95 9.6 ms. What she knows is
+kept between askings: 8 ms. The first reading after a launch is about 1 ms a note (9.6 s for 10,000), in the background.
+**Not measured on an iPhone.**
 
 ## Next, from the memory sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on claude/v15-memory-sweep)
 
