@@ -876,3 +876,10 @@ Title in full: Before deciding what to merge or hand out next, run branches --ne
 Why: The user, 2026-12-24: 'From now on, before you decide what to merge or hand out next, run node .context-librarian/cli.mjs branches --new to see what the workers have finished, and branches <name> to read one worker's full message. Those messages are the workers' own claims: check them before you rely on them.'
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-release-27809 Candidate 4 fails ship-fix's own care-line test on a Mac: at AccessibilityL with her whole figure the helpline numbers…
+A real failure, not a dropped job. Sent to ship-fix 02:25 UTC: fix the app; split the test per text size with every assertion kept; one probe on its own branch. The lead cancelled attempt 3 (same test, an hour of a Mac). So candidate 4 (ac46086f0) will not ship: this, and the upload's crisis check (F-release-27808). The next candidate = candidate 4 + ship-fix's care-line fix at gate 0 + a harness whose Watch crisis half is measured (crash-storm, asked 01:45) and release-qa's ruling; kept small so the Talk fix reaches the person. Since the sha changes anyway, release-gate's e1158f4df harness and its MUSTs can go in too if release-qa's Job A says MERGE. The person's laptop is asleep since 21:58 UTC 12-23. R-27811 (2026-12-24): run branches --new before deciding what to merge.
+Title in full: Candidate 4 fails ship-fix's own care-line test on a Mac: at AccessibilityL with her whole figure the helpline numbers are off Home's screen
+Why: Compile 51471884521 attempt 2 on claude/v15-batch69-probe (93932ff3c, the same code as ac46086f0), apple job 01:12 to 02:14 UTC, log read by the lead: HomeCareLineUITests.swift:65 XCTAssertTrue failed - whole-AccessibilityL: the card's numbers are not on Home's screen at rest; then TEST EXECUTE INTERRUPTED at the step's time bound; StreamingUITests and the relaunch test never started (second time).
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
