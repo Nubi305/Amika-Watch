@@ -101,3 +101,8 @@ app-pro a60d4cd is a merge of batch69 b3dcd6c, with HomeHerFaceUITests' three co
 Tried: a focused swift test --filter ... (unverified) in AmikaCore/ run while `bash .github/scripts/check_all.sh` was running on the same tree. Error: `swift build folder` failed with a traceback at `shutil.rmtree(build)` in `.github/scripts/swift_build_fresh.py` (line 71) and check_all exited 1. Worked instead: run check_all.sh alone and do not touch the tree until it ends; the undisturbed rerun on a60d4cd exited 0 (GATE-EXIT 0).
 
 <!-- librarian {"since":"2026-12-24","evidence":["996d217a:L1665 tool","996d217a:L1670 tool","996d217a:L1701 tool"],"by":["claude-code"]} -->
+
+## F-app-pro-14802 app-pro f54b134: gate exit 0 on candidate 4; nothing run on a Mac yet
+app-pro f54b134 is a merge of batch69 ac46086 (candidate 4 with the Talk fix). Full gate exit 0: core 5814 tests, 1 known issue. Tip c279426 adds notes only. Not measured: nothing compiled or run on a Mac. The one Compile request waits until no release Compile or Stability run is open.
+
+<!-- librarian {"since":"2026-12-24","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

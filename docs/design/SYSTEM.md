@@ -160,6 +160,16 @@ this file leans on:
 - Ice Cubes (AGPL, read only) and Wikipedia iOS (MIT): settings as a few groups with current values.
 - A meditation app's design-system write-up: slow, breath-paced ambient motion, calm by default.
 
+## Set for you
+
+What she has set for the person (each alarm, timer and reminder that has not rung) is on Home, always: one row under
+the greeting, the next thing to ring or "Nothing is set", which opens the list. At the accessibility sizes the row is
+under her page. The list shows each with its time in the words she says it in, soonest first, and one Cancel a row;
+its footer says these ring from Amika and are not in the Clock or Reminders apps. It reads her hands' own ledger and
+cancels by her hands' own cancel, so the list and her words cannot disagree. Her line in Chat that reports a booking
+or a cancel carries "See what's set". Rules: AmikaCore `HomeBooked`; views: `AmikaPhone/Views/HomeBookedViews.swift`.
+Not in the list: what the Mac's Bridge books when the Mac is her mind, and reminders at a place.
+
 ## Not built yet
 
 So nobody reads this file as a description of the app as it is:

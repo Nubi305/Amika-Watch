@@ -420,4 +420,24 @@ struct PhoneHomeWiringPinTests {
         #expect(!views.contains("Timer.publish(every: 30"))
         #expect(views.contains("try? await Task.sleep(for: .seconds(30))\n                clock = Date()"))
     }
+
+    /// What she has set is on Home at every size (the row places itself: header, or under her page at the
+    /// accessibility sizes), the list is a sheet of Home's own (a view that stays), it reads her hands' ledger, and
+    /// its Cancel is her hands' own cancel.
+    @Test func whatSheSetIsOnHomeAndCancelsThroughHerHands() throws {
+        let stage = try Self.source("AmikaPhone/Views/HomeStageViews.swift")
+        let views = try Self.source("AmikaPhone/Views/PhoneViews.swift")
+        let booked = try Self.source("AmikaPhone/Views/HomeBookedViews.swift")
+        let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
+        #expect(stage.components(separatedBy: "HomeBookedRow(place: .header)").count == 2)
+        #expect(views.components(separatedBy: "HomeBookedRow(place: .below)").count == 2)
+        #expect(booked.contains("if (place == .below) == typeSize.isAccessibilitySize {"))
+        #expect(views.contains(".sheet(isPresented: $navigator.bookedShown) { HomeBookedSheet() }"))
+        #expect(booked.contains("let booked = madeUp ?? PhoneHands.shared.ledger.items"))
+        #expect(booked.contains("gone = await PhoneHands.shared.cancelListed(id: id)"))
+        let from = try #require(hands.range(of: "func cancelListed(id: String) async -> Bool {"))
+        #expect(hands[from.upperBound...].prefix(400).contains("return await cancel([booking]).isEmpty"))
+        // Chat's confirmation links to it.
+        #expect(views.contains("PhoneHands.shared.undoableLine == line.text { HomeBookedLink() }"))
+    }
 }

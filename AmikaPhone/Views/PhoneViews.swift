@@ -76,6 +76,7 @@ struct HomeView: View {
     @Environment(\.amikaPalette) var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
+    @Bindable private var navigator = AppNavigator.shared
     /// The time Home's dated lines are drawn for (the Morning card): moved on each half minute and on coming back.
     @State private var clock = Date()
     @State private var look = LookWithMe()
@@ -150,10 +151,16 @@ struct HomeView: View {
         // started again, each time the root view was drawn).
         .task {
             while !Task.isCancelled {
+                PhoneBooked.shared.refresh()  // what she has set: what rang leaves Home's row
                 try? await Task.sleep(for: .seconds(30))
                 clock = Date()
             }
         }
+        // What she has set (app-pro): read again after each line of the conversation (her hands book before her line
+        // shows) and when the app comes back; the list is a sheet of Home's, held by a view that stays.
+        .onChange(of: model.chat.count, initial: true) { _, _ in PhoneBooked.shared.refresh() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { PhoneBooked.shared.refresh() } }
+        .sheet(isPresented: $navigator.bookedShown) { HomeBookedSheet() }
     }
 
     /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
@@ -183,6 +190,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
             // easy setup: "Her mind is ready", once; and at the accessibility sizes Setup's short card (the row they are
             // on, Show all, Hide). At the other sizes Setup is one row under the greeting (SetupHomeRow, HomeStage).
+            HomeBookedRow(place: .below)  // what she has set, at the accessibility sizes (HomeBookedViews.swift)
             SetupHomeCard(model: model)
             FloatOfferCard()  // docs/briefs/float.md: let her float over the screen (once)
             FloatProbeLine()  // DEBUG, -AmikaFloatProbe only
@@ -381,6 +389,8 @@ struct ChatView: View {
             .padding(.top, mark?.first == false ? AmikaChat.gapInGroup - AmikaSpacing.s : AmikaChat.gapBetweenGroups - AmikaSpacing.s)
             .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
         if line.fromAmika, last { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
+        // app-pro: her line that reported a booking or a cancel links to the list on Home (HomeBookedViews.swift).
+        if line.fromAmika, last, PhoneHands.shared.undoableLine == line.text { HomeBookedLink() }
         if line.mode.madeOnIPhone && line.fromAmika {
             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
         }

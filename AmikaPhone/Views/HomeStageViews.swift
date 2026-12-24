@@ -230,6 +230,9 @@ struct HomeStage: View {
                 LinkBanners(macPaired: model.macPaired)
                 // No art pack: "Bring her to life: import her art", once (alive-phone step 5). Nothing otherwise.
                 HomeArtCard()
+                // What she has set for them (HomeBookedViews.swift): the next alarm, timer or reminder, or "Nothing is
+                // set"; always there, and it opens the list. Under her page at the accessibility sizes (it places itself).
+                HomeBookedRow(place: .header)
                 // What still needs them, as one row (SetupViews.swift); under her page at the accessibility sizes.
                 if stage.overlays { SetupHomeRow(model: model) }
             }

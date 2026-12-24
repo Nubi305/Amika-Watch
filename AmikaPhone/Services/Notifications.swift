@@ -331,6 +331,14 @@ final class AppNavigator {
     var needsYouShown = false
     /// Settings > Camera & Eyes on screen (EyesScreen; app-pro step 2: the Camera tab's content, and amika://look).
     var eyesShown = false
+    /// Home's list of what she has set (HomeBookedSheet; app-pro: every alarm, timer and reminder, with Cancel).
+    var bookedShown = false
+
+    /// Chat's "See what's set", and any other way in: Home, with the list up.
+    func showBooked() {
+        tab = .amika
+        bookedShown = true
+    }
 
     /// The storage-full banner's Delete All (spec 23.5): straight to Settings > Privacy & Data, where Delete All My
     /// Amika Data is, not the root list and a second hop (lead's decision: at the largest text two hops are too many

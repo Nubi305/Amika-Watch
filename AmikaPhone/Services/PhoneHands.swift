@@ -714,6 +714,14 @@ final class PhoneHands {
         return refused
     }
 
+    /// app-pro (Home's list, HomeBookedViews.swift): one tap cancels one booking, by the same cancel her words run.
+    /// False: iOS would not cancel it (an alarm AlarmKit kept); it stays set and listed. Not there any more: true.
+    func cancelListed(id: String) async -> Bool {
+        guard let booking = ledger.items.first(where: { $0.id == id }) else { return true }
+        undoableLine = nil  // the Undo button of the act before goes: it would act on a list this tap has changed
+        return await cancel([booking]).isEmpty
+    }
+
     private func save() {
         // needs-you: the reminders that fired stay in the ledger 7 days, so an empty `items` no longer means no file.
         PhonePrivateFiles.write(PrivateFiles.hands, ledger.isEmpty ? nil : try? JSONEncoder().encode(ledger))
