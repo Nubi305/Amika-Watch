@@ -441,3 +441,8 @@ Why: The 4B model, given the right lines in its prompt, still said things nobody
 First sight on six blind sets: .609, .846, .423, .414, .60, .522; blind4, never tuned on, .696 on the final rules. A 4B model as the sorter: 19 of 30 told lines right, at least 6 noise lines taken, so the learning call is off in the app. docs/MEMORY_MAX.md.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-memory-54310 Talk about what she does for them leaves nothing learned; blind9 first sight 2.1 rows in 100 never told
+Alarm talk (questions, orders, complaints, what she replied) is kept out by memory.py untold / _scrap / _after_an_order and MemoryToldHer.swift; an upgraded store is read once more (meta told = 2), so a habit from her own reply goes unless the held words say it. First sight on four sets by fresh subagents, rules only, never told / rows: blind5 8/165, blind6 6/158, blind7 7/165, blind8 2/138; blind9 3/142 on the final rules, untuned. Known .89, pronouns 0, invented tastes 3 on blind9 (bar 0 missed). When adding a pattern to these rules, compare told_in before and after over every other case file: a misplaced group once dropped a locker code and a birthday.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
