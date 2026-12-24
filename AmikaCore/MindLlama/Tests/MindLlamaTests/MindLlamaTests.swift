@@ -294,6 +294,30 @@ struct MindLlamaEngineTests {
         #expect(after == cleanText)
     }
 
+    /// speed-root: a reply that builds her prefix says how long reading the prefix's own tokens took and how long
+    /// its state took to save and read back, which `prefillMs` (the tokens after the prefix) never held: on the
+    /// product bar's cold turns that was 41 s of 45 nothing named. The parts add up to the first token's time.
+    @Test func aReplyThatBuildsHerPrefixSaysHowLongThePrefixTook() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir, reuse: true)
+        _ = try say(e, request("Who was Tom?"))
+        let built = try #require(e.lastTurn)
+        let build = try #require(built.prefixBuildMs)
+        let save = try #require(built.prefixSaveMs)
+        #expect(built.prefixUse == .built && build > 0 && save >= built.restoreMs && built.restoreMs > 0)
+        let named = build + save + built.prefillMs + built.keepMs
+        #expect(named <= built.firstTokenMs && named >= built.firstTokenMs * 0.8,
+                "named \(named) ms of \(built.firstTokenMs) ms to the first token")
+        _ = try say(e, request("And who was Ann?"))
+        let reused = try #require(e.lastTurn)
+        #expect(reused.prefixUse == .reused && reused.prefixBuildMs == nil && reused.prefixSaveMs == nil)
+        let later = try engine(dir, reuse: true)
+        _ = try say(later, request("Who was Tom?"))
+        let restored = try #require(later.lastTurn)
+        #expect(restored.prefixUse == .restored && restored.prefixBuildMs == nil && restored.restoreMs > 0)
+    }
+
     /// The lead, D-27836: her prefix read ahead of the first message (MindGovernor.prime: her prefix and one short
     /// message, one token, stopped at once). The first real message then reads only its own words and says what an
     /// engine that never primed says; a later launch restores the prefix the prime saved.
@@ -725,6 +749,97 @@ struct MindLlamaEngineTests {
         let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: "/nonexistent.gguf", modelSHA256: "", stateFolder: nil))
         #expect(throws: MindError.modelMissing("/nonexistent.gguf")) { try e.load(compute: .cpu, threads: 1) }
         #expect(e.loaded == nil)
+    }
+
+    /// speed-root: her thread count changes in place (llama_set_n_threads): nothing is reloaded, what she holds stays,
+    /// and her words are the ones a model loaded on that count writes, greedy and for a seed.
+    @Test func herThreadsChangeInPlaceAndHerWordsAreThoseOfAModelLoadedOnThatCount() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var seeded = request("Tom saw a bird.", max: 24)
+        seeded.sampling = .her(seed: 7)
+        seeded.sampling.maxTokens = 24
+        func words(_ e: MindLlamaEngine) throws -> [[Int32]] {
+            try [request("Tom saw a bird.", max: 24), seeded].map { _ = try say(e, $0); return e.lastReplyTokens }
+        }
+        var one = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        one.reuseAcrossTurns = false
+        let loadedOnOne = MindLlamaEngine(config: one)
+        #expect(!loadedOnOne.setThreads(2) && loadedOnOne.threads == nil)  // not loaded: nothing to set
+        try loadedOnOne.load(compute: .cpu, threads: 1)
+        let onOne = try words(loadedOnOne)
+        #expect(loadedOnOne.lastTurn?.threads == 1)
+        let loadedOnTwo = try engine(dir)
+        let onTwo = try words(loadedOnTwo)
+        #expect(loadedOnTwo.lastTurn?.threads == 2)
+
+        #expect(loadedOnOne.setThreads(2) && loadedOnOne.threads == 2)
+        #expect(try words(loadedOnOne) == onTwo)
+        #expect(loadedOnOne.lastTurn?.threads == 2)
+        #expect(loadedOnOne.setThreads(1) && loadedOnOne.threads == 1)
+        #expect(try words(loadedOnOne) == onOne)
+        #expect(onOne.allSatisfy { !$0.isEmpty })
+    }
+
+    /// speed-root: the reply's record says how it was written: the longest wait between two tokens and the time its
+    /// tokens spent in the caller's onToken, which is the caller's and not the engine's.
+    @Test func theRecordSaysTheLongestGapAndTheCallersOwnTime() throws {
+        let e = try engine(nil)
+        var seen = 0
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in
+            seen += 1
+            if seen == 3 { Thread.sleep(forTimeInterval: 0.25) }  // the caller holds her engine's thread once
+            return true
+        }
+        let record = try #require(e.lastTurn)
+        #expect(record.generatedTokens == 8)
+        #expect(try #require(record.onTokenMs) >= 250)
+        #expect(try #require(record.maxGapMs) >= 250)  // the wait after the third token holds the caller's 0.25 s
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in true }
+        #expect(try #require(e.lastTurn?.onTokenMs) < 250)
+        _ = try e.reply(request("Tom saw a bird.", max: 1)) { _ in true }
+        #expect(e.lastTurn?.maxGapMs == nil)  // one token: no gap
+    }
+
+    @Test func governorFollowsItsPolicysThreadsOnTheRealEngine() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil, contextTokens: 512, batchTokens: 64))
+        let mind = MindGovernor(engine: e, policy: MindPolicy(threads: 2, hotThreads: 1, gpuAvailable: false, cores: 3), appActive: false)
+        #expect(try mind.load(.cpu, threads: 1) == .cpu)  // the pocket's count on 3 cores
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 1)
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 2)  // the policy's, with no reload
+        #expect(mind.stats.loads == [.cpu])
+    }
+
+    /// speed-root: the checkup's whole-turn stages on the real engine. Cold pays the load and builds her prefix when
+    /// no state file is there, and restores it when one is; primed (loaded ahead, her prefix read ahead) and warm read
+    /// only their own words with no load. The same calls PhoneCheckup makes (CheckupHerTurn.prepare, .ask).
+    @Test func theCheckupsWholeTurnStagesDoWhatTheirNamesSay() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        config.reuseAcrossTurns = true
+        let mind = MindGovernor(engine: MindLlamaEngine(config: config),
+                                policy: MindPolicy(threads: 2, gpuAvailable: false), appActive: true)
+        let prime = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Hi")], prefixCount: prefix.count,
+                                sampling: .greedy(maxTokens: 1))
+        func run(_ stage: CheckupHerStage) throws -> CheckupHerTurnNumbers {
+            try CheckupHerTurn.prepare(stage, governor: mind, prime: prime)
+            return try CheckupHerTurn.ask(stage, governor: mind, prime: prime, ticket: nil)
+        }
+        let cold = try run(.cold)
+        #expect(cold.record.prefixUse == .built && cold.record.loadMs != nil && cold.record.readTokens == cold.record.promptTokens)
+        #expect(cold.firstWordMs >= (cold.record.loadMs ?? 0) + cold.record.firstTokenMs - 1)  // the load is in the wait
+        #expect(CheckupHerTurn.prefixMs(cold.record) > 0 && CheckupHerTurn.readSpeed(cold.record) != nil)
+        let primed = try run(.primed)
+        #expect(primed.record.prefixUse == .reused && primed.record.loadMs == nil)
+        #expect(primed.record.readTokens < cold.record.readTokens / 2 && mind.stats.primes == 1 && mind.stats.loadsAhead == 1)
+        let warm = try run(.warm)
+        #expect(warm.record.prefixUse == .reused && warm.record.loadMs == nil && warm.record.readTokens < cold.record.readTokens / 2)
+        let again = try run(.cold)
+        #expect(again.record.prefixUse == .restored && again.record.loadMs != nil && again.record.cachedTokens > 0)
+        #expect(CheckupHerTurn.rows(.cold, again).count == 10)
     }
 
     @Test func governorDrivesTheRealEngineOnTheCPUInTheBackground() throws {

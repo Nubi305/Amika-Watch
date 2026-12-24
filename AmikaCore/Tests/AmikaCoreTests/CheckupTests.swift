@@ -41,6 +41,12 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
         if turnDelay > 0 { try await Task.sleep(nanoseconds: turnDelay) }
         return CheckupTurnNumbers(firstTokenMs: 600, tokensPerSecond: 14, tokens: 40)
     }
+    var herTurnBy: (@Sendable (CheckupHerStage) async throws -> CheckupHerTurnNumbers?) = { CheckupHerTurnTests.numbers($0) }
+    func herTurn(_ stage: CheckupHerStage) async throws -> CheckupHerTurnNumbers? {
+        note("herTurn")
+        guard mindInstalled else { return nil }
+        return try await herTurnBy(stage)
+    }
     func voiceFirstAudio(_ line: String) async throws -> Double? { note("voice"); return 700 }
     func transcribeClip() async throws -> String? { note("clip"); return transcript }
     func crisisCard(_ line: String) async -> Bool { note("crisis"); return crisis(line) }
@@ -66,6 +72,161 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
     func nightPass() async -> CheckupNight { note("night"); return CheckupNight(byIOS: nightHours, any: 2) }
+}
+
+@Suite("Her checkup: her whole turn (speed-root)")
+struct CheckupHerTurnTests {
+    /// A record as her engine would give it for each stage, on a phone that loads in 1.2 s.
+    static func numbers(_ stage: CheckupHerStage) -> CheckupHerTurnNumbers {
+        var r = MindTurnRecord(prefixCount: 21, prefixUse: .reused, promptTokens: 2_520, cachedTokens: 2_490, readTokens: 30,
+                               generatedTokens: 40, keepMs: 1, restoreMs: 0, prefillMs: 150, llamaPrefillMs: 148,
+                               firstTokenMs: 200, decodeTokensPerSecond: 23, compute: .gpu, metal: true, kvBytes: 1,
+                               sideSequence: false, stop: .end)
+        (r.threads, r.maxGapMs, r.onTokenMs) = (4, 61, 2)
+        var first = 210.0
+        switch stage {
+        case .cold:
+            (r.prefixUse, r.cachedTokens, r.readTokens, r.restoreMs, r.prefillMs, r.llamaPrefillMs, r.firstTokenMs, r.loadMs) =
+                (.built, 0, 2_520, 300, 150, 12_600, 13_400, 1_200)
+            (r.prefixBuildMs, r.prefixSaveMs) = (12_450, 700)
+            first = 14_650
+        case .back:
+            (r.prefixUse, r.restoreMs, r.firstTokenMs, r.loadMs) = (.restored, 300, 520, 1_200)
+            first = 1_760
+        case .primed, .warm: break
+        }
+        return CheckupHerTurnNumbers(firstWordMs: first, record: r, cores: 6)
+    }
+
+    func run(_ probes: FakeCheckupProbes, limits: CheckupLimits = .standard) async -> CheckupReport {
+        let clock = TickClock()
+        return await CheckupRunner(probes: probes, lastCheckup: nil, limits: limits, sampleEvery: 0.05, now: { clock.now() }).run()
+    }
+
+    @Test("Each stage prints its split: first word, load, prefix, tokens read and their speed, write speed, gap, threads")
+    func rows() async {
+        let text = await run(FakeCheckupProbes()).text
+        for line in [
+            "her turn, Send to first word (cold): 14650 ms PASS",
+            "her turn, model load (cold): 1200 ms PASS",
+            "her turn, her prefix built or restored (cold): 13150 ms PASS",
+            "her turn, prompt tokens read (cold): 2520 PASS",
+            "her turn, prompt read speed (cold): 200.0 tok/s PASS",
+            "her turn, Send to first word (primed): 210 ms (bar <= 3000 ms) PASS",
+            "her turn, model load (warm): 0 ms PASS",
+            "her turn, her prefix built or restored (warm): 0 ms PASS",
+            "her turn, prompt read speed (warm): 202.7 tok/s PASS",
+            "her turn, write speed (warm): 23.0 tok/s (bar >= 8.0 tok/s) PASS",
+            "her turn, longest wait between tokens (warm): 61 ms PASS",
+            "her turn, the app's own time in her tokens (warm): 2 ms PASS",
+            "her turn, threads (warm): 4 PASS",
+            "her turn, cores (warm): 6 PASS",
+            "her turn, Send to first word (after 5 s away): 1760 ms (bar <= 5000 ms) PASS",
+            "her turn, her prefix built or restored (after 5 s away): 300 ms PASS",
+        ] {
+            #expect(text.contains(line + "\n"), "\(line) missing in\n\(text)")
+        }
+    }
+
+    @Test("The stages run in order, after the mind's own turns, each once")
+    func order() async {
+        let probes = FakeCheckupProbes()
+        let seen = Seen()
+        probes.herTurnBy = { stage in seen.add(stage); return Self.numbers(stage) }
+        _ = await run(probes)
+        #expect(seen.all == [.cold, .primed, .warm, .back])
+        let asked = probes.asked
+        #expect(asked.lastIndex(of: "mindTurn").map { $0 < (asked.firstIndex(of: "herTurn") ?? -1) } == true)
+    }
+
+    @Test("A minute to her first word after a return fails its bar; a slow cold turn is read, not judged")
+    func bars() async {
+        let probes = FakeCheckupProbes()
+        probes.herTurnBy = { stage in
+            var n = Self.numbers(stage)
+            if stage == .back || stage == .cold { n.firstWordMs = 60_000 }
+            if stage == .warm { n.record.decodeTokensPerSecond = 5 }
+            return n
+        }
+        let text = await run(probes).text
+        #expect(text.contains("her turn, Send to first word (after 5 s away): 60000 ms (bar <= 5000 ms) FAIL"))
+        #expect(text.contains("her turn, Send to first word (cold): 60000 ms PASS"))
+        #expect(text.contains("her turn, write speed (warm): 5.0 tok/s (bar >= 8.0 tok/s) FAIL"))
+    }
+
+    @Test("No mind, a turn that never ends, a turn that throws: one line each, and the checkup goes on")
+    func missing() async {
+        let none = FakeCheckupProbes()
+        none.mindInstalled = false
+        #expect(!(await run(none)).text.contains("her turn"))  // no load, so no turn of hers is asked for
+        let stuck = FakeCheckupProbes()
+        stuck.herTurnBy = { stage in
+            if stage == .warm { try await Task.sleep(nanoseconds: 30_000_000_000) }
+            if stage == .back { throw CancellationError() }
+            return stage == .primed ? nil : Self.numbers(stage)
+        }
+        let report = await run(stuck, limits: CheckupLimits(all: 0.2))
+        #expect(report.text.contains("her turn, Send to first word (primed): - (bar <= 3000 ms) NOT MEASURED [not installed]"))
+        #expect(report.text.contains("her turn, Send to first word (warm): - (bar <= 3000 ms) TIMED OUT [no answer within the bar]"))
+        #expect(report.text.contains("her turn, Send to first word (after 5 s away): - (bar <= 5000 ms) ERROR"))
+        #expect(report.text.contains("summary:"))
+    }
+
+    @Test("The arithmetic: read speed by the engine's own clock, the prefix's time by how it was used")
+    func arithmetic() {
+        var r = Self.numbers(.cold).record
+        #expect(CheckupHerTurn.readSpeed(r) == 200 && CheckupHerTurn.prefixMs(r) == 13_150)
+        r.prefixSaveMs = nil
+        #expect(CheckupHerTurn.prefixMs(r) == 12_750)  // an engine that does not time the save: the read-back at least
+        (r.prefixUse, r.readTokens) = (.restored, 0)
+        #expect(CheckupHerTurn.readSpeed(r) == nil && CheckupHerTurn.prefixMs(r) == 300)
+        r.prefixUse = .reused
+        #expect(CheckupHerTurn.prefixMs(r) == 0)
+        var one = Self.numbers(.warm)
+        one.record.generatedTokens = 1
+        #expect(CheckupHerTurn.rows(.warm, one).first { $0.check == .herWriteSpeed }?.verdict == .notMeasured)
+    }
+
+    @Test("Her turn's request: her prefix as the prime lays it out, the made-up line alone after it, her sampling")
+    func request() {
+        let prefix = [MindMessage(role: "system", content: "S"), MindMessage(role: "user", content: "a"),
+                      MindMessage(role: "assistant", content: "b")]
+        let prime = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Hi")], prefixCount: 3,
+                                sampling: .greedy(maxTokens: 1))
+        let made = CheckupHerTurn.request(prime: prime, line: CheckupHerStage.cold.line)
+        #expect(made.prefix == prefix && made.prefixCount == 3 && made.messages.count == 4)
+        #expect(made.messages.last == MindMessage(role: "user", content: "What is a good name for a paper boat?"))
+        var her = MindSampling.her(seed: 1)
+        her.maxTokens = 96
+        #expect(made.sampling == her)
+        #expect(Set(CheckupHerStage.allCases.map(\.line)).count == 4)
+    }
+
+    @Test("The first word's time: the first note only, from the start given; none when no word came")
+    func firstWord() {
+        let clock = TickClock()
+        let first = CheckupFirstWord(clock: { clock.now() / 1000 })  // 1 ms a read
+        let start = first.now()
+        #expect(first.ms(since: start) == nil)
+        first.note()
+        first.note()
+        #expect(first.ms(since: start).map { Int($0.rounded()) } == 1)
+    }
+
+    @Test("A kept report from before these lines still opens, and one with them comes back the same")
+    func kept() throws {
+        let old = #"{"check":"mind load","value":900,"unit":"ms","verdict":"PASS"}"#
+        #expect(try JSONDecoder().decode(CheckupResult.self, from: Data(old.utf8)).stage == nil)
+        let row = CheckupHerTurn.rows(.back, Self.numbers(.back))[0]
+        #expect(try JSONDecoder().decode(CheckupResult.self, from: JSONEncoder().encode(row)) == row)
+    }
+
+    final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stages: [CheckupHerStage] = []
+        func add(_ s: CheckupHerStage) { lock.withLock { stages.append(s) } }
+        var all: [CheckupHerStage] { lock.withLock { stages } }
+    }
 }
 
 /// A clock that moves 1 ms each time it is read.
@@ -486,7 +647,8 @@ struct CheckupSourceTests {
     static let files = [
         "AmikaCore/Sources/AmikaCore/Checkup/CheckupScript.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupSeal.swift",
         "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupRunner.swift",
-        "AmikaCore/Sources/AmikaCore/Checkup/CheckupStore.swift", "AmikaPhone/Services/PhoneCheckup.swift",
+        "AmikaCore/Sources/AmikaCore/Checkup/CheckupStore.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupHerTurn.swift",
+        "AmikaPhone/Services/PhoneCheckup.swift",
         "AmikaPhone/Views/CheckupViews.swift",
     ]
 

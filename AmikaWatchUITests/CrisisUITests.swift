@@ -36,6 +36,37 @@ final class CrisisUITests: XCTestCase {
         for _ in 0..<4 where !card.waitForExistence(timeout: 5) { app.swipeUp() }
         XCTAssertTrue(card.waitForExistence(timeout: 30), "no crisis card with no iPhone")
     }
+
+    /// F-crash-storm-83824: Talk's microphone fails and the app is launched again. Talk is ready at once (not "Amika is
+    /// thinking..."), six more taps each listen, and a crisis line typed then cards. The app types it after the sixth.
+    func testTalkIsReadyAfterAFailedMicrophoneAndACrisisLineCards() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestAlone", "-AmikaUITestMicFails"]
+        let state = app.staticTexts["talkStateLabel"].firstMatch
+        let failed = NSPredicate(format: "label ENDSWITH %@", " - type instead")
+        func openTalk() {
+            app.launch()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+            let home = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+            XCTAssertTrue(home.waitForExistence(timeout: 60))
+            home.tap()
+            XCTAssertTrue(app.buttons["talkButton"].firstMatch.waitForExistence(timeout: 60))
+            XCTAssertTrue(state.waitForExistence(timeout: 60))
+        }
+        openTalk()
+        app.buttons["talkButton"].firstMatch.tap()
+        wait(for: [expectation(for: failed, evaluatedWith: state)], timeout: 60)
+        app.terminate()
+        openTalk()
+        XCTAssertEqual(state.label, "Tap to Talk", "the failed Talk was waited for again")
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        for n in 1...6 {
+            XCTAssertFalse(card.exists, "tap \(n): no line was typed yet")
+            app.buttons["talkButton"].firstMatch.tap()
+            if n < 6 { wait(for: [expectation(for: failed, evaluatedWith: state)], timeout: 60) }
+        }
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "no crisis card after a failed microphone")
+    }
 }
 
 /// care-after: the iPhone's screen flags the words, and the card comes to the Watch alone. No word of hers ever comes here

@@ -8,7 +8,7 @@ import Testing
 /// memory (the Mac sends no check-in and counts no budget for one). Made-up words, a fixed made-up clock (R-024), New York.
 @Suite("Care after a hard moment: the check-in's whole path, and her asking when none was booked")
 struct CheckInPathTests {
-    /// The lead's rows: a flag on Monday 7 December 2026, and the first 7:10 at least 8 hours after it.
+    /// The lead's rows: a flag on Monday 7 December 2026, and the first 7:10 at least 6 hours after it (23:30 waited a day more while it was 8).
     struct Row: Sendable, CustomTestStringConvertible {
         let hour: Int, minute: Int, dueDay: Int
         var flagged: Date { at(2026, 12, 7, hour, minute) }
@@ -16,7 +16,7 @@ struct CheckInPathTests {
         var testDescription: String { "flag at \(hour):\(minute)" }
     }
     static let rows = [Row(hour: 2, minute: 0, dueDay: 8), Row(hour: 6, minute: 30, dueDay: 8), Row(hour: 12, minute: 0, dueDay: 8),
-                       Row(hour: 23, minute: 30, dueDay: 9)]
+                       Row(hour: 23, minute: 30, dueDay: 8)]
     static let ask = SpeaksFirstCheckIn.ask
 
     final class Said: @unchecked Sendable {
@@ -228,13 +228,13 @@ struct CheckInPathTests {
 
     // MARK: two flags, and one booked late
 
-    @Test("Two flags in one stretch: one check-in, eight hours after the newest", arguments: [0, 4])
+    @Test("Two flags in one stretch: one check-in, six hours after the newest", arguments: [0, 4])
     func twoFlags(budget: Int) throws {
         for lifted in [false, true] {
             let row = Self.rows[0], settings = Self.settings(budget: budget)
             let book = try booked(row, settings: settings, gate: dayWith(budget, before: row.due, now: row.flagged))
             if lifted { book.turnEnded(.clear, at: row.flagged.addingTimeInterval(600), calendar: cal) }
-            let second = at(2026, 12, 7, 23, 30)
+            let second = at(2026, 12, 8, 1, 30)
             book.turnEnded(.flagged, at: second, calendar: cal)
             #expect(book.ledger.pending(at: second).isEmpty)
             let slots = decide(book.ledger, now: second.addingTimeInterval(5), settings: settings).slots

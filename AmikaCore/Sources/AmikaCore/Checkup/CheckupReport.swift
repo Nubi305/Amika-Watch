@@ -65,6 +65,16 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case mindAnswered = "mind answered in"
     case mindFirstToken = "mind first token"
     case mindTokensPerSecond = "mind tokens per second"
+    case herFirstWord = "her turn, Send to first word"
+    case herLoad = "her turn, model load"
+    case herPrefix = "her turn, her prefix built or restored"
+    case herPromptRead = "her turn, prompt tokens read"
+    case herReadSpeed = "her turn, prompt read speed"
+    case herWriteSpeed = "her turn, write speed"
+    case herGap = "her turn, longest wait between tokens"
+    case herOnToken = "her turn, the app's own time in her tokens"
+    case herThreads = "her turn, threads"
+    case herCores = "her turn, cores"
     case peakFootprint = "peak memory (phys_footprint)"
     case thermalWorst = "thermal state, worst"
     case batteryUsed = "battery used"
@@ -151,6 +161,8 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     public var note: CheckupNote?
     /// The `herLook` lines: the surface and what it shows.
     public var look: CheckupLook?
+    /// The `her turn` lines: which way the turn was run (CheckupHerStage); nil on every other line.
+    public var stage: CheckupHerStage?
 
     public init(_ look: CheckupLook, home: HerLook?) {
         let verdict = look.verdict(home: home)
@@ -187,6 +199,7 @@ public struct CheckupResult: Codable, Sendable, Equatable {
         }
         var out = check.rawValue
         if let index { out += " #\(index)" }
+        if let stage { out += " (\(stage.rawValue))" }
         out += ": "
         if let value, value.isFinite {
             out += CheckupReport.number(value, unit)

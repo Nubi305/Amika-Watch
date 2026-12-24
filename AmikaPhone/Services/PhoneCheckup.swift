@@ -118,6 +118,39 @@ struct PhoneCheckupProbes: CheckupProbes {
                                   tokens: counts.generatedTokens)
     }
 
+    /// One of her whole turns (speed-root; CheckupHerTurn): her real prefix and sampling on the stage's made-up line,
+    /// through her governor like the turns above, never her session, her memory or her history. AmikaCore puts her
+    /// engine where the stage starts and asks; only the five seconds off the GPU are made here.
+    func herTurn(_ stage: CheckupHerStage) async throws -> CheckupHerTurnNumbers? {
+        guard let mind = await PhoneHerMind.shared.mindForCheckup(),
+              let prime = await PhoneHerMind.shared.primeRequest else { return nil }
+        let governor = mind.governor
+        if stage == .back {
+            governor.appWillResignActive()
+            // A cancelled wait still gives the GPU back below: her mind is not left on the CPU by a checkup.
+            try? await Task.sleep(nanoseconds: UInt64(CheckupHerStage.awaySeconds * 1_000_000_000))
+            // Only when they are still here: her GPU model is never loaded for an app that really left the front.
+            guard await MainActor.run(body: { UIApplication.shared.applicationState == .active }) else { throw PhoneCheckupFailed() }
+            governor.appDidBecomeActive()
+            try Task.checkCancellation()
+        }
+        let ticket = governor.ticket()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                Thread.detachNewThread {
+                    do {
+                        try CheckupHerTurn.prepare(stage, governor: governor, prime: prime)
+                        continuation.resume(returning: try CheckupHerTurn.ask(stage, governor: governor, prime: prime, ticket: ticket))
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } onCancel: {
+            governor.stop(ticket)
+        }
+    }
+
     /// Her model's reply off the main thread, with a ticket of its own: the checkup's Cancel (or a step's bound) stops
     /// this reply only, whether it is in the engine or still waiting behind her real Talk, and never cuts her Talk
     /// (review B2: the ticketless stop cuts whichever reply holds the engine).
@@ -141,6 +174,7 @@ struct PhoneCheckupProbes: CheckupProbes {
     #else
     func mindLoad() async throws -> Double? { nil }
     func mindTurn(_ messages: [MindMessage]) async throws -> CheckupTurnNumbers { throw PhoneCheckupFailed() }
+    func herTurn(_ stage: CheckupHerStage) async throws -> CheckupHerTurnNumbers? { nil }
     #endif
 
     func voiceFirstAudio(_ line: String) async throws -> Double? {
@@ -197,7 +231,9 @@ struct PhoneCheckupProbes: CheckupProbes {
 
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
-        let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
+        // ship-fix 6: a downloaded voice is kept in LiteVoice's own folder (LiteModels), not her mind's: without it
+        // this row said "not installed" on a phone whose voice steps ran and passed (build 51, iPhone 17 Pro Max).
+        let roots = [PhoneModels.directory, LiteVoice.downloadFolder] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
         var out: [CheckupFile] = []
         let chosenMind = await MainActor.run { MindDownload.shared.mind?.id }
         for (kind, role) in [(CheckupFileKind.mind, "mind"), (.voice, "voice"), (.crisis, "screen")] {

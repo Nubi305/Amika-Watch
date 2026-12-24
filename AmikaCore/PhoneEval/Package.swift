@@ -25,6 +25,10 @@ let package = Package(
         .executableTarget(name: "amika-phone-turn-mind", dependencies: ["PhoneMind",
             .product(name: "AmikaPhoneTurnKit", package: "AmikaCore")],
                          linkerSettings: linkLlama),
+        // speed-root: her write speed from the engine alone, through the governor, and through her whole turn.
+        .executableTarget(name: "mind-speed", dependencies: [
+            .product(name: "AmikaCore", package: "AmikaCore"), .product(name: "MindLlama", package: "MindLlama")],
+                         linkerSettings: linkLlama),
         .testTarget(name: "PhoneMindTests", dependencies: ["PhoneMind",
             .product(name: "AmikaPhoneTurnKit", package: "AmikaCore"), .product(name: "AmikaCore", package: "AmikaCore"),
             .product(name: "MindLlama", package: "MindLlama")],

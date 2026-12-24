@@ -394,9 +394,12 @@ jobs:
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
   # In the two parts ci.yml runs on two shards (ci-green: batch55's tests ran past ci.yml's 15 minutes on lead run
   # 50629755956), each measured on its own runner.
+  # 45 and 50 minutes, not 20 and 25: the "others" part ran out of its 20 minutes with no test failing in runs
+  # 51364160223 and 51411725908 (5,765 tests by then; one her-messages suite alone takes six to seven minutes on four
+  # Linux cores, and a hosted Mac has three). The 150 s quiet rule still ends a real stall.
   core-mac:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -419,7 +422,7 @@ jobs:
           "$RUNNER_TEMP/apple_plan" evals/real_tasks/apple_inputs_multistep.json "$RUNNER_TEMP/plan_apple_cases_multistep.json"
           sw_vers
       - name: AmikaCore swift test (watched)
-        timeout-minutes: 20
+        timeout-minutes: 45
         env:
           SWIFT_TEST_PART: ${{ matrix.part }}
         run: .github/scripts/swift_test_watch.sh
