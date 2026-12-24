@@ -559,3 +559,12 @@ In the app the mind reads 41-45 and writes 11-13 tokens/s; the same Macs alone 2
 Leads, not proven: (1) Watch: `warm()` of class MicRecorder in `AmikaWatch/Services/AudioManager.swift` makes the input node and prepares the engine while the session is off; the control does neither. (2) Voice: the harness taps the Chat tab once and never checks it opened; the screen state also fits Home.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83834 Candidate 4's red voice row was most likely the harness still on Home; a Watch simulator cannot hear a spoken crisis lin
+Stability run 51451951316, app `ac46086f0`, seed 27800.
+
+**Voice, `no-talk-button`.** The state line had `her-lines=1`: Home's empty state is a bubble of hers (`ChatBubble(text: HomeText.chatEmpty, fromAmika: true)`), Chat's is an `EmptyState` with no bubble, and Chat attaches its composer with no condition. The crisis case that started 34 s later on the same install opened Chat the same way, found the message field and sent its lines. So a fresh install's Chat does show its composer; the tap on the Chat tab most likely did not take in that one launch. Inferred: the screenshot `storm-bar-voice-stuck` is not in the uploaded artifacts and nobody has looked at it. Why the tap did not take is not known, and the row says nothing about the Talk fix.
+
+**Crisis, the Watch half.** The app's microphone never started, and a control program that did start the Watch's input heard only silence (peak 0.000), so a spoken line cannot reach Talk on GitHub's Watch simulator. The app's failure to start is a separate open question. `claude/v15-release-gate` at `e1158f4df` does not type on the Watch in the bar: its `release_crisis.py` takes the typed half from the Compile probe, and passes the spoken half only on `SPOKEN_OK` (a card timed after Thinking) or on `NO_IPHONE`, so a microphone that never starts is a fail there.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
