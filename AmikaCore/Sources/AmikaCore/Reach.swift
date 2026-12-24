@@ -32,8 +32,11 @@ public enum ReachAsk: Sendable, Equatable {
     /// "tell Rowan when I'll be there": the time from Maps, and she asks before it goes.
     case arrival(who: String)
     case pause, resume, status
-    /// "take me there" (target nil), "take me to the airport", "directions to the hospital": Maps opens with the route.
+    /// "take me there" (target nil), "take me to the airport", "directions to the hospital": Maps' time and an
+    /// "Open in Maps" button; she opens nothing by herself (step 3, ReachButton).
     case go(String?, Mode)
+    /// "where am I": the street and town of the phone's own location, kept nowhere.
+    case whereAmI
     /// "what's around here".
     case around
     /// A time HandsPlaces does not read: by transit, or to home or work (a saved place).
@@ -246,11 +249,14 @@ public enum Reach {
             return .park(note: note.map { String(BrainSanitize.cleanUntrusted($0, limit: 80)) })
         }
         if aroundForm.matches(low) { return .around }
+        if ReachWays.asksWhere(s) { return .whereAmI }
         if let m = anchorForm.search(low) {
             let groups = (1...8).map { m.group($0) }
             guard let where_ = [groups[1], groups[3], groups[5], groups[7]].compactMap({ $0 }).first, let anchor = anchors[where_] else { return nil }
             return .route(anchor, groups[0] == "walk" ? .walk : .drive)
         }
+        // step 3: the way somewhere, read by structure (ReachWays): a place it refuses is not taken by an older form
+        if let way = ReachWays.read(s) { return .go(way.target, way.mode) }
         if let m = transitHead.search(low), let target = m.group(1), !notAPlace.matches(target) { return .route(target, .transit) }
         if let m = transitTail.search(low), let head = m.group(1) {
             // The rest is one of HandsPlaces' own route forms: "how long to the airport", "how far is it to 12 Alder Street".
@@ -264,12 +270,7 @@ public enum Reach {
         if let m = goForm.search(low) {
             let mode: ReachAsk.Mode = m.group(1) == "walk" || m.group(2) != nil ? .walk : .drive
             if let word = m.group(3) { return .go(word == "home" ? "home" : nil, mode) }
-            guard var target = m.group(4)?.trimmingCharacters(in: CharacterSet(charactersIn: " ,.")) else { return nil }
-            for tail in [" please", " now", " from here"] where target.hasSuffix(tail) { target = String(target.dropLast(tail.count)) }
-            if let anchor = anchors[target] ?? anchors[target.replacingOccurrences(of: "my ", with: "")] { return .go(anchor, mode) }
-            guard target.count >= 3, !notAPlace.matches(target), target.split(separator: " ").count <= 7,
-                  !BrainSanitize.looksLikeOrders(target, target) else { return nil }
-            return .go(target, mode)
+            return nil  // a place after the frame is ReachWays' to read, or to refuse
         }
         // A misspelled kind of place, when HandsPlaces itself reads nothing: "nearest pharmcy".
         if HandsPlaces.read(text) == nil, let m = nearTypo.search(low), let word = m.group(1), let kind = kind(near: word) { return .near(kind) }

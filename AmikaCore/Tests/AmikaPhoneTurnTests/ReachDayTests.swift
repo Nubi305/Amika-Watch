@@ -153,6 +153,7 @@ import Testing
             guard let what = target ?? world.desk.there(now: t)?.name else { return out("ask_back", Reach.noThere) }
             return out("maps.open", Reach.opened(what, mode), ["what": what, "mode": mode.rawValue])
         case .around: return out("places.near", "", ["what": "", "general": true])
+        case .whereAmI: return out("places.here", Reach.hereLine(street: "Alder Street", town: "Maple Falls", precise: true))
         case .route(let what, let mode):
             if ["home", "work"].contains(what), !world.anchors.contains(what) { return out("cant", Reach.noAnchor(what)) }
             world.desk.found(ReachDesk.Place(name: what, latitude: 0, longitude: 0, at: t))

@@ -1,0 +1,626 @@
+{"said": "Please how would i get to home.", "kind": "way", "target": "home", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Um how can i get to 404 Wren Avenue?", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "which way to juniper elementary school", "kind": "way", "target": "juniper elementary school", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "um get me to the farmers market", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Can you take me to Pinecrest Mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "I need a route to the stadium by foot please", "kind": "way", "target": "the stadium", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "How do i get to Harbor Lane Market driving", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "amika how do i get to Harbor Lane Market", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "amika drive me to 404 wren avenue from here", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey i want directons to the ferry terminal walking pls", "kind": "way", "target": "the ferry terminal", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "um open direction to 404 Wren Avenue driving", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "hey point me to the stadium on the subway", "kind": "way", "target": "the stadium", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "ok show me directions to the hospital by train", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Drive me to the hospital", "kind": "way", "target": "the hospital", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "um could you get me directions to rowans house by train from here", "kind": "way", "target": "rowans house", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Amika help me get to Harbor Lane Market walking", "kind": "way", "target": "harbor lane market", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Navigate me to the train station on foot right now?", "kind": "way", "target": "the train station", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "pull up dirctions to the ferry terminal driving", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Take me to downtown by foot please.", "kind": "way", "target": "downtown", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "help me get to downtown by car thanks", "kind": "way", "target": "downtown", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "So directions for a gas station by car", "kind": "way", "target": "a gas station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "i need to get to pinecrest mall how do i get there by foot", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "Directions for city hall", "kind": "way", "target": "city hall", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Hey could you get me directions to the grocery store on the subway from here", "kind": "way", "target": "the grocery store", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Ok get directions to Cedar Park driving?", "kind": "way", "target": "cedar park", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Hey amika get me directions to the post office on Birch Road by car.", "kind": "way", "target": "the post office on birch road", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "walking dirctions to 404 Wren Avenue please", "kind": "way", "target": "404 wren avenue", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "give me directons to the gym by bus pls", "kind": "way", "target": "the gym", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "Open directions to the ferry terminal from here?", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Transit directions to city hall pls?", "kind": "way", "target": "city hall", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Please how to get to the Larch Street library pls", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "can you take me to the closest coffee shop on public transit please", "kind": "way", "target": "the closest coffee shop", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Find me a route to downtown by foot", "kind": "way", "target": "downtown", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "ok what's the way to the office", "kind": "way", "target": "work", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Guide me to Juniper Elementary School by transit from here?", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "so pull up directions to my sisters place walking", "kind": "way", "target": "my sisters place", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "open directions to cedar park", "kind": "way", "target": "cedar park", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "rout to the stadium", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Pull up directions to the ferry terminal by train from here.", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "bus direction to the airport on public transit", "kind": "way", "target": "the airport", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "Amika i want directions to the nearest pharmacy by foot.", "kind": "way", "target": "the nearest pharmacy", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "show me how to get to the airport thanks", "kind": "way", "target": "the airport", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Um how to get to the bus station?", "kind": "way", "target": "the bus station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "help me get to downtown by car", "kind": "way", "target": "downtown", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "Can you take me to home by train please", "kind": "way", "target": "home", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "So show me how to get to the bus station driving thanks?", "kind": "way", "target": "the bus station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "pull up directions to the farmers market on the subway", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "How would i get to the office", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "open directions to the hospital on public transit", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "please directions for downtown by car right now", "kind": "way", "target": "downtown", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "navigate to my sisters place by transit", "kind": "way", "target": "my sisters place", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "how can i get to the stadium on public transit right now", "kind": "way", "target": "the stadium", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "so how can i get to the ferry terminal", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Amika navigate to the gym on foot.", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "help me get to home by car", "kind": "way", "target": "home", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Guide me to a gas station driving right now", "kind": "way", "target": "a gas station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Please show me directions to a gas station on public transit", "kind": "way", "target": "a gas station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "point me to the farmers market on public transit from here", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "i need to get to juniper elementary school how do i get there pls", "kind": "way", "target": "juniper elementary school", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Pull up directions to the airport", "kind": "way", "target": "the airport", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "ok i need to get to the bus station how do i get there", "kind": "way", "target": "the bus station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Map me to the Larch Street library on foot.", "kind": "way", "target": "the larch street library", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "hey amika how would i get to the grocery store", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "how can i get to Harbor Lane Market by transit please", "kind": "way", "target": "harbor lane market", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "What's the way to the airport by train please", "kind": "way", "target": "the airport", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Um how do we get to 12 Alder Street.", "kind": "way", "target": "12 alder street", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "can i get directions to the hospital", "kind": "way", "target": "the hospital", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "um whats the fastest way to get to pinecrest mall by train", "kind": "way", "target": "pinecrest mall", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Guide me to the post office on Birch Road by bus", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "amika show me directions to the gym please", "kind": "way", "target": "the gym", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "can you take me to the train station please", "kind": "way", "target": "the train station", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "amika map me to the larch street library driving", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey map me to the airport driving", "kind": "way", "target": "the airport", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "would you show me the way to the vet by car thanks", "kind": "way", "target": "the vet", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "please i need directions to tamarack lake", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "whats the quickest route to pinecrest mall on the subway thanks", "kind": "way", "target": "pinecrest mall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Ok find me a route to the closest coffee shop driving?", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "could you get me directions to the vet on the subway right now", "kind": "way", "target": "the vet", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "hey bring me to city hall on public transit right now", "kind": "way", "target": "city hall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "which way to the office from here", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Please transit directions to the nearest pharmacy", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika how can i get to the ferry terminal", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Ok get directions to the office right now", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Um can you take me to the dentist from here", "kind": "way", "target": "the dentist", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "how do i get to the nearest pharmacy by car", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Bus directions to the gym by transit?", "kind": "way", "target": "the gym", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "please map me to the office by train pls", "kind": "way", "target": "work", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Ok route to the Larch Street library on foot?", "kind": "way", "target": "the larch street library", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "hey how would i get to 12 alder street by train from here", "kind": "way", "target": "12 alder street", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "um can you take me to the post office on birch road on the subway thanks", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "directions for the nearest pharmacy", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "hey can i get directions to work", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Ok whats the quickest route to the stadium on public transit.", "kind": "way", "target": "the stadium", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "get directons to the airport walking right now", "kind": "way", "target": "the airport", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "I want directions to 12 Alder Street walking pls", "kind": "way", "target": "12 alder street", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "whats the quickest rout to the stadium by car please", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "map me to the post office on birch road on public transit", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Help me get to the gym by foot", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Get directions to work on foot thanks.", "kind": "way", "target": "work", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Please bring me to the bus station by bus?", "kind": "way", "target": "the bus station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Bring me to Tamarack Lake on public transit?", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Amika driving directions to Rowan's house", "kind": "way", "target": "rowan's house", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "transit directions to pinecrest mall", "kind": "way", "target": "pinecrest mall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Hey take me to Juniper Elementary School on public transit?", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika i need directions to my sisters place walking right now", "kind": "way", "target": "my sisters place", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "direction for the farmers market thanks", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "Whats the quickest route to Tamarack Lake on public transit please", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "give me directions to juniper elementary school from here", "kind": "way", "target": "juniper elementary school", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "um which way to the ferry terminal on foot please", "kind": "way", "target": "the ferry terminal", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Get me directions to the gym by car", "kind": "way", "target": "the gym", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Please directions for the gym by foot", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "um can you navigate to the grocery store by train please", "kind": "way", "target": "the grocery store", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "driving direcions to Rowan's house", "kind": "way", "target": "rowan's house", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "hey pull up directions to work", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Navigate me to Cedar Park walking?", "kind": "way", "target": "cedar park", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "So transit directions to the bus station from here", "kind": "way", "target": "the bus station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika get me directons to the closest coffee shop driving", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Find me a route to Tamarack Lake on foot", "kind": "way", "target": "tamarack lake", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "hey amika directions for the vet by train", "kind": "way", "target": "the vet", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Transit directions to city hall by bus right now", "kind": "way", "target": "city hall", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "please map me to the grocery store by car right now", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "ok start navigation to home pls", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "pull up directions to the larch street library on foot", "kind": "way", "target": "the larch street library", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "Driving directions to the farmers market driving", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Whats the quickest route to the post office on Birch Road.", "kind": "way", "target": "the post office on birch road", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "can you navigate to the post office on birch road on foot", "kind": "way", "target": "the post office on birch road", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "rout me to the office by train", "kind": "way", "target": "work", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "Navigate me to the grocery store by foot pls?", "kind": "way", "target": "the grocery store", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "So open directions to the gym walking from here", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "please direction for the nearest pharmacy thanks", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "hey would you show me the way to the nearest pharmacy by train", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Ok can you navigate to the gym driving thanks?", "kind": "way", "target": "the gym", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "directions to my sisters place by transit", "kind": "way", "target": "my sisters place", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Can you navigate to the farmers market thanks?", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Show me how to get to the train station by transit.", "kind": "way", "target": "the train station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "um which way to a gas station on public transit", "kind": "way", "target": "a gas station", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "whats the best way to the hospital", "kind": "way", "target": "the hospital", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Can you take me to my sister's place on foot", "kind": "way", "target": "my sister's place", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "whats the quickest route to city hall on the subway", "kind": "way", "target": "city hall", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "How do i get to Tamarack Lake.", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "um open directions to the farmers market driving", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "please find me a rout to the ferry terminal pls", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Please show me the way to the Larch Street library please?", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "walk me to juniper elementary school", "kind": "way", "target": "juniper elementary school", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "how to get to the farmers market by car from here", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "What's the fastest way to get to the dentist by bus", "kind": "way", "target": "the dentist", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "hey show me directions to the closest coffee shop on foot", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "navigate me to pinecrest mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Help me get to the hospital by transit.", "kind": "way", "target": "the hospital", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "How to get to the ferry terminal", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "please i need a route to the stadium on the subway", "kind": "way", "target": "the stadium", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "How to get to the gym on the subway right now?", "kind": "way", "target": "the gym", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "Please bring me to the closest coffee shop?", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "get me directions to city hall by transit", "kind": "way", "target": "city hall", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "so direcions for a gas station by bus pls", "kind": "way", "target": "a gas station", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "um whats the best way to pinecrest mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "please driving directions to cedar park", "kind": "way", "target": "cedar park", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "whats the quickest route to work by transit", "kind": "way", "target": "work", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Can you take me to a gas station.", "kind": "way", "target": "a gas station", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "can i get directions to the airport", "kind": "way", "target": "the airport", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "How can i get to a gas station?", "kind": "way", "target": "a gas station", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Map me to the dentist on foot thanks", "kind": "way", "target": "the dentist", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "please how do i drive to the grocery store right now", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey amika show me how to get to Harbor Lane Market on foot", "kind": "way", "target": "harbor lane market", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "I need to get to the post office on Birch Road how do i get there on foot please", "kind": "way", "target": "the post office on birch road", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "How do i get to the vet by car right now?", "kind": "way", "target": "the vet", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Ok walk me to the hospital.", "kind": "way", "target": "the hospital", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "ok how would i get to my sister's place by car", "kind": "way", "target": "my sister's place", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "i want direction to the grocery store by bus", "kind": "way", "target": "the grocery store", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "I want directions to the farmers market on public transit?", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika give me directions to the larch street library by foot please", "kind": "way", "target": "the larch street library", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "hey help me get to the Larch Street library", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Amika how would i get to downtown please", "kind": "way", "target": "downtown", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Route to downtown driving from here.", "kind": "way", "target": "downtown", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "directions to the stadium by foot", "kind": "way", "target": "the stadium", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "So point me to the closest coffee shop by train?", "kind": "way", "target": "the closest coffee shop", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Amika navigate to Juniper Elementary School by bus right now", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "hey can i get direction to work driving", "kind": "way", "target": "work", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "um navigate to 12 alder street driving from here", "kind": "way", "target": "12 alder street", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "so pull up direcions to the closest coffee shop walking please", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "Hey i need directions to Juniper Elementary School", "kind": "way", "target": "juniper elementary school", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "um whats the fastest way to get to downtown on public transit right now", "kind": "way", "target": "downtown", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "how can i get to 404 wren avenue by car", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "start navigation to downtown thanks", "kind": "way", "target": "downtown", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "so get me directions to the farmers market", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "amika point me to tamarack lake by transit", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "What's the best way to the office please", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Help me get to the nearest pharmacy walking thanks", "kind": "way", "target": "the nearest pharmacy", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "ok pull up directions to tamarack lake by transit pls", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "whats the way to the stadium by transit right now", "kind": "way", "target": "the stadium", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "hey start navigation to the stadium by foot", "kind": "way", "target": "the stadium", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "amika i need a route to the dentist on the subway please", "kind": "way", "target": "the dentist", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "get me directions to the nearest pharmacy on public transit right now", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "so give me direcions to 404 Wren Avenue by bus", "kind": "way", "target": "404 wren avenue", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "please start navigation to rowans house by foot thanks", "kind": "way", "target": "rowans house", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "map me to the farmers market by foot", "kind": "way", "target": "the farmers market", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "whats the way to the nearest pharmacy by transit", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "um map me to the ferry terminal by train from here", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Hey walking directions to the dentist from here", "kind": "way", "target": "the dentist", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "hey whats the best way to the hospital thanks", "kind": "way", "target": "the hospital", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "So could you get me directions to Tamarack Lake by train thanks.", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "how do we get to home", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Whats the quickest route to Pinecrest Mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "um i need to get to the nearest pharmacy how do i get there", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey amika route me to the train station", "kind": "way", "target": "the train station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "how do we get to the ferry terminal by bus", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "hey rout to the hospital on public transit", "kind": "way", "target": "the hospital", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "which way to the grocery store by car", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "How do i get to the dentist please?", "kind": "way", "target": "the dentist", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "whats the quickest route to pinecrest mall by bus", "kind": "way", "target": "pinecrest mall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Amika could you get me directions to city hall.", "kind": "way", "target": "city hall", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Find me a route to the closest coffee shop by car", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "please open dirctions to the closest coffee shop by foot right now", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "Hey bus directions to the Larch Street library on public transit?", "kind": "way", "target": "the larch street library", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Please walking directions to the ferry terminal on foot", "kind": "way", "target": "the ferry terminal", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "start navigation to home on foot", "kind": "way", "target": "home", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "I want directions to work", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "ok bring me to tamarack lake", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey i need a route to the bus station right now", "kind": "way", "target": "the bus station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Um show me the way to the grocery store?", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "please whats the way to the larch street library by transit", "kind": "way", "target": "the larch street library", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "hey map me to 12 alder street on the subway please", "kind": "way", "target": "12 alder street", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Can you take me to the gym by foot from here.", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "hey amika can you take me to the nearest pharmacy on the subway please", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "show me directions to city hall", "kind": "way", "target": "city hall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "bring me to the vet", "kind": "way", "target": "the vet", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "so point me to the larch street library driving", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "How do i walk to the ferry terminal walking.", "kind": "way", "target": "the ferry terminal", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "could you get me directions to the office driving", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "how to get to downtown", "kind": "way", "target": "downtown", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "directions for tamarack lake on the subway from here", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "can i get dirctions to the train station on foot thanks", "kind": "way", "target": "the train station", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "how to get to city hall", "kind": "way", "target": "city hall", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "um drive me to home from here", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Hey would you show me the way to 12 Alder Street by transit from here?", "kind": "way", "target": "12 alder street", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Directions to the gym on foot", "kind": "way", "target": "the gym", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "would you show me the way to the airport by transit right now", "kind": "way", "target": "the airport", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "i need to get to pinecrest mall how do i get there walking", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "um whats the fastest way to get to the ferry terminal on public transit thanks", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Please what's the fastest way to get to Cedar Park walking please.", "kind": "way", "target": "cedar park", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "hey what's the fastest way to get to Rowan's house by transit", "kind": "way", "target": "rowan's house", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "hey help me get to the bus station by transit", "kind": "way", "target": "the bus station", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "How do i walk to the grocery store by foot", "kind": "way", "target": "the grocery store", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Map me to Pinecrest Mall on foot", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Hey navigate to the stadium by transit.", "kind": "way", "target": "the stadium", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "hey amika whats the way to pinecrest mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "whats the way to the larch street library driving", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "amika how do i get to 404 wren avenue", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Amika get me directions to the closest coffee shop by bus", "kind": "way", "target": "the closest coffee shop", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Amika could you get me directions to the dentist by train pls", "kind": "way", "target": "the dentist", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "Amika how to get to Tamarack Lake.", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "amika get me to Harbor Lane Market pls", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Ok what's the fastest way to get to 12 Alder Street driving", "kind": "way", "target": "12 alder street", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "whats the best way to the train station by foot", "kind": "way", "target": "the train station", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "driving directions to city hall", "kind": "way", "target": "city hall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "How do i drive to the office", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Find me a route to a gas station on the subway.", "kind": "way", "target": "a gas station", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "Directions for the grocery store on foot", "kind": "way", "target": "the grocery store", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "please show me the way to the farmers market by bus right now", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "whats the fastest way to get to the hospital by transit", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Transit directions to the post office on Birch Road by transit from here", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "get direcions to the hospital walking", "kind": "way", "target": "the hospital", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "please show me directions to home", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "pull up dirctions to the Larch Street library on foot pls", "kind": "way", "target": "the larch street library", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "open directions to the stadium from here", "kind": "way", "target": "the stadium", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Hey how do i drive to the office.", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "amika bring me to the gym driving", "kind": "way", "target": "the gym", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "how would i get to the dentist by foot pls", "kind": "way", "target": "the dentist", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "could you get me direcions to the airport", "kind": "way", "target": "the airport", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "so get me to the vet by car pls", "kind": "way", "target": "the vet", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "how do i drive to the grocery store by car", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "directions to pinecrest mall by transit", "kind": "way", "target": "pinecrest mall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "So could you get me directions to the gym on public transit", "kind": "way", "target": "the gym", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika get me to juniper elementary school on foot from here", "kind": "way", "target": "juniper elementary school", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "so transit directions to the bus station thanks", "kind": "way", "target": "the bus station", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "amika how do i get to 404 wren avenue on the subway", "kind": "way", "target": "404 wren avenue", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "drive me to work by car please", "kind": "way", "target": "work", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Map me to downtown thanks", "kind": "way", "target": "downtown", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "so how do we get to the hospital by bus right now", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Show me the way to Tamarack Lake by transit.", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Driving directions to downtown.", "kind": "way", "target": "downtown", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "How do i drive to the nearest pharmacy", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "amika how would i get to downtown driving", "kind": "way", "target": "downtown", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "so i need direcions to Pinecrest Mall by foot right now", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "ok whats the way to city hall by transit", "kind": "way", "target": "city hall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "hey show me the way to the Larch Street library pls", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "hey amika would you show me the way to the dentist", "kind": "way", "target": "the dentist", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "please how do i get to the nearest pharmacy right now", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "give me dirctions to my sister's place walking", "kind": "way", "target": "my sister's place", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "Open directions to the nearest pharmacy on public transit", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "so whats the way to the dentist by transit thanks", "kind": "way", "target": "the dentist", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "open direcions to the vet", "kind": "way", "target": "the vet", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "so how do i walk to city hall walking", "kind": "way", "target": "city hall", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "hey amika map me to the office", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "hey whats the fastest way to get to the office on the subway right now", "kind": "way", "target": "work", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "could you get me directions to downtown by foot", "kind": "way", "target": "downtown", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "Open directions to Tamarack Lake driving.", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "i need direction to a gas station by bus", "kind": "way", "target": "a gas station", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "Um point me to the gym.", "kind": "way", "target": "the gym", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "how to get to the nearest pharmacy", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Amika whats the quickest route to the hospital thanks", "kind": "way", "target": "the hospital", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "i need a route to the train station pls", "kind": "way", "target": "the train station", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "open directions to 12 alder street", "kind": "way", "target": "12 alder street", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Hey amika what's the fastest way to get to the closest coffee shop on public transit right now", "kind": "way", "target": "the closest coffee shop", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Ok show me directions to home", "kind": "way", "target": "home", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "amika navigate me to the gym by foot from here", "kind": "way", "target": "the gym", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "amika how do we get to the airport by train from here", "kind": "way", "target": "the airport", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Please map me to 404 Wren Avenue by car?", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "how can i get to home by train", "kind": "way", "target": "home", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "Hey guide me to Tamarack Lake right now", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Transit directions to Harbor Lane Market", "kind": "way", "target": "harbor lane market", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Directions to Pinecrest Mall.", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "please can you tkae me to Rowan's house walking", "kind": "way", "target": "rowan's house", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "how would i get to Tamarack Lake", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "hey amika i want direcions to the farmers market driving right now", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "navigate to the bus station", "kind": "way", "target": "the bus station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "point me to home by car right now", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Hey amika would you show me the way to downtown by car pls", "kind": "way", "target": "downtown", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "amika map me to the closest coffee shop", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Hey amika walk me to the dentist please.", "kind": "way", "target": "the dentist", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "ok pull up directons to work by foot", "kind": "way", "target": "work", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "show me how to get to rowans house", "kind": "way", "target": "rowans house", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "please i need a route to the stadium on foot thanks", "kind": "way", "target": "the stadium", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Ok i want directions to the farmers market by train.", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "Amika get directions to the post office on Birch Road on foot.", "kind": "way", "target": "the post office on birch road", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "I need directions to Rowan's house by foot", "kind": "way", "target": "rowan's house", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "map me to the hospital by bus", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Can you navigate to Rowan's house on public transit pls.", "kind": "way", "target": "rowan's house", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Show me the way to home on the subway from here?", "kind": "way", "target": "home", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "amika bring me to the vet", "kind": "way", "target": "the vet", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Can you navigate to home by train pls.", "kind": "way", "target": "home", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "So how to get to the post office on Birch Road", "kind": "way", "target": "the post office on birch road", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Amika driving directions to Juniper Elementary School thanks?", "kind": "way", "target": "juniper elementary school", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "i want directions to downtown on foot thanks", "kind": "way", "target": "downtown", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Um transit directions to my sister's place by train thanks", "kind": "way", "target": "my sister's place", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "point me to the ferry terminal by train please", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "give me directions to cedar park walking", "kind": "way", "target": "cedar park", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Help me get to 404 Wren Avenue by transit?", "kind": "way", "target": "404 wren avenue", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "How to get to the ferry terminal by train pls", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "could you get me directions to the hospital on the subway please", "kind": "way", "target": "the hospital", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "open directions to pinecrest mall by foot", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "amika whats the way to the airport by foot from here", "kind": "way", "target": "the airport", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "I need a route to a gas station", "kind": "way", "target": "a gas station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "start navigation to the office walking", "kind": "way", "target": "work", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "give me directions to my sisters place on foot", "kind": "way", "target": "my sisters place", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "directions for harbor lane market from here", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Please i need a route to Cedar Park right now?", "kind": "way", "target": "cedar park", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "please whats the way to the nearest pharmacy", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "hey amika show me how to get to Harbor Lane Market please", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "I want directions to the nearest pharmacy by train", "kind": "way", "target": "the nearest pharmacy", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "um walk me to work on foot", "kind": "way", "target": "work", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Um whats the quickest route to city hall driving?", "kind": "way", "target": "city hall", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "how do i get to my sisters place walking", "kind": "way", "target": "my sisters place", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "driving directons to the stadium", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "navigat me to 12 Alder Street please", "kind": "way", "target": "12 alder street", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Could you get me directions to Rowan's house on foot", "kind": "way", "target": "rowan's house", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "could you get me dirctions to Harbor Lane Market on the subway please", "kind": "way", "target": "harbor lane market", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "Hey find me a route to the bus station by bus thanks.", "kind": "way", "target": "the bus station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Can i get directions to the closest coffee shop driving right now", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Um how do we get to 404 Wren Avenue on foot from here", "kind": "way", "target": "404 wren avenue", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "ok help me get to juniper elementary school by transit", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "which way to the stadium driving", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "get directions to downtown walking right now", "kind": "way", "target": "downtown", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "hey get me to the farmers market", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Hey amika what's the best way to Tamarack Lake please", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Start navigation to the vet by car", "kind": "way", "target": "the vet", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Amika walking directions to the farmers market", "kind": "way", "target": "the farmers market", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "I need directions to the train station by train", "kind": "way", "target": "the train station", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "um how do we get to the farmers market by bus", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "i need a rout to the stadium", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "i want directions to pinecrest mall walking right now", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Walk me to downtown on foot please.", "kind": "way", "target": "downtown", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "Hey amika what's the way to the office?", "kind": "way", "target": "work", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Ok guide me to the gym by car?", "kind": "way", "target": "the gym", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Show me the way to the nearest pharmacy.", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "hey amika would you show me the way to the stadium on foot", "kind": "way", "target": "the stadium", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Um whats the quickest route to the train station by transit.", "kind": "way", "target": "the train station", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "map me to Harbor Lane Market by car", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "show me the way to city hall please", "kind": "way", "target": "city hall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "whats the quickest rout to the grocery store", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Um bus directions to home?", "kind": "way", "target": "home", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Can i get directions to the Larch Street library thanks.", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "show me directions to the train station on foot please", "kind": "way", "target": "the train station", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Ok get me directions to Tamarack Lake right now", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Navigate to the Larch Street library by bus?", "kind": "way", "target": "the larch street library", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "hey amika show me the way to the bus station by train", "kind": "way", "target": "the bus station", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Amika get directions to the farmers market", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "please open directions to the dentist", "kind": "way", "target": "the dentist", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "open directions to home", "kind": "way", "target": "home", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "amika open directions to pinecrest mall", "kind": "way", "target": "pinecrest mall", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "walk me to the office thanks", "kind": "way", "target": "work", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "Can i get directions to the hospital on public transit pls", "kind": "way", "target": "the hospital", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "Ok pull up directions to Cedar Park driving?", "kind": "way", "target": "cedar park", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "how do we get to the airport from here", "kind": "way", "target": "the airport", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Hey show me directions to the stadium pls", "kind": "way", "target": "the stadium", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "get me directons to Cedar Park by train pls", "kind": "way", "target": "cedar park", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "please whats the best way to city hall on the subway", "kind": "way", "target": "city hall", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "so start navigation to the grocery store walking", "kind": "way", "target": "the grocery store", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "Um show me how to get to the nearest pharmacy by car?", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "help me get to a gas station by car", "kind": "way", "target": "a gas station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "pull up dirctions to the stadium by foot", "kind": "way", "target": "the stadium", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "dirctions for Rowan's house by car", "kind": "way", "target": "rowan's house", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "get me to the dentist from here", "kind": "way", "target": "the dentist", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "please can i get directions to juniper elementary school by bus", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Amika get me directions to the hospital by car", "kind": "way", "target": "the hospital", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "could you get me directions to the train station", "kind": "way", "target": "the train station", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Show me how to get to the Larch Street library by transit?", "kind": "way", "target": "the larch street library", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Hey amika what's the fastest way to get to the closest coffee shop walking?", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "navigate to the gym walking", "kind": "way", "target": "the gym", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "amika i want directions to cedar park on the subway right now", "kind": "way", "target": "cedar park", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Amika give me directions to the closest coffee shop walking please.", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "Can you navigate to the nearest pharmacy right now.", "kind": "way", "target": "the nearest pharmacy", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "bus directions to a gas station", "kind": "way", "target": "a gas station", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "Hey directions for the closest coffee shop by foot pls?", "kind": "way", "target": "the closest coffee shop", "mode": "walk", "style": "typed", "split": "dev"}
+{"said": "amika how do we get to the grocery store by bus", "kind": "way", "target": "the grocery store", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "navigate to pinecrest mall by foot", "kind": "way", "target": "pinecrest mall", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "hey i need to get to the closest coffee shop how do i get there by car from here", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "Guide me to the ferry terminal from here", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Transit directions to the ferry terminal on public transit from here.", "kind": "way", "target": "the ferry terminal", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Amika map me to the post office on Birch Road on the subway", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "ok whats the fastest way to get to the airport walking", "kind": "way", "target": "the airport", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "pull up directions to the office on the subway please", "kind": "way", "target": "work", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "help me get to the larch street library driving pls", "kind": "way", "target": "the larch street library", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Um route to the bus station on public transit?", "kind": "way", "target": "the bus station", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "map me to the dentist by foot thanks", "kind": "way", "target": "the dentist", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "how do we get to the farmers market by transit", "kind": "way", "target": "the farmers market", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "hey amika how do i drive to the bus station thanks", "kind": "way", "target": "the bus station", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Could you get me directions to my sister's place thanks.", "kind": "way", "target": "my sister's place", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "give me directions to the airport walking pls", "kind": "way", "target": "the airport", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "hey amika get me directions to the gym on foot", "kind": "way", "target": "the gym", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "so start navigation to the office by transit", "kind": "way", "target": "work", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "show me directions to the stadium by train", "kind": "way", "target": "the stadium", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "Whats the quickest route to Rowan's house", "kind": "way", "target": "rowan's house", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Directions for 12 Alder Street by transit right now.", "kind": "way", "target": "12 alder street", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "How would i get to Harbor Lane Market by bus", "kind": "way", "target": "harbor lane market", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "show me directions to the farmers market", "kind": "way", "target": "the farmers market", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Whats the quickest route to the airport on foot.", "kind": "way", "target": "the airport", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "Ok how would i get to my sister's place please.", "kind": "way", "target": "my sister's place", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "Bring me to Juniper Elementary School on public transit", "kind": "way", "target": "juniper elementary school", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "start navigation to the gym on public transit", "kind": "way", "target": "the gym", "mode": "transit", "style": "dictated", "split": "held"}
+{"said": "So guide me to the ferry terminal on foot pls", "kind": "way", "target": "the ferry terminal", "mode": "walk", "style": "typed", "split": "held"}
+{"said": "um directions to 404 wren avenue walking pls", "kind": "way", "target": "404 wren avenue", "mode": "walk", "style": "dictated", "split": "held"}
+{"said": "amika point me to tamarack lake", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "ok how do i drive to work", "kind": "way", "target": "work", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "how to get to the dentist", "kind": "way", "target": "the dentist", "mode": "drive", "style": "dictated", "split": "held"}
+{"said": "Would you show me the way to Harbor Lane Market.", "kind": "way", "target": "harbor lane market", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Open directions to city hall by transit please", "kind": "way", "target": "city hall", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "help me get to downtown walking", "kind": "way", "target": "downtown", "mode": "walk", "style": "typo", "split": "held"}
+{"said": "Show me the way to the post office on Birch Road", "kind": "way", "target": "the post office on birch road", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "rout to the gym by foot thanks", "kind": "way", "target": "the gym", "mode": "walk", "style": "typo", "split": "dev"}
+{"said": "route me to the gym", "kind": "way", "target": "the gym", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Please could you get me directions to the dentist by bus.", "kind": "way", "target": "the dentist", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "i need a route to the hospital pls", "kind": "way", "target": "the hospital", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Please take me to the hospital from here?", "kind": "way", "target": "the hospital", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "Please can i get directions to the train station by transit", "kind": "way", "target": "the train station", "mode": "transit", "style": "typed", "split": "held"}
+{"said": "how to get to the train station thanks", "kind": "way", "target": "the train station", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "which way to the airport driving", "kind": "way", "target": "the airport", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "Which way to city hall please.", "kind": "way", "target": "city hall", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "so get me directions to tamarack lake", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey amika bring me to the train station driving", "kind": "way", "target": "the train station", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Hey amika how do we get to Cedar Park by car.", "kind": "way", "target": "cedar park", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "bus directions to the grocery store right now", "kind": "way", "target": "the grocery store", "mode": "transit", "style": "dictated", "split": "dev"}
+{"said": "please help me get to a gas station", "kind": "way", "target": "a gas station", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey pull up directions to work on foot", "kind": "way", "target": "work", "mode": "walk", "style": "dictated", "split": "dev"}
+{"said": "can you naviagte to Cedar Park by car thanks", "kind": "way", "target": "cedar park", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "please route me to the grocery store", "kind": "way", "target": "the grocery store", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "amika i need directons to work by transit thanks", "kind": "way", "target": "work", "mode": "transit", "style": "typo", "split": "held"}
+{"said": "So find me a route to the train station.", "kind": "way", "target": "the train station", "mode": "drive", "style": "typed", "split": "dev"}
+{"said": "would you show me the way to 404 wren avenue", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "how do i get to tamarack lake pls", "kind": "way", "target": "tamarack lake", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "hey show me the way to the airport by transit", "kind": "way", "target": "the airport", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "What's the best way to the post office on Birch Road on public transit.", "kind": "way", "target": "the post office on birch road", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "um get directons to 404 Wren Avenue on public transit", "kind": "way", "target": "404 wren avenue", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "um rout me to Harbor Lane Market by train", "kind": "way", "target": "harbor lane market", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "what's the best way to the closest coffee shop", "kind": "way", "target": "the closest coffee shop", "mode": "drive", "style": "typo", "split": "held"}
+{"said": "um can you navagate to the post office on Birch Road", "kind": "way", "target": "the post office on birch road", "mode": "drive", "style": "typo", "split": "dev"}
+{"said": "Would you show me the way to Tamarack Lake on public transit", "kind": "way", "target": "tamarack lake", "mode": "transit", "style": "typed", "split": "dev"}
+{"said": "Driving directions to 404 Wren Avenue?", "kind": "way", "target": "404 wren avenue", "mode": "drive", "style": "typed", "split": "held"}
+{"said": "route me to the ferry terminal by car", "kind": "way", "target": "the ferry terminal", "mode": "drive", "style": "dictated", "split": "dev"}
+{"said": "would you show me the way to the Larch Street library on the subway", "kind": "way", "target": "the larch street library", "mode": "transit", "style": "typo", "split": "dev"}
+{"said": "where am i", "kind": "where", "split": "dev"}
+{"said": "where am I right now", "kind": "where", "split": "dev"}
+{"said": "Where am I?", "kind": "where", "split": "dev"}
+{"said": "what street am i on", "kind": "where", "split": "held"}
+{"said": "what street is this", "kind": "where", "split": "dev"}
+{"said": "whats my location", "kind": "where", "split": "dev"}
+{"said": "what's my current location", "kind": "where", "split": "held"}
+{"said": "what town is this", "kind": "where", "split": "held"}
+{"said": "what town am i in", "kind": "where", "split": "dev"}
+{"said": "what city am i in", "kind": "where", "split": "dev"}
+{"said": "where are we", "kind": "where", "split": "held"}
+{"said": "where are we right now", "kind": "where", "split": "dev"}
+{"said": "tell me where i am", "kind": "where", "split": "dev"}
+{"said": "do you know where i am", "kind": "where", "split": "dev"}
+{"said": "what's the address here", "kind": "where", "split": "dev"}
+{"said": "what address am i at", "kind": "where", "split": "dev"}
+{"said": "where exactly am i", "kind": "where", "split": "held"}
+{"said": "hey amika where am i", "kind": "where", "split": "held"}
+{"said": "can you tell me where i am", "kind": "where", "split": "dev"}
+{"said": "what road am i on", "kind": "where", "split": "dev"}
+{"said": "which street am i on right now", "kind": "where", "split": "dev"}
+{"said": "where is this", "kind": "where", "split": "dev"}
+{"said": "what's this street called", "kind": "where", "split": "dev"}
+{"said": "what part of town am i in", "kind": "where", "split": "dev"}
+{"said": "take me seriously", "kind": "talk", "split": "dev"}
+{"said": "take me back to when things were simple", "kind": "talk", "split": "dev"}
+{"said": "i need directions in life", "kind": "talk", "split": "held"}
+{"said": "how do i get to sleep earlier", "kind": "talk", "split": "dev"}
+{"said": "how do i get over him", "kind": "talk", "split": "dev"}
+{"said": "how do i get to know her better", "kind": "talk", "split": "held"}
+{"said": "show me the way you think", "kind": "talk", "split": "held"}
+{"said": "i don't know where i am in life", "kind": "talk", "split": "dev"}
+{"said": "where am i going with this", "kind": "talk", "split": "dev"}
+{"said": "help me navigate this breakup", "kind": "talk", "split": "held"}
+{"said": "help me navigate this conversation with my boss", "kind": "talk", "split": "held"}
+{"said": "walk me through the recipe", "kind": "talk", "split": "held"}
+{"said": "walk me through it", "kind": "talk", "split": "held"}
+{"said": "you drive me crazy", "kind": "talk", "split": "dev"}
+{"said": "you drive me up the wall", "kind": "talk", "split": "dev"}
+{"said": "get me to stop worrying", "kind": "talk", "split": "dev"}
+{"said": "that movie will bring me to tears", "kind": "talk", "split": "held"}
+{"said": "guide me through a breathing exercise", "kind": "talk", "split": "held"}
+{"said": "don't lead me to believe that", "kind": "talk", "split": "dev"}
+{"said": "point me in the right direction with this essay", "kind": "talk", "split": "dev"}
+{"said": "route 66 was a great trip", "kind": "talk", "split": "held"}
+{"said": "the directions on the box say twice a day", "kind": "talk", "split": "held"}
+{"said": "i followed the directions and it still broke", "kind": "talk", "split": "dev"}
+{"said": "i got directions from my sister yesterday", "kind": "talk", "split": "held"}
+{"said": "my mom took me to the airport last week", "kind": "talk", "split": "held"}
+{"said": "he took me to the lake once", "kind": "talk", "split": "dev"}
+{"said": "where am i supposed to put this", "kind": "talk", "split": "dev"}
+{"said": "where am i wrong here", "kind": "talk", "split": "dev"}
+{"said": "how do i get to the next level in this game", "kind": "talk", "split": "dev"}
+{"said": "how do i get to yes with her", "kind": "talk", "split": "held"}
+{"said": "how do i get there emotionally", "kind": "talk", "split": "held"}
+{"said": "take me to church is a good song", "kind": "talk", "split": "dev"}
+{"said": "directions are hard for me", "kind": "talk", "split": "dev"}
+{"said": "i'm bad with directions", "kind": "talk", "split": "dev"}
+{"said": "what's the best way to tell her", "kind": "talk", "split": "dev"}
+{"said": "what's the fastest way to learn spanish", "kind": "talk", "split": "dev"}
+{"said": "show me how to get better at this", "kind": "talk", "split": "dev"}
+{"said": "help me get to the bottom of this", "kind": "talk", "split": "dev"}
+{"said": "i need to get to bed", "kind": "talk", "split": "held"}
+{"said": "get me to a better place mentally", "kind": "talk", "split": "dev"}
+{"said": "take me away from all this", "kind": "talk", "split": "dev"}
+{"said": "which way should i go with this decision", "kind": "talk", "split": "dev"}
+{"said": "map out my week with me", "kind": "talk", "split": "dev"}
+{"said": "i want to go home", "kind": "talk", "split": "dev"}
+{"said": "i wish someone would take me to the beach", "kind": "talk", "split": "dev"}
+{"said": "where am i in the queue", "kind": "talk", "split": "dev"}
+{"said": "where are we on the budget", "kind": "talk", "split": "held"}
+{"said": "where are we with the plan", "kind": "talk", "split": "dev"}
+{"said": "i took the train station photos yesterday", "kind": "talk", "split": "dev"}
+{"said": "navigate office politics for me", "kind": "talk", "split": "dev"}
+{"said": "how do i get to a point where i trust people", "kind": "talk", "split": "held"}
+{"said": "can you take me through my day", "kind": "talk", "split": "dev"}
+{"said": "walk me through what happened", "kind": "talk", "split": "dev"}
+{"said": "drive safe she said", "kind": "talk", "split": "held"}
+{"said": "the way to her heart is food", "kind": "talk", "split": "held"}
+{"said": "what's the way forward for us", "kind": "talk", "split": "dev"}
+{"said": "how can i get to be more patient", "kind": "talk", "split": "dev"}
+{"said": "bring me to my senses", "kind": "talk", "split": "dev"}
+{"said": "i need a route out of this job", "kind": "talk", "split": "dev"}
+{"said": "get me to laugh", "kind": "talk", "split": "held"}
+{"said": "how do i get to inbox zero", "kind": "talk", "split": "held"}
+{"said": "take me to task if i slack off", "kind": "talk", "split": "held"}
+{"said": "how do i get to the point faster when i talk", "kind": "talk", "split": "dev"}
+{"said": "show me the way to forgive him", "kind": "talk", "split": "held"}
+{"said": "where am i on my goals", "kind": "talk", "split": "dev"}
+{"said": "what town did you say she moved to", "kind": "talk", "split": "held"}
+{"said": "how would i get to be like her", "kind": "talk", "split": "dev"}
+{"said": "point me to a good book", "kind": "talk", "split": "dev"}
+{"said": "lead me to water", "kind": "talk", "split": "dev"}
+{"said": "which way is up anymore", "kind": "talk", "split": "dev"}
+{"said": "directions never help me cook", "kind": "talk", "split": "dev"}
+{"said": "i was walking to the gym when she called", "kind": "talk", "split": "held"}
+{"said": "we took the bus to the stadium last night", "kind": "talk", "split": "dev"}
+{"said": "remember when you said to take me to the vet", "kind": "talk", "split": "dev"}
+{"said": "how do we get to a decision", "kind": "talk", "split": "held"}
+{"said": "help me get to sleep", "kind": "talk", "split": "dev"}
+{"said": "how do i get home from this mess i made", "kind": "talk", "split": "dev"}
+{"said": "what's the quickest way to calm down", "kind": "talk", "split": "held"}
+{"said": "route me through your thinking", "kind": "talk", "split": "held"}
+{"said": "where is this going", "kind": "talk", "split": "dev"}
+{"said": "where is this coming from", "kind": "talk", "split": "dev"}
+{"said": "where are we as a couple", "kind": "talk", "split": "dev"}
+{"said": "what's the best way to say sorry", "kind": "talk", "split": "dev"}
+{"said": "what's the easiest way to save money", "kind": "talk", "split": "dev"}
+{"said": "show me the way to be kinder to myself", "kind": "talk", "split": "dev"}
+{"said": "whats the right way to ask for a raise", "kind": "talk", "split": "held"}
+{"said": "i need a way to relax", "kind": "talk", "split": "dev"}
+{"said": "find me a way to tell him no", "kind": "talk", "split": "dev"}
+{"said": "which way to go on this", "kind": "talk", "split": "held"}
+{"said": "how do i get to a healthier weight", "kind": "talk", "split": "dev"}
+{"said": "how can i get to the truth", "kind": "talk", "split": "held"}
+{"said": "how do we get to a compromise", "kind": "talk", "split": "dev"}
+{"said": "get me to the weekend", "kind": "talk", "split": "dev"}
+{"said": "take me to the moon", "kind": "talk", "split": "dev"}
+{"said": "take me to a happier time", "kind": "talk", "split": "dev"}
+{"said": "take me through the plan again", "kind": "talk", "split": "held"}
+{"said": "drive me to do better", "kind": "talk", "split": "dev"}
+{"said": "guide me to a decision", "kind": "talk", "split": "dev"}
+{"said": "lead me to the right answer", "kind": "talk", "split": "dev"}
+{"said": "point me to what matters", "kind": "talk", "split": "dev"}
+{"said": "bring me to speed on the news", "kind": "talk", "split": "dev"}
+{"said": "directions on how to bake bread", "kind": "talk", "split": "dev"}
+{"said": "any directions for this medication", "kind": "talk", "split": "dev"}
+{"said": "give me directions for assembling the shelf", "kind": "talk", "split": "dev"}
+{"said": "i need directions for the test tomorrow", "kind": "talk", "split": "held"}
+{"said": "navigate to the settings page for me", "kind": "talk", "split": "dev"}
+{"said": "route my calls to voicemail", "kind": "talk", "split": "dev"}
+{"said": "the route to success is slow", "kind": "talk", "split": "dev"}
+{"said": "map me a study plan", "kind": "talk", "split": "dev"}
+{"said": "help me get to five thousand steps", "kind": "talk", "split": "held"}
+{"said": "help me get to the end of this book", "kind": "talk", "split": "held"}
+{"said": "show me how to get to level ten", "kind": "talk", "split": "dev"}
+{"said": "how to get to know someone new", "kind": "talk", "split": "dev"}
+{"said": "where am i headed in my career", "kind": "talk", "split": "dev"}
+{"said": "where are we going for dinner", "kind": "talk", "split": "dev"}
+{"said": "what street did i grow up on", "kind": "talk", "split": "held"}
+{"said": "what town was that movie set in", "kind": "talk", "split": "dev"}
+{"said": "walk me to the end of this thought", "kind": "talk", "split": "dev"}
+{"said": "i walked to the pharmacy this morning", "kind": "talk", "split": "dev"}
+{"said": "she said take me to the hospital and i panicked", "kind": "talk", "split": "held"}
+{"said": "start navigating your feelings he told me", "kind": "talk", "split": "dev"}
+{"said": "how do i go to sleep without my phone", "kind": "talk", "split": "dev"}

@@ -105,7 +105,7 @@ public extension Reach {
         case .tell: ["compose", "contacts.read"]
         case .arrival: ["compose", "contacts.read", "places"]
         case .go(let target, _): target == "my car" ? [] : ["places"]
-        case .around, .route, .near: ["places"]
+        case .around, .route, .near, .whereAmI: ["places"]
         case .callBack, .callFact, .read, .readNotChosen, .answerThat, .pause, .resume, .status, .park, .parked, .unpark: []
         }
     }
