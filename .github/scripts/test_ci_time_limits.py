@@ -78,7 +78,8 @@ def test_the_iphone_suite_runs_in_shards_that_cover_every_class_once():
     assert rest and sorted(rest + listed) == sorted(whole)
     assert {c.split("/")[0] for c in whole} == set(every)
     split = [c for c in whole if "/" in c]
-    assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests", "FirstDayChatUITests", "FirstDayUITests", "WorkingUITests"}
+    assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests", "FirstDayChatUITests", "FirstDayUITests", "HandsProofUITests",
+                                                            "WorkingUITests"}
     # All of each split class's tests, none lost by the reader.
     assert sorted(split) == sorted(f"{c}/{t}" for c in {c.split("/")[0] for c in split} for t in phone_shards.tests(c))
     assert len(phone_shards.tests("EasySetupUITests")) >= 13
