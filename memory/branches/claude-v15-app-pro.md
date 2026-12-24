@@ -96,3 +96,8 @@ Lead's instruction, relayed in the cross-session message: "parse-check every Swi
 app-pro a60d4cd is a merge of batch69 b3dcd6c, with HomeHerFaceUITests' three compile errors fixed and three read-through faults fixed (Setup's sheets held by HomeStage, Chat's marks cannot trap, Home's clock is one task), pinned in PhoneHomeWiringPinTests. Full gate exit 0 (core 5807 tests, 1 known issue). Step 1 alone is c0ea35c and steps 2-3 are 354dd34, both gate 0. Not measured: nothing compiled or run on a Mac. The lead asked for no Compile request until the release's Compile and Stability bar are done.
 
 <!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-14805 Running a focused swift test in AmikaCore beside check_all.sh breaks its `swift build folder` step
+Tried: a focused swift test --filter ... (unverified) in AmikaCore/ run while `bash .github/scripts/check_all.sh` was running on the same tree. Error: `swift build folder` failed with a traceback at `shutil.rmtree(build)` in `.github/scripts/swift_build_fresh.py` (line 71) and check_all exited 1. Worked instead: run check_all.sh alone and do not touch the tree until it ends; the undisturbed rerun on a60d4cd exited 0 (GATE-EXIT 0).
+
+<!-- librarian {"since":"2026-12-24","evidence":["996d217a:L1665 tool","996d217a:L1670 tool","996d217a:L1701 tool"],"by":["claude-code"]} -->
