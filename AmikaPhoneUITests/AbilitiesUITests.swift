@@ -41,10 +41,14 @@ final class AbilitiesUITests: XCTestCase {
 
     func testEachToolHasItsSwitchAndSentenceAndTurnOnEverythingWalksThePermissions() {
         let app = open(scheme: "light", refuse: "contacts")
-        // The button first, at the top of the screen as it opens (Compile 50505447884: reached after the sentences
-        // below, it was not found again).
+        // Her permissions' lines come first; the button is below them.
+        for id in ["notifications", "alarms", "location", "locationAlways", "calendars", "reminders", "contacts"] {
+            let line = app.buttons["hands.permission.\(id)"].firstMatch
+            XCTAssertTrue(Reach.element(line, in: app, drags: 20, below: { true }), "no line for \(id)")
+            print("MEASURE HANDS-PERMISSION \(line.label)")
+        }
         let button = app.buttons["abilities.turnOnEverything"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 600), "Turn on everything is on the screen")  // polls (R-97200)
+        XCTAssertTrue(Reach.element(button, in: app, drags: 20, below: { true }), "Turn on everything is on the screen")
         button.tap()
         let notifications = app.staticTexts["abilities.result.notifications"].firstMatch
         wait(notifications, in: app, "the walk shows its first result")

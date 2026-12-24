@@ -55,7 +55,7 @@ llama.cpp b13004 was built here by hand: `git clone -q --depth 1 --branch b13004
 claude-code-remote send_message from the her-skills worker session to the lead (session_01E2FzvjPCNsxtP78UEcVy68's lead, session_01E2Fzvjg9MPV57DYBrUApSA) fails as non-retryable: elevated_session_untrusted_device (as F-tools-2701). Step reports go in the commit subject, evals/real_tasks/HER_SKILLS.md and the session's final message instead.
 Why: Seen 2026-12-21 in session_01E2FzvixSM8yffumhxLnEvA when sending step 1's report
 
-<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":[],"missed":["2026-12-24 known_failure"],"by":["agent"]} -->
 
 ## D-22004 Her-skills held-out sets are scored once and not used to tune
 Decision: the sealed held-out multi-step set (cases_multistep_heldout.jsonl) was scored once for the rules and Qwen3-4B, with no change to the scorer or planner after the result; the held-out bench row was read after the run and kept as is.
@@ -262,3 +262,24 @@ To check the phone-alone guards bite, each one was broken in turn with a scripte
 HandsCalendarChange, HandsContacts and HandsDidToday, through Hands.intent. An event is read back and changed only on a whole yes on the next turn; one event, never a series; only while still exactly as read; never one with other people on it (saving it would write to them); never in a care episode. A number is said and never filed. 'What did you do today' without 'for me' stays talk. 40 sealed made-up asks (evals/phone_alone): 29 before, 39 on the first scored run, 40 after one fix. The iPhone code (EventKit, Contacts) is not compiled or run yet.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-merge-22002 docs/compile/REQUEST.md conflicts when merging a batch branch into a worker branch
+Merging origin/claude/v15-batch69 into claude/v15-her-skills conflicted in docs/compile/REQUEST.md (both sides appended dated lines at the same place, `UU` in git status). Resolved by deleting only the three marker lines (`<<<<<<< HEAD`, `=======`, `>>>>>>> origin/claude/v15-batch69`) with sed and keeping both sides' lines. Check with grep for markers before committing.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L3777 tool","7874e387:L3790 agent"],"by":["claude-code"]} -->
+
+## F-tests-22005 CoreTests.theSixFormsAreTakenOutOnHerPath breaks when a calendar move goes to her hands
+`theSixFormsAreTakenOutOnHerPath` (AmikaCore/Tests/AmikaPhoneTurnTests/CoreTests.swift) expected her mind to answer 'move lunch with Bao on my calendar to friday'. After the phone-alone change that ask goes to HandsCalendarChange, and the test failed with `Expectation failed: (!mind.seen.isEmpty && !words.isEmpty → false) && (!words.lowercased().contains(gone.lowercased()) → <not evaluated>)` at CoreTests.swift:210:17. Fixed by using an ask she still cannot do (inviting someone) and checking that the move changes nothing and never says Done. `swift test --filter 'theSixForms|PhoneAlone'` then passed (24 tests in 5 suites). When a hands change alters what a test's ask does, update the test's ask, not the behaviour.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L3639 agent","7874e387:L3645 tool","7874e387:L3654 agent","7874e387:L3659 tool"],"by":["claude-code"]} -->
+
+## F-tools-22005 A background gate's exit status can read 0 when the gate itself exited 1
+A background run of `.github/scripts/check_all.sh` produced a notification saying exit code 0, while the gate's own output ended `gate exit 1` with `✘ Test run with 5779 tests in 920 suites failed after 537.491 seconds with 2 issues (including 1 known issue)`. The notification reflects the wrapper, not the gate. Read the gate's own gate exit N (unverified) line from its log before saying a gate passed; run it as .github/scripts/check_all.sh > LOG 2>&1; r=$?; echo "gate exit $r"; exit $r (unverified).
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L3635 tool","7874e387:L3638 agent","7874e387:L3685 tool"],"by":["claude-code"]} -->
+
+## D-22017 Her hands are proven on the phone by the system's own store, never by her ledger (HandsCheck)
+Each of 12 abilities does a made-up item, reads it back from AlarmKit, the pending notifications, EventKit, CLMonitor, MapKit, Contacts or the message sheet, and takes it back; a row is done, blocked (names each permission or switch) or failed (what the system answered). It runs in the checkup and by Test Her Hands, and never prompts: never asked counts as blocked. 'What can you do?' answers from the same table. release_device.py and storm_screens.py read the rows: BLOCKED is no failure, a failed hand is. Tests that wait on another task sleep between polls, never spin on Task.yield. Not measured on a real iPhone; whether her AlarmKit alarms show in Apple's Clock app is not known.
+Why: The person could not find an alarm she said she booked, and nobody could tell from here which abilities work on that pho
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->

@@ -96,6 +96,9 @@ struct PhoneCheckupProbes: CheckupProbes {
                                   watchOSVersion: nil, modelName: name, simulator: simulator)
     }
 
+    /// Her hands on this iPhone (PhoneHandsDevice.swift).
+    var hands: any HandsDevice { PhoneHandsDevice.shared }
+
     func launch() async -> CheckupLaunch { PhoneCheckupLaunch.shared.times }
 
     #if canImport(MindLlama)

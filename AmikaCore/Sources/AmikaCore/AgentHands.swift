@@ -31,6 +31,7 @@ public enum AgentHands {
         case .contact: return "contacts.read"  // her-skills
         case .listAdd, .listRead: return "lists"
         case .didToday: return nil  // her own log, read back to them
+        case .abilities: return nil  // what she can do, read back to them
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
         case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
         }

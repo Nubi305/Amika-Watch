@@ -19,21 +19,31 @@ final class CheckupModel {
 
     var latest: CheckupStore.Entry? { entries.first }
 
-    func run() {
+    func run() { start(hands: false) }
+
+    /// Test Her Hands: her hands' rows alone.
+    func runHands() { start(hands: true) }
+
+    private func start(hands: Bool) {
         guard !running else { return }
         running = true
-        progress = CheckupProgress(done: 0, total: CheckupRunner.steps.count, step: CheckupRunner.steps[0])
+        progress = hands ? CheckupProgress(done: 0, total: HandsAbility.allCases.count, step: HandsAbility.alarm.title)
+            : CheckupProgress(done: 0, total: CheckupRunner.steps.count, step: CheckupRunner.steps[0])
         UIApplication.shared.isIdleTimerDisabled = true  // the screen stays awake for the run
         let runner = CheckupRunner(probes: PhoneCheckupProbes(), lastCheckup: PhoneCheckupFiles.store.lastAt)
         task = Task { @MainActor in
-            let report = await runner.run { @Sendable step in
+            let step: @Sendable (CheckupProgress) -> Void = { step in
                 Task { @MainActor in CheckupModel.shared.progress = step }
             }
-            self.finish(report)
+            self.finish(hands ? await runner.runHands(progress: step) : await runner.run(progress: step))
+            await DayContextRelay.shared.refresh()  // held while a made-up event was in the calendar
         }
     }
 
     func cancel() { task?.cancel() }
+
+    /// The newest report with her hands in it.
+    var hands: CheckupStore.Entry? { entries.first { !$0.report.hands.isEmpty } }
 
     private func finish(_ report: CheckupReport) {
         if discardRun {
@@ -81,7 +91,7 @@ struct CheckupScreen: View {
     var body: some View {
         List {
             Section {
-                Text("She tests herself on this iPhone and your Watch with made-up lines: her mind, her voice, the crisis screen, the Watch and the files she needs. About 5 to 10 minutes; keep the app open, here and on your Watch. Nothing of yours is used, and the report holds only numbers, her model's name and the versions.")
+                Text("She tests herself on this iPhone and your Watch with made-up lines: her mind, her voice, the crisis screen, the Watch, the files she needs, and each thing her hands do (below). About 5 to 10 minutes; keep the app open, here and on your Watch. Nothing of yours is used, and the report holds only numbers, her model's name and the versions.")
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(.amikaText)
                 if model.running {
@@ -97,6 +107,7 @@ struct CheckupScreen: View {
                         .accessibilityIdentifier("checkupRun")
                 }
             }
+            hands
             if let latest = model.latest, !model.running {
                 Section(amika: "Report") {
                     Text(latest.report.text)
@@ -135,5 +146,42 @@ struct CheckupScreen: View {
             Button("Delete All Reports", role: .destructive) { model.deleteAll() }
             Button("Cancel", role: .cancel) {}
         }
+    }
+
+    /// Each thing her hands do, tried with a made-up item, and how it went (AmikaCore HandsCheck's rows).
+    @ViewBuilder private var hands: some View {
+        Section {
+            Text("Each thing she can do, tried for real with a made-up item: set, read back from iOS, and taken away again. She adds a made-up alarm, timer, reminders, two calendar events, a contact and a place far out at sea, opens a message to no one and closes it, and asks Apple Maps for coffee near you. If your calendar or contacts are shared or synced, others may see the made-up one for a moment. She asks for no permission: one that is off is named here.")
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.amikaText)
+            if !model.running {
+                Button("Test Her Hands") { model.runHands() }
+                    .accessibilityIdentifier("handsRun")
+            }
+            if let entry = model.hands, !model.running {
+                ForEach(entry.report.hands, id: \.ability) { proof in
+                    row(proof.ability.title.prefix(1).uppercased() + proof.ability.title.dropFirst(), proof.words)
+                        .accessibilityIdentifier("hands.row.\(proof.ability.rawValue)")
+                }
+                if let left = entry.report.results.first(where: { $0.check == .handsLeft }) {
+                    row("Made-up items left behind", left.value.map { String(Int($0)) } ?? "iOS did not answer")
+                        .accessibilityIdentifier("hands.left")
+                }
+            }
+        } header: {
+            Text("Her hands").foregroundStyle(.amikaText)
+        } footer: {
+            if let entry = model.hands, !model.running {
+                Text("Tested \(entry.at.formatted(date: .abbreviated, time: .shortened)).").foregroundStyle(.amikaText)
+            }
+        }
+    }
+
+    private func row(_ title: String, _ words: String) -> some View {
+        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+            Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+            Text(words).font(.footnote).foregroundStyle(.amikaText).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

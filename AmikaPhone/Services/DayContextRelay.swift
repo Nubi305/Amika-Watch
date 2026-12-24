@@ -147,6 +147,8 @@ final class DayContextRelay {
     /// The settings themselves reach the Bridge through PhoneModel's BridgeSettingsSync (one writer of POST /settings).
     func refresh() async {
         guard model != nil, !isUITest else { return }
+        // the checkup's made-up event never reaches her day, the Bridge or the Watch; the run's end refreshes (CheckupModel)
+        guard !PhoneHandsDevice.testing else { return }
         guard !running else {
             again = true
             return

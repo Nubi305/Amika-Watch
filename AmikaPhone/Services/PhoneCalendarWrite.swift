@@ -20,7 +20,7 @@ extension EventKitCalendarSource {
         let status = EKEventStore.authorizationStatus(for: .event)
         guard status == .fullAccess || status == .writeOnly else { return HandsCalendarAdd.notAllowed }
         // off the main thread (the save is synchronous); no answer in time: it may still be saved, and she says that
-        let saved = await OffMain.read(within: AwaitBound.personalRead) { self.save(draft) }
+        let saved = await OffMain.read(within: AwaitBound.personalRead) { [refusal = HandsRefusal.current] in self.save(draft, noting: refusal) }
         switch saved {
         case true?: return nil
         case false?: return HandsCalendarAdd.notSaved
@@ -58,13 +58,23 @@ extension EventKitCalendarSource {
         return Made(line: (try? store.remove(event, span: .thisEvent, commit: true)) != nil ? nil : HandsCalendarChange.notSaved)
     }
 
-    private func save(_ draft: CalendarDraft) -> Bool {
-        guard let calendar = store.defaultCalendarForNewEvents else { return false }
+    /// `refusal`: the checkup's, told what the system answered (a queue's thread has no task-local of its own).
+    private func save(_ draft: CalendarDraft, noting refusal: HandsRefusal?) -> Bool {
+        guard let calendar = store.defaultCalendarForNewEvents else {
+            refusal?.note(HandsFailure.noCalendar)
+            return false
+        }
         let event = EKEvent(eventStore: store)
         event.title = draft.title
         event.startDate = draft.start
         event.endDate = draft.end
         event.calendar = calendar
-        return (try? store.save(event, span: .thisEvent, commit: true)) != nil
+        do {
+            try store.save(event, span: .thisEvent, commit: true)
+            return true
+        } catch {
+            refusal?.note(error)
+            return false
+        }
     }
 }

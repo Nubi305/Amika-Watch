@@ -25,7 +25,15 @@ public final class CheckupStore: @unchecked Sendable {
         return readLocked()
     }
 
-    public var lastAt: Date? { entries().first?.at }
+    /// The last whole checkup ("since the last checkup" counts from it; a run of her hands alone is not one).
+    public var lastAt: Date? { entries().first { $0.report.handsOnly != true }?.at }
+
+    /// The newest row of each thing her hands do, from the reports kept here (HandsCan).
+    public var proofs: [HandsProof] {
+        var newest: [HandsAbility: HandsProof] = [:]
+        for proof in entries().flatMap(\.report.hands) where newest[proof.ability] == nil { newest[proof.ability] = proof }
+        return HandsAbility.allCases.compactMap { newest[$0] }
+    }
 
     @discardableResult
     public func add(_ report: CheckupReport, at: Date, id: String = UUID().uuidString) -> [Entry] {

@@ -64,6 +64,16 @@ actor PhonePlaceMonitor: PlaceMonitoring {
         await get().identifiers
     }
 
+    /// The checkup: whether iOS lists `id` among the places it watches, and what it last said against it.
+    func watched(_ id: String) async -> (listed: Bool, against: Set<PlaceDiagnostic>) {
+        let monitor = await get()
+        guard await monitor.identifiers.contains(id) else { return (false, []) }
+        guard let last = await monitor.record(for: id)?.lastEvent else { return (true, []) }
+        var against = Self.diagnostics(last)
+        if last.state == .unmonitored { against.insert(.unmonitored) }
+        return (true, against)
+    }
+
     /// Each event as (id, entered, exited or nil for an unknown state, and iOS's diagnostics on it).
     func events(_ handle: @escaping @Sendable (String, PlaceEvent?, Set<PlaceDiagnostic>) async -> Void) async {
         let monitor = await get()
@@ -230,6 +240,7 @@ final class PhonePlaceReminders {
     }
 
     private func handle(_ id: String, _ event: PlaceEvent?, _ flags: Set<PlaceDiagnostic>) async {
+        guard id != HandsItem.placeId else { return }  // the checkup's made-up place: its row says what iOS answered
         // AGENT.md off (changed without Settings): nothing rings, and every watch stops now.
         if Self.off { await turnedOff(); return }
         // Never silent: a problem iOS reports is said once, in her words, and shown in Settings.
@@ -346,6 +357,21 @@ final class PhonePlaceReminders {
     }
 
     func remove(_ id: String) async { await core.remove(id) }
+
+    // The checkup's made-up place (HandsItem.placeId), through the one monitor her place reminders use; never in her book.
+    func checkupWatch() async throws {
+        guard await monitor.available() else { throw HandsFailure.place(.conditionUnsupported) }
+        try await monitor.watch(id: HandsItem.placeId, latitude: HandsItem.placeLatitude, longitude: HandsItem.placeLongitude,
+                                radius: 200)
+    }
+    /// Whether iOS's own list has it; throws iOS's reason when it says it cannot watch it.
+    func checkupWatched() async throws -> Bool {
+        let (listed, against) = await monitor.watched(HandsItem.placeId)
+        if let why = PlaceDiagnostic.allCases.first(where: against.contains) { throw HandsFailure.place(why) }
+        return listed
+    }
+    func checkupListed() async -> Bool { await monitor.watched(HandsItem.placeId).listed }
+    func checkupStop() async { await monitor.stop(id: HandsItem.placeId) }
 
     func setAnchor(_ place: PlaceRemindAsk.Place, _ spot: PlaceSpot?) { core.setAnchor(place, spot) }
 

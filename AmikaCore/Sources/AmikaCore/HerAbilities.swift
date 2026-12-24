@@ -21,7 +21,7 @@ public enum HerAbilities {
     /// One plain sentence for each tool the screen lists.
     public static func sentence(_ id: String) -> String {
         switch id {
-        case "reminders": return "Sets reminders for you in Reminders."
+        case "reminders": return "Sets reminders for you, as her own notifications and not in Apple's Reminders app."
         case "alarms": return "Sets, lists and turns off your alarms."
         case "timers": return "Starts timers and tells you when they're up."
         case "calendar.read": return "Tells you what's on your calendar."

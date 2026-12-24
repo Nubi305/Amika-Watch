@@ -397,6 +397,13 @@ def test_her_turn_lines_are_read_by_their_check_whatever_way_the_turn_was_run():
     assert m and m["name"] == "her turn, threads" and m["name"] not in screens.CHECKUP_EXCUSED
     assert screens.CHECKUP_BAD.match("mind first token #3: 9000 ms (bar <= 3000 ms) FAIL")["name"] == "mind first token"
     assert not screens.CHECKUP_BAD.match("her turn, Send to first word (warm): 210 ms (bar <= 3000 ms) PASS")
+    # Her hands have words where the others have a number: one that failed is seen, one done or switched off is no failure.
+    m = screens.CHECKUP_BAD.match("her hands, urgent reminder: failed: iOS did not answer in time | would be: rings through AlarmKit, "
+                                  "also on Silent and in a Focus | AlarmKit permission: asked, allowed TIMED OUT")
+    assert m and m["name"] == "her hands, urgent reminder" and m["name"] not in screens.CHECKUP_EXCUSED
+    assert not screens.CHECKUP_BAD.match("her hands, contact lookup: blocked: Contacts: refused BLOCKED")
+    assert not screens.CHECKUP_BAD.match("her hands, timer: done and read back PASS")
+    assert screens.CHECKUP_BAD.match("her hands, made-up items left behind: 1 (bar <= 0) FAIL")
 
 
 def test_the_excused_lines_are_the_checkups_own_names():

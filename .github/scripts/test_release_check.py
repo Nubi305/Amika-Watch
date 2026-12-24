@@ -29,7 +29,7 @@ def report(build=51, bad=(), rows=ROWS, simulator=False):
     rows = [r.replace(" PASS", " FAIL") if r.startswith(tuple(bad)) and bad else r for r in rows]
     n = [sum(bool(re.search(rf" {v}( \[|$)", r)) for r in rows) for v in release_device.ORDER]
     return "\n".join([f"Amika checkup\napp 1.5 ({build}) | iOS 27.2.1{' (simulator)' if simulator else ''} | watchOS none | mind gemma-3-4b-it-q4_k_m", *rows,
-                      f"summary: {n[0]} pass, {n[1]} fail, {n[2]} timed out, {n[3]} error, {n[4]} not measured", "leaves behind: her mind's loads"])
+                      f"summary: {n[0]} pass, {n[1]} fail, {n[2]} timed out, {n[3]} error, {n[4]} not measured" + (f", {n[5]} blocked" if n[5] else ""), "leaves behind: her mind's loads"])
 
 
 def device(text=None, build=51, shared="2026-12-23", answers=()):
@@ -412,12 +412,68 @@ def test_every_row_the_app_can_write_is_read():
         return re.findall(r'(?:case |, )\w+ = "([^"]+)"', re.search(rf"enum {enum}\b.*?\n}}", swift, re.DOTALL)[0])
 
     checks, notes = cases("CheckupCheck"), cases("CheckupNote")
-    assert len(checks) > 30 and len(notes) > 15 and tuple(cases("CheckupVerdict")) == ("PASS", "FAIL", "TIMED OUT", "NOT MEASURED", "ERROR")
+    assert len(checks) > 30 and len(notes) > 15 and tuple(cases("CheckupVerdict")) == ("PASS", "FAIL", "TIMED OUT", "NOT MEASURED", "ERROR", "BLOCKED")
     for label in checks:
         for text in (f"{label}: - PASS", f"{label} #3: 0.11 of 1 (bar >= 0.80 of 1) FAIL", *(f"{label}: 4.0% NOT MEASURED [{n}]" for n in notes)):
             row = release_device.ROW.fullmatch(text)
             assert row and row["label"] == label, text
     assert {release_device.CARD, release_device.VERDICT_TIME, *release_device.MIND_SPEED} <= set(checks)
+
+
+HAND = "her hands, alarm: done and read back | rings through AlarmKit, also on Silent and in a Focus | AlarmKit permission: asked, allowed PASS"
+HAND_OFF = 'her hands, place reminder: blocked: Location, always: only while using the app; "Remind at a place" is off in What she can do BLOCKED'
+HAND_BAD = "her hands, calendar event: failed: EventKit answered error 5 FAIL"
+
+
+def test_every_hands_row_the_app_can_write_is_read():
+    """Her hands' abilities, permissions and failures are the app's own words: a new one this could not read shows here."""
+    folder = ROOT / "AmikaCore/Sources/AmikaCore/Checkup"
+    table, check_ = ((folder / f"{n}.swift").read_text(encoding="utf-8") for n in ("HandsTable", "HandsCheck"))
+    def words(text, start, of="var title: String"):
+        body = text[text.index(of, text.index(start)):]
+        return re.findall(r'case .+?: "((?:[^"\\]|\\.)*)"', body[:body.index("\n    }\n")])
+    assert tuple(words(table, "enum HandsAbility")) == release_device.HANDS
+    failures = words(check_, "enum HandsFailure", "var words: String")
+    states = words(table, "enum HandsPermissionState", "var words: String")
+    rings = words(table, "enum HandsRing", "var words: String")
+    permissions = words(table, "enum HandsPermission:")
+    assert len(failures) == 13 and len(states) == 11 and len(rings) == 2 and len(permissions) == 7
+    said = lambda t: re.sub(r"\\\(.*?\)\)?", "5", t)  # noqa: E731  what Swift puts in place of an interpolation
+    for ability in release_device.HANDS:
+        for ring in ["", *(f" | {r}" for r in rings)]:
+            rows = [(f"done and read back{ring}", "PASS")]
+            rows += [(f"failed: {said(f)}{ring.replace('| ', '| would be: ')}", v) for f in failures for v in ("FAIL", "TIMED OUT")]
+            rows += [(f"blocked: {p}: {s}{ring.replace('| ', '| would be: ')}", "BLOCKED") for p in permissions for s in states]
+            for text, verdict in rows:
+                for asked in ["", *(f" | AlarmKit permission: asked, {s}" for s in states)]:
+                    line = f"her hands, {ability}: {text}{asked} {verdict}"
+                    assert release_device.HAND_ROW.fullmatch(line), line
+
+
+def test_a_hand_that_failed_needs_an_answer_and_a_switch_that_is_off_does_not(repo, check):
+    repo.release(52, repo.sha, dev=device(report(rows=(*ROWS, HAND, HAND_OFF, "her hands, made-up items left behind: 0 (bar <= 0) PASS"))))
+    assert check()[0] == 0
+    bad = report(rows=(*ROWS, HAND, HAND_BAD))
+    repo.release(52, repo.sha, dev=device(bad))
+    refused(check(), "the checkup failed 'her hands, calendar event' and the record gives no answer")
+    repo.release(52, repo.sha, dev=device(bad, answers=["her hands, calendar event: no fix known, a full calendar"]))
+    assert check()[0] == 0
+
+
+@pytest.mark.parametrize("row", [
+    HAND.replace("done and read back", "failed: iOS did not take it"),  # says failed, ends PASS
+    HAND_OFF.replace("BLOCKED", "PASS"),
+    HAND_BAD.replace("calendar event", "dentist with Sam"),             # no ability of hers
+    HAND_BAD.replace("error 5", "error 5 | dentist at 9"),
+])
+def test_a_hands_row_the_app_cannot_write_is_refused(row):
+    assert release_device.read_report(report(rows=(*ROWS, row)))[2]
+
+
+def test_a_blocked_row_left_out_of_the_quote_is_noticed():
+    whole = report(rows=(*ROWS, HAND_OFF))
+    assert release_device.read_report(whole)[2] == [] and ", 1 blocked" in whole
+    assert any("quote every row" in p for p in release_device.read_report(whole.replace(HAND_OFF + "\n", ""))[2])
 
 
 def test_the_draft_quotes_the_checkup_and_leaves_each_answer_empty():

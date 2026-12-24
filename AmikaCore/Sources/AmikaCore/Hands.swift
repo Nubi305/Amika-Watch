@@ -91,6 +91,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case contact
     /// her-skills (HandsDidToday): "what have you done for me today", from her "What I did" log.
     case didToday
+    /// her hands, proven (HandsCan): "what can you do", from the table of what works on this iPhone.
+    case abilities
 }
 
 public enum Hands {
@@ -170,6 +172,7 @@ public enum Hands {
         if HandsCalendarChange.asks(text) { return .calendarChange }
         if HandsContacts.asks(text) { return .contact }
         if HandsDidToday.asks(text) { return .didToday }
+        if HandsCan.asks(text) { return .abilities }
         if HandsWeather.asks(text) { return .weather }
         if HandsPlaces.asks(text) { return .places }
         if HandsMusic.asks(text) { return .music }
@@ -432,7 +435,7 @@ public enum Hands {
     /// hands-more: what only this iPhone can do (their Shortcuts, their Health), so its hands take it even with the
     /// Mac as her mind: the Bridge has no such tool, and her brain must never say it did one.
     /// place-remind: only the iPhone knows where they are, so it watches places with the Mac as her mind too.
-    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder, .contact, .didToday]
+    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder, .contact, .didToday, .abilities]
 
     /// Whether the iPhone's hands take a turn of this intent (`onPhone`, or one only the iPhone can do).
     public static func onPhone(_ choice: BrainChoice, macAway: Bool, intent: HandsIntent?) -> Bool {
@@ -882,9 +885,10 @@ extension Hands {
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil) -> HandsReply? {
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil,
+                             can: String? = nil) -> HandsReply? {
         let made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
-                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst, did: did)
+                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst, did: did, can: can)
         return careEpisode ? made.map { HandsCare.plain($0, clock: clock) } : made  // care-after: no names, no words of theirs
     }
 
@@ -892,7 +896,8 @@ extension Hands {
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil) -> HandsReply? {
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true, did: DidLog? = nil,
+                             can: String? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
@@ -1010,6 +1015,9 @@ extension Hands {
             return HandsContacts.reply(text)
         case .didToday:
             return HandsDidToday.reply(did, clock: clock)
+        case .abilities:
+            // In a care episode her brain answers: a list of features is no answer then.
+            return careEpisode ? nil : HandsCan.reply(can)
         }
     }
 }

@@ -17,6 +17,8 @@ protocol PhoneAlarmBooking {
     /// True once booked, false when refused, nil when iOS did not answer within PhoneHands.bookWait (round 30: what
     /// is booked after that is withdrawn, so what rings is what is in her list).
     func schedule(_ booking: HandsBooking) async -> Bool?
+    /// Whether iOS lets her set alarms: a false from `schedule` is then the system's refusal, not a permission.
+    var allowed: Bool { get }
     /// True when the system cancelled it (round 28: never "cancelled" on a refused call).
     func cancel(_ booking: HandsBooking) -> Bool
 }
@@ -25,10 +27,47 @@ protocol PhoneAlarmBooking {
 enum PhoneHandsAlarms {
     /// AlarmKit where this iOS has it; nil: notifications.
     static var available: (any PhoneAlarmBooking)? {
+        if PhoneHandsSeam.noAlarmKit { return nil }
         #if canImport(AlarmKit)
         return AlarmKitBooking()
         #else
         return nil
+        #endif
+    }
+
+    /// AlarmKit's own answer, never asked for here. Settings and the checkup's rows read it (HandsTable).
+    static var state: HandsPermissionState {
+        #if canImport(AlarmKit)
+        switch AlarmManager.shared.authorizationState {
+        case .authorized: return .allowed
+        case .denied: return .refused
+        case .notDetermined: return .notAsked
+        @unknown default: return .unknown
+        }
+        #else
+        return .unavailable
+        #endif
+    }
+
+    /// iOS's own question, from her permission's line in Settings.
+    static func ask() async {
+        #if canImport(AlarmKit)
+        _ = try? await AlarmManager.shared.requestAuthorization()
+        #endif
+    }
+
+    /// Her made-up alarms that iOS's own list holds (HandsItem.bookingIds): the id and when each rings.
+    static func madeUp() throws -> [(id: String, at: Date?)] {
+        #if canImport(AlarmKit)
+        guard AlarmManager.shared.authorizationState == .authorized else { return [] }
+        return try AlarmManager.shared.alarms.compactMap { alarm -> (id: String, at: Date?)? in
+            let id = alarm.id.uuidString
+            guard HandsItem.bookingIds.contains(id) else { return nil }
+            if case .fixed(let at)? = alarm.schedule { return (id, at) }
+            return (id, nil)
+        }
+        #else
+        return []
         #endif
     }
 }
@@ -57,6 +96,8 @@ struct HandsAlarmMetadata: AlarmMetadata {}
 
 @MainActor
 struct AlarmKitBooking: PhoneAlarmBooking {
+    var allowed: Bool { AlarmManager.shared.authorizationState == .authorized }
+
     func schedule(_ booking: HandsBooking) async -> Bool? {
         let manager = AlarmManager.shared
         guard let id = UUID(uuidString: booking.id) else { return false }
@@ -73,6 +114,7 @@ struct AlarmKitBooking: PhoneAlarmBooking {
                 if wait.gaveUp { Self.withdraw(id) }
                 return true
             } catch {
+                HandsRefusal.current?.note(error)
                 return false
             }
         }

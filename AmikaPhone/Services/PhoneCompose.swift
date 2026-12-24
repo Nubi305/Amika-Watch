@@ -25,6 +25,30 @@ enum PhoneCompose {
         }
     }
 
+    /// The checkup's made-up draft: the same sheet, to no one. Never sent: it is closed as soon as it is read back.
+    static func checkupOpen(_ body: String) async throws {
+        guard MFMessageComposeViewController.canSendText() else { throw HandsFailure.refused }
+        guard shown == nil, let top = topController() else { throw HandsFailure.notInFront }
+        let sheet = MFMessageComposeViewController()
+        sheet.messageComposeDelegate = closer
+        sheet.body = body
+        shown = sheet
+        await withCheckedContinuation { up in top.present(sheet, animated: false) { up.resume() } }
+    }
+
+    /// The words in the sheet iOS shows now; nil: no sheet is up.
+    static func checkupBody() -> String? {
+        guard let shown, shown.presentingViewController != nil, !shown.isBeingDismissed else { return nil }
+        return shown.body
+    }
+
+    /// Closes the checkup's sheet, and never one of theirs.
+    static func checkupClose() {
+        guard let sheet = shown, sheet.body == HandsItem.messageBody else { return }
+        sheet.dismiss(animated: false)
+        if sheet.presentingViewController == nil { shown = nil }
+    }
+
     /// They sent or cancelled it.
     static func closed(_ sheet: MFMessageComposeViewController) { if shown === sheet { shown = nil } }
 

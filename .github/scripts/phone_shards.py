@@ -3,7 +3,7 @@
 
   dynamic  the classes in $SLOW (DynamicTypeUITests and the like), plus what the packing below gives it
   rest     every class no other shard lists (it skips theirs, so a class this reader misses still runs here)
-  late, more, extra, tail, plus, last  a share of the other classes (or tests), by their minutes
+  late, more, extra, tail, plus, last, ninth  a share of the other classes (or tests), by their minutes
 
 Why by minutes (ci-green): "rest" (every class but $SLOW) ran into its 115-minute step on every full run on the lead
 from 2026-12-05 (job 145728385830) to 2026-12-18 (run 50387419750) and reached only the classes A-E. Split A-L/M-Z
@@ -27,8 +27,11 @@ FirstDayChat, FirstDay, FirstRun, HerMindSettings and Working, about 150 minutes
 FirstDay walks and Working's four audits the most of it (both packed test by test, each over 20). Six shards would
 hold 102 each and seven 88, so there are eight, "plus" and "last", near 77 and under the same bound of 80.
 
+HandsProofUITests (her hands' rows, one refusal at a time and at twelve text sizes; 14 minutes is a guess, not yet
+measured) took the eight to 81 each, so there is a ninth and each holds about 72.
+
 A class or test MINUTES lacks counts DEFAULT. Items are packed largest first into the shard with the fewest
-minutes, $SLOW's minutes starting in "dynamic". With first-run's tests of 2026-12-22 the eight hold about 77 minutes each;
+minutes, $SLOW's minutes starting in "dynamic". With first-run's tests of 2026-12-22 the eight held about 77 minutes each;
 the step's limit is 115, about 10 of it the build.
 """
 from __future__ import annotations
@@ -42,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "AmikaPhoneUITests"
 TARGET = "AmikaPhoneUITests"
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b", re.M)
-SHARDS = ("dynamic", "rest", "late", "more", "extra", "tail", "plus", "last")
+SHARDS = ("dynamic", "rest", "late", "more", "extra", "tail", "plus", "last", "ninth")
 DEFAULT = 5.0
 
 # Minutes per class, or per test as "Class/test", in runs 50445764852 and 50462183383 (all shards), retries included:
@@ -65,6 +68,8 @@ MINUTES: dict[str, float] = {
     "Live3DUITests": 2.1, "OpenGreetingUITests": 0.3, "SiriToolsUITests": 5.5,
     # Compile 51024203473 (three of its five tests failing, one of them after 11 minutes).
     "OneLookUITests": 13.8,
+    # Not measured yet: a guess from CheckupUITests, as it opens the same screen and walks twelve text sizes.
+    "HandsProofUITests": 14.0,
     # The Stability workflow's own tests: each skips itself without STORM_RUN / STORM_SCREENS, which ci.yml never sets.
     **{f"Storm{name}UITests": 0.1 for name in ("Bar", "Download", "Lifecycle", "Monkey", "RealPath", "Screens", "Voice", "WatchLink")},
     # Skips itself without AMIKA_PROBE, which ci.yml never sets (Compile's release-probe job and bar-probe.yml do).

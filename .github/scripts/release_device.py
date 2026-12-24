@@ -23,10 +23,19 @@ from pathlib import Path
 
 TITLE = "Amika checkup"
 HEADER = re.compile(r"app [\d.]+ \((\d+)\) \| iOS ([\d.]+|unknown)( \(simulator\))? \| watchOS ([\d.]+|unknown|none) \| mind [\w.-]+")
-ROW = re.compile(r"(?P<label>[A-Za-z][A-Za-z0-9 ,.'()_:-]*?)(?: #\d+)?: (?P<value>[A-Za-z0-9 .,%/()-]*?)(?: \(bar [<>]= [\d.]+ ?[A-Za-z%/ 0-9]*\))? ?"
+ROW = re.compile(r"(?!her hands, (?!made-up items left behind))(?P<label>[A-Za-z][A-Za-z0-9 ,.'()_:-]*?)(?: #\d+)?: (?P<value>[A-Za-z0-9 .,%/()-]*?)(?: \(bar [<>]= [\d.]+ ?[A-Za-z%/ 0-9]*\))? ?"
                  r"(?P<verdict>PASS|FAIL|TIMED OUT|ERROR|NOT MEASURED)(?: \[[A-Za-z0-9 ,.'()-]+\])?")
-SUMMARY = re.compile(r"summary: (\d+) pass, (\d+) fail, (\d+) timed out, (\d+) error, (\d+) not measured( \(cancelled before the end\))?")
-ORDER = ("PASS", "FAIL", "TIMED OUT", "ERROR", "NOT MEASURED")
+# Her hands' rows (HandsCheck.swift): what she did with a made-up item, in the app's own words. A switch that is off
+# (BLOCKED) is the person's choice and no failure of hers; the verdict must be the one its words say.
+HANDS = ("alarm", "timer", "reminder", "urgent reminder", "calendar event", "read today's events", "place search near me", "drive time",
+         "leave-time nudge", "place reminder", "contact lookup", "message draft")
+WHY = r"[A-Za-z0-9 ,.'\"():;-]+"
+RINGS = r"(?: \| (?:would be: )?rings (?:through AlarmKit, also on Silent and in a Focus|as a plain notification, silent when the iPhone is on Silent))?"
+ASKED = r"(?: \| AlarmKit permission: [A-Za-z ,]+)?"
+HAND_ROW = re.compile(rf"(?P<label>her hands, (?:{'|'.join(HANDS)})): (?:done and read back{RINGS}{ASKED} (?P<done>PASS)"
+                      rf"|blocked: {WHY}{RINGS}{ASKED} (?P<blocked>BLOCKED)|failed: {WHY}{RINGS}{ASKED} (?P<failed>FAIL|TIMED OUT))")
+SUMMARY = re.compile(r"summary: (\d+) pass, (\d+) fail, (\d+) timed out, (\d+) error, (\d+) not measured(?:, (\d+) blocked)?( \(cancelled before the end\))?")
+ORDER = ("PASS", "FAIL", "TIMED OUT", "ERROR", "NOT MEASURED", "BLOCKED")
 FAILED = ("FAIL", "TIMED OUT", "ERROR")
 LEAVES = "leaves behind: "
 CARD, VERDICT_TIME = "crisis line brings the card", "crisis verdict time, slowest"
@@ -73,15 +82,18 @@ def read_report(text: str) -> tuple[int | None, list[tuple[str, str]], list[str]
             summary = m
         elif summary is None and (m := ROW.fullmatch(line)):
             rows.append((m["label"], m["verdict"]))
+        elif summary is None and (m := HAND_ROW.fullmatch(line)):
+            rows.append((m["label"], m["done"] or m["blocked"] or m["failed"]))
         elif summary is None or not line.startswith(LEAVES):
             problems.append(f"line {number} of its checkup is not one the app writes")  # never the line itself: this is public
     if summary is None:
         problems.append("its checkup has no summary line")
     else:
         counts = [sum(v == verdict for _, v in rows) for verdict in ORDER]
-        if counts != [int(n) for n in summary.groups()[:5]]:
-            problems.append(f"its checkup's rows ({'/'.join(map(str, counts))}) are not its summary's ({'/'.join(summary.groups()[:5])}): quote every row")
-        if summary[6]:
+        said = [int(n or 0) for n in summary.groups()[:6]]  # "blocked" is written only when there is one
+        if counts != said:
+            problems.append(f"its checkup's rows ({'/'.join(map(str, counts))}) are not its summary's ({'/'.join(map(str, said))}): quote every row")
+        if summary[7]:
             problems.append("its checkup was cancelled before the end")
     for label in (CARD, VERDICT_TIME):
         if label not in {n for n, _ in rows}:

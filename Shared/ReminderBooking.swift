@@ -41,6 +41,7 @@ enum ReminderBooking {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             return true
         } catch {
+            HandsRefusal.current?.note(error)  // the checkup's row says what iOS answered
             return false
         }
     }

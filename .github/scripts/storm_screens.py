@@ -264,7 +264,8 @@ MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) r
 
 CHECKUP = re.compile(r'SCREENS-CHECKUP pass=(\S+) line="(.*)"')
 # A "her turn" line names the way the turn was run after its check, in brackets (CheckupHerStage): not part of the name.
-CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?(?: \((?:cold|primed|warm|after 5 s away)\))?: (?:-|[\d.]+)(?= )"
+# Her hands say what happened where the others have a number: "her hands, alarm: failed: <why> FAIL".
+CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?(?: \((?:cold|primed|warm|after 5 s away)\))?: (?:(?:-|[\d.]+)(?= )|failed(?=: ))"
                          r".*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
 
 

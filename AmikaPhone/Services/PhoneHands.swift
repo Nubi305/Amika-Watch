@@ -193,9 +193,9 @@ final class PhoneHands {
             if lateFlagged.contains(turnId) { return nil }  // item 4: flagged while iOS confirmed; cancelled as it landed
             if result == .booked {
                 if let item { PhoneNeedsYou.shared.closeReminder(item, now: now) }
-                line = said
+                line = HandsRing.said(said, booked: [again], alarmKit: PhoneHandsAlarms.available != nil)
                 outcomes.record(turnId, .acted)
-                done.record(turnId, said)
+                done.record(turnId, line)
             } else {
                 line = HandsLine.acted([(again, result)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil,
                                        clock: HandsClock(now: Date(), timeZone: .current)) ?? HandsLine.notAllowed
@@ -434,6 +434,9 @@ final class PhoneHands {
         func decide() async -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
+            // "What can you do?": from what works on this iPhone now, and what was proven here (HandsCan)
+            let can = intent == .abilities
+                ? HandsCan.answer(await PhoneHandsDevice.current(), proofs: PhoneCheckupFiles.store.proofs) : nil
             let now = Date()
             // watch-alone: "in 20 minutes" is from when they said it, for an order for a time only
             let late = turnId.flatMap { askedAt[$0] }.flatMap { HandsLate.takes(said, askedAt: $0, now: now) ? $0 : nil }
@@ -445,7 +448,7 @@ final class PhoneHands {
                 Hands.reply(to: said, intent: intent, clock: HandsClock(now: asked, timeZone: .current), ledger: ledger,
                             lists: lists, careEpisode: careEpisode,
                             calendar: calendar, bridge: care, id: id, among: among,
-                            places: places, placeAskFirst: placeAskFirst, did: log)
+                            places: places, placeAskFirst: placeAskFirst, did: log, can: can)
                     .map { HandsLate.settled($0, askedAt: asked, now: now, timeZone: .current) }
             }
             guard intent == .calendar || intent == .calendarChange else { return make() }
@@ -521,6 +524,7 @@ final class PhoneHands {
             filed.text = before + " " + filed.text
             filed.history = filed.history.map { before + " " + $0 }
         }
+        filed.text = Self.ringsAs(filed.text, reply)
         if let turnId { histories.answered(turnId, filed) }
         if HandsDone.changes(reply, answered: acted.answered) { done.record(turnId, filed.text) }
         return filed.text
@@ -643,7 +647,12 @@ final class PhoneHands {
         let acted = await act(reply)
         // her-skills: what the Undo took back is no longer in "What I did"
         if acted.failed == nil, let turn = lastFiledTurn, did.forget(turn: turn) { saveDid() }
-        return acted.failed ?? acted.answered?.line ?? reply.text
+        return acted.failed ?? acted.answered?.line ?? Self.ringsAs(reply.text, reply)
+    }
+
+    /// With no AlarmKit here what she set is a notification, quiet on Silent: her line says so in one clause.
+    private static func ringsAs(_ line: String, _ reply: HandsReply) -> String {
+        HandsRing.said(line, booked: reply.bookings, alarmKit: PhoneHandsAlarms.available != nil)
     }
 
     /// her-skills: files a turn's entries in "What I did" (none on a flagged turn: `line` returns before `finish`).
@@ -660,19 +669,35 @@ final class PhoneHands {
 
     typealias Booked = HandsBookResult  // round 30b: AmikaCore's, for HandsLine.acted
 
-    /// .booked once it is booked: never her "Okay" for something that will not ring.
-    private func book(_ booking: HandsBooking) async -> Booked {
+    /// iOS's side of `book`: AlarmKit or a notification, and its answer. Nothing goes into her list here, so the checkup
+    /// (PhoneHandsDevice) books a made-up one by the code her real ones use.
+    func system(_ booking: HandsBooking) async -> Booked {
         let booked: Booked
         // research idea #3: an urgent reminder (they asked for alarm strength) rings through AlarmKit, like an alarm
         if booking.rings, let alarms = PhoneHandsAlarms.available {
             switch await alarms.schedule(booking) {
             case true?: booked = .booked
-            case false?: booked = .notAllowed
+            case false?: booked = alarms.allowed ? .refused : .notAllowed  // allowed: iOS itself said no
             case nil: booked = .unconfirmed  // round 30: no answer from AlarmKit within bookWait; withdrawn
             }
         } else {
             booked = await notify(booking)
         }
+        return booked
+    }
+
+    /// Takes back what `system` booked, by iOS alone. True: iOS says it is gone.
+    @discardableResult
+    func withdraw(_ booking: HandsBooking) -> Bool {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.allNotificationIds)
+        PhoneReminderCountdown.end(booking.id)
+        guard booking.rings, let alarms = PhoneHandsAlarms.available, alarms.allowed else { return true }
+        return alarms.cancel(booking)
+    }
+
+    /// .booked once it is booked: never her "Okay" for something that will not ring.
+    private func book(_ booking: HandsBooking) async -> Booked {
+        let booked = await system(booking)
         guard booked == .booked else { return booked }
         ledger.add(booking, now: Date())
         save()

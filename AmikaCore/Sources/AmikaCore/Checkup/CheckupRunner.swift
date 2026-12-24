@@ -106,6 +106,8 @@ public protocol CheckupProbes: Sendable {
     /// Hours since iOS last ran her nightly pass by itself, and since it last ran at all (iOS's task or the "Tidy Her
     /// Memory" automation); nil when never (her-morning: only the device knows).
     func nightPass() async -> CheckupNight
+    /// Her hands on this iPhone (HandsCheck): each does a made-up item, reads it back and takes it back.
+    var hands: any HandsDevice { get }
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -193,14 +195,19 @@ public final class CheckupRunner: Sendable {
     /// How often the device is read during the run, seconds.
     let sampleEvery: Double
     let limits: CheckupLimits
+    let handsLimits: HandsCheckLimits
+    let clock: @Sendable () -> HandsClock
 
     public init(probes: any CheckupProbes, lastCheckup: Date?, limits: CheckupLimits = .standard, sampleEvery: Double = 1,
+                handsLimits: HandsCheckLimits = HandsCheckLimits(),
+                clock: @escaping @Sendable () -> HandsClock = { HandsClock(now: Date(), timeZone: .current) },
                 now: @escaping @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000 }) {
         (self.probes, self.lastCheckup, self.limits, self.sampleEvery, self.now) = (probes, lastCheckup, limits, sampleEvery, now)
+        (self.handsLimits, self.clock) = (handsLimits, clock)
     }
 
     /// The steps, in order: what the progress line counts.
-    public static let steps = ["launch", "files", "her look", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
+    public static let steps = ["launch", "files", "her look", "her hands", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
                                "Watch crisis screen",
                                "crashes and hangs", "device readings"]
 
@@ -208,6 +215,23 @@ public final class CheckupRunner: Sendable {
     /// at the next step with what it has, marked cancelled.
     public func run(progress: @escaping @Sendable (CheckupProgress) -> Void = { _ in }) async -> CheckupReport {
         await CheckupSeal.$active.withValue(true) { await runSealed(progress: progress) }
+    }
+
+    /// Her hands alone (Test Her Hands), sealed as the whole run is: under a minute when nothing hangs.
+    public func runHands(progress: @escaping @Sendable (CheckupProgress) -> Void = { _ in }) async -> CheckupReport {
+        await CheckupSeal.$active.withValue(true) {
+            let probes = self.probes
+            var environment = CheckupEnvironment(appVersion: nil, appBuild: nil, iosVersion: nil, watchOSVersion: nil, modelName: nil)
+            if case .value(let env) = await CheckupWait.bounded(limits.quick, { await probes.environment() }) { environment = CheckupReport.cleaned(env) }
+            let total = HandsAbility.allCases.count
+            var done = 0
+            let run = await HandsCheck.run(on: probes.hands, clock: clock, limits: handsLimits) { ability in
+                progress(CheckupProgress(done: done, total: total, step: ability.title))
+                done += 1
+            }
+            progress(CheckupProgress(done: total, total: total, step: "done"))
+            return CheckupReport(environment: environment, results: CheckupResult.hands(run), cancelled: Task.isCancelled, handsOnly: true)
+        }
     }
 
     private func runSealed(progress: @escaping @Sendable (CheckupProgress) -> Void) async -> CheckupReport {
@@ -285,6 +309,12 @@ public final class CheckupRunner: Sendable {
                 results += looks.map { CheckupResult($0, home: home) }
             case .timedOut, .failed, .cancelled: results.append(.timedOut(.herLook, unit: .count, bar: nil))
             }
+        }
+
+        // Her hands: each does a made-up item, is read back from the system's store and taken back.
+        if !cancelled() {
+            step("her hands")
+            results += CheckupResult.hands(await HandsCheck.run(on: probes.hands, clock: clock, limits: handsLimits))
         }
 
         // Her mind.

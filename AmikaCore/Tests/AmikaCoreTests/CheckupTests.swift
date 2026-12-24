@@ -72,6 +72,8 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
     func nightPass() async -> CheckupNight { note("night"); return CheckupNight(byIOS: nightHours, any: 2) }
+    let fakeHands = FakeHands()
+    var hands: any HandsDevice { fakeHands }
 }
 
 @Suite("Her checkup: her whole turn (speed-root)")
@@ -649,6 +651,8 @@ struct CheckupSourceTests {
         "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupRunner.swift",
         "AmikaCore/Sources/AmikaCore/Checkup/CheckupStore.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupHerTurn.swift",
         "AmikaPhone/Services/PhoneCheckup.swift",
+        "AmikaCore/Sources/AmikaCore/Checkup/HandsTable.swift", "AmikaCore/Sources/AmikaCore/Checkup/HandsCheck.swift",
+        "AmikaCore/Sources/AmikaCore/Checkup/HandsCan.swift", "AmikaPhone/Services/PhoneHandsDevice.swift",
         "AmikaPhone/Views/CheckupViews.swift",
     ]
 

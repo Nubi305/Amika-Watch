@@ -201,10 +201,14 @@ struct AgentToolsScreen: View {
     @State private var asking: PhonePermission?
     /// Easy setup's row opens this screen and starts the walk at once.
     var startsWalk = false
+    /// How each permission her hands need stands on this iPhone (PhoneHandsDevice): read when shown and on every return.
+    @State private var table: HandsTable?
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Form {
+            permissions
             Section {
                 // The app's own button (its colours pass the audit in light and dark); `.borderedProminent` failed
                 // contrast in dark (Compile 50505447884).
@@ -267,10 +271,52 @@ struct AgentToolsScreen: View {
         .amikaScreenBackground()
         .navigationTitle("What she can do")
         .navigationBarTitleDisplayMode(.inline)
+        .task { table = await PhoneHandsDevice.current() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { table = await PhoneHandsDevice.current() } }  // back from Settings
+        }
         .onAppear {
             policy = PhoneSoul.policy()
             if startsWalk && !walking && walk.answers.isEmpty { Task { await turnOnEverything() } }
         }
+    }
+
+    /// A line for each permission her hands need: how it stands, and one tap to the place that changes it.
+    @ViewBuilder private var permissions: some View {
+        Section {
+            ForEach(HandsPermission.allCases) { permission in
+                Button { Task { await change(permission) } } label: {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                        Text(permission.title).font(.headline).foregroundStyle(.amikaText)
+                        Text(table?.line(permission) ?? "Checking…").font(.footnote).foregroundStyle(.amikaText)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityIdentifier("hands.permission.\(permission.rawValue)")
+            }
+            NavigationLink("Test her hands") { CheckupScreen() }
+                .accessibilityIdentifier("hands.test")
+        } header: {
+            Text("What her hands need").foregroundStyle(.amikaText)
+        }
+    }
+
+    private func change(_ permission: HandsPermission) async {
+        guard let table else { return }
+        let state = table.state(permission)
+        switch permission.tap(state) {
+        case .nothing: return
+        case .ask:
+            if await !PhoneHandsDevice.ask(permission, from: state) { open(UIApplication.openSettingsURLString) }
+        case .settings: open(UIApplication.openSettingsURLString)
+        case .notificationSettings: open(UIApplication.openNotificationSettingsURLString)
+        }
+        self.table = await PhoneHandsDevice.current()
+    }
+
+    private func open(_ page: String) {
+        if let url = URL(string: page) { openURL(url) }
     }
 
     /// One permission: its title and why, then its result (or that iOS is asking now), and Open Settings if refused.
@@ -311,6 +357,7 @@ struct AgentToolsScreen: View {
         }
         asking = nil
         walking = false
+        table = await PhoneHandsDevice.current()
         PhoneSetup.shared.abilitiesWalked = true
     }
 

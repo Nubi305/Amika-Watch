@@ -7,6 +7,8 @@ import Foundation
 
 public enum CheckupVerdict: String, Codable, Sendable, Equatable {
     case pass = "PASS", fail = "FAIL", timedOut = "TIMED OUT", notMeasured = "NOT MEASURED", error = "ERROR"
+    /// Her hands: a permission or a switch is off, so it was not tried. The row names it.
+    case blocked = "BLOCKED"
 }
 
 /// A note beside a number: always one of these, never text from a probe.
@@ -102,6 +104,9 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case nightPass = "since iOS last ran her nightly pass"
     case nightAny = "since her memory was last tidied, by iOS or an automation"
     case lockVisit = "since she last came to the Lock Screen at their time"
+    /// One thing her hands do, done with a made-up item and read back from the system's store (HandsCheck).
+    case herHands = "her hands"
+    case handsLeft = "her hands, made-up items left behind"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {
@@ -163,6 +168,8 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     public var look: CheckupLook?
     /// The `her turn` lines: which way the turn was run (CheckupHerStage); nil on every other line.
     public var stage: CheckupHerStage?
+    /// The `her hands` lines: which ability, and what became of it.
+    public var hand: HandsProof?
 
     public init(_ look: CheckupLook, home: HerLook?) {
         let verdict = look.verdict(home: home)
@@ -197,6 +204,7 @@ public struct CheckupResult: Codable, Sendable, Equatable {
                 : look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
             return "\(check.rawValue), \(look.surface.title): \(shown) \(verdict.rawValue)" + (note.map { " [\($0.rawValue)]" } ?? "")
         }
+        if let hand { return "\(check.rawValue), \(hand.ability.title): \(hand.words) \(verdict.rawValue)" }
         var out = check.rawValue
         if let index { out += " #\(index)" }
         if let stage { out += " (\(stage.rawValue))" }
@@ -234,10 +242,15 @@ public struct CheckupReport: Codable, Sendable, Equatable {
     public var environment: CheckupEnvironment
     public var results: [CheckupResult]
     public var cancelled: Bool
+    /// Only her hands were tried (Test Her Hands): not a whole checkup.
+    public var handsOnly: Bool?
 
-    public init(environment: CheckupEnvironment, results: [CheckupResult], cancelled: Bool = false) {
-        (self.environment, self.results, self.cancelled) = (environment, results, cancelled)
+    public init(environment: CheckupEnvironment, results: [CheckupResult], cancelled: Bool = false, handsOnly: Bool = false) {
+        (self.environment, self.results, self.cancelled, self.handsOnly) = (environment, results, cancelled, handsOnly ? true : nil)
     }
+
+    /// Her hands' rows, one for each ability tried.
+    public var hands: [HandsProof] { results.compactMap(\.hand) }
 
     public static let title = "Amika checkup"
 
@@ -259,9 +272,10 @@ public struct CheckupReport: Codable, Sendable, Equatable {
         let count = { (v: CheckupVerdict) in results.filter { $0.verdict == v }.count }
         var summary = "summary: \(count(.pass)) pass, \(count(.fail)) fail, \(count(.timedOut)) timed out, "
             + "\(count(.error)) error, \(count(.notMeasured)) not measured"
+        if count(.blocked) > 0 { summary += ", \(count(.blocked)) blocked" }
         if cancelled { summary += " (cancelled before the end)" }
         lines.append(summary)
-        lines.append(Self.leavesBehind)
+        if handsOnly != true { lines.append(Self.leavesBehind) }
         return lines.joined(separator: "\n")
     }
 

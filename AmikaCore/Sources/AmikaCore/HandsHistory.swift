@@ -57,7 +57,7 @@ public enum HandsOutcome: String, Sendable, Equatable {
         let changed = reply.actions.contains { if case .askCalendar = $0 { return false }; return true }
         if changed { return .acted }
         switch intent {
-        case .listReminders?, .listTimers?, .listAlarms?, .calendar?, .listRead?, .didToday?: return .acted
+        case .listReminders?, .listTimers?, .listAlarms?, .calendar?, .listRead?, .didToday?, .abilities?: return .acted
         default: return .nothing
         }
     }

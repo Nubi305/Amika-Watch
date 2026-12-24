@@ -67,7 +67,7 @@
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. When you ask her to add an event, she reads it back and adds it only after you say yes; she never moves or deletes an event.</string>
+	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. When you ask her to add an event, she reads it back and adds it only after you say yes; moving or deleting one works the same way. Test Her Hands adds two made-up events and removes them.</string>
 	<key>NSHomeKitUsageDescription</key>
 	<string>Only if you turn on Home in Amika's Settings: she reads your lights, plugs, thermostat, locks and doors when you ask, and changes only the ones you pick there. Locks, doors and alarms need your yes each time. Your home stays on this iPhone.</string>
 	<key>AmikaHomeKit</key>
@@ -81,7 +81,7 @@
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>When you ask Amika to text or call someone by name, she finds their number in your contacts on this iPhone. With Birthdays from your contacts on, she reads their birthdays to remind you a day ahead. Your contacts are never kept or sent anywhere.</string>
+	<string>When you ask Amika to text or call someone by name, she finds their number in your contacts on this iPhone. With Birthdays from your contacts on, she reads their birthdays to remind you a day ahead. Test Her Hands adds one made-up contact and removes it. Your contacts are never kept or sent anywhere.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
