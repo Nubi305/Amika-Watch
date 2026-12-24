@@ -283,3 +283,39 @@ Each of 12 abilities does a made-up item, reads it back from AlarmKit, the pendi
 Why: The person could not find an alarm she said she booked, and nobody could tell from here which abilities work on that pho
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-22018 iPhone UI tests packed into nine shards, not eight
+Decision: the iPhone UI test shards go from eight to nine in .github/scripts/phone_shards.py and .github/workflows/ci.yml, one more Mac per full CI run.
+Why: the new HandsProofUITests pushed the packed shards past the 80-minute bound; eight would plan 81 minutes. The agent said: "Nine shards it is, as earlier merges that crossed the 80-minute bound did."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4630 tool","7874e387:L4633 agent","7874e387:L4668 agent"],"by":["claude-code"]} -->
+
+## D-22019 Release scripts read the hands rows
+Decision: .github/scripts/release_device.py and the screens job now read the hands rows, and a failed hand fails the screens job.
+Why: the gate caught a real gap: "The release check quotes the person's checkup and couldn't have read the new rows." A failed hand would otherwise have passed the screens job unnoticed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4599 agent","7874e387:L4633 agent","7874e387:L4652 agent"],"by":["claude-code"]} -->
+
+## D-22020 Core tests poll with a 10 ms sleep, not Task.yield spins
+Decision: the two HandsCheckTests waits poll with Task.sleep(nanoseconds: 10_000_000), within the 600 s bound.
+Why: "two of my tests spin on Task.yield() ... in a full suite that holds a core until their turn comes"; the suite had gone from 618 s to 847 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4772 agent","7874e387:L4782 agent","7874e387:L4783 agent"],"by":["claude-code"]} -->
+
+## F-build-22008 A stale AmikaCore/.build crashes swift test after a merge; a clean copy passes
+After merging batch69 into her-skills, `swift test` in the warm AmikaCore/.build ended with error: Exited with unexpected signal code 11 (unverified) (Swift Concurrency frames in libswift_Concurrency.so). The same merged tree copied with `git archive` into a fresh scratchpad folder ran 5,856 tests in 930 suites, exit 0. After a merge, verify in a clean copy rather than the warm build.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4125 tool","7874e387:L4135 agent","7874e387:L4144 tool","7874e387:L4149 agent","7874e387:L4150 agent","7874e387:L4405 tool","7874e387:L4414 agent"],"by":["claude-code"]} -->
+
+## F-tests-22006 Core timing bars fail under full-suite load and pass alone
+Full core `swift test` on this Linux PC took 709.9 s, 846.9 s and 854.6 s (5,885 tests). Under that load `PromptLeakTests` aLongMessageCostsLittle failed at 307 and 340 ms against its 300 ms bar, and `MemoryRekeyReviewTests` aStoreAtTheCapWithALongHistoryOpensQuickly recorded 4.85 s. Both pass when run alone. The agent's own two tests spun on Task.yield() and held a core; they were changed to Task.sleep(10 ms) polls, but the suite still took 855 s, so host load is the main cause.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4695 tool","7874e387:L4699 agent","7874e387:L4700 agent","7874e387:L4757 tool","7874e387:L4772 agent","7874e387:L4782 agent","7874e387:L4783 agent","7874e387:L4810 tool"],"by":["claude-code"]} -->
+
+## F-tools-22006 No rsync in the sandbox shell
+`rsync` is not available here: `/bin/bash: line 22: rsync: command not found`. Sync the warm copy with a cp loop over `git diff --name-only HEAD` plus untracked files instead.
+
+<!-- librarian {"since":"2026-12-24","evidence":["7874e387:L4415 tool"],"by":["claude-code"]} -->
