@@ -27,8 +27,8 @@ FirstDayChat, FirstDay, FirstRun, HerMindSettings and Working, about 150 minutes
 FirstDay walks and Working's four audits the most of it (both packed test by test, each over 20). Six shards would
 hold 102 each and seven 88, so there are eight, "plus" and "last", near 77 and under the same bound of 80.
 
-HandsProofUITests (her hands' rows, one refusal at a time and at twelve text sizes; 14 minutes is a guess, not yet
-measured) took the eight to 81 each, so there is a ninth and each holds about 72.
+HandsProofUITests (her hands' rows, one refusal at a time and at twelve text sizes) took the eight past the bound, so
+there is a ninth. Measured, its five tests come to about 47 minutes, and each shard holds about 76.
 
 A class or test MINUTES lacks counts DEFAULT. Items are packed largest first into the shard with the fewest
 minutes, $SLOW's minutes starting in "dynamic". With first-run's tests of 2026-12-22 the eight held about 77 minutes each;
@@ -68,8 +68,12 @@ MINUTES: dict[str, float] = {
     "Live3DUITests": 2.1, "OpenGreetingUITests": 0.3, "SiriToolsUITests": 5.5,
     # Compile 51024203473 (three of its five tests failing, one of them after 11 minutes).
     "OneLookUITests": 13.8,
-    # Not measured yet: a guess from CheckupUITests, as it opens the same screen and walks twelve text sizes.
-    "HandsProofUITests": 14.0,
+    # Measured in Compiles 51562499848, 51585095433 and 51605267470; the last is a guess (one of its three sizes took 2.8).
+    "HandsProofUITests/testAGrantedEveryRowReadsBack": 7.0,
+    "HandsProofUITests/testBRefusedForRealIsNamed": 2.3,
+    "HandsProofUITests/testCEachRefusalInTurnIsNamed": 7.2,
+    "HandsProofUITests/testDRowsAtEveryTextSize": 16.0,
+    "HandsProofUITests/testERowsAtTheLargestTextSizes": 14.0,
     # The Stability workflow's own tests: each skips itself without STORM_RUN / STORM_SCREENS, which ci.yml never sets.
     **{f"Storm{name}UITests": 0.1 for name in ("Bar", "Download", "Lifecycle", "Monkey", "RealPath", "Screens", "Voice", "WatchLink")},
     # Skips itself without AMIKA_PROBE, which ci.yml never sets (Compile's release-probe job and bar-probe.yml do).

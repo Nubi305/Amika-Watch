@@ -339,3 +339,8 @@ Drive time failed again with places alone searched over 200 km, so that fix of F
 Settings opened at its top page on a second tap too. testD (text sizes) did not finish in 11 minutes.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## F-hands-22008 11 of 12 of her hands read back in the simulator, in the process that was just allowed; rows fit at ten text sizes
+Compile 51605267470 (70d1ac435, iOS simulator): testA passed in 416 s with no relaunch after the permissions: every ability read back but the message draft (Messages is not set up there), 0 made-up items left; the calendar line read Allowed 2 s after the answer, and drive time passed with the near search behind it. testD: the rows were whole and worded at ten sizes, XS to AccessibilityXL, 19 minutes; the probe's 31 minutes ended it before the two largest, now in testE. Nothing here was measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->

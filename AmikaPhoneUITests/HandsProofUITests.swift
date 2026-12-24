@@ -215,14 +215,20 @@ final class HandsProofUITests: XCTestCase {
         }
     }
 
-    /// The rows at every text size: each is reached, whole inside the screen's width, with its words in it.
-    func testDRowsAtEveryTextSize() {
-        for size in Self.sizes {
+    /// The rows at every text size, in two parts so that each ends within a probe (Compile 51605267470: ten sizes took
+    /// 19 minutes, the largest the longest).
+    func testDRowsAtEveryTextSize() { rows(at: Array(Self.sizes.prefix(9))) }
+
+    func testERowsAtTheLargestTextSizes() { rows(at: Array(Self.sizes.dropFirst(9))) }
+
+    /// Each row is reached, whole inside the screen's width, with its words in it.
+    private func rows(at sizes: [String]) {
+        for size in sizes {
             let started = Date()
             defer { print("MEASURE HANDS rows at \(size): \(Int(Date().timeIntervalSince(started))) s") }
-            let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"], reset: size == Self.sizes[0])
+            let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"], reset: size == sizes.first)
             guard openCheckup(app) else { continue }
-            if size == Self.sizes[0] {  // the rows are kept: one run is enough for every size
+            if size == sizes.first {  // the rows are kept: one run is enough for every size
                 let button = element(app, "handsRun")
                 XCTAssertTrue(CheckupReading.reach(button, in: app))
                 button.tap()
