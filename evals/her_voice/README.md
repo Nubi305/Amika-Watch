@@ -111,6 +111,11 @@ about her, medical, memory, silence and spoken are higher. The same unchanged va
 0.666/0.674 and 0.678/0.684 in the three runs, so 0.03 is the noise, and "no worse" holds for the whole set and not
 for those two categories or for many_questions.
 
+After levers 8 and 9, at cff1304 (check_all.sh exit 0 there): crisis run 51489751737, the ten flagged turns fire in
+all four runs with the same fixed line; held-out run 51489743509, 0.687/0.706 against 0.679/0.682, warmth 3.36/3.25
+against 3.23/3.20; advice 0.66/0.66 against 0.75/0.79 and stop 0.71/0.65 against 0.75/0.80 are lower, many_questions
+8/6 against 4/8.
+
 **Not measured**: the phone's own dice; her voice; first sound; the blind 80 lines (the reviewer's); the Character
 week, follow-up and memory-long sets on this head; a second ask the day after an on-the-day mention.
 
