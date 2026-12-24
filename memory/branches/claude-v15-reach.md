@@ -119,3 +119,37 @@ MacNeed.of (BrainChoice.swift, the afterMail word rule) takes many send-a-messag
 Running `python3 evals/reach/score.py evals/reach/runs/step2.json` from the repo root failed with FileNotFoundError: [Errno 2] No such file or directory: '/home/user/Amika-Watch/evals/reach/evals/reach/runs/step2.json'. Worked: cd into evals/reach, run `./run.sh step2`, then `python3 score.py runs/step2.json --md table.md`; result all right 87, asks back 0, can't 3, nothing 0, wrong 0 of 90.
 
 <!-- librarian {"since":"2026-12-23","evidence":["95bbb99b:L1493 agent","95bbb99b:L1505 tool"],"by":["claude-code"]} -->
+
+## D-44906 Reach step 3: the way-there ask reads by structure, not a sentence list
+Decision: "take me to X", "directions to X", "navigate to X" and similar are read by structure. After the greeting, asking words and closing words are taken off, what is left is matched against a few frames (place, and maybe the mode on foot or by transit). Implemented in AmikaCore/Sources/AmikaCore/ReachWays.swift and called first from Reach.places() (unverified).
+Why: the lead's ruling for step 3 (ReachWays.swift header, 2026-12-24): read by structure, not by a list of sentences.
+Rejected: a list of sentences (the header rules it out).
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1672 agent","95bbb99b:L1687 agent"],"by":["claude-code"]} -->
+
+## D-44907 Reach step 3: Maps opens only on a tap, never by Amika herself
+Decision: a way-there ask returns the route with an "Open in Maps" button. Amika opens nothing herself. The `go` ask case's doc comment in AmikaCore/Sources/AmikaCore/Reach.swift now says so. The phone glue (button) is not written yet.
+Why: the lead's bar for the blind set: "opening anything without a tap: 0" (cross-session message).
+Rejected: the earlier behaviour, where Maps opened with the route by itself.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1576 tool","95bbb99b:L1697 agent"],"by":["claude-code"]} -->
+
+## F-build-44902 HandsPattern.regex is optional: call it with ?. in AmikaCore
+Swift compile error from form.regex.stringByReplacingMatches(in:range:withTemplate:) (unverified) in AmikaCore/Sources/AmikaCore/ReachWays.swift: "value of optional type 'NSRegularExpression?' must be unwrapped to refer to member 'stringByReplacingMatches' of wrapped base type 'NSRegularExpression'". Worked: a `strip(_ form: HandsPattern, _ s: String)` helper that calls form.regex?.stringByReplacingMatches(...) (unverified). Then swift build and the Reach tests passed.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1702 tool","95bbb99b:L1714 agent","95bbb99b:L1756 tool"],"by":["claude-code"]} -->
+
+## F-phone-44903 MKReverseGeocodingRequest is available from iOS 26.0 and watchOS 26.0
+Apple's developer doc JSON for MKReverseGeocodingRequest (fetched with curl, L1779) lists availability: iOS 26.0, iPadOS 26.0, Mac Catalyst 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, watchOS 26.0. Its init is `init(location:)`. Relevant to reach's "where am I" address read. Not yet used in code.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1779 tool"],"by":["claude-code"]} -->
+
+## F-reach-44903 Structural way-there forms first read talk as place asks
+Tried: first structural frames, then the dev set. Misses were talk read as a place ask: "what's the quickest way to calm down" (go "calm down", drive), "take me to a happier time", "point me to what matters", "navigate to the settings page for me", "give me directions for assembling the shelf". Worked: "the way to" only in a strict form, the bare "directions to" form removed, and the leading "how do I ... to" form tightened. After a fresh lot of look-alikes, dev and held both passed. Numbers are on generated sets (evals/reach/make_ways.py), not the reviewer's blind set: dev way 358/358, where 18/18, look-alikes 84/84; held way 122/122, where 6/6, look-alikes 38/38 (held first run 28/29 and then 37/38 on the fresh lot).
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1733 tool","95bbb99b:L1750 tool","95bbb99b:L1756 tool","95bbb99b:L1767 tool"],"by":["claude-code"]} -->
+
+## F-tools-44902 Swift on this box needs PATH=/opt/swift/usr/bin
+Running `swift test` from AmikaCore/ works only with the toolchain on the path: cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter 'ReachWaysTests' (unverified). Without it the shell reports swift is not found (see F-tools-55). Used at L1702 to L1767.
+
+<!-- librarian {"since":"2026-12-24","evidence":["95bbb99b:L1702 tool","95bbb99b:L1756 tool","95bbb99b:L1762 agent"],"by":["claude-code"]} -->
