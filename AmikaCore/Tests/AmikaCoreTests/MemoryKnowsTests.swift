@@ -236,6 +236,14 @@ struct MemoryKnowsHerTests {
         #expect(all.contains(known), "\(all)")
     }
 
+    @Test("What only looks like an order is kept whole", arguments: [
+        "went in to clear my stuff out for the refit and they've given me a new locker, so before I forget the code on mine is 4471, and typical me I wrote it on my hand",
+        "my birthday's the 17th of november, I say this early so there's no excuse about cake", "there's a drip somewhere and I can't find it",
+        "Book club meets on the 12th.", "half marathon", "couch to 5k", "off to pottery", "My weekends are so boring.", "Read 40 pages",
+        "note that the dentist moved my appointment to the 22nd", "My sister's friend was so rude to me today.", "Too much cake at the pool.",
+    ])
+    func looksLike(_ said: String) { #expect(MemoryTold.toldIn(said) == [said]) }
+
     @Test("A memory from before loses what was never told, however sure she had grown of it")
     func upgraded() throws {
         let name = UUID().uuidString

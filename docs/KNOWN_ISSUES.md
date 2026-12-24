@@ -1344,7 +1344,10 @@ real iPhone: not measured there.
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word
   reads as a label like "Square One"). Talk with a capitalised word still files: "I've moved to Decaf after lunch." is
   filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json).
-- **What she knows of someone is sorted right less often in talk she has never seen** (memory-max): on six blind sets the
+- **What she knows of someone is sorted right less often in talk she has never seen** (memory-max): on eleven blind sets the
   first sight put .41 to .85 of what was told in its right kind, under the .85 bar. A line she can't sort is kept and
   found, but is on no card or page. docs/MEMORY_MAX.md, "Knowledge, not sentences".
+- **A taste can still be read into talk she has never seen** (memory-max): 3 lines in 100 conversations at first sight
+  on the newest blind set, all from things they did say. A few orders worded in a new way are still kept as notes: found by
+  recall, on no card or page. docs/MEMORY_MAX.md, "Knowledge, not sentences".
 - **"Who is Wren?" asks the look-up, not her memory** (memory-max): the router takes it before her memory is asked.

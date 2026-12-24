@@ -484,6 +484,29 @@ def test_what_is_told_beside_an_order_is_still_kept(tmp_path, said, known):
     assert known in [k.text for k in s.knowledge()]
 
 
+@pytest.mark.parametrize("said", [
+    "went in to clear my stuff out for the refit and they've given me a new locker, so before I forget the code on mine is 4471, and typical me I wrote it on my hand",
+    "my birthday's the 17th of november, I say this early so there's no excuse about cake", "there's a drip somewhere and I can't find it",
+    "Book club meets on the 12th.", "half marathon", "couch to 5k", "off to pottery", "My weekends are so boring.", "Read 40 pages", "Read the paper every morning",
+    "note that the dentist moved my appointment to the 22nd", "My sister's friend was so rude to me today.", "Night. Too much cake at the pool."])
+def test_what_only_looks_like_an_order_is_kept_whole(said):
+    assert " ".join(memory.told_in(said)).endswith(said.removeprefix("Night. "))
+
+
+@pytest.mark.parametrize("said", ["alarm for 7", "undo", "it still says pm", "the timer never went off", "Cancel that one and make a new one",
+                                  "I hate this one", "I prefer that voice"])
+def test_what_she_does_is_not_told(said):
+    assert memory.untold(said) and memory.told_in(said) == []
+
+
+@pytest.mark.parametrize("line, kind", [
+    ("Mr Okafor gives us like 3 worksheets a night", ""), ("I don't have any brothers or sisters", "about"), ("Its Thursday not Friday", ""), ("7am tomorrow", "")])
+def test_the_kind_of_a_line_that_says_little(line, kind):
+    f = memory.Fact("life:1", "said", line, START, None, None)
+    known = [k.kind for k in knows.knowledge([f], lambda _at: memory.date(2026, 12, 1))]
+    assert known == ([kind] if kind else [])
+
+
 def test_a_day_put_right_after_an_order_still_moves_what_was_told(tmp_path):
     s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: START)
     for i, said in enumerate(["The bike is booked in for a service on Thursday.", "remind me about it", "No wait, Tuesday, not Thursday."]):
@@ -504,7 +527,7 @@ def test_a_memory_from_before_loses_what_was_never_told(tmp_path):
     for key, kind, text, turn, sure in [
             ("learned:1", "learned", "He sets his alarms in the evening.", "a", "confirmed"), ("learned:2", "learned", "He has a lasting dislike of alarms.", "b", "suspected"),
             ("learned:3", "learned", "He loves jazz.", "c", "suspected"), ("learned:4", "learned", "He likes boats.", "gone", "confirmed"),
-            ("learned:5", "learned", "They are left handed.", None, "confirmed"), ("likes:x", "said", 'They said: "I hate when you do that"', "b", "confirmed"),
+            ("learned:5", "learned", "They are left handed.", None, "confirmed"), ("learned:6", "learned", "He likes trains.", None, "suspected"), ("likes:x", "said", 'They said: "I hate when you do that"', "b", "confirmed"),
             ("likes:y", "said", 'They said: "I love jazz"', "c", "confirmed")]:
         db.execute("INSERT INTO facts (key, kind, text, at, turn_id, sure) VALUES (?, ?, ?, ?, ?, ?)", (key, kind, text, START, turn, sure))
     db.commit()

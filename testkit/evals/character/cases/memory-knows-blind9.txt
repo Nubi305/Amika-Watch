@@ -1,0 +1,655 @@
+# Blind set 9: written without seeing the other sets or the code's rules. Every person and place is made up.
+# Tags: [t] told, [q] question, [o] order, [r] remark about her, [s] small talk. = kind: word word|alternative
+@ j001
+[o]set an alarm for 6 15
+[o]actually make it 6
+[q]did that save
+[s]ok ta
+@ j002
+[s]hiya [t]so my sister Bronagh is moving to Perth in march
+[t]im gutted tbh
+[q]how long is the flight from dublin even
+= person: bronagh sister
+= person: bronagh perth
+@ j003
+[o]timer 12 mins for the rice
+[o]and remind me at 4 [t]i have to collect my grandson Teddy from nursery on thursdays
+[r]you're a star
+= person: teddy grandson
+@ j004
+[t]ugh i hate maths so much
+[t]mr okafor gave us like 3 worksheets
+[q]can u explain simultaneous equations
+[s]lol ok
+= dislike: math
+@ j005
+[o]play some highlife
+[o]louder abeg
+[r]you no dey hear word
+[o]ok stop
+@ j006
+[t]My brother Chidi just opened a pharmacy in Enugu
+[t]I am so proud of him, we all contributed
+[q]What gift is good for shop opening
+= person: chidi brother
+= person: chidi pharmacy
+@ j007
+[o]Add oat milk to the shopping list.
+[t]I'm lactose intolerant so no regular milk for me.
+[o]Also bananas and washing up liquid.
+[q]What's on the list now?
+= about: lactose
+@ j008
+[t]I am eighty three next month, would you believe.
+[t]My late husband Wilfred and I were married fifty one years.
+[q]Do you know any poems about autumn?
+[r]That was lovely dear.
+= about: eighty|83
+= person: wilfred husband
+@ j009
+[o]translate where is the train station into spanish
+[q]how do you pronounce that
+[o]say it slower
+[r]your accent is funny
+[o]now in french
+@ j010
+[t]got a new puppy mate, kelpie cross, named him Bluey
+[t]hes chewed through two thongs already
+[q]how do i stop him biting
+= pet: bluey
+@ j011
+[r]no thats wrong i said 7 not 11
+[o]cancel that alarm
+[o]set it for 7 am
+[r]honestly youre useless sometimes
+[q]is it set now
+[s]fine
+@ j012
+[t]I come from Brazil but now I live in Leeds since two years
+[t]I work in a hotel like receptionist
+[q]My english is ok?
+[r]you are very kind
+= home: leeds
+= about|home: brazil
+= work: hotel|receptionist
+@ j013
+[o]text my wife Marguerite that i'll be late
+[t]shes a nurse on nights so she might be asleep
+[o]actually dont send it
+[s]cheers
+= person: marguerite wife
+= person: marguerite nurse
+@ j014
+[t]I can't stand coriander, tastes like soap to me.
+[t]Love a good curry though, the hotter the better.
+[s]Anyway.
+[q]What's a decent substitute?
+= dislike: coriander
+= like: curry
+@ j015
+[o]turn the lights off in the lounge
+[o]and dim the hall ones
+[q]is the heating on
+[s]grand
+@ j016
+[t]me da's 70 on Saturday so we're havin a do for him in the GAA club
+[t]he hasnt a clue
+[q]what would ya say in a speech
+[r]ah you're gas
+[o]go on give us a first line
+[s]right i'll leave ya to it
+= person: da|dad|father 70|seventy|birthday
+= plan: party|club|birthday
+@ j017
+[o]Could you look up what time the pharmacy on Kessler Street closes today?
+[q]Do they do flu shots?
+[o]Okay, remind me at four to head over there.
+[o]Actually make that three thirty.
+[s]Thanks a bunch.
+@ j018
+[t]started the new job monday, im a dispatcher for a trucking co now
+[t]its a lot
+[t]my boss dwayne seems alright tho
+= work: dispatch
+= person: dwayne boss
+@ j019
+[o]tell me a joke
+[r]that was terrible
+[o]another one
+[r]ok that ones better lol
+[q]do you make these up yourself
+@ j020
+[t]Actually I am preparing for UPSC only, second attempt
+[t]My parents are in Nagpur, I am staying in Delhi in a PG
+[q]How many hours one should study daily
+= goal: upsc
+= home: delhi
+= person: parents nagpur
+@ j021
+[o]play my running playlist
+[t]im training for the Hollowbrook half marathon in april
+[o]skip this one
+[o]volume up
+= goal|plan: marathon
+@ j022
+[t]our cat Biscuit has to go the vet tomorrow, shes got a lump
+[t]im worried sick
+[q]is it normal for old cats
+= pet: biscuit
+= plan|pet: vet
+@ j023
+[o]change your voice to the other one
+[r]no i liked the old one better
+[o]go back
+[o]can you talk a bit faster
+[r]too fast now
+[o]ok stay like that
+@ j024
+[t]i got into the school play!!! im playing the witch
+[t]my best friend Saoirse didnt get a part tho so its awkward
+[q]what do i say to her
+= plan|about: play|witch
+= person: saoirse friend
+@ j025
+[o]remind me to take my tablets at 8 every night
+[t]its the blood pressure ones, doctor put me on them last week
+[q]what time is it now
+= about: blood pressure
+@ j026
+[t]We're finally buying a house, offer accepted on a 3 bed in Wrenfield.
+[t]Close is set for the 14th.
+[t]My husband Tobias wants to gut the kitchen straight away.
+[q]Is that a bad idea before we move in?
+[s]Hm.
+[s]Okay, fair.
+= home|plan: wrenfield|house
+= person: tobias husband
+@ j027
+[t]my nan taught me to knit and now im hooked
+[t]doing a scarf for my boyfriend Reuben for christmas
+[q]how do you fix a dropped stitch
+= like: knit
+= person: reuben boyfriend
+@ j028
+[t]reckon ill chuck the job in and go back to tafe, wanna be a sparky
+[t]been stacking shelves at the servo for 4 years
+[s]yeah nah
+[q]how long is an apprenticeship
+= goal: sparky|electrician|tafe
+= work: servo|shelves
+@ j029
+[o]send a message to Ifeoma saying happy birthday
+[t]shes my cousin, she turns 30 today
+[o]add a cake emoji
+[r]thank you jare
+= person: ifeoma cousin
+@ j030
+[t]I don't drink anymore. [t]Two years in June.
+[t]Makes work dos a bit weird.
+[q]Any good alcohol free beers?
+= about: drink|alcohol|sober
+@ j031
+[q]why did you not wake me
+[r]the alarm didnt go off this morning
+[o]set it again for 6 30 and make it loud
+[r]dont mess it up this time
+@ j032
+[t]my daugther Mirela she start the school in september
+[t]she is five
+[t]i am nervous more than her haha
+[q]what i need to buy for her
+= person: mirela daughter|daugther
+= person: mirela school|five|5
+@ j033
+[o]search for vegetarian lasagne recipes
+[o]read me the first one
+[q]how long does it take
+[o]next one then
+[q]does that one need a white sauce
+[o]save that one
+[s]brill
+@ j034
+[t]my knee's been giving me gyp since the op
+[t]physio says six more weeks before i can get back on the allotment
+[t]i grow mostly dahlias and runner beans
+[s]mustn't grumble
+= about: knee
+= like|about: allotment|dahlia|garden|grow
+@ j035
+[o]wake me at 4 45 tomorrow [t]i got the early shift at the bakery now
+[o]and another at 4 50 just in case
+[s]night
+= work: bakery
+@ j036
+[s]hey
+[s]not much goin on
+[t]my roommate Kofi is moving out end of the month
+[t]gotta find someone or i cant make rent
+[q]where do people even post rooms now
+= person: kofi roommate
+@ j037
+[o]put the kitchen light on
+[r]no the KITCHEN
+[r]you always get that wrong
+[o]leave it
+[s]whatever
+@ j038
+[t]My granddaughter Lucille is getting married in October out in Tucson.
+[t]I'm flying out, first time on a plane since my hip replacement.
+[q]Do they let you take a cane through security?
+= person: lucille granddaughter
+= person|plan: lucille married|wedding|tucson
+= about: hip
+@ j039
+[o]make a list called camping
+[o]add tent pegs torch gas and marshmallows
+[o]take off marshmallows
+[q]can i share the list
+[o]send it to Wes
+[s]sweet
+@ j040
+[t]im vegetarian btw have been since i was 12
+[t]my mum still tries to sneak chicken stock into everything
+[r]ur funny
+[q]whats a good protein thats not tofu
+= about: vegetarian
+@ j041
+[o]remind me friday 10am dentist
+[t]I hate the dentist, always have
+[o]and remind me thursday night as well
+[q]did you get both
+= dislike: dentist
+@ j042
+[t]My son Arjun got placement in Bangalore, software company
+[t]Wife is not happy he is going so far
+[q]How is the weather there in June
+[s]ok ok
+= person: arjun son
+= person: arjun bangalore|placement|job|software
+@ j043
+[q]how do you say thank you very much in japanese
+[o]write that down for me
+[o]translate where is the bathroom too
+[r]nice one
+@ j044
+[t]I teach year 4 at a primary in Salford
+[t]honestly the marking is killing me
+[t]thinking of going part time next year
+[q]is that mad
+[s]hmm
+[s]yeah maybe
+= work: teach
+= plan|goal: part
+@ j045
+[o]play that song again
+[q]who sings it
+[o]add it to my favourites
+[t]i love anything with a saxophone in it
+= like: sax
+@ j046
+[t]wee update. [t]the twins are finally sleeping through
+[t]Callan and Rhona, theyre 9 months now
+[r]you probably dont care lol
+[q]when do babies start crawling usually
+= person: callan twin|baby|son|months
+= person: rhona twin|baby|daughter|months
+@ j047
+[o]timer 5
+[o]stop
+[o]timer 10
+[q]time?
+@ j048
+[t]I'm 14 and i want to be a marine biologist
+[t]we dont even live near the sea tho, we're in Derby
+[q]what subjects do i need
+= about: 14|fourteen
+= goal: marine|biolog
+= home: derby
+@ j049
+[r]you sent that to the wrong person
+[o]can you unsend it
+[r]omg
+[o]ok send sorry wrong chat to the same number
+[r]you need to check with me first
+@ j050
+[t]my dog died last week. [t]Rusty. [t]13 years we had him
+[t]house is too quiet
+[s]sorry just needed to say it
+= pet: rusty
+@ j051
+[o]look up flights to Lagos in december
+[t]my mum lives there and i havent been back in 4 years
+[q]whats the cheapest
+[o]ok remind me to check again sunday
+= person: mum|mom|mother lagos
+@ j052
+[t]Mam's in the home in Tullamore now since the fall.
+[t]I go up every Sunday.
+[t]She doesn't always know me.
+[q]What do you talk about with someone like that?
+= person: mam|mum|mother tullamore|home
+@ j053
+[o]good morning routine please
+[q]whats the weather
+[o]read my reminders
+[o]delete the second one
+[o]and put the radio on low
+[s]lovely
+@ j054
+[t]bro i just got my first paycheck from the warehouse job
+[t]saving for a car, need like 3 grand
+[q]is a 2012 corolla a good first car
+= work: warehouse
+= goal: car
+@ j055
+[o]speak slower please
+[r]you speak too fast for me
+[t]my english is not so good, i am from Poland
+[o]repeat last thing
+= about: poland|polish
+@ j056
+[t]Scared of flying, properly scared.
+[t]We've booked Majorca for August, me, the wife and her mum.
+[q]Any tricks for takeoff?
+= about|dislike: flying|fly
+= plan: majorca
+@ j057
+[o]lights to warm white
+[o]50 percent
+[o]play rain sounds
+[o]turn it all off in an hour
+[s]night night
+@ j058
+[t]my boyfriend Emeka proposed last night!!!
+[t]i said yes obviously
+[t]we're thinking next december for the wedding, in Abuja
+[o]say congrats!
+= person: emeka boyfriend|fianc|proposed|engaged
+= plan: wedding
+@ j059
+[o]add eggs flour and butter to the list
+[t]its my son Dexter's birthday saturday, he's turning 8
+[o]and candles
+[q]do i need baking powder for a sponge
+= person: dexter son
+= person: dexter birthday|8|eight
+@ j060
+[t]i work nights at the hospital, im a porter
+[t]so im up when everyones asleep
+[q]you dont sleep do you
+[r]good company you are
+= work: porter|hospital
+@ j061
+[t]I'm a long haul trucker, home maybe six days a month.
+[t]Wife's Carla, two boys, Mason and Eli.
+[t]Miss a lot of ball games.
+[s]That's the job I guess.
+= work: truck
+= person: carla wife
+= person: mason
+= person: eli
+@ j062
+[t]So I've been thinking about it for ages and I've finally signed up for an evening pottery class, starts the first week of February.
+[t]My friend Delphine talked me into it, she's been going for years.
+[s]Anyway that's my news.
+= plan|goal: pottery
+= person: delphine friend
+@ j063
+[o]remind me to water the plants every wednesday
+[o]and remind me to call the landlord tomorrow at 9 [t]the boiler's broken again
+[q]what reminders do i have
+@ j064
+[t]cant eat gluten, coeliac, diagnosed in march
+[t]miss proper bread so much
+[q]does sourdough count
+= about: coeliac|celiac|gluten
+@ j065
+[t]my flatmate keeps eating my food
+[t]i live with 4 others in a student house in Fallowfield
+[t]im in my second year doing nursing
+[q]how do i bring it up without a row
+= home: fallowfield
+= about|work|goal: nurs
+@ j066
+[t]I'm retired now, forty years on the railways.
+[t]Signalman mostly, out of Crewe.
+[t]My wife Doreen says I'm under her feet.
+[q]What do other fellas do with themselves?
+= work|about: retired|railway|signalman
+= person: doreen wife
+@ j067
+[o]play something calm
+[t]i have exam tomorrow, chemistry, final year
+[o]not this, no singing
+[r]perfect thank u
+= plan: exam|chemistry
+@ j068
+[t]we have 2 guinea pigs, Pepper and Mango
+[t]mango is the fat one
+[q]can they eat grapes
+= pet: pepper
+= pet: mango
+@ j069
+[o]find me a plumber near me
+[o]call the first one
+[o]no hang up
+[r]you rang the wrong one
+[o]just give me the number
+@ j070
+[t]Moved to Calgary in the fall for my partner Simone's job.
+[t]Don't know a soul here.
+[t]I do freelance illustration so I'm home all day.
+[q]How do adults make friends?
+[s]Ha.
+[s]Yeah, maybe.
+= home: calgary
+= person: simone partner
+= work: illustrat
+@ j071
+[q]what's on my calendar tomorrow
+[o]move the 2pm to 3
+[o]text Priyanka i'll be late for pickup
+[s]ok done thanks
+@ j072
+[t]i play bass in a band called Slow Kettle
+[t]we have our first proper gig on the 9th at the Lantern
+[t]bricking it
+[q]any tips for nerves
+= like|about: bass|band
+= plan: gig
+@ j073
+[o]set a reminder for my insulin at 7 and 7
+[t]im type 1, since i was a kid
+[o]label it jab
+[q]will it go off if my phone is on silent
+= about: diabet|insulin|type
+@ j074
+[t]Na my landlord wahala be this, he wan increase rent again
+[t]I dey stay for Yaba, one room self contain
+[q]Is 40 percent increase even legal
+= home: yaba
+@ j075
+[o]read me my messages
+[o]reply ok see you then
+[o]delete the one from the bank
+[q]any more
+[s]k
+@ j076
+[t]my stepdad Gareth is teaching me to drive
+[t]test is booked for the 22nd
+[t]he shouts a lot lol
+[q]how do you do a hill start
+= person: gareth stepdad
+= plan: test|driv
+@ j077
+[r]you sound different today
+[q]did they change your voice
+[r]i dont like it
+[o]change it back
+[t]i dont like change full stop to be honest
+= dislike: change
+@ j078
+[t]I love birdwatching, been at it since I was a lad.
+[t]Saw a waxwing in the supermarket car park this morning.
+[q]Do they come every winter?
+[r]You're a clever thing.
+= like: bird
+@ j079
+[o]translate this to hindi: the meeting is at five
+[o]and to tamil
+[q]which one is harder to learn
+[s]hmm ok
+@ j080
+[t]my little sister Anjali is getting married in Jaipur in feb
+[t]i have to give a speech and i am terrible at public speaking
+[t]also i have to lose 5 kg before that lol
+[q]how to start a wedding speech
+= person: anjali sister
+= person|plan: anjali wedding|married|jaipur
+= goal: kg|weight|lose
+= about|dislike: speaking|speech
+@ j081
+[o]set an alarm for 5am
+[t]im driving to Aberdeen to see my daughter Kirsty, she just had a baby boy
+[o]and check the traffic on the A90 in the morning
+[r]good lass
+= person: kirsty daughter
+= person: kirsty baby
+@ j082
+[t]honestly i think i want to quit uni
+[t]im doing law at Northgate and i hate every second
+[t]my parents would lose it
+[q]is it bad to drop out in second year
+= about|work: law|uni
+= dislike: law
+= plan|goal|about: quit|drop|leave
+@ j083
+[t]My wife and I, we are expecting visit from her parents from Seoul, three weeks
+[t]Our apartment is very small, one bedroom only
+[t]Her father he does not like me so much I think
+[q]What I can cook to impress
+= plan|person: parents|father seoul|visit
+@ j084
+[t]I am learn German because my company send me to Munich next year
+[t]I work for car parts company, engineer
+[o]you can practice with me?
+[o]say something in german
+= goal: german
+= plan|home|work: munich
+= work: engineer
+@ j085
+[o]add dog food to the list
+[t]we got a rescue greyhound on sunday, her name is Juno
+[o]and poo bags
+[q]how much should a greyhound eat
+= pet: juno
+@ j086
+[s]morning
+[s]cold out
+[t]my hip is bad in this weather
+[q]will it warm up by the weekend
+[s]right so
+= about: hip
+@ j087
+[o]remind me in 20 minutes to move the car
+[o]and turn the porch light on at 6
+[q]do i have anything on tonight
+[s]sound
+@ j088
+[t]my best mate Lachie is moving to London for two years
+[t]we've been mates since kindy
+[t]going to save up and visit him next winter
+[q]how much are flights roughly
+= person: lachie mate|friend
+= person: lachie london
+= plan|goal: visit
+@ j089
+[o]tell me a bedtime story
+[t]my kids are Noor and Idris [o]put them in it
+[o]make it shorter
+[r]they loved it
+= person: noor kid|child|daughter
+= person: idris kid|child|son
+@ j090
+[t]Lost my job in November. [t]Twenty two years at the same printing firm.
+[t]I've an interview Thursday at a packaging place in Dunmurry.
+[q]What do they ask these days?
+= work: print|job|redundan|unemploy
+= plan: interview
+@ j091
+[o]can you turn on the telly
+[o]put the volume on 12
+[r]you never understand me first time
+[o]mute it
+[o]unmute
+[o]right turn it off altogether
+[r]finally
+[s]ta
+@ j092
+[t]i really like this girl in my class her names Tamsin
+[t]shes into climbing and i go to the same wall on saturdays
+[q]how do i talk to her without being weird
+[o]dont tell anyone lol
+= person: tamsin
+= like|about: climb
+@ j093
+[o]play some old Egyptian songs
+[t]my father he always played them in the car when we lived in Alexandria
+[o]a little louder
+[s]yes like this
+= person|about|home: alexandria
+@ j094
+[t]I'm allergic to cats which is a shame because my girlfriend Paloma has three.
+[t]We're moving in together in the spring.
+[q]Do the allergy tablets actually work long term?
+= about: allerg
+= person: paloma girlfriend
+= plan: moving|move
+@ j095
+[t]started couch to 5k again, third time lucky
+[t]want to do the parkrun in Tynemouth by easter
+[t]im 46 and havent run since school
+[o]dont laugh
+= goal: 5k|parkrun|run
+= about: 46
+@ j096
+[t]My goal this year is to read fifty books.
+[t]I'm on nine.
+[t]Mostly crime, I can't get on with fantasy at all.
+[q]Recommend me something Scandinavian?
+= goal: book|read
+= like: crime
+= dislike: fantasy
+@ j097
+[o]remind me to pay Mrs Adeyemi on the 1st
+[t]she's the childminder, has my two after school
+[o]every month
+[q]can you make it repeat
+= person: adeyemi childminder
+@ j098
+[t]just found out im pregnant
+[t]due in july
+[t]havent told my mum yet
+[q]when do people usually tell family
+= about: pregnan|baby|due
+@ j099
+[r]good morning sunshine
+[o]news headlines
+[o]skip the sport
+[q]anything about the bus strike
+[o]weather then
+[o]and set a timer for the eggs, 6 minutes
+[r]you're better than the radio
+[s]right, off I go
+@ j100
+[t]I'm 85 and I've just got this telephone from my grandson Piotr.
+[t]He set you up for me.
+[t]I live on my own in Harrogate since Stanley passed.
+[q]Can you hear me alright?
+[r]You've a nice voice.
+[o]Speak up a little though.
+[s]Well I never.
+= about: 85|eighty
+= person: piotr grandson
+= home: harrogate
+= person: stanley

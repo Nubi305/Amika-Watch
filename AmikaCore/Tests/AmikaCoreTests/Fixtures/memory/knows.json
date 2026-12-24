@@ -39541,8 +39541,10 @@
 },
 {
 "line": "right back to it",
-"untold": true,
-"told_in": [],
+"untold": false,
+"told_in": [
+"right back to it"
+],
 "told_after": [],
 "moment": false,
 "they": "right back to it",
@@ -105902,9 +105904,13 @@
 },
 {
 "line": "or did I say 2",
-"untold": true,
-"told_in": [],
-"told_after": [],
+"untold": false,
+"told_in": [
+"or did I say 2"
+],
+"told_after": [
+"or did I say 2"
+],
 "moment": false,
 "they": "or did I say 2",
 "as_you": "Or did you say 2.",
@@ -105921,9 +105927,13 @@
 },
 {
 "line": "or did i say 2",
-"untold": true,
-"told_in": [],
-"told_after": [],
+"untold": false,
+"told_in": [
+"or did i say 2"
+],
+"told_after": [
+"or did i say 2"
+],
 "moment": false,
 "they": "or did i say 2",
 "as_you": "Or did you say 2.",
@@ -107169,8 +107179,10 @@
 },
 {
 "line": "put hartleys leaving do in for the 28th",
-"untold": true,
-"told_in": [],
+"untold": false,
+"told_in": [
+"put hartleys leaving do in for the 28th"
+],
 "told_after": [],
 "moment": false,
 "they": "put hartleys leaving do in for the 28th",
@@ -117287,8 +117299,10 @@
 },
 {
 "line": "right off to work",
-"untold": true,
-"told_in": [],
+"untold": false,
+"told_in": [
+"right off to work"
+],
 "told_after": [],
 "moment": false,
 "they": "right off to work",
@@ -155918,7 +155932,15 @@ null,
 },
 {
 "id": "dev3/k008",
-"facts": [],
+"facts": [
+[
+"life:2:0",
+"said",
+"right back to it",
+1794312180.0,
+null
+]
+],
 "today": "2026-11-10",
 "known": [],
 "profile": [
@@ -200926,6 +200948,13 @@ null,
 "id": "blind7/h065",
 "facts": [
 [
+"life:2:0",
+"said",
+"or did I say 2",
+1794312180.0,
+null
+],
+[
 "life:3:0",
 "said",
 "maybe i did",
@@ -209726,10 +209755,27 @@ null,
 "weather is miserable",
 1794312240.0,
 null
+],
+[
+"life:4:0",
+"said",
+"right off to work",
+1794312300.0,
+null
 ]
 ],
 "today": "2026-11-10",
-"known": [],
+"known": [
+[
+"plan",
+"Off to work.",
+null,
+"life:4:0",
+null,
+"said",
+"Off to work."
+]
+],
 "profile": [
 {
 "kinds": [
@@ -209743,11 +209789,16 @@ null
 "home",
 "about"
 ],
-"lines": [],
-"tell": "They ask what you know about them (anything), and they have not told you yet. Say so plainly, guess nothing, and ask them.",
-"keys": [],
+"lines": [
+"What is coming up: Off to work."
+],
+"tell": "They ask what you know about them, and this is all of it. Tell them that much, say you don't know much yet, and ask one thing you'd like to know. Guess nothing.",
+"keys": [
+"life:4:0"
+],
 "say": [
-"You haven't told me much about yourself yet, and I don't want to guess. What do you love doing?"
+"Off to work.",
+"That's what I've got so far. What do you love doing?"
 ]
 },
 {
@@ -209777,11 +209828,15 @@ null
 "goal",
 "plan"
 ],
-"lines": [],
-"tell": "They ask what you know about them (what they want to do or learn), and they have not told you yet. Say so plainly, guess nothing, and ask them.",
-"keys": [],
+"lines": [
+"What is coming up: Off to work."
+],
+"tell": "They ask what you know about them, and this is all of it. Tell them that much, say you don't know much yet, and ask one thing you'd like to know. Guess nothing.",
+"keys": [
+"life:4:0"
+],
 "say": [
-"You haven't told me what you're working on yet. What would you love to do or learn?"
+"Off to work."
 ]
 }
 ]

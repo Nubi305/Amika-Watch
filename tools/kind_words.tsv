@@ -1,5 +1,5 @@
 # What tools/kind_words.py learns from: kind<TAB>sentence. All made up. About 1,600 are the tagged sentences of
-# the tuning cases (testkit/evals/character/cases/memory-knows-*.txt but blind4, never read here); the rest were written for this.
+# the tuning cases (testkit/evals/character/cases/memory-knows-*.txt but blind4 to blind9, never read here); the rest were written for this.
 none	hey
 none	how are you
 pet	I got a new puppy called Biscuit!

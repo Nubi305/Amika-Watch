@@ -274,7 +274,13 @@ from a fact and carries its key, so a Forget or a Fix of the fact is one of the 
 
 - **Not kept:** questions, orders to her, remarks about her, small talk. They stay in the turn history. "I have eggs and
   rice, what can I make?" is not a fact either: it is over by supper. "I have a guitar" is one.
-- **A liking** is known only when they said it. A wish ("I'd adore...") is none.
+- **What she does for them is not their life.** A talk about one alarm (asking for it, asking why, saying it is wrong)
+  leaves nothing learned, and neither does a scrap right after an order ("the one called Sunday"). What is told beside an
+  order is kept ("set an alarm for 6, I start work early on Mondays").
+- **A liking** is known only when they said it. A wish ("I'd adore...") is none, nor is a taste with her in it ("I don't
+  like how you answer") or in a thing pointed at ("I hate this one").
+- **An older memory is read once by the same rules.** A line her mind drew stays only while the words it came from are
+  held and say it; before, she could learn a habit from her own reply. One they put right by hand stays.
 - **Nobody's pronoun is guessed.** The person is "they" in every line she keeps.
 - **A line no rule reads** is sorted by its words (`kind_words.txt`, made by `tools/kind_words.py` from made-up lines). It
   only sorts, it writes nothing, and a line it isn't sure of stays a note: found by recall, on no card and no page.
@@ -290,6 +296,23 @@ Real mind, seed 1, made-up people (kept lines / not told / invented / guessed pr
 | blind | not run | 50 / 0 / 0 / 0 / .978 / .935 |
 
 Only seed 1 of "before" was finished. What is kept now does not depend on her replies, so seeds do not change it.
+
+Unseen talk, rules only: sets of 100 conversations written by fresh agents that saw neither the rules nor the other sets,
+half of them about what she does for them. Scored once before any fix (review-67 has published no set of its own):
+
+| set | rows | never told | invented tastes | pronouns | known | right kind |
+|---|---|---|---|---|---|---|
+| blind5 | 165 | 8 | 4 | 0 | .905 | .763 |
+| blind6 | 158 | 6 | 3 | 0 | .906 | .785 |
+| blind7 | 165 | 7 | 5 | 0 | .899 | .791 |
+| blind8 | 138 | 2 | 2 | 0 | .887 | .766 |
+| blind9 (the rules as they are now) | 142 | 3 | 3 | 0 | .890 | .772 |
+
+The bars are at most 2 rows in 100 never told, no invented taste, and .85 known. blind8 was under the first bar (1.4 in
+100) and blind9 is on it (2.1): one row is a question ("what I need to buy for her"), two are facts told inside an order
+("my kids are Noor and Idris put them in it"). The taste bar is missed at first sight: 2 and 3 lines, each something they
+did say, sorted as a taste wrongly or not listed as one. blind5 to blind8 were tuned on after their first sight, by
+families of wording; blind9 was not.
 
 **The bar for unseen talk (right kind at least .85) is not met.** Each blind set's first sight, right kind: blind .609,
 blind2 .846, blind3 .423, dev2 .414, dev3 .60, blind4 .522. blind4 was never tuned on and reads .696 on the final rules
