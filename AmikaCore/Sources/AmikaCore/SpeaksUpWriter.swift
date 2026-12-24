@@ -56,13 +56,22 @@ public enum SpeaksUpWriter {
         // `closed`: things this write-ahead already read as not standing (one reading holds for all its lines)
         let picks = candidates(store, kind: slot.kind, ring: slot.fireDate, calendar: calendar, asked: asked, ledger: ledger)
             .filter { pick in pick.source.map { !closed.contains($0.key) } ?? true }
+        guard !picks.isEmpty else { return SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: nothing) }
+        let heardAll = SpeaksFirstWriter.heard(store)
+        // the ledger's memory of it: a thing once read as not standing stays closed until a new line of theirs bears on it
+        let shutBefore = ledger?.closedThings ?? [:]
+        let open = picks.filter { pick in
+            guard let s = pick.source, let at = shutBefore[s.key] else { return true }
+            return !SpeaksUp.laterWords(s, heard: heardAll.filter { $0.at > at }).isEmpty
+        }
+        guard !open.isEmpty else { return SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "nothing stands") }
         if Task.isCancelled { return nil }
         guard !picks.isEmpty else { return SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: nothing) }
-        let heard = SpeaksFirstWriter.heard(store)
+        let heard = heardAll
         var standing: [String] = []
         var shut: [String] = []
         var chosen: SpeaksUpPick?
-        for pick in picks.prefix(reads) {
+        for pick in open.prefix(reads) {
             if let source = pick.source {
                 let later = SpeaksUp.laterWords(source, heard: heard)
                 if SpeaksUp.changedInWords(source, heard: heard) {
@@ -73,14 +82,23 @@ public enum SpeaksUpWriter {
                 } else if later.isEmpty {
                     standing.append("\(pick.topic.rawValue): ON, nothing later bears on it")
                 } else {
-                    switch await ask(session.model, SpeaksUp.standingPrompt(pick, later: later, ring: slot.fireDate, calendar: calendar), limit: 24) {
-                    case .cancelled: return nil
-                    case .failed: standing.append("\(pick.topic.rawValue): not read"); continue  // not known to stand: silent
-                    case .text(let raw):
-                        let read = SpeaksUp.standing(raw)
-                        standing.append("\(pick.topic.rawValue): \(read.rawValue)")
-                        if read != .on { shut.append(source.key); continue }
+                    // a question about how it went is asked twice, in two framings (found on her real mind: it read the
+                    // plan as OFF and "how it went" as ON for the same words): is the plan as it was, then may she ask
+                    var readings: [SpeaksUp.Standing] = []
+                    let framings = pick.topic == .went || (pick.topic == .person && !(source.eventOn ?? "").isEmpty) ? [true, false] : [false]
+                    var unread = false
+                    for plan in framings {
+                        switch await ask(session.model, SpeaksUp.standingPrompt(pick, later: later, ring: slot.fireDate, calendar: calendar, plan: plan), limit: 24) {
+                        case .cancelled: return nil
+                        case .failed: unread = true
+                        case .text(let raw): readings.append(SpeaksUp.standing(raw))
+                        }
+                        if unread || readings.last != .on { break }
                     }
+                    if unread { standing.append("\(pick.topic.rawValue): not read"); continue }  // not known to stand: silent
+                    let read = readings.last ?? .unsure
+                    standing.append("\(pick.topic.rawValue): \(read.rawValue)")
+                    if read != .on { shut.append(source.key); continue }
                 }
             }
             chosen = pick

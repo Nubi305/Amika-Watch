@@ -63,6 +63,7 @@ extension CoreTurn {
             }
             done.wait()
             guard let got = box.value else { throw MindError("her first word did not finish") }
+            day.ledger.close(got.closed, at: now)  // as the app: read once as not standing, closed for her later lines
             var out: [String: JSON] = [
                 "kind": .string(slot.kind.rawValue), "planned_at": .string(fmt.string(from: slot.fireDate)),
                 "topic": .string(got.topic ?? ""), "about": .string(got.pick?.source.text ?? ""),

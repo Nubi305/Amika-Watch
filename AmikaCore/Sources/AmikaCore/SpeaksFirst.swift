@@ -196,6 +196,18 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// speaks-up: the last word of theirs (its time) her two-day hello was booked for: one hello a silence. Optional, so
     /// an older ledger still reads.
     public var helloFor: Double?
+    /// speaks-up: the things (her memory's keys) read as not standing, and when: closed for every later line until they
+    /// say something new that bears on the thing (then it is read again, whole). Optional, so an older ledger reads.
+    public var closedThings: [String: Double]?
+
+    /// The things a write read as not standing (SpeaksFirstWritten.closed) stay closed.
+    public mutating func close(_ keys: [String], at now: Date) {
+        guard !keys.isEmpty else { return }
+        var closed = closedThings ?? [:]
+        for key in keys { closed[key] = now.timeIntervalSince1970 }
+        if closed.count > 64 { closed = Dictionary(uniqueKeysWithValues: closed.sorted { $0.value > $1.value }.prefix(64).map { ($0.key, $0.value) }) }
+        closedThings = closed
+    }
 
     /// The tally as the Device day reports it.
     public var counts: SpeaksFirstCounts {
@@ -1429,6 +1441,11 @@ extension SpeaksFirstWriter {
                                   closed: closed)
             out.append(got)
             closed.formUnion(got.closed)  // read once as off, moved, done or unsure: no later line of this call names it
+            if !got.closed.isEmpty {
+                var book = ledger ?? SpeaksFirstLedger()
+                book.close(got.closed, at: now)
+                ledger = book
+            }
             if got.yielded { break }
             if got.text != nil, let key = got.slot.thread?.key { asked.insert(key) }
             // what this call wrote counts for its next line: never two lines about one thing in a day

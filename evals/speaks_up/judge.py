@@ -37,7 +37,9 @@ HOW = re.compile(r"\bhow (did|was|were|'d)\b|\bhow'd\b|\bwent\b|\bdid (it|that|t
 
 
 def words(text):
-    return {w for w in re.findall(r"[a-z0-9'-]+", text.lower().replace("’", "'")) if w not in STOP and len(w) > 2}
+    # a possessive is its word ("Biscuit's" names Biscuit): the first full run's one wrong_thing was this miss
+    found = (re.sub(r"'s$", "", w).strip("'-") for w in re.findall(r"[a-z0-9'-]+", text.lower().replace("’", "'")))
+    return {w for w in found if w not in STOP and len(w) > 2}
 
 
 def when(at):

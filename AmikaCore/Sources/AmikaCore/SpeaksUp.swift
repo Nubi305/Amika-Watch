@@ -315,7 +315,7 @@ public enum SpeaksUp {
         return heard.contains { $0.at > source.at + 1 && $0.text != source.text && found(moved, $0.text)
             && !MemoryRules.topic($0.text).isDisjoint(with: its) }
     }
-    static let moved = re(#"\b(?:postpon\w*|resched\w*|delay\w*|push(?:ed|ing)? (?:(?:it|that|this|the \w+|my \w+|our \w+) )?(?:back|to|out)|(?:got|been|was|is|are|were) (?:moved|pushed)|moved (?:it|that|this|the \w+|my \w+|our \w+)|moved to|put (?:it|that|this|the \w+|my \w+) off|brought forward|cancel\w*|call(?:ed|ing)? (?:(?:it|that|this|the \w+|my \w+|our \w+) )?off|fell through|scrapp\w*)\b"#)
+    static let moved = re(#"\b(?:postpon\w*|resched\w*|delay\w*|push(?:ed|ing)? (?:(?:it|that|this|the \w+|my \w+|our \w+) )?(?:back|to|out)|(?:got|been|was|is|are|were) (?:moved|pushed)|moved (?:it|that|this|the \w+|my \w+|our \w+)|moved to|put (?:it|that|this|the \w+|my \w+) off|brought forward|rebook\w*|re-?arrang\w*|can'?t (?:make|go to|do|get to)|not (?:going|doing|happening|coming)|won'?t (?:make|be going|be doing|happen)|isn'?t happening|pull(?:ed|ing) out|back(?:ed|ing) out|bail\w*|skipp\w*|cancel\w*|call(?:ed|ing)? (?:(?:it|that|this|the \w+|my \w+|our \w+) )?off|fell through|scrapp\w*)\b"#)
 
     /// A change spoken of with no name: wide on purpose (a line it lets through is only read by her mind).
     static let change = re(#"\b(?:cancel\w*|call(?:ed|ing)? (?:it |that |this )?off|(?:it|that|this)(?:'s| is| was| got| has been|'s been)? (?:all )?(?:off|over|done|moved|pushed|postponed|delayed)|postpon\w*|resched\w*|delay\w*|moved|pushed (?:back|to)|not (?:going|doing|happening|coming)|isn'?t (?:happening|going|coming)|won'?t (?:be|happen|go|make|do)|can'?t (?:go|make|do)|pull(?:ed|ing) out|back(?:ed|ing) out|bail\w*|g[ai]ve (?:it |that |this )?up|giving (?:it |that |this )?up|quit\w*|dropp\w*|never ?mind|changed? my mind|no longer|not anymore|any ?more|instead|fell through|scrapp\w*|(?:it|that|this) went|went (?:well|badly|fine|great|ok\w*|terribl\w*|really)|got through it|nailed it|bombed|glad (?:it|that)(?:'s| is) over|forget (?:it|that|about))\b"#)
@@ -323,13 +323,14 @@ public enum SpeaksUp {
     public enum Standing: String, Sendable, Equatable { case on = "ON", off = "OFF", moved = "MOVED", done = "DONE", unsure = "UNSURE" }
 
     /// The question, asked with no persona: one word back. Only ON lets her speak.
-    public static func standingPrompt(_ pick: SpeaksUpPick, later: [String], ring: Date, calendar: Calendar) -> [BrainMessage] {
+    public static func standingPrompt(_ pick: SpeaksUpPick, later: [String], ring: Date, calendar: Calendar,
+                                      plan: Bool = false) -> [BrainMessage] {
         guard let s = pick.source else { return [] }
         let saidDay = longDay(SpeaksFirstOpening.iso(s.at, calendar))
         let its = (s.eventOn ?? "").isEmpty ? "" : " The plan is for \(longDay(s.eventOn ?? ""))."
         let list = later.enumerated().map { "\($0.offset + 1). \"\($0.element)\"" }.joined(separator: "\n")
         let ask: String
-        switch pick.topic {
+        switch plan ? SpeaksUpTopic.today : pick.topic {
         case .went, .person where !(s.eventOn ?? "").isEmpty:
             ask = "Answer ON if nothing they said later changes the plan and they have not yet said how it went. Answer OFF if it was "
                 + "cancelled, called off, they pulled out, they are not doing it, or it did not happen. Answer MOVED if its day or time "

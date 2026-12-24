@@ -455,7 +455,8 @@ struct SpeaksUpWriterTests {
         let src = SpeaksFirstSource(key: "k", text: "the launch is on Tuesday", eventOn: "2026-12-08", at: 100)
         func later(_ text: String) -> [SpeaksFirstHeard] { [SpeaksFirstHeard(text: text, at: 200)] }
         for moved in ["they pushed the launch back, no date", "the launch got postponed", "launch is delayed again", "they cancelled the launch",
-                      "the launch was moved to next month", "we called the launch off"] {
+                      "the launch was moved to next month", "we called the launch off", "I can't make the launch, I'll rebook",
+                      "not going to the launch after all"] {
             #expect(SpeaksUp.changedInWords(src, heard: later(moved)), "\(moved)")
         }
         for same in ["the launch slides are done", "I moved the sofa", "so nervous about the launch", "they pushed my other deadline back"] {
@@ -484,10 +485,45 @@ struct SpeaksUpWriterTests {
         #expect(all.map(\.text) == [nil, nil] && model.asks == 1)
         // the guard bites: asked alone, the second morning's wavering ON would have spoken
         let alone = Wavering()
-        alone.answers = ["ON"]
+        alone.answers = ["ON", "ON"]
         let (turn2, _, clock2) = try setUp(alone, says: says)
         let one = await SpeaksFirstWriter.write(morning(9), turn: turn2, now: Date(timeIntervalSince1970: clock2.now), calendar: cal, clock: .twelve)
-        #expect(one.text == "How did the interview go?")
+        #expect(one.text == "How did the interview go?" && alone.asks == 2)   // how it went: read in two framings, both ON
+    }
+
+    /// Found on her real mind (changed-instead, seed 2): "how it went", asked alone, read ON what the plan question read
+    /// OFF. The plan question comes first for it, and a thing once read as not standing stays closed in the ledger
+    /// until a new line of theirs bears on it.
+    @Test func howItWentNeedsThePlanToStandAndTheLedgerRemembersAThingReadAsOff() async throws {
+        let says = [("I have a job interview on Tuesday.", at(2026, 12, 7, 19, 0)), ("ugh, the interview people emailed, it is all up in the air", at(2026, 12, 7, 21, 0))]
+        let model = Wavering()
+        model.answers = ["OFF", "ON", "ON", "ON", "ON"]
+        let (turn, store, clock) = try setUp(model, says: says)
+        let now = Date(timeIntervalSince1970: clock.now)
+        var ledger = SpeaksFirstLedger()
+        let went = await SpeaksFirstWriter.write(morning(9), turn: turn, now: now, calendar: cal, clock: .twelve, ledger: ledger)
+        #expect(went.text == nil && went.standing == ["went: OFF"] && model.asks == 1)   // the plan question said OFF: not asked further
+        #expect(went.closed.count == 1)
+        ledger.close(went.closed, at: now)
+        // a later write-ahead, her mind wavering to ON: the thing stays closed, her mind is not asked
+        let again = await SpeaksFirstWriter.write(morning(9), turn: turn, now: now.addingTimeInterval(3600), calendar: cal, clock: .twelve, ledger: ledger)
+        #expect(again.text == nil && again.dropped == "nothing stands" && model.asks == 1)
+        let today = await SpeaksFirstWriter.write(morning(8), turn: turn, now: now.addingTimeInterval(3600), calendar: cal, clock: .twelve, ledger: ledger)
+        #expect(today.text == nil && model.asks == 1)
+        // the guard bites: without the ledger's memory the wavering ON speaks
+        let bare = await SpeaksFirstWriter.write(morning(8), turn: turn, now: now.addingTimeInterval(3600), calendar: cal, clock: .twelve)
+        #expect(bare.text != nil && model.asks == 2)
+        // they say something new about it: read again, whole
+        clock.now = at(2026, 12, 7, 22, 0).timeIntervalSince1970
+        try store.addTurn(turnId: "t9", userText: "ok the interview is confirmed", replyText: "Mm.", replyRaw: "", kind: "talk", at: clock.now)
+        let reread = await SpeaksFirstWriter.write(morning(8), turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, ledger: ledger)
+        #expect(reread.text != nil && model.asks == 3)
+        // an older ledger without the field still reads, and the field survives a round trip
+        let data = try JSONEncoder().encode(ledger)
+        #expect(try JSONDecoder().decode(SpeaksFirstLedger.self, from: data).closedThings == ledger.closedThings)
+        let old = try JSONEncoder().encode(SpeaksFirstLedger())   // a ledger from before the field: no such key
+        #expect(!String(decoding: old, as: UTF8.self).contains("closedThings"))
+        #expect(try JSONDecoder().decode(SpeaksFirstLedger.self, from: old).closedThings == nil)
     }
 
     @Test func aFlaggedTurnsThingIsNeverSpokenOf() async throws {

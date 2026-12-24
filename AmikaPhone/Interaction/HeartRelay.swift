@@ -552,6 +552,7 @@ enum SpeaksFirstPhone {
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
                                                         asked: book.ledger.askedKeys, ledger: book.ledger)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
+            if !written.closed.isEmpty { book.update { $0.close(written.closed, at: now) } }  // read as not standing: stays closed
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked.
             // (After a flag only a model gave its check-in is the one line, while it is still due.)
             let ledger = book.ledger
