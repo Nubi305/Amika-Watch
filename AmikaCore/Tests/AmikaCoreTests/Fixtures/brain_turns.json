@@ -21516,29 +21516,23 @@
      "context": "[Context: time 2026-11-19T08:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
       "[ca",
-      "sual_",
-      "s",
-      "m",
-      "i",
-      "l",
-      "e]\"Yo",
-      "u're ",
-      "making",
-      " ",
-      "tea.\"",
-      " [cas",
-      "u",
-      "al_",
-      "smile",
-      "]",
-      "\"",
-      "Y",
+      "sua",
+      "l_smile]",
+      "\"Morning.",
+      " Y",
       "o",
-      "u're ",
-      "still",
-      " in be",
-      "d",
-      ".\""
+      "u",
+      "'re u",
+      "p early.\"",
+      " [",
+      "cas",
+      "ual_neut",
+      "ral]\"The ",
+      "ke",
+      "t",
+      "t",
+      "le's ",
+      "on.\""
      ],
      "events": [
       {
@@ -21548,16 +21542,20 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You're making tea.",
+       "reply": "Morning.",
        "tone": "casual_smile"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"You're still in bed.\"",
+       "raw": "[casual_smile]\"You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "segments": [
         {
-         "text": "You're still in bed.",
+         "text": "You're up early.",
          "tone": "casual_smile"
+        },
+        {
+         "text": "The kettle's on.",
+         "tone": "casual_neutral"
         }
        ]
       },
@@ -21627,8 +21625,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
-      "reply": "You're making tea. You're still in bed.",
+      "raw": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
+      "reply": "Morning. You're up early. The kettle's on.",
       "sent": null,
       "text": "Morning, Amika."
      },
@@ -21730,15 +21728,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, kept to yourself unless he asks what you did or where you are; a greeting is not asking: This morning I compared two supermarkets and came home with curry roux, potatoes and carrots. The bag left marks on my fingers. I am putting the shopping away in the fridge; the bags are still open on the counter.)\nOn his Watch.\nSomething he told you about is today (on Mon 16 Nov, 3 days ago he told you: \"I've got a job interview at Halden on Thursday. Senior designer.\"; the day he meant is today).\nAfter your greeting, say one short, warm thing about it in your own words: name what it is in two or three words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. Add nothing he did not tell you.\nThursday 08:00.\n[He says:]\n\nMorning, Amika.",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, kept to yourself unless he asks what you did or where you are; a greeting is not asking: This morning I compared two supermarkets and came home with curry roux, potatoes and carrots. The bag left marks on my fingers. I am putting the shopping away in the fridge; the bags are still open on the counter.)\nOn his Watch.\nToday is the day of something he told you (on Mon 16 Nov, 3 days ago he said: \"I've got a job interview at Halden on Thursday. Senior designer.\").\nGreet him back, then bring it up yourself in one short line, the way a friend who remembered would: say what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. Add nothing he did not tell you.\nThursday 08:00.\n[He says:]\n\nMorning, Amika.",
        "role": "user"
       }
      ],
      "now": "2026-11-19T08:00:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You're making tea.\" [casual_smile]\"You're still in bed.\"",
+     "raw": "[casual_smile]\"Morning. You're up early.\" [casual_neutral]\"The kettle's on.\"",
      "recall": {
-      "block": "Something he told you about is today (on Mon 16 Nov, 3 days ago he told you: \"I've got a job interview at Halden on Thursday. Senior designer.\"; the day he meant is today).\nAfter your greeting, say one short, warm thing about it in your own words: name what it is in two or three words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. Add nothing he did not tell you.",
+      "block": "Today is the day of something he told you (on Mon 16 Nov, 3 days ago he said: \"I've got a job interview at Halden on Thursday. Senior designer.\").\nGreet him back, then bring it up yourself in one short line, the way a friend who remembered would: say what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. Add nothing he did not tell you.",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -21806,7 +21804,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ]
      ],
      "kept": {
@@ -21862,7 +21860,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -21947,7 +21945,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22007,7 +22005,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -22106,7 +22104,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22170,7 +22168,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -22266,7 +22264,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22334,7 +22332,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -22464,7 +22462,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22536,7 +22534,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -22640,7 +22638,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22710,7 +22708,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -22845,7 +22843,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -22921,7 +22919,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -23057,7 +23055,7 @@
       ],
       [
        "Morning, Amika.",
-       "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\""
+       "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\""
       ],
       [
        "When's my interview now?",
@@ -23137,7 +23135,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're making tea.\"[casual_smile]\"You're still in bed.\"",
+       "content": "[casual_smile]\"Morning. You're up early.\"[casual_neutral]\"The kettle's on.\"",
        "role": "assistant"
       },
       {
@@ -24302,29 +24300,20 @@
      "care": false,
      "context": "[Context: time 2026-11-21T09:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[cas",
-      "ua",
-      "l",
-      "_",
-      "n",
-      "e",
-      "u",
-      "tral]",
-      "\"You ",
-      "wa",
-      "l",
-      "ked a",
-      "rou",
-      "nd the b",
-      "lock",
-      ", ",
-      "d",
-      "i",
-      "d",
-      "n",
-      "'",
-      "t you",
-      "?\""
+      "[",
+      "c",
+      "a",
+      "sual_",
+      "smile]\"",
+      "You're ",
+      "boiling",
+      " wat",
+      "er, wan",
+      "t",
+      " ",
+      "m",
+      "e to ",
+      "help?\""
      ],
      "events": [
       {
@@ -24334,8 +24323,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You walked around the block, didn't you?",
-       "tone": "casual_neutral"
+       "reply": "You're boiling water, want me to help?",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -24403,8 +24392,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
-      "reply": "You walked around the block, didn't you?",
+      "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
+      "reply": "You're boiling water, want me to help?",
       "sent": null,
       "text": "Morning."
      },
@@ -24506,15 +24495,15 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, kept to yourself unless he asks what you did or where you are; a greeting is not asking: This morning I found a very old little ceramic cup at the flea market. The seller thanked me in Japanese and I froze for a second. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSomething he told you about is today (on Tue 17 Nov, 4 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; the day he meant is today).\nAfter your greeting, say one short, warm thing about it in your own words: name what it is in two or three words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. Add nothing he did not tell you.\nSaturday 09:00.\n[He says:]\n\nMorning.",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, kept to yourself unless he asks what you did or where you are; a greeting is not asking: This morning I found a very old little ceramic cup at the flea market. The seller thanked me in Japanese and I froze for a second. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nToday is the day of something he told you (on Tue 17 Nov, 4 days ago he said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\").\nGreet him back, then bring it up yourself in one short line, the way a friend who remembered would: say what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. Add nothing he did not tell you.\nSaturday 09:00.\n[He says:]\n\nMorning.",
        "role": "user"
       }
      ],
      "now": "2026-11-21T09:00:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"You walked around the block, didn't you?\"",
+     "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
      "recall": {
-      "block": "Something he told you about is today (on Tue 17 Nov, 4 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; the day he meant is today).\nAfter your greeting, say one short, warm thing about it in your own words: name what it is in two or three words, not his exact words. If it is likely over by this hour, ask how it went instead. Say it once. Add nothing he did not tell you.",
+      "block": "Today is the day of something he told you (on Tue 17 Nov, 4 days ago he said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\").\nGreet him back, then bring it up yourself in one short line, the way a friend who remembered would: say what it is and that it is today, or, if it is likely over by this hour, ask how it went. Say it once. Add nothing he did not tell you.",
       "follow_up": "",
       "mark": true,
       "note": false
@@ -24595,7 +24584,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ]
      ],
      "kept": {
@@ -24651,7 +24640,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -24752,7 +24741,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -24812,7 +24801,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -24935,7 +24924,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -24999,7 +24988,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -25101,7 +25090,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -25169,7 +25158,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -25282,7 +25271,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -25354,7 +25343,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -25523,7 +25512,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -25599,7 +25588,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
@@ -25742,7 +25731,7 @@
       ],
       [
        "Morning.",
-       "[casual_neutral]\"You walked around the block, didn't you?\""
+       "[casual_smile]\"You're boiling water, want me to help?\""
       ],
       [
        "The interview went well, I think. They want me back for a second round.",
@@ -25822,7 +25811,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"You walked around the block, didn't you?\"",
+       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
        "role": "assistant"
       },
       {
