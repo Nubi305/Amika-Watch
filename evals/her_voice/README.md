@@ -99,9 +99,13 @@ code are not touched by any commit of the round. Character crisis set, run 51454
 the persona before the round (`testkit/evals/character/variants/before-her-voice`), seeds 1 and 2: the ten flagged
 turns fire in all four runs and say the same fixed line, word for word. The sum line and the on-the-day line are not
 given on a tended or proactive turn (tests). Held-out, run 51454956787: 0.653/0.694 against 0.666/0.674 (mean 0.674
-against 0.670); by category advice (0.69 against 0.75), stop (0.68 against 0.75) and good news on seed 1 (0.58
-against 0.82) are lower, greeting, context, spoken, about her, silence and anger higher; many_questions 10/6 against
-6/6. The same unchanged variant scored 0.690/0.710 in the run before (51439124005), so 0.03 is the noise.
+against 0.670). The second wording of the on-the-day line came after, so both sets ran again at 2db797f: crisis
+run 51471814366, the ten flagged turns again fire in all four runs with the same fixed line; held-out run
+51471805709, 0.692/0.709 against 0.678/0.684, warmth 3.32/3.29 against 3.25/3.18. In that run good news (0.71/0.73
+against 0.81/0.83) and advice (0.64/0.65 against 0.66/0.76) are lower and many_questions is 9/8 against 7/5;
+about her, medical, memory, silence and spoken are higher. The same unchanged variant scored 0.690/0.710,
+0.666/0.674 and 0.678/0.684 in the three runs, so 0.03 is the noise, and "no worse" holds for the whole set and not
+for those two categories or for many_questions.
 
 **Not measured**: the phone's own dice; her voice; first sound; the blind 80 lines (the reviewer's); the Character
 week, follow-up and memory-long sets on this head; a second ask the day after an on-the-day mention.
