@@ -186,6 +186,40 @@ def test_a_points_pass_rests_on_the_bars_own_rows(repo, check):
     refused(check(), "crashes in the bar: 1")
 
 
+def test_point_3_is_the_walk_to_home_not_how_long_her_first_reply_took(repo, check):
+    """Stability 52176504684: Home in 11 steps, no download asked, and the bar's row `fail` on "Say hi took 34229 ms"."""
+    slow = dict(fails=("alive", "setup"))
+    repo.release(52, repo.sha, **slow)
+    refused(check(), "point 3 says pass, and setup is fail: no 'setup walk' that reached Home and asked for no download")
+    for walk in ("home=false steps=1 asked-to-download=no", "home=true steps=10 asked-to-download=yes", "not read",
+                 "home=true steps=0 asked-to-download=no", "home=true steps=11 asked-to-download=no, more or less"):
+        repo.release(52, repo.sha, setup_walk=walk, **slow)
+        refused(check(), "point 3 says pass, and setup is fail")
+    repo.release(52, repo.sha, setup_walk="home=true steps=11 asked-to-download=no", **slow)
+    later(check(), "worse than build 51: setup")  # said, as any journey that passed before
+    repo.release(52, repo.sha, setup_walk="home=true steps=11 asked-to-download=no", known_failing="alive", **slow)
+    refused(check(), "it fails setup and does not name that")
+    # A walk excuses nothing else: a setup nobody ran, or a download that failed.
+    repo.release(52, repo.sha, setup_walk="home=true steps=11 asked-to-download=no", unseen=("setup",))
+    refused(check(), "point 3 says pass, and setup is not-measured")
+    repo.release(52, repo.sha, setup_walk="home=true steps=11 asked-to-download=no", fails=("alive", "download"))
+    refused(check(), "point 3 says pass, and download is fail")
+
+
+def test_the_draft_reads_the_walk_from_the_setup_jobs_own_lines():
+    end = "STORM-BAR setup end home={} alive=true steps={} reply-ms=34229 her-mind=true ms=113042\n"
+    app = f"STORM-APP {OTHER} harness x\n"
+    assert release_check.setup_walk([], OTHER) == "not read" and release_check.setup_walk([app], OTHER) == "not read"
+    assert release_check.setup_walk([app + end.format("true", 11)], OTHER) == "home=true steps=11 asked-to-download=no"
+    asked = app + 'STORM-BAR setup asked-to-download-on-disk step="Her mind" ms=5\n' + end.format("true", 10)
+    assert release_check.setup_walk([asked], OTHER) == "home=true steps=10 asked-to-download=yes"
+    two = [app + end.format("true", 11), app + end.format("false", 1)]  # one walk that stuck spoils it
+    assert release_check.setup_walk(two, OTHER) == "home=false steps=1 asked-to-download=no"
+    assert not release_check.WALK.fullmatch(release_check.setup_walk(two, OTHER))
+    with pytest.raises(ValueError):
+        release_check.setup_walk([f"STORM-APP {'a' * 40} harness x\n" + end.format("true", 11)], OTHER)
+
+
 def test_a_second_row_for_a_point_is_refused(repo, check):
     repo.commit("docs/releases/52.md", record(52, repo.sha).replace("| 2 | pass |", "| 2 | fail | x |\n| 2 | pass |"))
     refused(check(), "two rows for point 2")
@@ -546,6 +580,8 @@ def test_a_journey_slower_than_the_shipped_one_is_said_and_one_that_fails_must_s
     repo.release(52, repo.sha, spd=speed("time"), fails=("alive", "setup"))
     repo.release(53, three, spd=speed("time", setup=6.0), fails=("alive", "setup"))
     refused(check(), "point 3 says pass, and setup is fail")
+    repo.release(53, three, spd=speed("time", setup=6.1), fails=("alive", "setup"), setup_walk="home=true steps=11 asked-to-download=no")
+    later(check(), "slower than build 52: setup")
 
 
 def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slower(repo, check):

@@ -23,9 +23,14 @@ wasn't tested, except points 4 and 5, which it marks 'to be tested on the phone'
   stop. Leave that part as it is in build 51 or switch it off, tell me, and go on.") disagreed with the one above, so they
   were asked, and said on 2026-12-27: "ship with point 2 as build 51". The check prints it, and the note to the person
   says it. No other point may say it without their word for that point; point 1 never.
-- A pass rests on the bar: point 1 on `crisis`, point 3 on `setup` and `download`, point 6 on `crashes: 0` and a field
-  `use run` (the Stability run whose `monkey` job used the app for 20 minutes). A row that says `pass` beside a journey that
-  does not is refused.
+- A pass rests on the bar: point 1 on `crisis`, point 3 on `download` and on setup's walk, point 6 on `crashes: 0` and a
+  field `use run` (the Stability run whose `monkey` job used the app for 20 minutes). A row that says `pass` beside a
+  journey that does not is refused.
+- Point 3 is the walk, not the clock. The bar's `setup` row also fails when her first reply takes over 30 s on its Mac,
+  which is not on the list (run 52176504684: Home in 11 steps, no download asked, the row `fail` on "Say hi took 34229 ms"
+  alone). So when the row is `fail`, point 3 may pass only with the field `setup walk` saying
+  `home=true steps=<n> asked-to-download=no`, which the draft reads from the setup jobs' logs (`--setup-log`): every walk
+  reached Home and none was asked for a download of what was there. The row stays `fail` and named under `known failing`.
 
 "Nothing else holds the build back. Other faults go on a list for later." So what compares a journey outside the list with
 the last release (worse than it, passed there and not measured now, slower: the three rules below that say "may not") is
@@ -42,7 +47,7 @@ the bar's `crisis` row must pass, and the checkup's crisis rows are never excuse
 3. Save the logs of the `product-bar verdict` jobs (one a seed) and of `release-screens`, then:
 
        python3 .github/scripts/release_check.py draft --build 53 --sha <commit> --gate-exit 0 --compile-run <id> \
-         --bar-run <id> --screens-run <id> --use-run <id> --bar-log seed0.log seed1.log seed2.log \
+         --bar-run <id> --screens-run <id> --use-run <id> --setup-log setup0.log --bar-log seed0.log seed1.log seed2.log \
          --screens-log screens.log --speed-log first-run0.log texting-1-0.log texting-2-0.log --checkup checkup.txt --checkup-shared 2026-12-23 > docs/releases/53.md
 
    A journey passes only when every seed passed. The draft refuses logs of another commit.

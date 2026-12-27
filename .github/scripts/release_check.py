@@ -80,7 +80,14 @@ SWITCH_OFF = (7,)    # may go out with its feature switched off: `off`
 # asked, and answered on 2026-12-27 for point 2 alone: "ship with point 2 as build 51". Another point is added here only
 # on their word for that point; point 1 never ("never ship it slower or weaker than today").
 AS_51 = (2,)
-RESTS_ON = {1: ("crisis",), 3: ("setup", "download")}  # the bar's journeys a point's pass rests on
+RESTS_ON = {1: ("crisis",), 3: ("download",)}  # the bar's journeys a point's pass rests on
+# Point 3 is "setup reaches Home and doesn't ask to download what is already there". The bar's setup row also fails when
+# her first reply takes over 30 s on its Mac, which is not on the list: Stability 52176504684 reached Home in 11 steps,
+# asked for no download, and its row is `fail` on "Say hi took 34229 ms (over 30000 ms)" alone. So point 3 rests on the
+# row when it passes, and otherwise on `setup walk`, which the draft reads from the setup job's own lines.
+WALK_END = re.compile(r"\bSTORM-BAR setup end home=(true|false) alive=\S+ steps=(\d+)")
+WALK_ASKED = re.compile(r"\bSTORM-BAR setup asked-to-download-on-disk\b")
+WALK = re.compile(r"home=true steps=[1-9]\d* asked-to-download=no")
 RESULTS = ("pass", "fail", "not-tested", "phone", "off", "as-51")
 LIST = re.compile(r"^## The person's list[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 POINT_ROW = re.compile(r"^\| *(\d+) *\| *([^|\s]+) *\|(.*)\|[ \t]*$", re.MULTILINE)
@@ -175,6 +182,10 @@ def list_refusals(record: Record) -> list[str]:
         elif result == "pass":
             why += [f"point {n} says pass, and {j} is {record.journeys.get(j, 'missing')}"
                     for j in RESTS_ON.get(n, ()) if record.journeys.get(j) != "pass"]
+            setup = record.journeys.get("setup", "missing")
+            if n == 3 and setup != "pass" and not (setup == "fail" and WALK.fullmatch(record.fields.get("setup walk", ""))):
+                why.append(f"point 3 says pass, and setup is {setup}"
+                           + (": no 'setup walk' that reached Home and asked for no download" if setup == "fail" else ""))
             if n == 6 and not RUN_ID.fullmatch(record.fields.get("use run", "")):
                 why.append("point 6 says pass and names no run of ten minutes of use ('use run')")
     return why
@@ -368,6 +379,20 @@ def speeds(texts: list[str], logs: list[str], sha: str) -> dict[str, release_spe
     return release_speed.read(logs, sha, whys)
 
 
+def setup_walk(texts: list[str], sha: str) -> str:
+    """The record's `setup walk`, from the setup job's own lines (--setup-log): every walk of this commit reached Home
+    and none was asked to download her mind though it was on the iPhone. `not read` without such a log."""
+    walks = []
+    for text in texts:
+        if set(APP.findall(text)) != {sha}:
+            raise ValueError(f"a setup log is not about {sha[:9]}")
+        walks += [(home == "true", int(steps), bool(WALK_ASKED.search(text))) for home, steps in WALK_END.findall(text)]
+    if not walks:
+        return "not read"
+    return (f"home={'true' if all(w[0] for w in walks) else 'false'} steps={min(w[1] for w in walks)} "
+            f"asked-to-download={'yes' if any(w[2] for w in walks) else 'no'}")
+
+
 def longest_hang(log: str | None) -> str:
     """The record's `longest hang`, which the next release's screens run is compared with (storm_hangs.py)."""
     found = HANGS.findall(Path(log).read_text(encoding="utf-8", errors="replace")) if log else []
@@ -393,6 +418,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - crashes: {crashes}
 - screens run: {a.screens_run}
 - use run: {a.use_run}
+- setup walk: {setup_walk([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.setup_log], a.sha)}
 - longest hang: {longest_hang(a.screens_log)}
 - known failing: 
 - not measured: 
@@ -446,6 +472,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
     d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
+    d.add_argument("--setup-log", nargs="*", default=[], help="logs of the jobs that walked setup (point 3)")
     d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
     d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit", "--use-run"):
