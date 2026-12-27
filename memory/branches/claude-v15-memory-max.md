@@ -130,7 +130,7 @@ Each of the twelve memory-max guards in `amika_brain/memory.py` was turned off o
 ## F-tools-54301 Scratch Python that imports amika_brain needs PYTHONPATH=.
 A probe script run from /tmp/.../scratchpad failed with `ModuleNotFoundError: No module named 'amika_brain'`. Run from amika-brain/ with `PYTHONPATH=.` and the bridge venv (`../amika-watch-bridge/.venv/bin/python`).
 
-<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1665 tool","87e2473a:L1669 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1665 tool","87e2473a:L1669 agent"],"missed":["2026-12-27 known_failure"],"by":["claude-code"]} -->
 
 ## D-54306 heldout3 committed alone before any rule change
 Decision: the new held-out set heldout3 (testkit/evals/character/cases/memory-max-heldout3.json) was committed alone as 4d7ac2a, data only with [skip ci], before any memory.py rule change.
@@ -480,3 +480,148 @@ The Swift parity replay failed with a recorded issue in MemoryParityTests until 
 On the full gate of claude/v15-forget-fix, `aLongGapRestartsTheSchedulesInsteadOfReplayingThem` in MotionDirectorTests hit its 60-second limit under load. Rerun alone it passed in 107 seconds. The next gate passed with it at exit 0 (Swift 5,313 tests in 877 suites).
 
 <!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L7697 tool","87e2473a:L7702 agent","87e2473a:L7704 tool","87e2473a:L7826 tool"],"by":["claude-code"]} -->
+
+## F-build-54304 AmikaCore release speed test compile is slow
+`swift build` in AmikaCore finished in 40.7 s once PATH was set. `swift test -c release --filter MemoryStoreTests/speed` was still compiling at 25:49 elapsed, and its result was not read in this session.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L9110 tool","87e2473a:L9471 tool","87e2473a:L9564 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54314 memory-sixty case rows split on every pipe
+`parse` in testkit/evals/amika_evals/character/memory_sixty.py splits `>` rows on every `|`, so a regex alternation inside a row is cut into extra cells with no error. Write alternations in the lookahead form instead.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L9957 subagent"],"by":["claude-code"]} -->
+
+## F-memory-max-54315 Recorder labelled every eval scenario New York; ports disagreed on 'today'
+tools/memory_vectors.py wrote every scenario with tz `America/New_York`, but the evals pin UTC (harness.in_utc). The Swift and Python ports then read one sentence against different 'today' values and one learning step mismatched. Fixed: the recorder sets TZ per scenario and writes the zone each scenario ran in. After the fix both ports agree (0 mismatches on the brain and eval suites).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L9248 agent","87e2473a:L9262 agent","87e2473a:L9274 agent","87e2473a:L9279 tool","87e2473a:L9284 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54316 heldout3 first score before any tuning on it
+memory-sixty-heldout3 first scored on the branch before tuning: found 32/42, 29/42, 30/42, 27/42 at 1, 7, 30 and 60 days; right 32, 29, 28, 25; wrong_as_true 2 at 30 days. After the later rule rounds all four sets show wrong_as_true 0, but dev, heldout, heldout2 and heldout3 were tuned on after their first scores, so only the first scores are blind.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L9992 tool","87e2473a:L10022 tool","87e2473a:L10026 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54317 Week-sim know/stale after the question rules
+Week-sim run wpy2 (memory-max branch, 2026-12-23): know given 44 of 45; stale kept out 17 of 17. The one miss is the shopping-list question (`What's on my shopping list?`, expected `cat food`), which the agent reads as belonging to her-sense, not the memory rules.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L9907 tool","87e2473a:L9921 agent"],"by":["claude-code"]} -->
+
+## D-54329 Memory-max: her kept lines are knowledge sorted by kind; questions, orders, remarks and small talk are not kept as facts
+Decision: a question, an order to her, a remark about her and small talk are not kept as facts. Only what they tell of their life is kept, and the knowledge layer (amika-brain/amika_brain/knows.py) sorts those lines by kind (likes, people, pets, plans, work, home) when she reads them.
+Why: the memory-max brief 'knowledge, not sentences'. On the dev set, questions and orders kept by rule dropped from 34 to 0 (L10938).
+Rejected: letting a model sort the leftovers; not decided yet, the sorter test result was not read.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L10583 agent","87e2473a:L10938 agent","87e2473a:L10961 agent","87e2473a:L11089 tool"],"by":["claude-code"]} -->
+
+## D-54330 Her own kept lines use they/their when no pronoun is stated
+Decision: her kept lines and templates in amika-brain/amika_brain/memory.py say they/their when the person did not say he or she, extending the R-2201 they/them rule from comments and docs to what she says.
+Why: the guessed-pronoun count in the eval was 7 with the real mind (L10817) and 0 with the rules (L11089).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L10817 tool","87e2473a:L10976 agent","87e2473a:L11019 agent","87e2473a:L11089 tool"],"by":["claude-code"]} -->
+
+## D-54331 Memory-max: the outdated check compares only the best-fitting notes
+Decision: the outdated check compares only the best-fitting notes (COMPARED = 24 in memory.py; CHANGED_AMONG in the Swift port), so a question stays fast when many notes are alike.
+Why: the question read was seconds when many notes were alike; after the bound the worst case was about 100 ms (L10492), and the commit message records a 16 ms p95 for questions over 10,000 notes (L10559).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L10492 tool","87e2473a:L10498 agent","87e2473a:L10552 tool","87e2473a:L10559 agent"],"by":["claude-code"]} -->
+
+## F-build-54305 llama.cpp b13004 static build is slow here; use a shared-library build
+A static llama.cpp b13004 build (BUILD_SHARED_LIBS=OFF) ran the real mind slowly: 'This engine build has no fast CPU code' (L10829). A shared-library build with `-DBUILD_SHARED_LIBS=ON` and `-DGGML_NATIVE=ON` ran two seeds in 1m20s (L10831). Its .so files were copied into AmikaCore/MindLlama/.llama/lib.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L10829 agent","87e2473a:L10830 agent","87e2473a:L10831 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54318 Knowledge sets: first blind score was overfit to the dev rules
+Own dev and held-out sets for the knowledge layer scored 1.0 known and 0.925 right kind before blind sets existed (L11113). The first blind set (memory-knows-blind.txt) scored 0.70 known and 0.61 right kind (L11123), so the rules were overfit. After the fixes, blind2 scored 0.985 known and 0.954 right kind on 65 wanted (L11309). The blind2 first score was 0.892 known and 0.846 right kind (L11289). Real-mind baseline not measured yet.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L11113 agent","87e2473a:L11123 agent","87e2473a:L11289 tool","87e2473a:L11309 agent"],"by":["claude-code"]} -->
+
+## F-mind-54300 Free gemma-3-4b model for the real-mind run: file, sha and harness flags
+The free model is gemma-3-4b-it-Q4_K_M.gguf from ggml-org/gemma-3-4b-it-GGUF (pinned commit d0976223747697cb51e056d85c532013931fe52e), fetched by curl into AmikaCore/MindLlama/.models/. sha256 is 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863. The harness amika-phone-turn-mind takes --gguf PATH --sha HEX --state DIR. Built with tools/mind/build_llama_linux.sh.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L10678 agent","87e2473a:L10817 tool"],"by":["claude-code"]} -->
+
+## D-54332 Sorter trained without dev3 and blind4
+Decision: train the small word-weight sorter on dev, heldout, blind, blind2, blind3, dev2 and the 800-line labelled sets a, b and c. Keep dev3 and blind4 out as unseen checks.
+Why: not stated; the transcript says only that dev3 and blind4 are left out.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L12718 agent","87e2473a:L12792 agent","87e2473a:L12824 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54319 memory_knows.py rejects a --brain option
+python -m amika_evals.character.memory_knows --set <name> --brain python (unverified) fails with `error: unrecognized arguments: --brain python`. Run it with --set <name> (unverified) only.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L12201 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54320 Scorer split '=' lines on spaces only; commas broke words
+memory_knows.py read '=' lines with words.split(), so 23 '=' lines in memory-knows-blind3.txt that contain commas were matched wrongly. The scorer now uses words.replace(",", " ").split(). The dev, heldout, blind, blind2, blind4 and dev2 files have no commas in their '=' lines.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L12309 agent","87e2473a:L12422 subagent"],"by":["claude-code"]} -->
+
+## F-memory-max-54321 Recorded fixtures from tools/memory_vectors.py
+`python3 tools/memory_vectors.py` (venv bin on PATH) writes into AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/: learn.json (4 prompts, 14 answers), knows.json (831 lines, 160 conversations) and brain.json (1542 scenarios, 17841 ops, 4713 KB).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L11872 tool","87e2473a:L12201 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54322 First real-mind knowledge table before tuning
+Seed 1 of the real mind on the app's code at that point: 176 rows kept, 74 never told, 27 invented likings, 116 guessed pronouns. Measured with memory_knows.py before the rules were tuned on dev2 and dev3.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L11554 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54323 Small sorter against rules alone on dev3
+On dev3, the rules alone scored known .67 and right kind .60 at first sight (L12655). A small word-weight sorter trained on dev, heldout, blind, blind2, blind3, dev2 plus labelled sets a, b, c scored dev3 known .835 and right kind .726 at least 2.0, small 0.1, sure 0.3 (L12825). The sorter is not yet in the Swift port.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L12655 agent","87e2473a:L12724 agent","87e2473a:L12825 tool"],"by":["claude-code"]} -->
+
+## D-54333 The 'know about me' reading is incremental and resumes from the first changed note
+Decision: the store keeps what it has read of her knowledge and resumes from the first note that changed; the full read runs in the background at launch.
+Why: the speed test at 10,000 notes measured 3.7 s per 'What do you know about me?' against a 20 ms bar.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L13248 agent","87e2473a:L13260 agent","87e2473a:L13307 agent"],"by":["claude-code"]} -->
+
+## F-build-54306 A release AmikaCore test build holds about 9 GB; run one swift build at a time
+Running a release swift test build for AmikaCore alongside another swift build ended the foreground command with exit code 143 'Terminated'. The release test build alone holds about 9 GB here, so stop the other builds before starting it.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L13215 tool","87e2473a:L13224 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54324 'What do you know about me?' read cost at 10,000 notes before the incremental read
+Release build on this Linux PC, 10,000 notes: the question's recall took p50 8.2 ms but p95 21.4 ms, max 30.7 ms; the 'know about me' answer took 3.7 s (first read 11.6 s). After the incremental reading it was p50 5.3 ms, p95 9.6 ms; the first reading after a launch still reads every note (9.6 s for 10,000, about 1 ms a note).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L13248 agent","87e2473a:L13300 tool","87e2473a:L13319 tool","87e2473a:L13330 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54325 A wish like 'I would adore a week of sunshine' was filed as a liking
+The sorter's wish guard (_WOULD) read only like, love, prefer and hate after 'you'd' or 'you would', so 'I would adore' and similar were kept as a liking. Fixed by adding adore, enjoy, fancy, appreciate, kill/die/murder/go for, murder, dread, detest and loathe; each guard of the sorter now has a test that fails when it is off.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L13378 agent","87e2473a:L13389 agent","87e2473a:L13399 agent"],"by":["claude-code"]} -->
+
+## D-54334 Order-shaped talk is not kept as a fact about the person
+Decision: questions, orders and complaints aimed at her (alarms, lists, music, what went wrong) are not kept as facts about the person, and neither is a scrap right after an order. Only what the person says about their own life is kept.
+Why: on the real 4B model the dev set first showed 74 of 176 rows never told, 27 invented tastes and 116 guessed pronouns; after the rule change those are 0 of 45, 0 and 0, with kept-of-told 1.0.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14804 agent","87e2473a:L14778 tool","87e2473a:L14829 agent"],"by":["claude-code"]} -->
+
+## D-54335 Blind test sets are written by fresh subagents that do not read the code
+Decision: new blind sets for memory-knows (blind6 to blind9) are written by fresh general-purpose subagents, told not to open the repository's rules or other sets, and they report counts only. The set is scored once and then spent.
+Why: review-67 had published no new blind set, and the tuning agent needed unseen talk to test the rules.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14199 subagent","87e2473a:L14229 agent","87e2473a:L14401 agent","87e2473a:L14670 agent","87e2473a:L14804 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54326 The kept-reading Swift test crashed on an empty talk pool
+The Swift test that checks what is kept between two askings crashed with `Fatal error: Division by zero in remainder operation` after the new rules kept fewer notes from its first 120 conversations. Fix: `talks.prefix(120)` changed to `talks.prefix(300)` in MemoryKnowsTests.swift; the run then passed (353 tests in 126 suites).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14549 tool","87e2473a:L14552 agent","87e2473a:L14557 agent","87e2473a:L14558 agent","87e2473a:L14566 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54327 Mutation check: four new guards were not caught until tests were added
+Swapping each new guard out (`_ASKS_WORK`, `_WORK_WENT`, the day-by-words check, the day-plan check) and running the tests showed `MISSED` with all tests passing (for example `MISSED  _ASKS_WORK 217 passed`). Tests were added in test_memory_knows.py; the diet exception is covered by test_straight_keys.py.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14684 tool","87e2473a:L14690 agent","87e2473a:L14691 tool","87e2473a:L14695 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54328 Loosened patterns dropped real tellings; caught by a bulk check over all case files
+A bulk check over every other case file (before and after) found 228 of 11,558 lines shorter after the new rules, including a locker code, a birthday, 'Book club meets on the 12th' and 'half marathon'. The pattern families were fixed and the check re-run. Method: compare told_in output over every case file, before and after each rule round.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14629 tool","87e2473a:L14638 agent","87e2473a:L14645 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54329 blind9 misses on unseen talk: never told 3 of 142, invented tastes 3
+blind9 (written by a fresh subagent, scored once on the final rules) gave the same numbers with the real 4B model as with rules alone: rows 142, never told 3 (2.1 per 100, bar at most 2), invented tastes 3 (bar 0), guessed pronouns 0, kept .890 (bar at least .85). Two of the three never-told rows are facts stated inside an order; one is a real question. All three invented tastes come from things the person did say. Not measured on the iPhone.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L14826 tool","87e2473a:L14829 agent","87e2473a:L14804 agent"],"by":["claude-code"]} -->
