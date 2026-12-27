@@ -733,3 +733,10 @@ Possible cause, not proved: in the lead's run `52167953688` on the same app the 
 Second try prints `STORM-STUCK` (which control, what lay over it) and `STORM-HANGS` (each launch's stops of 2 s or more).
 
 <!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83839 The Storm harness does not compile over build 51 (`fb84ea9c9`): one line uses `CareReply`, which build 51 has not
+Read from the code, not compiled. `AmikaPhoneUITests/StormRealPathUITests.swift:191` calls `CareReply.isFixed` (AmikaCore, `CareReply.swift`), which is not in `fb84ea9c9263db9c9bce45f0c61fd5a522ec252a`. It is the only type the Storm UI tests use that build 51 lacks. The call only labels a reply `made-by=care-line`; the card and its times do not use it.
+Also, build 51 has no `freezes.json` (the app's own list of main-thread stops of 250 ms or more), only the hang watch's report of a stop of 8 s or more, and no `card-up` mark. So on build 51 the longest main-thread stop under 8 s is not measured by `storm_hangs.py`.
+The no-mind arm cannot use the warm case, which waits for a reply made by her mind; it runs the cold case alone.
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
