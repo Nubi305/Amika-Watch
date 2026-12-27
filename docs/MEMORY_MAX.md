@@ -372,3 +372,26 @@ behaviour when no time is read), #4 the recall floor (set on abstention against 
 facts that never decays, e.g. an allergy), #12 rules she follows as a `rule` kind applied by code (never hiding the
 fixed check-in, R-2200), #9 the nightly observation log as step 5 (`suspected`, pointing to its turns, never from a
 flagged turn, gated by the eval's invented rate).
+
+## Build 52, point 7: what was checked (2026-12-27, on Linux only)
+
+Full gate on the merge with `claude/v15-build52` at `05f7c16ef`: exit 0 on `23bfc76a0`. Two runs before it ended 1: the
+60-day test's count, then its recording, both held the older 8-hour check-in (build 52 checks in after 6). No app code changed.
+
+Each shape, as made-up lines through the app's learner with a scripted mind: build 52 without the fix fails it, the merge passes.
+
+| Shape | Build 52 kept | The merge keeps |
+|---|---|---|
+| A question kept as a fact | "why did you set it for 7 pm" | nothing |
+| A fact learned from her own line | "He sets his alarms in the evening." | nothing |
+| A liking never mentioned | a line about boats | nothing about boats |
+| A lasting trait from one question | "He has a lasting dislike of alarms." | nothing |
+| "He" guessed | a line with "he" | the bakery fact, without it |
+
+That run was a scratch file, not kept here. The tests kept are `test_memory_knows.py`, `MemoryKnowsHerTests` and
+`MemoryLearnedCardTests`.
+
+Still wrong on the unseen made-up set (142 rows): three things they did say, kept wrongly as a taste. Like: "You got into the
+school play!!!", "Miss proper bread so much." Dislike: "You hate every second." Three more rows were never told: two people
+named inside an order, and one question.
+Not seen on the person's phone yet, so not done.
