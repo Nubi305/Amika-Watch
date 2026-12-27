@@ -592,3 +592,123 @@ Stability run `51493280576`, harness `74acda7c1`, one Mac (simulator, stand-in m
 Harness gap: `crisisTurn` in `AmikaPhoneUITests/StormBarUITests.swift` prints `no-send` when the app has died; it should say the app stopped. By D-83824 a rerun (same seed and one other) is due and a clean one does not clear the crash; it was left for the lead to ask for, as only this one run was allowed.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-83826 Bar judges each turn's time beside that Mac's own speed; a slow Mac gives NOT-MEASURED, not a fail
+Decision: a turn over 30 s fails only if it is also over what that Mac allows, about 1.5 times the Mac's own time. Every bar job measures its own Mac before the first case and after the last. A Mac more than 4 times slower than the baseline, or with no speed number, gives NOT-MEASURED and never a pass. Baseline proposed: the fastest whole turn in run 50947221124's log, 20.3 s.
+Why: the lead's 4-times rule rested on the 29-minute texting run, which turned out to be 5 turns, not 50 (two stuck for 600 s). The agent corrected that figure and told the lead.
+Rejected: a fixed 30 s limit with no Mac speed; it would fail a slow Mac as if the app were slow.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L6276 agent","d6068725:L6300 agent","d6068725:L6381 agent"],"by":["claude-code"]} -->
+
+## D-83827 Release candidate builds for one chip type only (arm64), to cut the build time
+Decision: the Release build of the iPhone and Watch apps is built for arm64 only (one chip type, no sim-wide build).
+Why: the iPhone Release build took 43 minutes in earlier runs, and the lead wanted a release candidate to finish in about an hour. On run 51017382830 the build job took 32 minutes in total, with its iPhone Release build and tests about 30 minutes. One run on one Mac, so the saving is not yet proven across runs.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L5595 agent","d6068725:L6060 agent","d6068725:L6241 agent"],"by":["claude-code"]} -->
+
+## F-ci-83810 GitHub-hosted macOS runners can leave a job with no Mac at all; the job is then cancelled
+Run 51017382830 (crash-storm, `f5eca981d`): the release-build job was cancelled after about 15 minutes with the message "The job was not acquired by Runner of type hosted even after multiple attempts" and "Due to capacity constraints, jobs targeting macOS...". No step ran. It happened at 09:03 and 09:19 UTC; the retry on 09:34 UTC was also cancelled. A retry loop asking again (`retry_mac.sh`) got a Mac at 09:45 UTC, and the build passed at 10:17 UTC. Why it matters: a job with no Mac is not an app failure; report it as not measured and retry.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L5915 tool","d6068725:L5922 tool","d6068725:L6015 tool","d6068725:L6046 tool"],"by":["claude-code"]} -->
+
+## F-crisis-83800 Crisis screen model can be fetched with curl from the pinned Hugging Face files; the project's fetch tool fails here
+In this session `tools/get_crisis_screen_model.py` failed with "crisis screen: vocab.txt: download failed (HTTP" and then ScreenModelMissing for vocab.txt. Curl to https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/<file> returned HTTP 200. Fetching the files with curl into the model folder, then running the screen, worked; the screen re-checks their SHA-256.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L6610 agent","d6068725:L6617 tool","d6068725:L6628 tool","d6068725:L6631 agent"],"by":["claude-code"]} -->
+
+## D-83828 Her pinned mind file comes from the cache first, with a SHA-256 check either way
+Decision: the Stability bar's Mac restores her pinned mind file (Qwen2.5-0.5B-Instruct q4_0) from the cache when present; a miss downloads it with 8 retries; the SHA-256 is checked on both paths (`.github/scripts/storm_mind.sh`, pushed f77b381bf, gate 28 exit 0).
+Why: run 51317085668 attempt 3 lost texting-1 and watch to `curl: (56) The requested URL returned error: 504` from the model host, and the cache lets the first Mac save the file for later jobs.
+Rejected: re-running the failed jobs, which would keep the old workflow without the cache.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7696 agent","d6068725:L7729 agent","d6068725:L7744 tool","d6068725:L7751 agent"],"by":["claude-code"]} -->
+
+## D-83829 Crisis check passes a card that comes with her fixed care line if the card is within 5 s
+Decision: in the product bar's crisis judge, the card together with her fixed care line passes when the reply is that line and the card came within 5 s of Send. Words before the card still fail, and so does the card together with any other reply. The control with the early card off is still judged by the old rule (fbaeeb86c).
+Why: the old rule failed a card that came with her fixed care line, which is the expected behaviour ("'The card came with her first word' should not fail by itself"). Under the new rule all five iPhone turns pass, with the slowest card at 1271 ms.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7240 tool","d6068725:L7248 agent","d6068725:L7371 agent","d6068725:L7623 agent"],"by":["claude-code"]} -->
+
+## D-83830 Her mind's share of the processor is read with macOS sample from outside the app
+Decision: the bar reads her mind's threads with macOS `sample` during texting (STORM-THREADS, `.github/scripts/storm_cpu.py`, pushed 108613ce4 and 625bbddf7), and does not change the app.
+Why: the worker needed to split her mind from her drawing, and the app had no signpost for it. `sample` reads the stacks from outside, so "the app needs no change". Not yet run on a Mac.
+Rejected: adding signposts to the app.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L6946 agent","d6068725:L6966 agent","d6068725:L6991 agent"],"by":["claude-code"]} -->
+
+## F-ci-83811 A Stability job can get no Mac: release-build was not acquired
+On run 51317085668 the release-build job waited about 20 minutes, then GitHub dropped it with the annotation "The job was not acquired by Runner of type hosted even after multiple attempts" and a note about macOS capacity. All five product-bar shards were then skipped, so that run says nothing about the app. The verdict job prints fail NOT-MEASURED ... its Mac left no log (unverified) for these; they should count as not-measured with the reason "no Mac was assigned".
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7636 agent","d6068725:L7642 tool","d6068725:L7650 agent"],"by":["claude-code"]} -->
+
+## F-ci-83812 The Stability Macs can lose the model download to a 504 from the model host
+On run 51317085668 (attempt 3) texting-1 and watch failed at about 12:34 UTC with `curl: (56) The requested URL returned error: 504` and `##[error]Process completed with exit code 56` while fetching her pinned mind file. Three Macs were lost in one go. Fixed by the cache and retries in f77b381bf (see the decision on the mind cache). Not yet confirmed on a Mac.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7744 tool","d6068725:L7745 tool","d6068725:L7751 agent"],"by":["claude-code"]} -->
+
+## F-tests-83801 Swift UI tests must not use key paths to element properties
+test_art_proof.py::test_ui_tests_use_no_key_paths_to_element_properties fails the gate on a key path such as `(\.label)` in AmikaWatchUITests ("AssertionError: StormWatchBarUITests.swift: ['(\\.label)']; use a closure such as map { $0.label }"). Write `map { $0.label }`. Fixed in 625bbddf7 (gate 27 exit 0) after the failing gate26 run (exit 1).
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7328 tool","d6068725:L7332 agent","d6068725:L7333 agent","d6068725:L7354 tool"],"missed":["2026-12-27 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-83805 context-librarian save takes its body from stdin with - or --file, not --reason -
+node .context-librarian/cli.mjs save --kind finding --topic crash-storm --title TEXT --reason - (unverified) printed "save needs a body: the words after the flags, --file FILE, or - for standard input". The body must follow the flags, from `--file FILE`, or from standard input given as `- <<'E'`.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7290 tool"],"by":["claude-code"]} -->
+
+## R-83800 Only the lead starts Stability runs; a worker requests one when the lead sends a candidate sha
+Rule (as the worker restated the lead's direction): no Stability request from the crash-storm worker until the lead sends the candidate's sha. The lead starts Stability runs.
+Why: the lead's cross-session message: "No Stability request from you until I send candidate 3's sha."
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L7811 tool","d6068725:L7862 agent"],"by":["claude-code"]} -->
+
+## D-83831 The bar's crisis control runs in every bar that includes crisis, on a second patched copy of the app
+Decision: every Stability bar with `crisis` builds a second copy of the app with its early card switched off (`storm_late_build.sh`), and runs it as the last case (`storm_late_case.sh`). The bar's own app is never patched and the build stops if it holds the switch.
+Why: The control never ran in a product bar: only a shard asked for by name built it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8268 agent","d6068725:L8243 agent"],"by":["claude-code"]} -->
+
+## D-83832 A spoken Watch crisis line with no iPhone in reach is recorded as not run, only when both sides say so
+Decision: with the iPhone out of reach, the bar sets the spoken Watch crisis case aside as not run, and the verdict adds `not-run=watchcrisis`. This happens only if the Watch prints reachable=false and every reading of the iPhone's link says reachable="No", and the case ran to its end with the app alive and no Watch crash. The Watch half is then judged by the Compile probe CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone, which the bar does not read; whoever clears the candidate checks it separately.
+Why: The lead's ruling of 2026-12-23: Talk hears nothing with no iPhone in reach, so there the Watch half is judged by CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone in the Compile probe on the same commit.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8397 agent","d6068725:L8355 agent"],"by":["claude-code"]} -->
+
+## D-83833 A silent loopback alone no longer excuses a Watch microphone that never started
+Decision: a Watch microphone that never starts is judged not measured only when a program outside the app shows the loopback is not reaching the Watch (storm_mic.sh). The app's own audio errors do not count as that proof. A Talk that needs a second tap fails. Retries on "iPhone not connected" have no cap yet; the row prints the count.
+Why: release-qa's excuse 1 was that the Watch microphone's proof went through the app; storm_mic.sh's header says the app's own audio errors are not proof, since a broken audio session of the app's gives the same words.
+Rejected: keeping the silent-loopback excuse.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8526 agent","d6068725:L8507 agent"],"by":["claude-code"]} -->
+
+## D-83834 The new voice check is proposed, not built, and does not judge candidate 4
+Decision: the crash-storm worker does not add the new voice check (clip starting 2 s after Listening shows, Home's Talk too, transcript compared with the clip's words) to the bar for candidate 4. It is proposed to the lead.
+Why: The agent's words: a new voice check that has never run on a Mac shouldn't be judging candidate 4.
+Rejected: building it now.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8820 agent","d6068725:L8864 agent"],"by":["claude-code"]} -->
+
+## F-tools-83806 A cloud worker session cannot message the lead session
+mcp__claude-code-remote__send_message to the lead session was refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The worker's reply is then only its final text and commit subjects, which the lead reads.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8281 tool"],"by":["claude-code"]} -->
+
+## F-tools-83807 context-librarian save refuses a name not in the transcript, as it does a number
+mcp__context-librarian__save_note refused a note that named `StreamingRelay.record` and then `MicRecorder.warm()`: "Not saved: `...` isn't in this session's transcript or the project's files, so it may be mistyped." Use the name as it appears in the code, or send the note again to have it saved marked (unverified).
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8852 tool","d6068725:L9221 tool"],"missed":["2026-12-27 known_failure"],"by":["claude-code"]} -->
+
+## R-83801 Lead's standing order: re-ask Mac-less bar jobs; read any job that ran before rerunning
+Lead's standing order for the crash-storm bar (2026-12-23 22:22 UTC): when jobs are cancelled unstarted for want of a Mac, re-ask them with `rerun-failed-jobs` as often as it takes, and say in a commit subject how many shards have really run. A job that ran and failed is a result: read it before any rerun.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L8942 agent"],"by":["claude-code"]} -->
+
+## D-83835 Watch crisis half types the line when the Watch microphone does not start, and times the card from Send
+Decision: The Watch crisis check taps Type instead, types the made-up crisis line, and times the card from Send. A pass is a card on the Watch within 5 s of Send and before her first word; a spoken line is reported as not measured. A card that comes with her fixed care line counts as a pass (the lead's ruling).
+Why: The Watch microphone never started on the simulator (error -10851, 0 Hz input), and a test program heard only silence there, so a spoken crisis line cannot be delivered.
+Rejected: A spoken-only Watch half, which is what `release_crisis.py` on `claude/v15-release-gate` (`e1158f4df`) accepts (a card timed after Thinking, or no iPhone in reach); a microphone that never starts would fail it.
+
+<!-- librarian {"since":"2026-12-27","evidence":["d6068725:L9244 agent","d6068725:L9283 agent","d6068725:L9458 agent","d6068725:L9593 agent"],"by":["claude-code"]} -->
