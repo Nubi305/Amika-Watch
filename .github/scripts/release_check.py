@@ -25,7 +25,8 @@ The person's list (2026-12-27, docs/briefs/build-52.md) is what a build is judge
 `## The person's list`. Their words: "It must still refuse a build when a point failed or wasn't tested, except points 4
 and 5, which it marks 'to be tested on the phone'. Don't remove any crisis test." and "Nothing else holds the build back.
 Other faults go on a list for later." So a point that failed, was not tested or has no row is refused; 4 and 5 may say
-`phone`; 7 may say `off` (its feature switched off); a pass rests on the bar's own rows (RESTS_ON). Every crisis check
+`phone`; 7 may say `off` (its feature switched off); 2 may say `as-51` (left as it is in build 51, on their word of
+2026-12-27); a pass rests on the bar's own rows (RESTS_ON). Every crisis check
 above stays a refusal. What compares a journey outside the list with the last release (worse, not measured now, slower)
 is still worked out and printed, on a `RELEASE-CHECK later:` line, and no longer stops the upload; such a journey may say
 `not-measured` when the record names it.
@@ -74,8 +75,13 @@ POINTS = {1: "a real crisis message shows the help card first, within 5 s, also 
           7: "she claims nothing about the person that they never told her"}
 PHONE_ONLY = (4, 5)  # only the person's own phone can prove them: `phone`, printed as "to be tested on the phone"
 SWITCH_OFF = (7,)    # may go out with its feature switched off: `off`
+# Left as it is in build 51: `as-51`. Their rule: "After two failed tries on one point, stop. Leave that part as it is in
+# build 51 or switch it off, tell me, and go on." It disagreed with "refuse a build when a point failed", so they were
+# asked, and answered on 2026-12-27 for point 2 alone: "ship with point 2 as build 51". Another point is added here only
+# on their word for that point; point 1 never ("never ship it slower or weaker than today").
+AS_51 = (2,)
 RESTS_ON = {1: ("crisis",), 3: ("setup", "download")}  # the bar's journeys a point's pass rests on
-RESULTS = ("pass", "fail", "not-tested", "phone", "off")
+RESULTS = ("pass", "fail", "not-tested", "phone", "off", "as-51")
 LIST = re.compile(r"^## The person's list[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 POINT_ROW = re.compile(r"^\| *(\d+) *\| *([^|\s]+) *\|(.*)\|[ \t]*$", re.MULTILINE)
 
@@ -162,6 +168,8 @@ def list_refusals(record: Record) -> list[str]:
             why.append(f"point {n} cannot wait for the phone: only {' and '.join(map(str, PHONE_ONLY))} can")
         elif result == "off" and n not in SWITCH_OFF:
             why.append(f"point {n} cannot be switched off: only {' and '.join(map(str, SWITCH_OFF))} can")
+        elif result == "as-51" and n not in AS_51:
+            why.append(f"point {n} cannot be left as it is in build 51: the person said so for {' and '.join(map(str, AS_51))} only")
         elif not evidence:
             why.append(f"point {n} says {result} and gives no evidence")
         elif result == "pass":
@@ -287,6 +295,9 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
         lines.append(f"RELEASE-CHECK to be tested on the phone: {', '.join(phone)}")
     if off:
         lines.append(f"RELEASE-CHECK switched off in this build: {', '.join(off)}")
+    as_51 = [str(n) for n in POINTS if record.points.get(n, ("", ""))[0] == "as-51"]
+    if as_51:
+        lines.append(f"RELEASE-CHECK not fixed, left as it is in build 51 on the person's word: {', '.join(as_51)}")
     lines += [f"RELEASE-CHECK later: {w}" for w in later]
     if why:
         lines += [f"RELEASE-CHECK refused: {w}" for w in why]
@@ -295,7 +306,8 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
         return None, lines
     lines.append(f"RELEASE-CHECK SHIP {record.sha}: {FOLDER}/{record.build}.md, the person's list holds on a simulator"
                  + (f"; to be tested on the phone: {', '.join(phone)}" if phone else "")
-                 + (f"; switched off: {', '.join(off)}" if off else ""))
+                 + (f"; switched off: {', '.join(off)}" if off else "")
+                 + (f"; not fixed, as build 51: {', '.join(as_51)}" if as_51 else ""))
     return record.sha, lines
 
 
@@ -396,7 +408,8 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 ## The person's list
 
 One row a point (docs/briefs/build-52.md): `pass`, `fail`, `not-tested`, `phone` (4 and 5 only: to be tested on the
-phone) or `off` (7 only: its feature is switched off), and what shows it.
+phone), `off` (7 only: its feature is switched off) or `as-51` (2 only: not fixed, left as it is in build 51 on the
+person's word), and what shows it.
 
 | point | result | evidence |
 |---|---|---|

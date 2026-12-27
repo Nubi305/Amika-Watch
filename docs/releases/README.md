@@ -12,13 +12,17 @@ Since 2026-12-27 a build is judged on the person's seven points (`docs/briefs/bu
 |---|---|---|
 | 1 | pass | the run and its numbers |
 
-`result` is `pass`, `fail`, `not-tested`, `phone` or `off`. Their rule: "It must still refuse a build when a point failed or
+`result` is `pass`, `fail`, `not-tested`, `phone`, `off` or `as-51`. Their rule: "It must still refuse a build when a point failed or
 wasn't tested, except points 4 and 5, which it marks 'to be tested on the phone'. Don't remove any crisis test."
 
 - A point with no row, with two, that says `fail` or `not-tested`, or that gives no evidence stops the upload.
 - `phone` is for points 4 and 5 only (her hearing and the art pack: only the person's phone proves them). The check prints
   `to be tested on the phone: 4, 5`, and the note to the person says so.
 - `off` is for point 7 only: its feature is switched off in this build.
+- `as-51` is for point 2 only: not fixed, left as it is in build 51. Their rule ("After two failed tries on one point,
+  stop. Leave that part as it is in build 51 or switch it off, tell me, and go on.") disagreed with the one above, so they
+  were asked, and said on 2026-12-27: "ship with point 2 as build 51". The check prints it, and the note to the person
+  says it. No other point may say it without their word for that point; point 1 never.
 - A pass rests on the bar: point 1 on `crisis`, point 3 on `setup` and `download`, point 6 on `crashes: 0` and a field
   `use run` (the Stability run whose `monkey` job used the app for 20 minutes). A row that says `pass` beside a journey that
   does not is refused.
@@ -129,7 +133,7 @@ Watch's crisis screen take the first answer only. `ordinary line brings no card`
 
 No record for the commit; a verdict other than SHIP; a gate exit other than 0; a missing Compile, bar or screens run
 id; a point of the person's list that failed, was not tested, has no row or no evidence, or says `phone` or `off` where it
-may not; a point's pass beside a journey it rests on that did not pass; a journey without a row; crisis not `pass`; a crash;
+may not (or `as-51` on a point other than 2); a point's pass beside a journey it rests on that did not pass; a journey without a row; crisis not `pass`; a crash;
 a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row not named under
 `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; no earlier SHIP or BASELINE record.
 

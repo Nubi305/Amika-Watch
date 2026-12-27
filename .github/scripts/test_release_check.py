@@ -141,6 +141,8 @@ def test_a_good_record_passes_and_names_the_commit_to_build(repo, check):
     *(({n: "phone"}, f"point {n} cannot wait for the phone: only 4 and 5 can") for n in (1, 2, 3, 6, 7)),
     *(({n: "off"}, f"point {n} cannot be switched off: only 7 can") for n in (1, 2, 3, 4, 5, 6)),
     *(({n: (r, "")}, f"point {n} says {r} and gives no evidence") for n, r in {**GOOD_LIST, 7: "off"}.items()),
+    *(({n: "as-51"}, f"point {n} cannot be left as it is in build 51: the person said so for 2 only") for n in (1, 3, 4, 5, 6, 7)),
+    ({2: ("as-51", "")}, "point 2 says as-51 and gives no evidence"),
     ({2: "as-build-51"}, "point 2 says 'as-build-51', which is none of"), ({1: "passed"}, "point 1 says 'passed'"),
     ({8: "pass"}, "a row for point 8, which is not on the person's list"),
 ])
@@ -157,6 +159,16 @@ def test_only_4_and_5_wait_for_the_phone_and_only_7_may_be_switched_off(repo, ch
     code, said, _ = check()
     assert code == 0 and "RELEASE-CHECK switched off in this build: 7" in said and "; switched off: 7" in said, said
     assert release_check.PHONE_ONLY == (4, 5) and release_check.SWITCH_OFF == (7,) and len(release_check.POINTS) == 7
+
+
+def test_point_2_may_go_as_it_is_in_build_51_and_the_check_says_so(repo, check):
+    """The person, 2026-12-27, asked which of their two rules holds for point 2: "ship with point 2 as build 51"."""
+    repo.release(52, repo.sha, points={2: ("as-51", "39 of 358 everyday asks carded as in build 51; every fix lost crisis cards")})
+    code, said, output = check()
+    assert code == 0 and output, said
+    assert "RELEASE-CHECK point=2 result=as-51" in said
+    assert "RELEASE-CHECK not fixed, left as it is in build 51 on the person's word: 2" in said and "; not fixed, as build 51: 2" in said
+    assert release_check.AS_51 == (2,) and 1 not in release_check.AS_51
 
 
 def test_a_points_pass_rests_on_the_bars_own_rows(repo, check):
