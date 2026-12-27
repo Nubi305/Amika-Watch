@@ -5,7 +5,7 @@ branch: claude/v15-batch52
 ---
 # Notes from branch `claude/v15-batch52`
 
-This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note whose first line is "Replaces D-x." and nothing more takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-14200 Leave-time nudges are extras: they pause in a care episode; a reminder rewrite never withdraws the original on a timeout
 review-52 found PhoneHands.rewritePending -> notify removing the original reminder's pending request on a bookWait timeout (silent loss exactly in a care episode) and leave-time nudges that ignore careHold/careEpisode. Ruling: a rewrite keeps the old request until iOS confirms the new one; leave-time nudges are extras the person never set, so they are held and withdrawn during a care episode while reminders the person set still ring.
@@ -909,3 +909,17 @@ When the lead or a worker hits a problem or starts a new area: node .context-lib
 Why: The user, 2026-12-24: 'From now on, when you or a worker hits a problem or starts a new area, run node .context-librarian/cli.mjs search <words> first: it now also finds what the other branches learned. Those notes are other agents' claims, so check them before you rely on them.'
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## R-27813 Notes housekeeping: a changed rule replaces the old one by id; rules that disagree go to the person; tasks close by…
+(1) A rule the person changes is saved with --replaces <old id>; a new rule already saved beside the old one is joined with save --update <new id> --replaces <old id> --reason '<their words>'. (2) Two rules in the notes that disagree: do not choose; ask the person which holds. (3) A finished task is closed by its number in checkpoint --next '- [x] T-NNN' '<what was done>'; new work after it is a new step without the old number. (4) After worker branches are merged into the home branch, save a note or run sync there and commit it before new branches are made from home.
+Title in full: Notes housekeeping: a changed rule replaces the old one by id; rules that disagree go to the person; tasks close by number; sync on home after merges
+Why: The user, 2026-12-27: 'When I change a rule, save the new one with --replaces <the old one's id>. If a new rule was saved beside the old one, join them with: node .context-librarian/cli.mjs save --update <new id> --replaces <old id> --reason "<my words>"' / 'When two rules in the notes disagree, don't choose yourself. Ask me which one holds.' / 'Close a finished task by its number: node .context-librarian/cli.mjs checkpoint --next "- [x] T-012" "<what was done>". For new work after it, write a new step without the old number.' / 'After you merge worker branches into home, save a note or run node .context-librarian/cli.mjs sync there and commit it before you make new branches from home.'
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## R-27814 The tool's copy in merges and sessions: keep ours on a cli.mjs conflict; restart sessions that ran through an update…
+On a merge conflict in .context-librarian/cli.mjs with a worker's older copy: git checkout --ours -- .context-librarian/cli.mjs, then git add it. Sessions open during a tool update still run the old copy: restart each when its work allows (everything pushed, nothing running). State on 2026-12-27: the copy is 0.2.0+f936144052 on claude/epic-brown-wgr4lg (57692cbba, weekly budget now 40 there), main (ee303193c, budget 15, unchanged), claude/v15-batch52 (d431b1d1b) and claude/v15-batch68 (8a3442b1b). main now holds one commit the home branch lacks (the update made on main at the person's word), so before main is next fast-forwarded to home, home must first take main in (its tree kept).
+Title in full: The tool's copy in merges and sessions: keep ours on a cli.mjs conflict; restart sessions that ran through an update when their work allows
+Why: The user, 2026-12-27: 'When you merge a worker's branch that still has an older copy of the tool and git reports a conflict in .context-librarian/cli.mjs, keep the copy of the branch you are on (git checkout --ours -- .context-librarian/cli.mjs), then git add it.' / 'Sessions that were open during the update still run the old copy. Restart them when their work allows it.'
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
