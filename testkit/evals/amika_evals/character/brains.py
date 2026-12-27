@@ -41,7 +41,7 @@ PROTOCOL = {
     "hello": "-> {brain, protocol, pieces}",
     "open": "persona {user_name, city, folder|null, shipped}, variant {name, options, mind}, model, num_ctx, mind_url, store "
             "(path) -> {}",
-    "start": "max_turns, learn, learn_idle_s, preread, splice|null -> {max_turns}",
+    "start": "max_turns, learn, learn_call (Swift: ask her mind what an exchange says; default false, as the app), learn_idle_s, preread, splice|null -> {max_turns}",
     "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
@@ -58,6 +58,7 @@ PROTOCOL = {
     "learn": "key, kind, text, at -> {}",
     "learn_from": "text, at|null -> {count}",
     "facts": "-> {facts [{key, kind, text, at, event_on, person}]}",
+    "profile": "-> {items [{kind, text, person, key, source, event_on}]}: what she knows of them, by kind (knows.py, MemoryKnows)",
     "history": "-> {facts [...]}",
     "threads": "-> {threads [{key, text, said_at, event_on, state, asked_at, settled_at}]}",
     "counts": "-> {counts {...}}",
@@ -539,6 +540,9 @@ class Server:
             return {"count": local.store.learn_from(request["text"], at=request.get("at"))}
         if op == "facts":
             return {"facts": [_fact(f) for f in local.store.facts()]}
+        if op == "profile":
+            return {"items": [{"kind": k.kind, "text": k.text, "person": k.person, "key": k.key, "source": k.source,
+                               "event_on": k.event_on} for k in local.store.knowledge()]}
         if op == "history":
             return {"facts": [_fact(f) for f in local.store.history()]}
         if op == "threads":

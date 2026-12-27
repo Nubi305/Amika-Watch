@@ -141,7 +141,7 @@ struct Round10QuestionsTests {
         await second.heardCut("w1", kept: cut)
         let facts = try again.facts()
         #expect(!facts.contains { $0.text.contains("bought figs") }, "\(facts.map(\.text))")
-        #expect(facts.first { $0.text == "He likes ripe figs." }?.at == now - 86_400, "a fact she knew stays, at its time")
+        #expect(facts.first { $0.text == "They like ripe figs." }?.at == now - 86_400, "a fact she knew stays, at its time")
         #expect(await second.counts.takenBack >= 1)
         #expect(await second.queuedExchanges().map(\.turnId) == ["w1"], "asked again with what he heard")
         await second.wipe()

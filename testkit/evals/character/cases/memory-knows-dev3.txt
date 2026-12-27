@@ -1,0 +1,925 @@
+# Third TUNING set for "knowledge, not sentences": 150 short conversations to tune on freely; never report it as a blind score.
+# Every person, pet and place is made up. About half is plain everyday phrasing, half is idiomatic or messy. Same format as memory-knows-dev2.txt.
+@ k001
+[t]I like walking in the rain
+[t]my brother Callum thinks I'm mad
+[q]will it rain tomorrow?
+= like: walking rain
+= person: callum brother
+@ k002
+[t]I don't like mushrooms
+[q]what can I put in a risotto instead?
+[t]I do love a risotto though, it's my go to
+= dislike: mushrooms
+= like: love risotto
+@ k003
+[s]morning
+[s]just waiting for the bus
+[q]is it cold where you are
+@ k004
+[t]My daughter is called Priya and she is a dentist
+[t]She lives in Westhaven with her husband
+[r]You remind me of her a bit
+[t]We are having lunch there on Sunday [q]what should I take
+= person: priya daughter
+= person: dentist|priya
+= person: lives westhaven
+= plan: lunch sunday
+@ k005
+[t]we have a cat, her name is Biscuit
+[t]she sleeps on the printer all day
+[t]my mum wants a dog as well but we rent so its a no [s]sad
+= pet: cat biscuit
+= pet: sleeps printer
+= home|about: we rent
+@ k006
+[t]im going to the dentist on thursday
+[t]i hate the dentist
+[o]remind me wednesday night to floss lol
+= plan: dentist thursday
+= dislike: hate dentist
+@ k007
+[t]I work at a garden centre
+[t]mostly on the tills but sometimes they let me do the watering
+[q]what flowers are out in march
+[t]I love the smell of the tomato plants in there
+= work: garden centre
+= like: smell tomato
+@ k008
+[q]whats 15 percent of 80
+[r]thanks
+[s]right back to it
+@ k009
+[t]I want to learn Spanish this year
+[t]My girlfriend Marisol speaks it with her mum and I just sit there nodding
+[q]How do you say nice to meet you?
+= goal: learn spanish
+= person: marisol girlfriend
+@ k010
+[t]I live in a small village called Netherby Cross
+[t]I've been here since 1988
+[s]Quiet today
+= home: netherby|village
+= home|about: since 1988
+@ k011
+[t]im 14 and i play goalie for my school
+[t]we lost 5 nil today
+[r]dont laugh
+[t]my fav player is Dizzy Marlowe hes class
+= about: 14
+= like|about: goalie school
+= like: dizzy marlowe
+@ k012
+[t]my mum is a nurse on nights so its just me n my sister at tea time
+[t]my sister Jodie cant cook at all
+[q]how long do u boil pasta
+[t]we got a rabbit called Nugget who eats better than us
+= person: mum nurse
+= person: jodie sister|cook
+= pet: rabbit nugget
+@ k013
+[t]I'm allergic to peanuts
+[q]Is satay sauce always made with them?
+[o]Give me a dinner idea without nuts please
+= about: allergic peanuts
+@ k014
+[t]I love my new job
+[t]I'm a receptionist at a vet's
+[s]long day though
+[t]There's a one eyed greyhound who comes in on Wednesdays, he's my favourite
+= work|like: love job
+= work: receptionist vet
+@ k015
+[s]cant sleep
+[o]tell me something boring
+[r]perfect, that was very boring
+@ k016
+[t]We're going to Portugal in June for our anniversary
+[t]Twenty five years married to Geoff
+[q]Do I need an adapter plug?
+[t]I'm not keen on flying, I shut my eyes the whole way
+= plan: portugal june
+= person: married geoff
+= dislike: keen flying
+@ k017
+[t]My son Isaac starts university in September
+[t]he's going to study history
+[t]I'll miss him but don't tell him that
+= person: isaac son|university
+= person: study history
+@ k018
+[t]favourite film of all time has got to be The Lantern Keeper
+[q]you seen it?
+[t]watched it about thirty times
+[t]cant be doing with sequels mind
+= like: film lantern
+= dislike: sequels
+@ k019
+[t]I hate getting up early
+[t]alarm goes at 5 cos i do the bread at the bakery on Mill Street
+= dislike: getting early
+= work: bread bakery
+@ k020
+[t]ive got two dogs, Rolo and Midge
+[t]Midge is scared of the hoover
+[s]theyre both asleep on me right now
+= pet: rolo midge|dogs
+= pet: midge hoover
+@ k021
+[r]youre funny
+[r]no really that made me laugh
+[s]anyway
+@ k022
+[t]I'm trying to stop smoking
+[t]day nine today
+[o]Talk to me for a bit while I walk past the shop
+= goal: stop smoking
+@ k023
+[t]I moved house last week
+[t]it's a two bedroom terrace in Orley, near the canal
+[t]The boiler makes a terrible racket
+[t]There's a pear tree in the garden and I'm so happy about it
+= home: terrace orley|canal
+= home|like: pear tree
+@ k024
+[t]my friend Dami is having a baby
+[t]its due in april
+[q]what do you buy someone who has everything
+= person: dami baby
+= person|plan: due april
+@ k025
+[t]I'm a bit deaf in my left ear, so speak up
+[t]My granddaughter Holly set you up for me
+= about: deaf ear
+= person: holly granddaughter
+@ k026
+[t]i really like that new noodle place by the station
+[t]had the spicy one, nose was streaming
+[q]does milk actually help
+[t]prefer it to the chippy, chips are always soggy there
+= like: noodle place|station
+= dislike: chips soggy|chippy
+@ k027
+[q]what time do banks shut
+[q]even on a saturday?
+[r]ok ta
+@ k028
+[t]I used to be a bus driver
+[t]Thirty one years on the number 12, retired in 2019
+[t]Now I do my allotment most mornings
+= work|about: bus driver
+= about|work: retired 2019
+= like|about: allotment mornings
+@ k029
+[t]My name is Olufemi but everyone calls me Femi
+[r]You can call me Femi too
+[t]I am a big reader, history books mostly
+= about: olufemi|femi calls
+= like: history books|reader
+@ k030
+[t]I've got an exam on Monday, biology
+[t]im rubbish at the plant stuff
+[o]test me on photosynthesis
+= plan|work: exam monday
+@ k031
+[t]I'm saving up for a car
+[t]got about 900 so far
+[q]is insurance dearer for a red one
+= goal: saving car
+@ k032
+[s]ooh the bins are out late today
+[q]is it recycling this week or the other one
+[r]fair enough you wouldnt know
+@ k033
+[t]I enjoy crosswords, I do one every morning with my coffee
+[q]Seven letters, small bird, ends in L
+[r]No that doesn't fit
+[t]Sudoku on the other hand does nothing for me
+= like: crossword
+= dislike: sudoku
+@ k034
+[t]I can't stand football
+[t]my husband has it on every single night
+[q]is there any end to the season
+= dislike: football
+= person: husband
+@ k035
+[s]ooh its snowing
+[s]proper big flakes too
+[q]will it stick
+@ k036
+[t]I have an appointment at the eye clinic next Tuesday at ten
+[t]My neighbour Winnie is driving me
+[t]They put those drops in and you can't see a thing after
+[t]I don't like asking for lifts but there we are
+= plan: eye clinic tuesday
+= person: winnie neighbour
+= dislike: asking lifts
+@ k037
+[t]I've been vegetarian since I was twelve
+[t]Dad still offers me bacon every Sunday
+[t]My favourite dinner is a big bowl of dal
+= about: vegetarian
+= like: bowl dal
+@ k038
+[t]im in year 9
+[t]my best mate is called Kofi and we sit together in everything except french
+[t]i hate french
+[t]art is my best subject, id do it all day
+= about|work: year 9
+= person: kofi mate
+= dislike: hate french
+= like|work: art subject|day
+@ k039
+[t]Our dog died on Friday. She was called Pepper
+[t]the house is so quiet
+[r]Thank you
+= pet: pepper|dog died
+@ k040
+[r]I like you better in the mornings
+[r]you're more cheerful than me anyway
+[s]kettle's on
+@ k041
+[t]My wife and I are getting a kitchen put in next month
+[t]I said blue, Annette said green, so it's green
+[q]What goes with green tiles?
+[t]We're in a bungalow on Sedge Lane so everything's on one floor
+= plan|home: kitchen month
+= person: annette
+= home: bungalow
+@ k042
+[t]i play the drums in a band
+[t]we r called Wet Cement lol
+[t]first gig is on the 14th at the Fiddlers
+= like|about: drums band
+= plan: gig 14th
+@ k043
+[t]I'm diabetic, type 2, so no cakes for me
+[q]How much sugar is in a banana?
+[t]I do like dark chocolate, one square after tea
+= about: diabetic
+= like: dark chocolate
+@ k044
+[t]I don't eat pork
+[q]does pepperoni have pork in it
+[r]good to know
+= about|dislike: eat pork
+@ k045
+[t]I study nursing at Calder College, second year
+[t]placement starts on Monday and I'm bricking it
+[r]you always say the right thing
+= work: nursing calder|college|second
+= plan|work: placement monday
+@ k046
+[o]play something calm
+[o]no not that, something with piano
+[r]yeah thats nice
+@ k047
+[t]I'd love to visit Japan one day
+[t]mostly for the trains if I'm honest
+[q]how fast do they go
+[t]I'm a big fan of anything on rails, had a model set as a lad
+= goal: visit japan
+= like: trains
+@ k048
+[t]My sister Ingrid and I haven't spoken since the wedding
+[t]I'd like to ring her this weekend
+[q]What do I even say
+= person: ingrid sister|spoken
+= plan|goal: ring weekend
+@ k049
+[t]Me and my partner Sam just got engaged!!
+[t]he did it in the car park at the garden centre, typical
+[r]say congratulations then
+= person: sam engaged|partner
+@ k050
+[t]I drive a lorry
+[t]four nights a week, up to Garsby and back
+[t]radio's bust so you're my radio
+[t]I listen to old comedy shows mostly when it's working
+= work: drive lorry
+= work: nights garsby|week
+= like: comedy shows
+@ k051
+[t]anything with aubergine in it can get in the bin
+[t]nan's moussaka excepted
+[s]starving now
+= dislike: aubergine
+@ k052
+[t]right so our Kev, that's my eldest, he's only gone and packed in his job
+[t]wants to be a tree surgeon at thirty four
+[q]do they earn much
+= person: kev eldest
+= person: tree surgeon
+@ k053
+[t]cannot be bothered with people who are always late me
+[t]told Shaz half six and she rolls up at eight
+[s]honestly
+[t]and people who chew loud, dont get me going
+= dislike: people late
+= dislike: chew loud
+@ k054
+[t]so umm I went to see about the flat and I got it so I pick up the keys on the first
+[t]it's top floor no lift but there's a balcony
+= plan|home: keys first
+= home: floor balcony|lift
+@ k055
+[t]big fan of a car boot sale me
+[t]got a fondue set for 2 quid sunday
+[q]what cheese do i want
+= like: car boot
+@ k056
+[t]my back's been playing up again, it's the old disc trouble
+[s]ooh ow
+[q]heat or ice?
+[t]I'm supposed to do my stretches every morning and I want to get back to golf by summer
+= about: back disc|playing
+= goal: back golf
+@ k057
+[t]the wee man turned three yesterday, wee Struan
+[t]he got a digger and he'll no put it down
+[s]peace at last
+= person: struan three|wee
+= person: digger
+@ k058
+[s]meh
+[s]dunno
+[q]what should i have for lunch
+[r]boring
+@ k059
+[t]nothing beats a hot bath and a crime novel
+[t]on my fourth Inspector Mallow this month
+[o]no spoilers if you know it
+[t]Can't get on with romances, too much sighing
+= like: bath crime|novel
+= like: inspector mallow
+= dislike: romances
+@ k060
+[t]I'm meant to be cutting down on the wine, doctor's orders
+[t]she said two glasses a week. A week!
+[q]Is sherry wine
+= goal: cutting wine
+@ k061
+[t]got the hamster out again last night, third time, his names Houdini for a reason
+[t]found him in a welly
+[t]my other one Gladys just sleeps [r]like you probably
+= pet: hamster houdini|names
+= pet: gladys sleeps
+@ k062
+[t]I do hair, got my own chair at Curl Up on the high street
+[t]feet are killing me tonight
+[s]six perms in one day!!
+= work: hair chair|curl
+@ k063
+[t]Gran's coming to live with us after christmas
+[t]so i lose my room basically
+[t]I'm sharing with Bethany and she SNORES
+= person|plan: gran live
+= person|dislike: bethany snores
+@ k064
+[t]trainers squeaking on a gym floor goes right through me
+[s]brrr
+[q]why do some noises do that
+[t]nice quiet library, thats more me
+= dislike: trainers squeaking
+= like: quiet library
+@ k065
+[t]been learning to drive for ages and my test is on the 22nd
+[t]failed twice already, both times on parking
+[r]be nice
+= plan: test 22nd
+= goal: learning drive
+@ k066
+[s]just sat down with a brew [q]what was I going to ask you
+[s]gone. clean gone
+@ k067
+[r]you didn't answer what I asked
+[q]how far is the moon
+[r]that's better
+@ k068
+[t]we're a one car family now, sold the van to Lenny from the pub
+[t]Lenny's having it for his plastering
+[t]we use the bus more now and I quite enjoy it, you see things
+= about: sold van|one car
+= person: lenny plastering
+= like: bus enjoy
+@ k069
+[t]I'm after a new sofa but Pilar wants to wait for the sales
+[t]she's the sensible one, we've been together eleven years
+[q]when do the sales start
+= goal|plan: new sofa
+= person: together eleven
+= person: pilar
+@ k070
+[t]can't get enough of them salted caramel pretzels
+[t]ate the full bag in the car park
+[s]no regrets
+[t]crisps im not fussed about, its always sweet with me
+= like: caramel pretzels
+= like|dislike: sweet|crisps
+@ k071
+[t]I look after my dad, he's got Parkinson's
+[t]carer comes at 11 so I get an hour
+[s]so here I am
+= person: dad parkinson
+= about|person: look after dad
+@ k072
+[t]Wednesdays is choir
+[t]I'm an alto, though Glenys says I'm a tenor in a frock
+[t]Glenys runs it, she was a music teacher
+[t]Christmas concert's on the 19th and we're nowhere near ready
+= about|like: wednesdays choir
+= person: glenys teacher|runs
+= plan: concert 19th
+@ k073
+[t]ok dont tell anyone but im gonna ask Amara to prom
+[t]shes in my chem class
+[q]what do i even say
+= plan|goal: amara prom
+= person: chem class
+@ k074
+[t]Heights. No thank you. Not even a stepladder
+[t]my nephew Rafe wants me to do a zip wire for charity
+[t]I'd be happier at the bottom holding coats with the dog. Bramble hates heights too
+= dislike: heights
+= person: rafe nephew
+= pet: bramble
+@ k075
+[q]whats another word for tired
+[q]one with less letters
+[r]ha
+@ k076
+[t]we've three hens and a very angry goose called Mr Pickford
+[t]postman won't come past the gate now
+[t]This is up at Low Garrick, we've a smallholding
+= pet: goose pickford
+= pet: hens
+= home: smallholding|garrick
+@ k077
+[t]I'm on earlies this week, warehouse is freezing
+[t]I pick orders for a pet food company
+[s]10 more mins of break
+[t]what gets me is the strip lights, i cant stand em
+= work: orders pet food
+= work: earlies|warehouse freezing|week
+= dislike|work: strip lights
+@ k078
+[o]read me that recipe again
+[o]slower
+[r]You skipped the butter
+[s]right, oven's on
+@ k079
+[t]id sooner eat my own shoe than do karaoke
+[t]works do is friday n theyve booked a booth
+[o]give me an excuse
+= dislike: karaoke
+= plan|work: works friday
+@ k080
+[t]I'm writing a book, well, trying to
+[t]it's about a lighthouse family in the 1930s
+[t]I've done four chapters since August
+= goal: writing book
+= goal|about: lighthouse family
+= goal|about: four chapters
+@ k081
+[t]the thing about me is I need a list for everything
+[t]got one on the fridge, one in the car
+[r]you're basically my third list
+= about: need list
+@ k082
+[t]mi son Delroy a come home from Canada next week Friday
+[t]four years mi nuh see him
+[t]mi a go cook him oxtail, him love that
+= plan|person: delroy canada|home
+= person: love oxtail
+@ k083
+[s]battery on 4
+[s]brb
+@ k084
+[t]swimming is my thing, always has been
+[t]thirty lengths before work, Tuesday and Thursday
+[s]hair's still wet
+[t]I don't like the sea though, can't see my feet
+= like: swimming
+= about: thirty lengths|before work
+= dislike: like sea
+@ k085
+[t]Sundays are for roast potatoes and nobody can tell me otherwise
+[t]my auntie Bernice does them in goose fat
+[q]how hot should the oven be
+[t]I cannot stand sprouts, keep them away from my plate
+= like: roast potatoes
+= person: bernice auntie
+= dislike: sprouts
+@ k086
+[t]I gave up on the gym, it's just mirrors and grunting
+[t]joining a walking group instead, first one's on Sunday at Pell Hill
+= dislike: gym
+= plan: walking group
+@ k087
+[t]been feeling a bit low since the redundancy
+[t]I was at the paper mill 22 years
+[t]got an interview with the council on the 5th though
+= about|work: redundancy
+= work|about: paper mill
+= plan: interview council|5th
+@ k088
+[t]Actually it's Catriona with a C
+[r]you spelt it wrong
+[r]there you go
+= about: catriona
+@ k089
+[t]my little brother is well annoying, he broke my headphones
+[t]hes 7 and his name is Yusuf
+[t]mum says i have to share the tablet with him
+[t]i like minecraft and he always wrecks my builds
+= person: brother annoying|broke
+= person: 7 yusuf
+= like: minecraft
+@ k090
+[t]Do you know, I have never cared for the seaside
+[t]Sand in everything. Alistair and I always went to the lakes
+[t]He passed four years ago in May
+= dislike: seaside
+= person: alistair lakes
+= person: passed four
+@ k091
+[s]what a day
+[q]can you do accents
+[r]that was awful do it again
+@ k092
+[t]I want to run a half marathon before I'm forty
+[t]I'm thirty eight so, tick tock
+[t]up to 8k now
+= goal: half marathon
+= about: thirty eight
+@ k093
+[t]nah i dont do spicy, even black pepper is pushing it
+[t]Ming next door brought dumplings round n i had to be polite
+[t]give me a plain ham sandwich any day of the week
+= dislike: spicy
+= person: ming next door
+= like: ham sandwich
+@ k094
+[t]My eldest girl Nomvula is getting married in December
+[t]The other one, Zanele, is the bridesmaid and she's already complaining about the dress
+[q]How many months is that from now?
+= person|plan: nomvula married
+= person: zanele bridesmaid
+@ k095
+[t]started pottery on a tuesday night
+[t]everything i make comes out an ashtray and none of us smoke
+[t]but i bloody love it
+[t]next week we do glazing
+= like|about: pottery tuesday
+= plan: glazing week
+@ k096
+[t]I'm from Trinidad originally, came over when I was nine
+[t]still can't get used to this cold
+[q]what's the weather in Port of Spain
+= about: trinidad
+= dislike: used cold
+@ k097
+[o]set a timer for ten minutes
+[o]make it twelve
+[s]eggs
+@ k098
+[t]My knees are bad so I can't do the stairs much
+[t]we're looking at bungalows, there's one in Fenwick Bay we're viewing Saturday
+[t]Harold wants a garage. Harold hasn't got a car
+= about: knees
+= plan: viewing saturday|bungalow
+= person: harold garage|car
+@ k099
+[t]got a new kitten yesterday omg
+[t]shes grey n tiny and we called her Pebble
+[s]shes on my keyboardddd
+[t]we got an old cat too called Mr Tibbs and hes not impressed
+= pet: new kitten
+= pet: pebble
+= pet: tibbs
+@ k100
+[t]I teach year 4 at St Bride's
+[t]thirty one of them this year, one bit me today
+[r]don't you start
+= work: teach year 4|bride
+@ k101
+[t]love love LOVE a thunderstorm
+[t]we sit in the porch and count
+[q]how far away is it if i get to six
+[t]what i dont like is wind, it gets in the roof and moans
+= like: thunderstorm
+= dislike: like wind
+@ k102
+[q]how do you spell necessary
+[r]That looks wrong but I believe you
+@ k103
+[t]I'd like to get my own place by next summer
+[t]im 26 and still in the box room at my parents
+[s]sigh
+= goal: own place
+= about|home: 26
+= home: room parents
+@ k104
+[t]I've signed up for a sign language course, begins on the 3rd
+[t]it's for my grandson Micah, he was born deaf
+[q]How long does it take to get good?
+= plan|goal: sign language
+= person: micah grandson|deaf
+@ k105
+[t]three sugars in my tea and I won't be told
+[t]coffee gives me the jitters so I leave it alone
+[t]Ginger biscuits with it, those are the best ones
+= like|about: sugars tea
+= dislike|about: coffee jitters
+= like: ginger biscuits
+@ k106
+[s]lol
+[r]that was so random
+[q]do u even sleep
+@ k107
+[t]working from home today, I do payroll for a hotel group
+[t]cat keeps walking across the spreadsheet, isn't that right Duchess
+[s]anyway 40 people nearly got paid in p's
+= work: payroll hotel
+= pet: cat duchess
+@ k108
+[t]the missus reckons I snore
+[t]got a sleep clinic thing booked for the 18th, wires all over me head apparently
+= about|person: snore
+= plan: sleep clinic
+@ k109
+[t]I collect old maps
+[t]there's one of Harrowmouth from 1790 I've got my eye on at the auction
+[q]what's a fair bid?
+[t]I was a surveyor for the county, that's where it began
+= like: collect maps
+= goal|plan: harrowmouth auction|eye
+= work|about: surveyor
+@ k110
+[t]we lost Mum in the spring
+[t]it would have been her birthday tomorrow
+[t]I'm taking flowers up with my sister Noor
+= person: lost mum
+= plan|person: flowers noor|sister
+@ k111
+[t]i really hate wasps
+[s]AAAA
+[s]ok its gone
+= dislike: wasps
+@ k112
+[t]My husband is Portuguese and his whole family is coming for Easter, fourteen of them
+[t]his mother Graça is lovely but she rewashes my plates
+[o]help me plan a menu
+= person: husband portuguese
+= plan|person: family easter
+= person: mother rewashes|lovely
+@ k113
+[t]I'm learning the cello. At seventy one! My teacher is nineteen
+[t]She's called Freya and she's terribly patient
+[t]I'd like to manage one carol by Christmas
+= goal|like: learning cello
+= person: freya patient|called
+= goal|plan: carol christmas
+@ k114
+[s]hiya
+[s]sorry phone rang, wrong number
+[q]where were we
+[r]oh yeah your turn
+@ k115
+[q]do you ever get bored of me
+[r]good answer
+[s]night then
+@ k116
+[t]I was born in Hexley but we left when I was a baby
+[t]I'm in Stourbeck these days, by the old brewery
+[t]Second floor flat, lovely view of the bins [s]ha
+= about: born hexley
+= home: stourbeck
+= home: second floor|flat
+@ k117
+[t]I miss proper bookshops, the sort with a cat in
+[t]There was one on Tanner Row, I could spend all day in it
+[s]All vape shops now
+[t]I'm fond of a second hand atlas in particular
+= like: bookshops
+= like: atlas
+@ k118
+[t]planning on repainting the hall this weekend if the weather's rubbish
+[t]my mate Gaz is a decorator so hes lending me his ladders
+[q]how many litres for a hall
+[t]I can't stand magnolia so it's going a sort of dusty pink
+= plan: repainting hall
+= person: gaz decorator
+= dislike: magnolia
+@ k119
+[t]I've gone off meat a bit to be honest
+[t]but I could live on cheese on toast
+[t]with the brown sauce, the good one
+= dislike|about: gone meat
+= like: cheese toast
+@ k120
+[t]my horse is lame again so no riding til at least march
+[t]poor Juniper, she hates box rest
+[s]vet bill made me feel faint
+= pet: horse lame
+= pet: juniper
+@ k121
+[t]I finish chemo on Thursday. Last one
+[t]My friend Odette is bringing a cake shaped like a bell
+[r]You've been good company in that chair
+= about|plan: chemo thursday
+= person: odette friend|cake
+@ k122
+[t]mum n dad split up so i do weekends at dads now
+[t]dads flat has no wifi
+[r]at least u work on data
+= person|home: weekends dad
+@ k123
+[t]hoping to get into the fire service, applications open in may
+[t]been doing hose drills in the garden like a muppet
+[o]ask me an interview question
+= goal: fire service
+@ k124
+[t]I speak Tagalog at home and English at work, so sometimes I mix
+[t]I am a housekeeper in a big hotel, twelve rooms every day
+[r]You understand me good
+[t]I send money home every month, I am building a small house for my parents
+= about: speak tagalog
+= work: housekeeper hotel
+= goal|plan: building house
+@ k125
+[t]can't abide a phone on loudspeaker on the train
+[t]whole carriage heard about Denise's divorce
+[s]poor Denise
+= dislike: loudspeaker|phone train
+@ k126
+[s]it's gone very dark out
+[q]when does the sun set today
+[s]Oh, that early
+@ k127
+[t]we're moving to Ashcombe in the new year because of my husband's work
+[t]the kids are not speaking to us
+[t]I've got to find two school places by January
+[t]I'm dreading the packing, I hate packing more than anything
+= plan|home: moving ashcombe
+= plan|goal: find school
+= person: kids speaking|husband
+= dislike: hate packing
+@ k128
+[t]Bought myself a telescope for my birthday, I'm sixty on Sunday
+[t]I adore a clear night
+[q]Is that bright one Jupiter
+= about|plan: sixty
+= like: clear night|telescope
+@ k129
+[t]i got dyslexia so sorry bout my spelin
+[t]im a mechanic tho so who cares, engines dont need spelin
+[r]ur alright u
+[t]got me own garage now down Wharf Road, opened last spring
+= about: dyslexia
+= work: mechanic
+= work: garage wharf|own
+@ k130
+[t]Aye, the lad's joined the navy
+[t]Ross. Nineteen, never ironed a shirt in his life
+[t]he ships out on the 30th
+= person: lad navy
+= person: ross
+= person|plan: ships 30th
+@ k131
+[t]I prefer tea to coffee
+[t]and I prefer dogs to cats, before you ask
+[r]I bet you say that to everyone
+[t]We had spaniels growing up
+= like: tea coffee
+= like: dogs cats
+= about|pet: spaniels growing
+@ k132
+[t]wanna get my handwriting sorted, my GCSE mocks came back with "illegible" on them
+[t]mocks went alright apart from that, got an 8 in geography
+= goal: handwriting
+= work|about: 8 geography
+@ k133
+[t]I look after two little ones, Otis and Wren, I'm their nanny
+[t]Wren's just started crawling
+[s]nap time, thank heavens
+[t]I'm doing an evening course in childcare too, Tuesdays
+= work: nanny
+= person: otis wren
+= person: wren crawling
+= work: course childcare
+@ k134
+[o]say goodnight in italian
+[r]ooh lovely
+[o]now in welsh
+@ k135
+[t]I've been off the drink six months on Saturday
+[t]my sponsor Keith is taking me for a curry
+[t]I want to make it to a year
+= about: drink six
+= person|plan: keith curry|sponsor
+= goal: make year
+@ k136
+[t]don't get me started on self checkouts
+[t]it told me off for having my own bag
+[q]do robots hate us
+[r]no offence
+[t]I like a chat with the lady on the till, Rosalind
+= dislike: self checkouts
+= like|person: chat lady|rosalind
+@ k137
+[t]I run a little cafe with my cousin Efua
+[t]we do breakfast and lunch, closed Mondays
+[t]I'd love to open a second one some day
+= work: run cafe
+= person: efua cousin
+= goal: open second
+@ k138
+[t]it's just me and the parrot these days
+[t]Admiral, he's called. He's older than my car, my telly and my hip
+[t]I had the hip done in 2015
+= pet: parrot
+= pet: admiral
+= about: hip 2015
+@ k139
+[t]I enjoy cooking but I loathe washing up
+[t]so whoever eats, washes, that's the rule in our house
+[t]Fresh bread is my favourite thing to make
+= like: cooking
+= dislike: washing up
+= like: fresh bread
+@ k140
+[t]so I've got this presentation Tuesday and my manager Lucinda wants slides by Monday
+[t]I get awful nerves talking to groups
+[o]pretend you're a bored audience
+= plan|work: presentation tuesday
+= person: manager lucinda
+= about|dislike: nerves groups|talking
+@ k141
+[t]gonna try and grow tomatoes on the windowsill this year
+[t]i killed a cactus last year
+[q]how much water do they want
+[t]we only got a tiny flat so its windowsill or nothing
+= goal|plan: grow tomatoes
+= home: tiny flat
+@ k142
+[t]I'm a night owl, always have been
+[t]My flatmate Joaquin is up at six doing yoga in the hallway
+[s]we are not the same
+[t]Next month we're both going camping, his idea
+= about: night owl
+= person: joaquin flatmate
+= plan: going camping
+@ k143
+[t]We're expecting! Twelve weeks on Friday
+[t]nobody knows except my mum and you
+[r]so shush
+= about|plan: expecting|twelve
+@ k144
+[t]I have four grandchildren and another on the way
+[t]The oldest one, Benedict, wants to be a magician
+[t]He made my best watch vanish and it has not come back
+= person: four grandchildren
+= person: benedict magician
+@ k145
+[q]why is the sky blue
+[r]I understood about half of that
+[o]simpler please
+[r]Oh I see
+@ k146
+[t]i do like a bit of country music, dont judge
+[t]got tickets for Dusty Lomax in october
+[t]going with Trev from work
+[t]what i cant stick is jazz, sounds like someone falling down the stairs
+= like: country music
+= plan: tickets october|dusty
+= person: trev work
+= dislike: jazz
+@ k147
+[t]My landlord is putting the rent up again
+[t]so I have to find somewhere cheaper by the end of March
+[q]what's a studio flat exactly
+= home|about: landlord rent
+= goal|plan: somewhere cheaper
+@ k148
+[s]ugh traffic
+[s]not moved in 10 min
+[o]entertain me
+[r]lol ok that one was good
+@ k149
+[t]I've got twins, Saoirse and Finn, they're nine
+[t]Saoirse is horse mad and Finn only talks about sharks
+[t]I haven't sat down since 2017
+[t]We've a tortoise as well, Gerald, no trouble at all
+= person: twins saoirse|finn|nine
+= person: saoirse horse
+= person: finn sharks
+= pet: tortoise gerald
+@ k150
+[t]My mother was a seamstress and she taught me to sew
+[t]I still make all my own skirts
+[t]I'm wanting to make a quilt for the church raffle
+= person: mother seamstress
+= like|about: make skirts
+= goal|plan: make quilt

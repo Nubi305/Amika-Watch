@@ -20,6 +20,6 @@ struct FableRound14PlaceTests {
     /// What b330410 set out to do still holds with the names whole.
     @Test func theTimeAndTheClauseStillEndIt() {
         let fact = MemoryRules.factsFrom("I moved to Leeds last week and the new flat is lovely.").first { $0.key == "home" }?.text
-        #expect(fact == "He lives in Leeds (he moved there).")
+        #expect(fact == "They live in Leeds (they moved there).")
     }
 }

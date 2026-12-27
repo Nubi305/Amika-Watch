@@ -66,6 +66,8 @@ public protocol EvalMemory: AnyObject {
     func recentTurns(_ count: Int) throws -> [StoredTurn]
     func facts() throws -> [StoredFact]
     func history() throws -> [StoredFact]
+    /// What she knows of them, by kind (MemoryKnows): her card and her answer to "What do you know about me?".
+    func profile() throws -> [JSON]
     func threads() throws -> [JSON]
     func counts() throws -> [String: Int]
     func deleteAll() throws -> [String: Int]
@@ -102,16 +104,21 @@ public protocol EvalTurn: AnyObject {
     /// Delete All: her memory and her history gone.
     func deleteAll() throws -> [String: Int]
     /// brain.py `learn`: after a Talk is archived, her mind is asked what the exchange says about them (the learn call).
-    func startLearning(_ on: Bool) throws
+    /// `asksTheMind` false, as the app: what waits is taken off with no call, her knowledge is what their words say.
+    func startLearning(_ on: Bool, asksTheMind: Bool) throws
     /// An archived Talk waits for its learn call.
     var learnWaiting: Bool { get }
     /// brain.py `_learn`: the waiting learn calls, at the mind's minute `now`; what each answered is kept.
     func learnNow(now: Date) throws -> [String: JSON]
 }
 
+public extension EvalMemory {
+    func profile() throws -> [JSON] { throw MindError("no op profile: \(name) keeps no knowledge") }
+}
+
 public extension EvalTurn {
     /// A turn without a learn call refuses learn=on, so a run with it off is never reported as on.
-    func startLearning(_ on: Bool) throws { if on { throw MindError("\(name) has no learn call") } }
+    func startLearning(_ on: Bool, asksTheMind: Bool) throws { if on { throw MindError("\(name) has no learn call") } }
     var learnWaiting: Bool { false }
     func learnNow(now: Date) throws -> [String: JSON] { [:] }
 }

@@ -20,7 +20,7 @@ def test_recall_through_the_bridge_is_recall_in_her_brain(mac):
             got = client.post("/brain/recall", json={"text": message}, headers=AUTH).json()
             assert got["source"] == "brain"
             assert (tuple(got["facts"]), tuple(got["moments"]), got["block"]) == (mine.facts, mine.moments, mine.block())
-        assert got["core"] == ["His name is Sam."]
+        assert got["core"] == ["Their name is Sam."]
     assert len(env.mind.calls) == 2  # recall asked no model (the two calls are the two turns)
 
 
@@ -39,7 +39,7 @@ def test_a_turn_filed_through_the_bridge_is_recalled_by_the_macs_brain_on_the_ne
         assert talk(client, "What's my dog's name?").status_code == 200  # the Mac answers the next turn
         history, text, context = env.mind.calls[-1]
         assert history == [("My name is Sam and my dog is called Max.", '[casual_neutral]"Max. Good name."')]
-        assert "What you remember about him:" in context and "His dog is called Max." in context
+        assert "What you remember about him:" in context and "Their dog is called Max." in context
         chat = client.get("/chat/history", params={"limit": 50}, headers=AUTH).json()["turns"]
         assert [(t["role"], t["text"]) for t in chat][:2] == [("user", "My name is Sam and my dog is called Max."),
                                                                ("amika", "Max. Good name.")]

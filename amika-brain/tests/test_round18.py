@@ -75,7 +75,7 @@ def test_a_learned_name_files_only_from_his_own_name_frame():
 
 def _right(item):
     # the shapes' own patterns, with "is named X" read as "name is X" (phone-eval counted those right by hand)
-    texts = [re.sub(r"\bis named\b", "name is", t) for t in item["got"]]
+    texts = [re.sub(r"\b(?:is|are) named\b", "name is", t) for t in item["got"]]
     return any(re.search(item["expect"], t, re.I) for t in texts)
 
 
@@ -83,7 +83,7 @@ def test_the_learn_shapes_still_file_a_right_fact():
     # 16 of 16 at round 18; round 19 files nothing for "I moved to March." (a month is never where he lives, lead)
     assert _count("shapes", "true", _right) == (15, 16)
     assert [i["got"] for i in SETS["shapes"]["true"] if i["said"] == "I moved to March."] == [[]]
-    assert not any("would remember" in t or t == "His name is March." for i in SETS["shapes"]["true"] for t in i["got"])
+    assert not any("would remember" in t or t in ("His name is March.", "Their name is March.") for i in SETS["shapes"]["true"] for t in i["got"])
 
 
 def test_a_names_file_that_cannot_be_read_files_no_lower_case_name_and_does_not_crash(tmp_path):

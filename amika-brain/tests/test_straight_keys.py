@@ -49,7 +49,7 @@ def test_the_fixture_is_the_old_reading():
 
 def test_opening_it_moves_each_key_to_its_words_now(store):
     keys = {text: key for key, text in rows(store, "SELECT key, text FROM facts")}
-    assert keys['He said: "You’re allergic, I remember now."'] == M._key_for("You’re allergic, I remember now.", "diet")
+    assert keys['They said: "You’re allergic, I remember now."'] == M._key_for("You’re allergic, I remember now.", "diet")
     assert keys["I’ve got a job interview at the cannery on Thursday."] == M._key_for(LINES[5], "life")
     assert len(rows(store, "SELECT 1 FROM facts")) == 7  # the driving test, said twice, is one fact now
     assert len(rows(store, "SELECT 1 FROM threads")) == 3
@@ -114,13 +114,13 @@ def test_a_person_typed_with_two_marks_is_one_person(tmp_path):
     path = tmp_path / "memory.sqlite3"
     shutil.copy(FIXTURE, path)
     db = sqlite3.connect(path)
-    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o’neil', 'person', 'O’Neil is his boss.', ?, 'O’Neil')", (START,))
-    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o''neil', 'person', 'O''Neil is his old boss.', ?, 'O''Neil')", (START + 60,))
+    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o’neil', 'person', 'O’Neil is their boss.', ?, 'O’Neil')", (START,))
+    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o''neil', 'person', 'O''Neil is their old boss.', ?, 'O''Neil')", (START + 60,))
     db.commit()
     db.close()
     store = M.MemoryStore(path, clock=lambda: START + DAY)
-    assert rows(store, "SELECT key, text FROM facts WHERE kind = 'person'") == [("person:o'neil", "O'Neil is his old boss.")]
-    assert rows(store, "SELECT key, text FROM fact_history") == [("person:o'neil", "O’Neil is his boss.")]
+    assert rows(store, "SELECT key, text FROM facts WHERE kind = 'person'") == [("person:o'neil", "O'Neil is their old boss.")]
+    assert rows(store, "SELECT key, text FROM fact_history") == [("person:o'neil", "O’Neil is their boss.")]
     assert store.people() == {"o'neil": "old boss"}
     store.learn_from("My boss O’Neil is strict.", at=START + DAY)
     assert [f.key for f in store.facts() if f.kind == "person"] == ["person:o'neil"]
@@ -132,7 +132,7 @@ def test_a_store_re_keyed_by_the_first_pass_gets_the_people_pass(tmp_path):
     shutil.copy(FIXTURE, path)
     db = sqlite3.connect(path)
     db.execute("INSERT INTO meta (name, value) VALUES ('straight_keys', '1')")
-    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:d’angelo', 'person', 'D’Angelo is his friend.', ?, 'D’Angelo')", (START,))
+    db.execute("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:d’angelo', 'person', 'D’Angelo is their friend.', ?, 'D’Angelo')", (START,))
     db.commit()
     db.close()
     store = M.MemoryStore(path, clock=lambda: START + DAY)

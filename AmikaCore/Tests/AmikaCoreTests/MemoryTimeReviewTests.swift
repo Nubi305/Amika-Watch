@@ -11,7 +11,7 @@ import Testing
 struct MemoryTimeReviewTests {
     typealias Clock = MemoryStoreForgetTests.Clock
     static let noon = MemoryStoreForgetTests.noon
-    static let bakery = "He works early shifts at a bakery."
+    static let bakery = "They work early shifts at a bakery."
     static let ask = "Any tips for early shifts at the bakery?"
 
     /// A fact her mind drew a day ago (suspected), from turn `turnId`.

@@ -22,7 +22,7 @@ CORRECTED = [
 ]
 
 LONG = [
-    'INSERT INTO facts (key, kind, text, at, event_on, person) VALUES (\'diet:9b5ef1a0e58415e1\', \'said\', \'He said: "I’m allergic to peanuts and also to shellfish and my doctor said that I shouldn’t eat anything with sesame in it because the last time that happened I ended up in the emergency room for the whole night and my sister had to drive m\', 1796032800.0, NULL, NULL)',
+    'INSERT INTO facts (key, kind, text, at, event_on, person) VALUES (\'diet:9b5ef1a0e58415e1\', \'said\', \'They said: "I’m allergic to peanuts and also to shellfish and my doctor said that I shouldn’t eat anything with sesame in it because the last time that happened I ended up in the emergency room for the whole night and my sister had to drive m\', 1796032800.0, NULL, NULL)',
     "INSERT INTO facts (key, kind, text, at, event_on, person) VALUES ('life:ce2ba443f57f7197', 'said', 'I’m allergic to peanuts and also to shellfish and my doctor said that I shouldn’t eat anything with sesame in it because the last time that happened I ended up in the emergency room for the whole nigh', 1796032800.0, NULL, NULL)",
 ]
 
@@ -160,6 +160,6 @@ def test_17b_1_two_spellings_of_one_letter_are_both_straightened(tmp_path):
     """Review 17b-1 (Swift held the two keys as one String): "é" as one code point and as e + combining acute are two
     keys, each straightened."""
     rows = [f"INSERT INTO facts (key, kind, text, at, person) VALUES ('{k}', 'person', '{t}', 10, 'x')"
-            for k, t in (("person:josé’", "José’ is his friend."), ("person:josé’", "José’ is his mate."))]
+            for k, t in (("person:josé’", "José’ is their friend."), ("person:josé’", "José’ is their mate."))]
     store = opened(old(tmp_path, rows))
     assert sorted(f.key for f in store.facts()) == sorted(["person:josé'", "person:josé'"])

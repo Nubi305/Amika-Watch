@@ -108,7 +108,7 @@ def test_the_sets_give_the_same_replies_through_the_channel(fake_ollama, tmp_pat
     # the prompt is in the artifacts, beside context, recalled, raw and spoken
     assert all(t["prompt"] and t["prompt"][0]["role"] == "system" and t["prompt"][-1]["content"].endswith(t["user"])
                for t in turns)
-    assert any("His dog is called Pepper." in t["recalled"] for t in turns)
+    assert any("Their dog is called Pepper." in t["recalled"] for t in turns)
 
 
 def test_a_week_gives_the_same_records_through_the_channel(fake_ollama, tmp_path):

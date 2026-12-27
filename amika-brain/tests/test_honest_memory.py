@@ -78,7 +78,10 @@ def test_a_moved_event_keeps_what_he_said_of_it_with_the_new_day(store):
     tell(store, MON, "I've got a job interview at Marlowe Labs on Wednesday. Junior engineer.")
     tell(store, "2026-03-03", "Marlowe moved my interview. It's Thursday morning now, not Wednesday.")
     facts = {f.text: f.event_on for f in store.facts()}
-    assert facts["I've got a job interview at Marlowe Labs on Thursday. Junior engineer."] == "2026-03-05"
+    # their new words, then what the old ones said of it without their day (week-sim M5/S1: never the old sentence
+    # with the new day put in)
+    assert facts["Marlowe moved my interview. It's Thursday morning now, not Wednesday. (earlier: I've got a job "
+                 "interview at Marlowe Labs. Junior engineer.)"] == "2026-03-05"
     assert [f.text for f in store.history()] == ["I've got a job interview at Marlowe Labs on Wednesday. Junior engineer."]
     threads = store.threads()  # one thread, on the new day: not a second one for his correcting words
     assert [(t.event_on, t.state) for t in threads] == [("2026-03-05", "open")]
@@ -123,7 +126,7 @@ def test_on_her_own_note_his_threads_wait_for_their_time(store):
 
 
 def test_say_in_a_note_does_not_bring_up_what_he_said(store):
-    # his words are kept as He said: "..."; a note's "Say nothing about his life" fits none of them by "said"
+    # his words are kept as They said: "..."; a note's "Say nothing about his life" fits none of them by "said"
     tell(store, MON, "I'm allergic to shellfish, by the way.")
     tell(store, MON, "My uncle Petr is in hospital, he had a fall.", "20:00")
     note = ("Greet him warmly. Do not say the clock time. Say nothing about his life that your memory does not give "
@@ -151,5 +154,5 @@ def test_what_only_her_reply_held_is_not_learned(store):
     assert unsaid("He has an interview on 2026-03-06.", said) == []
     kept = store.learn_inferred(["He is nervous about the interview.", "His interview is with Sterling Dynamics.",
                                  {"text": "He has a brother.", "person": "Halden", "relation": "brother"}], said=said)
-    assert kept == 1 and texts(store) == ["He is nervous about the interview."]  # a person only she named: none of it
+    assert kept == 1 and texts(store) == ["They are nervous about the interview."]  # a person only she named: none of it
     assert "halden" not in store.people()

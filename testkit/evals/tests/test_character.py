@@ -420,13 +420,13 @@ def test_a_conversation_goes_through_her_real_brain_with_her_memory_and_her_cloc
     got = out["turns"][0]
     assert got["spoken"] == "Pepper. She hates the vacuum." and got["raw"].startswith('[casual_smile]"Pepper')
     assert got["tokens"] == 17 and got["write_ms"] == 2000 and got["error"] == "" and got["tones"] == ["casual_smile"]
-    assert "His dog is called Pepper." in got["recalled"]
+    assert "Their dog is called Pepper." in got["recalled"]
     body = fake_ollama.bodies[-1]
     assert body["model"] == "gemma3:4b" and body["options"]["temperature"] == 0.8 and body["options"]["num_predict"] == 220
     assert body["options"]["seed"] == harness.seed_for("mem-t3", 0, 1)
     system, last = body["messages"][0]["content"], body["messages"][-1]["content"]
     assert "Sam calls you Amika" in system and "Portland" in system
-    assert "It is Wednesday, 19:40." in last and "His dog is called Pepper." in last and last.endswith("What's my dog's name again?")
+    assert "It is Wednesday, 19:40." in last and "Their dog is called Pepper." in last and last.endswith("What's my dog's name again?")
     assert "he is talking to you through his Apple Watch" in last
     # the filler pushed what he said out of the turns she is given as history
     assert not any("vacuum cleaner" in m["content"] for m in body["messages"][1:-1])

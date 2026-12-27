@@ -27,18 +27,18 @@ struct Round15WordsTests {
     }
 
     @Test(arguments: [
-        ("Call me Sam.", "His name is Sam."), ("my name is sam", "His name is Sam."), ("My name is Sam Taylor.", "His name is Sam."),
-        ("call me zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
-        ("Im from Leeds.", "He said he lives in or comes from Leeds."), ("Ive moved to Porto.", "He lives in Porto (he moved there)."),
-        ("my names Tobin.", "His name is Tobin."), ("Im starting at Halden next Monday.", "He works at Halden now (a new job)."),
-        ("I`m from Leeds.", "He said he lives in or comes from Leeds."), ("I´ve moved to Porto.", "He lives in Porto (he moved there)."),
-        ("my name‘s Tobin.", "His name is Tobin."), ("I‘m starting at Halden next Monday.", "He works at Halden now (a new job)."),
-        ("I'm from the UK.", "He said he lives in or comes from the UK."),
-        ("I live in Bosnia and Herzegovina.", "He said he lives in or comes from Bosnia and Herzegovina."),
-        ("I live in Leeds and Work is close.", "He said he lives in or comes from Leeds."),
-        ("I've moved to Dover and The flat is tiny.", "He lives in Dover (he moved there)."),
-        ("I've moved to Leeds and Nora helped.", "He lives in Leeds (he moved there)."),
-        ("I've moved to Brighton and Hove and the movers come back on Friday.", "He lives in Brighton and Hove (he moved there)."),
+        ("Call me Sam.", "Their name is Sam."), ("my name is sam", "Their name is Sam."), ("My name is Sam Taylor.", "Their name is Sam."),
+        ("call me zoë please", "Their name is Zoë."), ("Hi! My name is sam, by the way.", "Their name is Sam."),
+        ("Im from Leeds.", "They said they live in or come from Leeds."), ("Ive moved to Porto.", "They live in Porto (they moved there)."),
+        ("my names Tobin.", "Their name is Tobin."), ("Im starting at Halden next Monday.", "They work at Halden now (a new job)."),
+        ("I`m from Leeds.", "They said they live in or come from Leeds."), ("I´ve moved to Porto.", "They live in Porto (they moved there)."),
+        ("my name‘s Tobin.", "Their name is Tobin."), ("I‘m starting at Halden next Monday.", "They work at Halden now (a new job)."),
+        ("I'm from the UK.", "They said they live in or come from the UK."),
+        ("I live in Bosnia and Herzegovina.", "They said they live in or come from Bosnia and Herzegovina."),
+        ("I live in Leeds and Work is close.", "They said they live in or come from Leeds."),
+        ("I've moved to Dover and The flat is tiny.", "They live in Dover (they moved there)."),
+        ("I've moved to Leeds and Nora helped.", "They live in Leeds (they moved there)."),
+        ("I've moved to Brighton and Hove and the movers come back on Friday.", "They live in Brighton and Hove (they moved there)."),
     ])
     func whatHeSaysIsFiled(said: String, fact: String) {
         #expect(Self.filed(said) == [fact])

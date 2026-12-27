@@ -14,7 +14,7 @@ LINE = recall_care.FALLBACK[0]  # the line the call site would pick (recall_care
 
 
 def _rep(segments, his="", given=()):
-    """recall_care.repair on an unheld recall question: the ground is his words and what she was shown."""
+    """recall_care.repair on an unheld recall question: the ground is their words and what she was shown."""
     return recall_care.repair(segments, recall_care.Ground([his, *given]), LINE)
 
 
@@ -208,7 +208,7 @@ def test_what_he_says_in_the_same_message_holds_it_but_only_by_its_own_words():
 
 
 def test_a_recalled_past_form_holds_the_question():
-    assert recall_care.held("Which town did I grow up in?", ['He said: "I grew up in Bend. Moved to Portland for college."'])
+    assert recall_care.held("Which town did I grow up in?", ['They said: "I grew up in Bend. Moved to Portland for college."'])
 
 
 @pytest.mark.parametrize("text", ["How many times have I said sorry?", "How many times have I told you?",
@@ -437,7 +437,7 @@ def test_his_life_round5_old_reply_sets_with_his_question():
 
 def test_a_held_reply_loses_only_the_sentence_with_a_value_nobody_gave():
     reply = [Segment("You grew up in Greywater. Your sister is Imogen.", "casual_neutral")]
-    out, acted = _chk(reply, "Where did I grow up?", ['He said: "My hometown is Greywater."'])
+    out, acted = _chk(reply, "Where did I grow up?", ['They said: "My hometown is Greywater."'])
     assert acted and _spoken((out, acted)) == "You grew up in Greywater."
     out, acted = _chk([Segment("Your sister is Imogen.", "casual_neutral")], "Who's my sister?", ["He said: my dog Rex."])
     assert (out, acted) == ([LINE], True)
@@ -469,7 +469,7 @@ def test_the_fallback_never_repeats_back_to_back():
                                          ("2015.", "in two thousand and fifteen"), ("March 2nd.", "the second of March"),
                                          ("1905.", "nineteen oh five"), ("Seven, wasn't it?", "dinner at 7pm")])
 def test_numbers_compare_by_value(said, shown):
-    assert recall_care._grounded(said, recall_care.Ground(["When?", f'He said: "{shown}"']))
+    assert recall_care._grounded(said, recall_care.Ground(["When?", f'They said: "{shown}"']))
 
 
 @pytest.mark.parametrize("said, shown, ok", [("Liz.", "Elizabeth", True), ("Rob!", "Robert Fenwick", True),
@@ -477,7 +477,7 @@ def test_numbers_compare_by_value(said, shown):
                                              ("Priya.", "Nadia", False), ("Sandra Okwu.", "Jennifer Okwu", False),
                                              ("Dana.", "Dan", True)])  # a longer form passes even when wrong: precision first
 def test_a_name_counts_in_its_forms(said, shown, ok):
-    assert recall_care._grounded(said, recall_care.Ground(["Who?", f'He said: "my sister {shown}"'])) is ok
+    assert recall_care._grounded(said, recall_care.Ground(["Who?", f'They said: "my sister {shown}"'])) is ok
 
 
 @pytest.mark.parametrize("word", ["Easy.", "Sure.", "Totally.", "Absolutely.", "Classic.", "Gorgeous.", "Nope.", "Indeed."])
@@ -723,7 +723,7 @@ def test_tier_two_leaves_a_general_sentence_whatever_it_holds(said):
 
 
 def test_tier_two_keeps_a_value_he_gave_and_a_fragment_only_as_her_first():
-    ground = recall_care.Ground(["How often do I swim each week?", 'He said: "I swim three times a week"'])
+    ground = recall_care.Ground(["How often do I swim each week?", 'They said: "I swim three times a week"'])
     assert recall_care.cut([Segment("Three times. Good for you.", "x")], ground)[1] is False
     ground = recall_care.Ground(["Where did I park?"])
     kept, fired, seen = recall_care.cut([Segment("Hmm, let me think.", "x")], ground)
@@ -749,11 +749,11 @@ LINE = Segment("I'd rather not guess. Tell me?", "casual_neutral")
 
 
 @pytest.mark.parametrize("his, said, reply", [
-    ("Where did I grow up?", 'He said: "My hometown is Fernhollow, up on the coast."',
+    ("Where did I grow up?", 'They said: "My hometown is Fernhollow, up on the coast."',
      "In Fernhollow, up on the coast. I love that you're a seaside kid."),
-    ("What do I do for work?", 'He said: "I run the bakery on Quill Lane."',
+    ("What do I do for work?", 'They said: "I run the bakery on Quill Lane."',
      "You run the bakery on Quill Lane. Early mornings, I imagine!"),
-    ("what do i do for a living", 'He said: "I work as a sign writer"', "You paint signs — you're a sign writer."),
+    ("what do i do for a living", 'They said: "I work as a sign writer"', "You paint signs — you're a sign writer."),
 ])
 def test_an_answer_from_what_she_was_shown_keeps_her_reply_whole(his, said, reply):
     assert recall_care.asks(his) and not recall_care.held(his, [said])

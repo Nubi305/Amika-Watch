@@ -32,7 +32,7 @@ struct LearnQueueFileTests {
         await learner.resume()  // the next wake
         await learner.settled()
         #expect(mind.prompts.count == 1)
-        #expect(try store.facts().contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(try store.facts().contains { $0.text == "Their sister Wren lives in Galway." })
         #expect(file.load().isEmpty && !FileManager.default.fileExists(atPath: file.url.path), "asked: the file goes")
     }
 
@@ -94,7 +94,7 @@ struct LearnQueueFileTests {
         #expect(file.load().first?.cuts == 0)
         await learner.resume()
         await learner.settled()
-        #expect(try store.facts().contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(try store.facts().contains { $0.text == "Their sister Wren lives in Galway." })
     }
 
     @Test("Delete All: the queue is empty, in memory and on disk, and a relaunch finds nothing")
@@ -182,7 +182,7 @@ struct LearnQueueFileTests {
         await learner.resume()
         await learner.settled()
         #expect(mind.asked == 2)
-        #expect(try store.facts().contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(try store.facts().contains { $0.text == "Their sister Wren lives in Galway." })
     }
 
     @Test("D-1: a reply cut at maxTokens is counted as such, not as malformed, and the next exchange is still asked")

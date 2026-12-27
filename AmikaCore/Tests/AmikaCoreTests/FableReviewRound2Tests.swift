@@ -265,7 +265,7 @@ struct FableReviewRound2LearnTests {
         #expect(await learner.queued == 1 && file.load().first?.cuts == 0)
         await learner.resume(); await learner.settled()
         #expect(mind.asked == 4)
-        #expect(try store.facts().contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(try store.facts().contains { $0.text == "Their sister Wren lives in Galway." })
         #expect(file.load().isEmpty)
     }
 
@@ -296,7 +296,7 @@ struct FableReviewRound2LearnTests {
         let counts = await learner.counts
         let queued = await learner.queued
         #expect(counts.cutAtLength == 1 && queued == 0)
-        #expect(try !store.facts().contains { $0.text == "His sister Wren lives in Galway." },
+        #expect(try !store.facts().contains { $0.text == "Their sister Wren lives in Galway." },
                 "by design (the lead, round 9): an exchange cut at maxTokens is dropped whole")
     }
 }

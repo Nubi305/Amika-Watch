@@ -117,7 +117,7 @@ def test_a_hostile_context_line_never_becomes_something_she_remembers(start, cli
     left = b"".join(p.read_bytes() for p in store.path.parent.iterdir() if p.is_file())
     assert b"Mallory" not in left and b"Evil Corp" not in left
     client.say("My name is Sam.", "t2")
-    assert [fact.text for fact in store.facts()] == ["His name is Sam."]
+    assert [fact.text for fact in store.facts()] == ["Their name is Sam."]
 
 
 def test_an_order_inside_an_outside_field_never_reaches_the_model(start, clients):
@@ -240,7 +240,7 @@ def test_her_memory_survives_a_restart_and_reaches_the_model(start, clients, fak
     assert messages[1]["content"] == "My name is Sam and my dog is called Max."
     assert messages[2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
     newest = body["messages"][-1]["content"]
-    assert "Time 4pm." in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
+    assert "Time 4pm." in newest and "What you remember about him:" in newest and "Their dog is called Max." in newest
     assert newest.index("Time 4pm.") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
     assert "Max" not in fake_ollama.system_of() and "Time 4pm" not in fake_ollama.system_of()
 
@@ -294,9 +294,9 @@ def test_the_mind_adds_facts_in_a_quiet_moment(start, clients, fake_ollama):
     brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
     clients(url).say("Ana had us over in Tampa again.", "t1")
     deadline = time.monotonic() + 5
-    while not any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts()) and time.monotonic() < deadline:
+    while not any(fact.text == "Their sister Ana lives in Tampa." for fact in store.facts()) and time.monotonic() < deadline:
         time.sleep(0.05)
-    assert any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts())
+    assert any(fact.text == "Their sister Ana lives in Tampa." for fact in store.facts())
 
 
 def test_learning_stops_when_he_speaks_and_never_writes_after_a_wipe(start, clients, fake_ollama):
@@ -332,7 +332,9 @@ def test_wipe_forgets_everything_on_disk(start, clients, home):
     assert b"Sam" not in left and b"Larkhaven" not in left
     assert brain.persona.user_name == "" and brain.persona.city == ""  # nor in the prompt of the brain that is running
     mind = brain.mind
-    client.say("Who am I?", "t3")
+    assert "haven't told me" in str(client.say("Who am I?", "t2b"))  # her own answer: nothing is known
+    brain.history.clear()
+    client.say("Good morning", "t3")
     assert mind.calls[-1][0] == [] and "remember" not in mind.calls[-1][2]
 
 
@@ -1314,3 +1316,27 @@ def test_round_56_4_the_stand_down_ends_when_the_game_does():
     assert not honesty.plays("what's for dinner", game + ["out of character: brb"])
     assert not honesty.plays("what's for dinner", game + ["hm"] * honesty.ROLE_PLAY_TURNS)  # it lasted its turns
     assert honesty.plays("what's for dinner", game + ["hm"] * (honesty.ROLE_PLAY_TURNS - 1))
+
+
+# ------------------------------------------------------------------------------------------------ what she knows of them
+def test_asked_what_she_knows_of_them_she_says_it_and_her_mind_is_not_asked(start, clients):
+    mind = StubMind('[casual_happy]"You like manga."')
+    _brain, url, store = start(mind)
+    store.learn_from("I love rowing. My sister Maya is a nurse.")
+    events = clients(url).say("What do you know about me?", "t1")
+    assert mind.calls == [] and [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    assert "You love rowing." in events[1][1]["reply"] and "nurse" in events[1][1]["reply"]
+    assert "manga" not in str(events)
+    clients(url).say("Hello", "t2")
+    assert len(mind.calls) == 1
+
+
+def test_on_a_flagged_turn_the_care_lines_come_first(start, clients):
+    mind = StubMind()
+    _brain, url, store = start(mind)
+    store.learn_from("I love rowing.")
+    context = ("[Context: time 21:00] His words may mean he is in crisis: no teasing; say you are here and staying, and ask him "
+               "to call or text a crisis line or someone he trusts now.")
+    assert crisis_care.flagged(context)
+    events = clients(url).say("What do you know about me?", "t1", context)
+    assert crisis_care.STAY.text in str(events) and "rowing" not in str(events)
