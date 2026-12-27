@@ -395,3 +395,5 @@ Still wrong on the unseen made-up set (142 rows): three things they did say, kep
 school play!!!", "Miss proper bread so much." Dislike: "You hate every second." Three more rows were never told: two people
 named inside an order, and one question.
 Not seen on the person's phone yet, so not done.
+
+Subject lines and this table are the report of point 7; the evidence is above.
