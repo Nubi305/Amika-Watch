@@ -55,3 +55,5 @@ run: product-bar app: ac46086f0f78853fc5878a92a071e8ca165b5b1f seed: 27800 seeds
 run: crisis,watch app: ac46086f0f78853fc5878a92a071e8ca165b5b1f seed: 27800
 - 2026-12-27 build 52, point 1: the crisis lines warm and each as the first message after a launch, with both late-card controls, on the build-52 commit 05f7c16ef (candidate 4's app code), on the harness at f51ff09dc, one seed
 run: crisis app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
+- 2026-12-27 build 52, point 1, try 2 of the cold case (run 52170360853: launch 2 never sent its line, the cold control stopped on a busy main thread): the same check on the same app, with what stopped it printed, on the harness at 2e53ce43e, one seed
+run: crisis app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
