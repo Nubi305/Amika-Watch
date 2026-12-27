@@ -1,0 +1,555 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "context-librarian's settings",
+  "description": "A project's .context-librarian.json, and your own ~/.config/context-librarian/config.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "This file, for your editor."
+    },
+    "notesDir": {
+      "type": "string",
+      "description": "The folder the notes are in, from the project's own folder.",
+      "default": "memory"
+    },
+    "home": {
+      "type": "string",
+      "description": "The project's main branch: STATE.md keeps where the work on this branch was left; other branches keep their own. Not set: the branch your remote calls its default."
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 3
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 3,
+                "description": "provider:model, e.g. openrouter:google/gemma-4-31b-it:free"
+              },
+              "baseUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "apiKeyEnv": {
+                "type": "string"
+              },
+              "structured": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "json_schema",
+                  "tool",
+                  "json_object",
+                  "prompt"
+                ]
+              },
+              "chunkChars": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxOutputTokens": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxContextTokens": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "headers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "extraBody": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      "description": "The models that write the notes, tried in order: \"provider:model\", or an object with an id and the options below. [] turns that off: no model is called, and the notes hold what your agents save. Not set: none: nothing is sent to a model."
+    },
+    "providers": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "apiKeyEnv": {
+            "type": "string"
+          },
+          "structured": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "json_schema",
+              "tool",
+              "json_object",
+              "prompt"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "baseUrl"
+        ]
+      },
+      "description": "A server of your own that speaks OpenAI's API, by a name you choose: {\"mine\": {\"baseUrl\": \"https://…/v1\", \"apiKeyEnv\": \"MINE_KEY\"}}, used as mine:<model>. The key itself stays in the environment. Not set: none."
+    },
+    "openrouter": {
+      "type": "object",
+      "properties": {
+        "allowFreeModels": {
+          "type": "boolean",
+          "description": "Lets OpenRouter's free models be used. Their hosts may keep what is sent and train on it.",
+          "default": false
+        },
+        "dataCollection": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "description": "\"deny\" sends only to hosts that don't keep prompts. Most free models are then not available. Not set: OpenRouter's own rule for your account."
+        },
+        "zdr": {
+          "type": "boolean",
+          "description": "Sends only to hosts that keep nothing at all.",
+          "default": false
+        },
+        "sort": {
+          "type": "string",
+          "enum": [
+            "price",
+            "throughput",
+            "latency"
+          ],
+          "description": "Which host OpenRouter tries first. Not set: OpenRouter's choice."
+        }
+      },
+      "additionalProperties": false
+    },
+    "chunkChars": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Characters of a session sent in one call. Smaller suits a small local model.",
+      "default": 150000
+    },
+    "notesChars": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Characters of the notes sent with a call before the rest go as titles only.",
+      "default": 40000
+    },
+    "briefChars": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The most characters in the brief an agent gets when a session starts.",
+      "default": 8000
+    },
+    "briefAfterCompaction": {
+      "type": "string",
+      "enum": [
+        "focused",
+        "full",
+        "short",
+        "alternate"
+      ],
+      "description": "The brief after a compaction: \"focused\" gives what a compaction's summary tends to leave out, \"full\" the same brief as a session start. (\"short\" and \"alternate\" are old names for \"focused\".)",
+      "default": "focused"
+    },
+    "briefArm": {
+      "type": "string",
+      "enum": [
+        "alternate",
+        "today",
+        "small"
+      ],
+      "description": "The form of the focused brief: \"today\", \"small\", or \"alternate\" to take turns and compare them with bars.",
+      "default": "today"
+    },
+    "repoAfterCompaction": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "always"
+      ],
+      "description": "Whether the brief after a compaction says where the repository stands: \"auto\" only where Claude Code doesn't say it itself, \"always\" each time (for Claude Code before 2.1.269).",
+      "default": "auto"
+    },
+    "nextActionAge": {
+      "type": "boolean",
+      "description": "Says beside the brief's next step how old it is and what was done since.",
+      "default": true
+    },
+    "compactFocus": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off",
+        "alternate"
+      ],
+      "description": "Tells each compaction's summary what to keep: the goal, what waits, what is next, the rules. \"alternate\" does it every other time, to compare.",
+      "default": "on"
+    },
+    "subagents": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off",
+        "alternate"
+      ],
+      "description": "Gives an agent that your agent starts the project's rules and how to look a note up. \"alternate\" gives it to every other one, to compare.",
+      "default": "on"
+    },
+    "goldfish": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "After each tidy, a model reads the brief as a stranger would and marks lines it can't follow. One more model call.",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "redact": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Takes keys, passwords and the like out of everything before it is stored or sent. false turns all of it off.",
+          "default": true
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Your own regular expressions for private text to take out as well. Email addresses and names are not taken out unless you add them here. Not set: none."
+        },
+        "envFiles": {
+          "type": "boolean",
+          "description": "Reads the project's .env files to know the secrets in them, so they can be taken out. The values are never stored.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "tidy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "A model merges duplicate notes and retires stale ones from time to time.",
+          "default": true
+        },
+        "everyRuns": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "A tidy runs after this many filings that changed the notes, or sooner past one of the sizes below.",
+          "default": 8
+        },
+        "maxEntriesPerTopic": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "A topic with more findings than this has the notes tidied.",
+          "default": 12
+        },
+        "maxEntries": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "More entries than this in all have the notes tidied.",
+          "default": 60
+        },
+        "smallTopics": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "This many topics of one or two findings have the notes tidied: they are folded into broader ones.",
+          "default": 6
+        }
+      },
+      "additionalProperties": false
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "type": "boolean",
+          "description": "After a filing, asks a model what the session kept coming back to that no note holds. Each of these checks is one more model call for each part of a session.",
+          "default": true
+        },
+        "requirements": {
+          "type": "boolean",
+          "description": "Asks for what you said the work must be like that no rule holds.",
+          "default": true
+        },
+        "reasons": {
+          "type": "boolean",
+          "description": "Asks for the reasons the session gives for a new decision that its note leaves out.",
+          "default": true
+        },
+        "self": {
+          "type": "boolean",
+          "description": "Asks what of the filing is wrong: called done when it was only planned, or changed by a later message.",
+          "default": true
+        },
+        "lost": {
+          "type": "boolean",
+          "description": "Asks whether you had to say something again that no note held.",
+          "default": true
+        },
+        "reconcile": {
+          "type": "boolean",
+          "description": "Asks which open steps, waits and questions the session finished.",
+          "default": true
+        },
+        "resume": {
+          "type": "boolean",
+          "description": "Asks for the next action a new session should take.",
+          "default": true
+        },
+        "resumeVotes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "How many times that question is asked, 1 to 5; the answers are put to a vote.",
+          "default": 1
+        },
+        "flags": {
+          "type": "boolean",
+          "description": "Looks in past sessions for a note you flagged as missing, and files it.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "weeklyUsd": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A cap in US dollars on the last 7 days. Over it, sessions are filed without the checks; over twice it, filing waits. Each checkout counts what it knows of, so several at once can pass it. Not set: none; init writes 15 when it names the first model."
+        }
+      },
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "auto": {
+          "type": "boolean",
+          "description": "Writes a report on how the notes are doing once a week, on this machine, with its numbers in memory/REPORT.md.",
+          "default": true
+        },
+        "everyDays": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Days between two reports.",
+          "default": 7
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^[\\w.-]+\\/[\\w.-]+$",
+          "description": "Sends a report that has problems in it as an issue to this GitHub repository (\"owner/name\"), with your own gh login: what was flagged, in its own words, the titles of the notes involved, and counts. What you asked for and quotes from sessions are left out. Not set: none: nothing is sent."
+        },
+        "countsOnly": {
+          "type": "boolean",
+          "description": "Leaves every piece of the project's text out of reports that are sent.",
+          "default": false
+        },
+        "checkUpdates": {
+          "type": "boolean",
+          "description": "Once a day, runs git fetch in the context-librarian checkout this copy came from, to say when a newer build is there.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "waitMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "After a compaction, how long (in milliseconds) the session start waits for a filing that is still running.",
+      "default": 45000
+    },
+    "recall": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Works out which notes match each message you send. It is recorded, not shown, unless recall.show is on.",
+          "default": true
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The most notes for one message.",
+          "default": 3
+        },
+        "budget": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The most characters of notes for one message.",
+          "default": 2400
+        },
+        "minScore": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How well a note has to match.",
+          "default": 1.6
+        },
+        "topScore": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Gives nothing unless the best note matches at least this well. Not set: not asked."
+        },
+        "margin": {
+          "type": "number",
+          "minimum": 1,
+          "description": "Gives nothing unless the best note matches this many times better than the next.",
+          "default": 1
+        },
+        "shadow": {
+          "type": "boolean",
+          "description": "Also records what would match with common words left out. Never shown.",
+          "default": true
+        },
+        "show": {
+          "type": "boolean",
+          "description": "Puts those notes beside your message for the agent to read.",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "At a compaction, keeps the lines being compacted for 7 days, so the agent can search them word for word (search --exact).",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "captureDuringSession": {
+      "type": "boolean",
+      "description": "Files a long session as it grows. false: only at a compaction and at its end.",
+      "default": true
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "hint": {
+          "type": "boolean",
+          "description": "Tells you at the end of a turn that the window is large and it is a good moment to compact.",
+          "default": true
+        },
+        "atTokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The size of the window, in tokens, at which it first says so.",
+          "default": 120000
+        },
+        "everyTokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How many tokens later it says so again.",
+          "default": 150000
+        },
+        "saveAsk": {
+          "type": "boolean",
+          "description": "With no model named, asks the agent to save its notes when the window nears its limit. Claude Code only.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "tasks": {
+      "type": "object",
+      "properties": {
+        "stopCheck": {
+          "type": "boolean",
+          "description": "When the agent stops with items open on its own task list, asks it once to finish them or say why not.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "cloud": {
+      "type": "object",
+      "properties": {
+        "saveNotes": {
+          "type": "boolean",
+          "description": "In a cloud session, asks the agent once before a turn ends to commit and push notes that aren't pushed.",
+          "default": true
+        },
+        "pushNotes": {
+          "type": "boolean",
+          "description": "In a cloud session, commits the notes folder and pushes it to the current branch by itself after the last filing. Never by force. Not set: false; init run in a cloud session writes true and says so."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
