@@ -98,6 +98,17 @@
           }
         ]
       }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code post-tool-batch",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   },
   "autoCompactWindow": 400000
