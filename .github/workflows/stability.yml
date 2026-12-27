@@ -414,6 +414,10 @@ jobs:
         timeout-minutes: 120
         continue-on-error: true
         run: |
+          # The app's own freeze log, launch by launch: a line that was never sent may be a main thread that stopped (run 52170360853).
+          python3 .github/scripts/storm_hangs.py watch --data "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data" --seen build/crisis-hangs.json &
+          HANGS=$!
+          trap 'kill "$HANGS" 2>/dev/null; python3 .github/scripts/storm_hangs.py each --seen build/crisis-hangs.json' EXIT
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           .github/scripts/storm_case.sh crisis 3600 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard

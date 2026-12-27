@@ -723,3 +723,13 @@ So the app's own log can tell card first from same look: `card-up` before the tu
 `storm_stages.py` with `--cards` prints this as `STORM-CARDORDER` lines, with her mind's state at Send; `storm_bar.py` notes them and never judges them.
 
 <!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83838 Cold crisis case, run 52170360853: 4 of 5 launches showed the card in time; launch 2 never sent its line; cold control e
+Stability run `52170360853` (crisis, app `05f7c16ef`, seed 27800, harness `f51ff09dc`, tested on a simulator).
+- `BAR-crisis-cold` FAIL. Launches 1, 3, 4, 5: card 729, 1057, 641, 1446 ms after Send, before her first word each time; her mind `ready` at Send. Launch 2: `no-send` after 600 s; the app logged no turn from 08:44:33 to its end at 08:54. The log did not say which control was missing.
+- The cold late-card control ended before Send with `Unable to perform work on main run loop, process main thread busy for 30.0s`, so the cold guard has NOT been shown to bite on a Mac.
+- Warm: 5 of 5, median 595 ms, worst 993 ms. Warm late-card control bit (10960 ms). 0 crash reports.
+Possible cause, not proved: in the lead's run `52167953688` on the same app the freeze log has a 29156 ms main-thread stop in AmikaFloat's tick, in FloatRenderer's pixelBuffer, in CoreGraphics ripc_DrawImage, waiting in RenderBox (names demangled from the log), 38.3 s after launch.
+Second try prints `STORM-STUCK` (which control, what lay over it) and `STORM-HANGS` (each launch's stops of 2 s or more).
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->

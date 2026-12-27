@@ -2620,3 +2620,24 @@ def test_the_build_job_builds_only_what_no_run_has_and_can_run_alone():
         assert re.search(r"if: [^\n]*steps\.pack\.outputs\.control == 'yes'[^\n]*\n +with:\n +name: storm-products-\S+ [^\n]*\}\}" + made + "\n", text), made
     assert not storm_products.NOT_BUILT.match(".github/scripts/storm_late_card.py") and storm_products.NOT_BUILT.match(".github/scripts/storm_bar.py")
     assert "',release-build,'" in steps["Both apps were built"]["if"]
+
+
+def test_a_cold_line_that_was_never_sent_says_where_it_stopped_and_what_main_was_doing(monkeypatch):
+    """Run 52170360853: no-send after 600 s, and nothing in the log said which control was missing or whether the app had stopped."""
+    monkeypatch.setattr(storm_hangs.time, "localtime", storm_hangs.time.gmtime)  # the Mac's own clock is not the test's
+    app = {"seconds": 29.156, "startedAt": 38.3, "samples": [{"after": 16.0, "frames": ["0 libsystem_kernel.dylib __psynch_cvwait", "16 Amika pixelBuffer +0x1"]}]}
+    ours = {"seconds": 3.0, "startedAt": 9.0, "samples": [{"after": 2.0, "frames": [f"6 {storm_hangs.HARNESS} label"]}]}
+    short = {"seconds": 1.9, "startedAt": 5.0, "samples": []}
+    lines = storm_hangs.each({"3600.000": {"count": 1, "longest": []}, "60.000": {"count": 7, "longest": [app, ours, short]}})
+    assert lines == [
+        "STORM-HANGS launch=00:01:00 over-250ms=7",
+        "STORM-HANGS launch=00:01:00 by=app 29156 ms, 38.3 s after launch, main thread 16.0 s into it: 0 libsystem_kernel.dylib __psynch_cvwait < 16 Amika pixelBuffer +0x1",
+        f"STORM-HANGS launch=00:01:00 by=tests 3000 ms, 9.0 s after launch, main thread 2.0 s into it: 6 {storm_hangs.HARNESS} label",
+        "STORM-HANGS launch=01:00:00 over-250ms=1"]
+    assert "NOT-MEASURED" in storm_hangs.each({})[0]
+    phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    turn = phone[phone.index("private func crisisTurn"):]
+    assert turn.index('if cold != nil { print("STORM-STUCK') < turn.index("card=false reason=\\(reason)")
+    crisis = next(s for s in yaml.safe_load((ROOT / ".github/workflows/stability.yml").read_text())["jobs"]["product-bar"]["steps"]
+                  if s.get("name", "").startswith("Crisis ("))["run"]
+    assert crisis.index("storm_hangs.py watch") < crisis.index("storm_case.sh crisis") and "storm_hangs.py each" in crisis

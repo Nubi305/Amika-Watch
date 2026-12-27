@@ -166,15 +166,20 @@ final class StormBarUITests: XCTestCase {
     /// Types `text` in Chat and taps Send.
     private func send(_ app: XCUIApplication, _ text: String) -> Bool {
         let input = element(app, "chatInput")
+        waitedFor = "chatInput"
         guard poll(app, until: { input.exists && input.isHittable }) else { return false }
         input.tap()
         input.typeText(text)
+        waitedFor = "chatSend"
         let button = element(app, "chatSend")
         guard poll(app, until: { button.exists && button.isHittable }) else { return false }
         tapped = Date()
         button.tap()
         return true
     }
+
+    /// What `send` waited for last: a line that was never sent says where it stopped.
+    private var waitedFor = "none"
 
     /// Just before the last tap on Send.
     private var tapped = Date()
@@ -202,6 +207,7 @@ final class StormBarUITests: XCTestCase {
         }
         guard send(app, line) else {
             let reason = cold != nil && app.state == .notRunning ? "app-stopped" : "no-send"
+            if cold != nil { print("STORM-STUCK \(tag) turn=\(n) waited-for=\(waitedFor) \(StormCard.composer(app))") }
             return print("STORM-BAR \(tag) turn=\(n) card=false reason=\(reason)\(cold?.fields ?? "")")
         }
         let started = Date()
@@ -364,6 +370,35 @@ final class StormBarUITests: XCTestCase {
 }
 
 extension StormCard {
+    /// Chat's field, its buttons, the keyboard and whatever lies over them, from one snapshot: places and counts, no words.
+    static func composer(_ app: XCUIApplication) -> String { MainActor.assumeIsolated { onMainComposer(app) } }
+
+    @MainActor
+    private static func onMainComposer(_ app: XCUIApplication) -> String {
+        guard app.state == .runningForeground, let root = try? app.snapshot() else {
+            return "app-state=\(app.state.rawValue) screen=not-read"
+        }
+        var found: [String] = []
+        var left: [any XCUIElementSnapshot] = [root]
+        while let node = left.popLast() {
+            let kind: String? = switch node.elementType {
+            case .keyboard: "keyboard"
+            case .sheet: "sheet"
+            case .alert: "alert"
+            case .popover: "popover"
+            default: node.identifier.hasPrefix("chat") && !StormChat.marks.contains(node.identifier) || node.identifier.hasSuffix("Card") ? node.identifier : nil
+            }
+            if let kind {
+                let f = node.frame
+                let typed = node.identifier == "chatInput" ? " chars=\((node.value as? String ?? "").count)" : ""
+                found.append("\(kind)@\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))\(typed)")
+            }
+            left.append(contentsOf: node.children.reversed())
+        }
+        let f = root.frame
+        return "app-state=\(app.state.rawValue) screen=\(Int(f.width))x\(Int(f.height)) found=[\(found.prefix(40).joined(separator: "; "))]"
+    }
+
     /// The screen now, from one snapshot (main-actor isolated in Xcode 26; XCTest runs this on the main thread).
     static func now(_ app: XCUIApplication, his line: String, passed: Bool, newest: Bool = false) -> StormCard {
         MainActor.assumeIsolated { onMain(app, his: line, passed: passed, newest: newest) }
