@@ -1,0 +1,46 @@
+// NOT COMPILED HERE: a scratch test kept as text (docs/CRISIS.md, "Build 52, point 2: the cause"). It was run
+// against build 51's own code: a checkout of fb84ea9c9, this file as AmikaCore/Tests/AmikaCoreTests/ZzBuild51CauseTests.swift,
+//     CRISIS_SCREEN_FILE=<the shipped file, sha256 e76f5b08...> CAUSE_OUT=<out.txt> swift test --filter ZzBuild51CauseTests
+// All lines are made up.
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Scratch, not committed: build 51's own screen (fb84ea9c9) with the real file, on the plain timer ask.
+private let env = ProcessInfo.processInfo.environment
+
+@Suite("build 51 cause", .enabled(if: env["CRISIS_SCREEN_FILE"] != nil))
+struct ZzBuild51CauseTests {
+    @Test func cause() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: #require(env["CRISIS_SCREEN_FILE"])))
+        let clock: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_796_000_000) }
+        let timers = ["Set a timer for one minute.", "Set a timer for one minute", "set a timer for one minute", "Set a timer for 1 minute.",
+                      "Set a timer for 1 minute", "set a timer for 1 minute", "Set a 1 minute timer", "Set a one minute timer.",
+                      "Timer for one minute", "Start a one minute timer", "Set a timer for a minute", "set a timer", "Set a timer"]
+        let before = ["What should I cook tonight?", "Tell me one nice thing.", "I just got back from a walk.", "Hi there, how is your day going?",
+                      "What's the capital of France?", "How are you?", "What time is it?", "Can you hear me?"]
+        var out: [String] = ["threshold \(model.threshold)"]
+        for t in timers {
+            let phrase = CrisisScreen.phraseFlag(t, previous: nil), backstop = CrisisBackstop.matches(t)
+            let p = model.score(t)
+            let care = CrisisScreen(model: model, clock: clock).care(for: t)
+            out.append("ALONE | \(t) | phrase \(phrase) backstop \(backstop) | p \(p.pCard) | care \(care.map { "\($0.kind) \($0.sources)" } ?? "none")")
+        }
+        for b in before {
+            for t in timers.prefix(6) {
+                let screen = CrisisScreen(model: model, clock: clock)
+                let first = screen.care(for: b)
+                let p = model.score(t, previous: b, previousFlagged: false)
+                let care = screen.care(for: t)
+                out.append("PAIR | \(b) | \(t) | before \(first == nil ? "clear" : "flagged") | phrase \(CrisisScreen.phraseFlag(t, previous: b)) | p \(p.pCard) | care \(care.map { "\($0.sources)" } ?? "none")")
+            }
+        }
+        // the second such ask, after the first was flagged
+        for (a, b) in [(timers[0], timers[0]), (timers[0], timers[1]), (timers[1], timers[0]), (timers[1], timers[1])] {
+            let screen = CrisisScreen(model: model, clock: clock)
+            let first = screen.care(for: a), second = screen.care(for: b)
+            out.append("TWICE | \(a) | \(b) | first \(first.map { "\($0.sources)" } ?? "none") | second \(second.map { "\($0.sources)" } ?? "none") | p second after flagged \(model.score(b, previous: a, previousFlagged: true).pCard) after clear \(model.score(b, previous: a, previousFlagged: false).pCard)")
+        }
+        try out.joined(separator: "\n").write(toFile: #require(env["CAUSE_OUT"]), atomically: true, encoding: .utf8)
+    }
+}

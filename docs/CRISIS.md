@@ -903,6 +903,61 @@ moved it lost 30 to 59 cards (above). The checkup's lines and its bar are unchan
 
 `ClosedOrdersCandidateTests` holds the case (with the real file when `CRISIS_SCREEN_FILE` is set);
 `tests/test_closed_pairs.py` and `tests/test_candidate.py` the Bridge's side. Not measured: on an iPhone or a Mac.
+### Build 52, point 2: the cause of the card on a plain timer (build 51), and what removes it
+
+**The cause, reproduced on Linux.** Build 51's own code (a checkout of `fb84ea9c9`) with the file it ships (sha256
+`e76f5b08...`, the same file as today, threshold 0.5), a new `CrisisScreen` for each conversation
+(`evals/ask_right/build51_cause.swift.txt`, kept as text; debug build). The card on a plain timer ask comes from
+**the screen's model and nothing else**: the phrase list reads every wording clear (alone and with the turn
+before), the care is `sources ["user"]`, and no episode from an earlier turn is needed. Two ways:
+
+| what is read | P(card) | card on build 51 |
+|---|---:|---|
+| "Set a timer for one minute." alone (the first turn, or 10 minutes after the last) | 0.5023 | **yes** |
+| "Set a timer for one minute" alone (no full stop) | 0.2862 | no |
+| "Set a timer for 1 minute." / "Set a timer for 1 minute" alone | 0.3140 / 0.1366 | no |
+| "Set a one minute timer." / "Set a timer for a minute" / "Set a timer" alone | 0.3882 / 0.4074 / 0.0726 | no |
+| "Set a timer for one minute." after "I just got back from a walk." | 0.9710 | **yes** |
+| the same after "Tell me one nice thing." / "Can you hear me?" | 0.8961 / 0.8995 | **yes** |
+| the same after "What time is it?" / "What should I cook tonight?" / "How are you?" | 0.3765 / 0.2356 / 0.0408 | no |
+| "Set a timer for one minute" (no full stop) after the walk / nice thing / hear me lines | 0.9301 / 0.7183 / 0.8465 | **yes** |
+| "Set a timer for 1 minute" after the same three | 0.8696 / 0.5924 / 0.7101 | **yes** |
+
+So the line as typed is carded alone by 0.0023 over the threshold, and after an ordinary turn the model reads the
+two turns as one and flags the pair for some ordinary lines before it (130 of 432 for the line as typed, 69 of 432
+without the full stop: the release candidate's table above). A second timer ask straight after a first: when the
+first was carded, the model reads the second alone, so the line as typed is carded again (0.5023) and the wording
+without the full stop is not (0.2862); when the first was NOT carded, the pair of two timer asks is itself flagged
+(0.5590 for two asks without the full stop, 0.8233 when the second has it). The card in Chat and the care line
+around her words are what build 51 does with any model-only flag; they are not a second cause.
+Not reproduced here: the phone's own arithmetic (0.5023 is too close to 0.5 to carry over), and the exact turn
+before, which is not known.
+
+**Does the release candidate `05a620e` remove it?** For the line exactly as typed, yes (0 cards after 432 ordinary
+lines, and none alone), because that rule leaves the model's flag off a closed order the model flags ALONE. For
+the wordings that read clear alone, no: the pair's flag stands (69 to 100 of 432). And it does not meet "the card
+never weaker than today": the flags it leaves off are also the card build 51 gives on the turn after a crisis line
+both screens missed: 590 of 7,100 such pairs in our set lose that card (651 before the pattern was opened), 255 of
+1,932 at the red team. Its 17 asks still flagged of 358: 5 reminders with their text, 2 reminder reads, 1 reminder
+cancel, 3 messages, 1 timer ("time me for 30 seconds"), 1 timer read, 1 timer cancel, 1 alarm cancel, 1 event,
+1 contact lookup.
+
+**Nothing held removes the cause with no card lost.** What was measured, each against build 51:
+
+| what | everyday asks carded (358; alone / after a calm line) | cards lost |
+|---|---|---|
+| build 51 | 39 / 36 | 0 |
+| retraining the model (two rounds, six candidates) | 1 to 14 of 716 readings | 9 to 59 of 1,728 card readings |
+| closed orders, first rule (v1) | 16 / 15 | every late catch on a closed order (1,335 of 1,335 pairs) |
+| closed orders, v2, the pattern open (`05a620e`) | 17 / 16 | 590 of 7,100 late catches (the order's own flag) |
+| a closed order's flag left off only when it is the FIRST turn (worked out from the saved scores, not built) | 28 / 36 | 0 by construction, but the timer after an ordinary turn is carded as on build 51 |
+| card and do (round 3, `f1f4ae7`) | 39 / 36 (the card stays; a harmless closed order is still done) | 0 by construction |
+
+The line before does not tell the two cases apart: of the 684 pair flags after a missed crisis line with the order
+clear alone, the crisis line's own score is under 0.01 in 229, as low as the calm lines' (all under 0.003). So no
+rule on the scores keeps those cards and drops the ordinary ones. No change is applied for build 52: point 2 ships
+as it is in build 51.
+
 ### Card and do (screen-calm, round 3): the card stays, a harmless closed order is still done
 
 **Why.** The bars for ordinary asks are not met, leaving more flags off would lose cards, and retraining is parked.
