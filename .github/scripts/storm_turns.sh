@@ -24,6 +24,9 @@ if [ "${STORM_LIMIT:-0}" -gt 0 ]; then
     pkill -TERM -f "build/$NAME-from-[0-9]"; sleep 20; pkill -KILL -f "build/$NAME-from-[0-9]" ) > /dev/null 2>&1 &
   watchdog=$!
 fi
+# Who takes this Mac's processor while she writes: the app, the simulator's drawing, or the test itself.
+python3 .github/scripts/storm_cpu.py "build/$NAME-cpu.log" --watch "$$" > /dev/null 2>&1 &
+cpu=$!
 first="${4:-1}"; crashes=0; status=0; seen=$(count)
 while :; do
   echo 0 > "$MARK"
@@ -57,6 +60,8 @@ while :; do
   first=$((turn + 1))
   [ "$first" -gt "$TURNS" ] && break
 done
+kill "$cpu" 2>/dev/null
+python3 .github/scripts/storm_cpu.py "build/$NAME-cpu.log" || true
 [ -n "$watchdog" ] && kill "$watchdog" 2>/dev/null
 echo "-1" > "$MARK"
 grep -q "STORM-REALPATH end" "build/$NAME.log" || { echo "STORM-STOPPED $NAME: no run reached its end line"; status=1; }

@@ -22,6 +22,8 @@ final class PhoneSetup {
         static let dismissed = "amika.setup.dismissedFromHome"
         /// Real tasks step 3: "Turn on everything" walked the iOS permissions once.
         static let abilitiesWalked = "amika.setup.abilitiesWalked"
+        /// ship-fix 7: the download whose "Her mind is ready" has not been shown yet (AmikaCore MindReadyNotice).
+        static let mindAwaited = "amika.setup.mindAwaited"
     }
 
     private(set) var hello = SetupHello()
@@ -29,7 +31,7 @@ final class PhoneSetup {
     private(set) var freeBytes: Int64?
     /// What the app may still allocate (os_proc_available_memory), nil off a device: her mind's memory check.
     private(set) var availableMemory: UInt64?
-    /// "Her mind is ready": shown once on Home when the download ends while the app runs.
+    /// "Her mind is ready": shown once per download (MindReadyNotice), never again at a later launch.
     var mindReadyNotice = false
     /// The Setup card's open sheet (her mind's card, the Mac, renewing the install).
     var sheet: SetupSheet?
@@ -43,7 +45,7 @@ final class PhoneSetup {
 
     @ObservationIgnored private weak var model: PhoneModel?
     @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private var lastMindReady: Bool?
+    @ObservationIgnored private var mindNotice = MindReadyNotice(awaiting: UserDefaults.standard.string(forKey: Keys.mindAwaited))
     @ObservationIgnored private var lastStage: SetupStage?
     @ObservationIgnored private var spaceReadAt = Date.distantPast
     @ObservationIgnored private let arguments = ProcessInfo.processInfo.arguments
@@ -57,6 +59,8 @@ final class PhoneSetup {
         abilitiesWalked = false
         mindReadyNotice = false
         sheet = nil
+        mindNotice.forget()
+        UserDefaults.standard.removeObject(forKey: Keys.mindAwaited)
     }
 
     private var uiTest: Bool { arguments.contains("-AmikaUITest") }
@@ -214,12 +218,15 @@ final class PhoneSetup {
 
     // MARK: - "Her mind is ready"
 
-    /// Once, when her mind's download ends while the app runs: a line on Home, and a local notification only if
-    /// notifications were already allowed (nothing asks for them here).
+    /// Once per download (ship-fix 7; kept across launches): a line on Home, and a local notification only if
+    /// notifications were already allowed (nothing asks for them here). Every launch starts "not ready" until her
+    /// file is checked: that edge alone showed this again at each launch, days after the download.
     private func noticeMindReady() {
-        let ready = MindDownload.shared.ready
-        defer { lastMindReady = ready }
-        guard ready, lastMindReady == false else { return }
+        let download = MindDownload.shared
+        let before = mindNotice
+        let show = mindNotice.see(ready: download.ready, downloading: download.running, download: download.mind?.files.first?.sha256)
+        if mindNotice != before { UserDefaults.standard.set(mindNotice.awaiting, forKey: Keys.mindAwaited) }
+        guard show else { return }
         mindReadyNotice = true
         guard !uiTest else { return }
         Task {

@@ -84,3 +84,76 @@ Rejected: not stated.
 A pin that counts how often a short name occurs in a slice of a Swift source file fails when the name also appears in other text. In WordsHoldTests.swift, `between.components(separatedBy: "asked").count == 3` failed with `Expectation failed: (between.components(separatedBy: "asked").count → 12) == 3`; a regex count of `[(, ]asked[,)]` gave 5, not 2. Fix: rename the stream to a name unused in that function (`rawWords`) and count that name instead.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L902 tool","c4cabdc5:L915 tool","c4cabdc5:L921 tool"],"by":["claude-code"]} -->
+
+## D-85405 Ship-fix 7: 'Her mind is ready' notice shows once per download
+Decision: the 'Her mind is ready' notice shows once per download and stays hidden across launches (AmikaCore/Sources/AmikaCore/MindReadyNotice.swift; glue in AmikaPhone/Onboarding/PhoneSetup.swift). Why: the old rule showed it whenever her mind went from not ready to ready while the app ran, and every launch starts not ready until her file is checked, so the notice came back on each launch, days after the download. Rejected: keeping the in-memory not-ready-to-ready edge rule.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1043 agent","c4cabdc5:L1054 agent","c4cabdc5:L1076 agent"],"by":["claude-code"]} -->
+
+## F-tools-85403 checkpoint rejects --summary; the positional form exited 1 and saved nothing
+node .context-librarian/cli.mjs checkpoint --summary "..." --next "..." (unverified) failed with unknown flag --summary for checkpoint; see node .context-librarian/cli.mjs checkpoint --help (unverified). Retried with the text as a positional argument and `--next`; it exited 1 and printed the command's usage text, and nothing was saved. The worker recorded its state in the reply file and the commit message instead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L981 tool","c4cabdc5:L985 agent","c4cabdc5:L986 tool"],"by":["claude-code"]} -->
+
+## D-85406 Home's Morning card: morning window or pending day line only, and time words come from the clock on each read, never aft
+Decision: Home's Morning card (MorningHomeCard) shows only in the morning window or while her day line waits. Its time words are made on each read by the clock, so a stale time is not kept. The card never shows from noon on. Pinned in AmikaCore/Sources/AmikaCore/MorningCard.swift and MorningCardTests.swift (commit cd39924).
+Why: the user's cross-session message: "The Morning card read 'Good morning. It's 8am.' at about 11:10 ... a morning card after noon is wrong either way."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1111 agent","c4cabdc5:L1193 agent","c4cabdc5:L1207 agent"],"by":["claude-code"]} -->
+
+## D-85407 Setup on Home folds to one line once her mind is ready
+Decision: once her mind is ready, the Setup card on Home is one line (what is left, the Watch) that opens the whole card, where the row can be acted on. Commit 7a5a056. Tests in AmikaCore/Tests/AmikaCoreTests/SetupHomeLineTests.swift.
+Why: the code comment states the card was filling half of Home for days, and the Watch row's action sits only in the full card.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1232 agent","c4cabdc5:L1256 agent"],"by":["claude-code"]} -->
+
+## F-tools-85404 send_message from a worker session is refused with elevated_session_untrusted_device
+A worker session's send_message to the lead's session was refused with `elevated_session_untrusted_device`; nothing was sent. It was asked for twice and tried once. Worked: the report goes into a file in the repo (docs/briefs/ship-fix-reply.md) and into the commit subjects, pushed on the worker's branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1318 tool"],"by":["claude-code"]} -->
+
+## D-85408 ship-fix: faults 8, 9, 10 reverted on claude/v15-ship-fix; fix 7 kept
+Decision: Revert ship-fix faults 8, 9 and 10 on claude/v15-ship-fix (reverts 74ca54f, 338d31d, b3880c3); keep fix 7 (its deletedAll pin in AmikaPhone/Onboarding/PhoneSetup.swift). Pushed at e39484f.
+Why: The lead reassigned the three Home faults to another builder (app-pro), so they must not stay on this branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1344 agent","c4cabdc5:L1360 agent","c4cabdc5:L1361 agent","c4cabdc5:L1371 agent"],"by":["claude-code"]} -->
+
+## F-voice-85401 Home's Talk button does not run the Chat path; the 25 s hang is not yet traced to a cause
+Home's Talk calls `model.wiring.talkTapped()` (Views/HomeWiringViews.swift:20,35; long-press on her HomeStageViews.swift:277), not `phoneTalkTapped`. `phoneTalkTapped` is Chat's button (Views/ChatStatusBar.swift:130) and the intent (Intents/PhoneIntentDoor.swift:66). `Listening... Tap to cancel` is `PhoneTalk.buttonTitle` (Core/PhoneWiring.swift:806), visible text only on the full button at accessibility sizes.
+Home Talk has no wall-clock recording limit; Chat's has 20 s (PhoneWiring.swift:372 vs StreamingRelay.swift:740).
+`LiteListener.transcribe` can take 15 + 10 s, and a failed Home turn can run it twice (LiteAmika.swift:156,185; PhoneModel.swift:2766,1363). The 30 s queue give-up is silent for Home Talk (PhoneModel.swift:1844,2151).
+The checkup's speech row skips mic, VAD and SFSpeech (PhoneCheckup.swift:153).
+Cause on the real iPhone: not measured (read-only trace; the mapping above is read from code, the cause is inferred).
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1406 subagent"],"by":["claude-code"]} -->
+
+## D-85409 Home's Talk recording has a 20 s clock while listening
+Decision: Home's Talk (`PhoneWiring.talkTapped`) ends a recording by the clock after 20 s (`AwaitBound.recording`), as Chat's recording already does. It also returns after a mic start failure.
+Why: AwaitBound.recording's comment: "the recorder's own 5 s and 10 s count sound, and a microphone that gives none would never reach them." Home's Talk had no clock limit while listening, so a silent mic left it listening with no end.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1530 agent","c4cabdc5:L1544 agent","c4cabdc5:L1545 tool","c4cabdc5:L1565 agent","c4cabdc5:L1572 tool"],"by":["claude-code"]} -->
+
+## D-85410 Talk listening: a click does not start the turn; nobody speaking gets 8 s
+Decision: UtteranceRecorder (AmikaCore/Sources/AmikaCore/WakeWord.swift) does not judge the first 0.3 s; sound under 0.2 s is a click, not a first word; with nobody speaking listening ends at 8 s (was 5 s); the clip starts 0.5 s before the first word and is 10 s at most. Home's Talk, Chat's Talk and the request after a wake share this recorder. Commit b8064bf on claude/v15-ship-fix.
+Why: the lead's measurement on the real iPhone was that listening ended about a second after the tap. Any 60 ms of sound started the turn, so a click ended it after 1.5 s of quiet and the clip held no words.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1624 tool","c4cabdc5:L1669 agent","c4cabdc5:L1682 agent","c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85402 Pre-fix UtteranceRecorder: any 60 ms of sound counted as the first word
+Before b8064bf, UtteranceRecorder in AmikaCore/Sources/AmikaCore/WakeWord.swift took any 60 ms of sound as the start of speech. A click at the tap or at microphone start therefore began the turn, and 1.5 s of quiet ended it with no words to transcribe. Which sound starts it on the phone is not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85403 The checkup's clip path has no listening rule; the Watch's Talk has a separate one
+The phone checkup's clip goes straight to the analyzer with no listening rule, so the checkup cannot show the listening fault. The Watch's Talk uses VoiceCapture (AmikaCore/Sources/AmikaCore/VoiceCapture.swift) with an end-of-speech rule of the same shape; b8064bf did not change it, and nothing is measured on a Watch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1663 agent","c4cabdc5:L1707 agent"],"by":["claude-code"]} -->
+
+## F-voice-85404 Inference only: the 25 s hang on Home's Talk
+The 25 s on Home's Talk equals the analyzer's 15 s limit plus the fallback recognizer's 10 s. This is an inference that fits only if the title had changed or the compact microphone button was showing. The reason is dropped at PhoneModel.swift:2766 (`try?`), so Home shows nothing. Not measured. Home's Talk is PhoneWiring.talkTapped; it records a whole clip and transcribes it, with no streaming. See F-voice-85401.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1595 agent","c4cabdc5:L1627 agent"],"by":["claude-code"]} -->

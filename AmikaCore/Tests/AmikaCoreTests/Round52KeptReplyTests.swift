@@ -191,7 +191,7 @@ import Testing
         #expect(whole.contains("replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }"))
         let link = try PhoneHandsTurnBeginsWiringTests.body(of: "replyLink", in: manager)
         #expect(link.contains("if let again = keeper.fixedLineAgain(id: id, after: after) {\n                for part in again { deliver(.talkReply(part)) }\n                break\n            }"))
-        #expect(link.contains("switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {"))
+        #expect(link.contains("switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter, underWay: PhonePocket.shared.isOpen(id)) {"))
         #expect(link.contains("for part in parts where replies.allows(.talkReply(part)) {"))
         #expect(link.contains("case .gone:\n") && link.contains("deliver(.replyLink(.gone(id: id, timestamp: Date().timeIntervalSince1970)))"))
         #expect(link.contains("keeper.ledger.confirm(id: id, through: through)"))

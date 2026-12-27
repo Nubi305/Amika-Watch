@@ -249,9 +249,11 @@ public struct ReplyLedger: Sendable {
 
     /// The Watch asked for turn `id`'s parts after `after`. Voice up to index `voiceAfter`, and voice older than
     /// `voiceServeWithin`, comes empty, holding its place. A ledger restored after a relaunch sends her kept text as
-    /// the whole text first.
-    public mutating func resend(id: String, after: Int, voiceAfter: Int = -1,
+    /// the whole text first. `underWay`: the iPhone is still at work on that turn. With no part of it yet there is
+    /// nothing to send, and "gone" would end a turn whose answer is coming.
+    public mutating func resend(id: String, after: Int, voiceAfter: Int = -1, underWay: Bool = false,
                                 at now: TimeInterval = Date().timeIntervalSince1970) -> Resend {
+        if underWay, id != turnId { return .parts([]) }
         guard id == turnId, !confirmed else { return .gone }
         prune(at: now)
         var out: [TalkReplyChunk] = []
@@ -494,6 +496,8 @@ public struct ReplyReceiver: Sendable, Equatable {
         public var confirm: ReplyLinkMessage?
         /// No part can come any more: end the turn showing this text (nothing more is spoken).
         public var endWithText: String?
+        /// The iPhone keeps nothing of this turn and nothing of it came: no answer to wait for (TalkEvent.nothingKept).
+        public var nothingKept = false
         /// The reply's care came, or grew stronger, with this step (a part after her text was already complete may
         /// bring it, even one seen before): show the card now if her text is already shown.
         public var careArrived: CareNotice?
@@ -566,18 +570,31 @@ public struct ReplyReceiver: Sendable, Equatable {
         public var startedAt: TimeInterval
         /// The voice chunks handed to the player, by index (-1: none).
         public var voiceThrough: Int
+        /// Closed (`close`): never waited for again, only known, so a late crisis flag of it still shows its card.
+        public var closed: Bool?
     }
+
+    /// Closed by the person or by a microphone that failed (TalkMachine.closesTurn): no relaunch waits for it again.
+    public private(set) var closed = false
+
+    /// Nothing more is waited for: Stop, a microphone that failed, no words heard, or an iPhone that keeps nothing of it.
+    /// What still comes (the words said before a Stop, the card theirs are due) is taken as before.
+    public mutating func close() { closed = true }
 
     /// The turn to keep across a relaunch while it is open; nil once it is settled (or none).
     public var openTurn: OpenTurn? {
         guard !turnId.isEmpty, !settled else { return nil }
-        return OpenTurn(id: turnId, startedAt: startedAt, voiceThrough: voiceAfter)
+        return OpenTurn(id: turnId, startedAt: startedAt, voiceThrough: voiceAfter, closed: closed ? true : nil)
     }
 
     /// The Watch app was relaunched with `turn` open: wait for it again and ask for all of it, her voice only after
-    /// what was played. Nil when the turn is too old to reopen.
+    /// what was played. Nil when the turn is too old to reopen, or was closed.
     public mutating func reopen(_ turn: OpenTurn, at now: TimeInterval) -> ReplyLinkMessage? {
         guard now - turn.startedAt < Self.reopenWithin, !turn.id.isEmpty else { return nil }
+        if turn.closed == true {
+            recentTurns = Array((recentTurns + [turn.id]).suffix(Self.recentKept))
+            return nil
+        }
         begin(turn.id, at: turn.startedAt)
         voiceAfter = turn.voiceThrough
         lastAskAt = now
@@ -675,14 +692,16 @@ public struct ReplyReceiver: Sendable, Equatable {
         return ask(at: now, force: true)
     }
 
-    /// The iPhone keeps nothing more of this turn: end with the whole text, or with the text that came. Nothing when
-    /// no text came (the turn's own give-up says so).
+    /// The iPhone keeps nothing more of this turn: end with the whole text, or with the text that came. With no text,
+    /// `nothingKept`: the wait is over (TalkMachine), and an answer that comes after all is still taken.
     public mutating func phoneGone(id: String, at now: TimeInterval) -> Step {
         guard id == turnId, !settled, !complete else { return Step() }
         gone = true
         if let whole = wholeText { return settle(with: whole, at: now) }
         if !shownText.isEmpty { return settle(with: shownText, at: now) }
-        return Step()
+        var step = Step()
+        step.nothingKept = true
+        return step
     }
 
     /// Every part through the last came.

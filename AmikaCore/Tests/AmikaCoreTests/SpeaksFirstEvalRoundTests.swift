@@ -159,16 +159,16 @@ struct SpeaksFirstSecondFlagTests {
     }
 
     // MUST 4 (D-443): one check-in an episode; a second flag before it rings moves it, it never vanishes.
-    @Test func aSecondFlagMovesTheCheckInToEightHoursAfterTheNewest() {
+    @Test func aSecondFlagMovesTheCheckInToSixHoursAfterTheNewest() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         #expect(plan(&ledger, now: at(2026, 12, 7, 15, 30)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
-        // A second flag at 01:00, before it rings: the booked one goes (the book cancels at a flag)...
-        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0))
-        ledger.cancelPending(at: at(2026, 12, 8, 1, 0))
-        #expect(ledger.pending(at: at(2026, 12, 8, 1, 0)).isEmpty)
-        // ...and the plan books the episode's check-in again: the next morning at least 8 h after 01:00.
-        let d = plan(&ledger, now: at(2026, 12, 8, 1, 5))
+        // A second flag at 01:30, before it rings: the booked one goes (the book cancels at a flag)...
+        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 30))
+        ledger.cancelPending(at: at(2026, 12, 8, 1, 30))
+        #expect(ledger.pending(at: at(2026, 12, 8, 1, 30)).isEmpty)
+        // ...and the plan books the episode's check-in again: the next morning at least 6 h after 01:30.
+        let d = plan(&ledger, now: at(2026, 12, 8, 1, 35))
         #expect(d.slots.map(\.kind) == [.checkIn])
         #expect(d.slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
         // Still one an episode.

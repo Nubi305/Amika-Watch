@@ -76,6 +76,10 @@ public protocol CheckupProbes: Sendable {
     func mindLoad() async throws -> Double?
     /// One sealed turn on her model: the checkup's own messages, nothing of her persona, memory or history.
     func mindTurn(_ messages: [MindMessage]) async throws -> CheckupTurnNumbers
+    /// One of her whole turns (CheckupHerTurn): her real prefix and sampling on `stage.line`, through her governor,
+    /// with no memory of the person and no history, after the stage's own preparation; nil when her mind is not
+    /// installed.
+    func herTurn(_ stage: CheckupHerStage) async throws -> CheckupHerTurnNumbers?
     /// Time until her voice's audio for the line is ready to play, ms; nil when her voice is not installed.
     func voiceFirstAudio(_ line: String) async throws -> Double?
     /// The made-up clip (CheckupScript.clipLine, said by her voice) heard by speech to text; nil when either is not installed.
@@ -308,6 +312,17 @@ public final class CheckupRunner: Sendable {
                     case .failed:
                         errors += 1
                         results.append(CheckupResult(.mindFirstToken, index: i + 1, value: nil, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs), verdict: .error))
+                    }
+                }
+                // Her whole turn, four ways (speed-root): what the rows above cannot say.
+                for stage in CheckupHerStage.allCases where !cancelled() {
+                    switch await CheckupWait.bounded(limits.herTurn, { try await probes.herTurn(stage) }) {
+                    case .value(let n?): results += CheckupHerTurn.rows(stage, n)
+                    case .value(nil): results.append(CheckupHerTurn.missing(stage, verdict: nil, note: .notInstalled))
+                    case .timedOut, .cancelled: results.append(CheckupHerTurn.missing(stage, verdict: .timedOut, note: .noAnswer))
+                    case .failed:
+                        errors += 1
+                        results.append(CheckupHerTurn.missing(stage, verdict: .error))
                     }
                 }
             case .value(nil):

@@ -109,6 +109,8 @@ public enum TalkEvent: Sendable, Equatable {
     /// watch-real: the Watch app was relaunched inside a turn it had open (ReplyReceiver.OpenTurn): it waits for the
     /// rest of her reply again, from idle, as a slow Thinking.
     case reopened
+    /// The iPhone keeps nothing of the turn waited for, and nothing of it came (ReplyReceiver.phoneGone).
+    case nothingKept
     /// watch-real: the mic watchdog tripped while listening (no buffer within 1 s, or 1.5 s of zeros).
     case micFault
     /// watch-alive step 3: words of this turn could not leave the Watch and the link stayed down (TalkUplink).
@@ -224,6 +226,8 @@ public struct TalkMachine: Sendable, Equatable {
             state = .failed(wordsHeldBack ? .linkLost(.notSent) : .tooSlow)
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
+        case (.thinking, .nothingKept):
+            state = .failed(.tooSlow)  // offers Talk again at once, and her answer is taken if it comes after all
         case (.listening, .micFault):
             state = .failed(.micSilent)
             return true
@@ -250,6 +254,18 @@ public struct TalkMachine: Sendable, Equatable {
             break
         }
         return false
+    }
+
+    /// `event` ended the turn with no answer to wait for: the person stopped it, the microphone failed, nothing was heard,
+    /// or the iPhone keeps nothing of it. The Watch closes it then (ReplyReceiver.close), or the next launch waits for it
+    /// again and a tap on Talk does nothing for `giveUpAfter` or more (F-crash-storm-83824).
+    public static func closesTurn(_ event: TalkEvent, from before: TalkState, to after: TalkState) -> Bool {
+        switch event {
+        case .stop: true
+        case .micFault, .recordingEnded, .timeoutFromPhone, .nothingKept, .linkLost:
+            if before != after, case .failed(let why) = after { why == .tooSlow ? event == .nothingKept : !why.answerMayCome } else { false }
+        default: false
+        }
     }
 
     /// True only for the .audioFinished that ends her reply: a repeated one (barge-in stop, a late player callback)

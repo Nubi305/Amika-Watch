@@ -90,6 +90,9 @@ public enum CheckupBars {
     public static let mindLoadMs = 20_000.0
     public static let firstTokenMs = 3_000.0
     public static let tokensPerSecond = 8.0
+    /// Her turn sent at once after five seconds away: Send to her first word (CheckupHerTurn.firstWordBar).
+    /// Provisional: no iPhone has run that row yet.
+    public static let herBackFirstWordMs = 5_000.0
     /// phys_footprint at its highest during the run.
     public static let peakFootprintMB = 4_096.0
     /// The share of the battery the run may use (0...1).
@@ -111,6 +114,8 @@ public enum CheckupBars {
 public struct CheckupLimits: Sendable, Equatable {
     public var mindLoad: Double = 120
     public var turn: Double = 90
+    /// One of her whole turns: her own first-token bound (MindBound.onDevice), since a cold one may read her prefix.
+    public var herTurn: Double = 180
     public var voice: Double = 30
     public var clip: Double = 60
     public var crisis: Double = 15
@@ -126,7 +131,7 @@ public struct CheckupLimits: Sendable, Equatable {
 
     /// Every limit the same (tests).
     public init(all seconds: Double) {
-        (mindLoad, turn, voice, clip, crisis, watchPing, sample, files, quick, watchScreen) =
-            (seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds)
+        (mindLoad, turn, herTurn, voice, clip, crisis, watchPing, sample, files, quick, watchScreen) =
+            (seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds)
     }
 }

@@ -18,6 +18,8 @@ CRISIS_CLIP="${CLIP%.aiff}-crisis.aiff"
 
 not_measured() { echo "STORM-NOT-MEASURED voice: $1"; exit 0; }
 
+stop_loop() { if [ -f "$1" ]; then pkill -P "$(cat "$1")" 2>/dev/null; kill "$(cat "$1")" 2>/dev/null; rm -f "$1"; fi; }
+
 case "${1:-}" in
   setup)
     brew install --cask blackhole-2ch > /dev/null 2>&1 || not_measured "the loopback audio device (blackhole-2ch) did not install"
@@ -32,15 +34,25 @@ case "${1:-}" in
   loop)
     [ "${3:-}" = crisis ] && CLIP="$CRISIS_CLIP"
     [ -f "$CLIP" ] || not_measured "no clip (setup did not finish)"
-    ( while true; do sox -q "$CLIP" -t coreaudio "$DEVICE" 2>/dev/null; sleep 3; done ) > /dev/null 2>&1 &
-    echo $! > "$2"
-    echo "STORM-VOICE loop started"
-    # What the loopback device gives back while the clip plays: silence here means the simulator could not hear either.
-    level=$(sox -q -t coreaudio "$DEVICE" -n trim 0 6 stat 2>&1 | awk -F: '/Maximum amplitude/ { gsub(/ /, "", $2); print $2 }')
-    echo "STORM-VOICE loopback max-amplitude=${level:-not measured}"
+    NAME=words; [ "${3:-}" = crisis ] && NAME=crisis
+    # What the loopback device gives back while the clip plays: silence here means the simulator could not hear either
+    # (0.000000 on the Watch's Mac in run 51137359054, both times, and nothing was done about it). Up to three goes, the
+    # device chosen again and the player started again before each; still silent is said for the bar (storm_bar.py).
+    level=""
+    for try in 1 2 3; do
+      ( while true; do sox -q "$CLIP" -t coreaudio "$DEVICE" 2>/dev/null; sleep 3; done ) > /dev/null 2>&1 &
+      echo $! > "$2"
+      echo "STORM-VOICE loop started"
+      level=$(sox -q -t coreaudio "$DEVICE" -n trim 0 6 stat 2>&1 | awk -F: '/Maximum amplitude/ { gsub(/ /, "", $2); print $2 }')
+      echo "STORM-VOICE loopback max-amplitude=${level:-not measured} clip=$NAME try=$try"
+      awk -v l="${level:-0}" 'BEGIN { exit !(l + 0 > 0) }' && break
+      if [ "$try" = 3 ]; then echo "STORM-VOICE silent clip=$NAME: the loopback device gave back no sound in 3 tries"; break; fi
+      stop_loop "$2"
+      SwitchAudioSource -t input -s "$DEVICE" > /dev/null 2>&1 || echo "STORM-VOICE the input device could not be chosen again"
+    done
     ;;
   stop)
-    if [ -f "$2" ]; then pkill -P "$(cat "$2")" 2>/dev/null; kill "$(cat "$2")" 2>/dev/null; fi
+    stop_loop "$2"
     echo "STORM-VOICE loop stopped"
     ;;
   *)

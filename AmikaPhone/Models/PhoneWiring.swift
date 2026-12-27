@@ -385,6 +385,15 @@ final class PhoneWiring {
         } catch {
             capture.stop()
             talk.micFailed(denied: false)
+            return
+        }
+        // Live hearing (ship-fix): the recorder's own 5 s and 10 s count sound, so a microphone that gives none (a
+        // converter that fails, an engine a route change stopped) left "Listening" up until a tap. The clock ends
+        // it as not heard, as Chat's Talk (StreamingRelay, review-62). A later tap is another run and is left alone.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(AwaitBound.recording))
+            guard let self, run == self.talkRun, self.talk.state == .listening else { return }
+            await self.talkRecorded(nil)
         }
     }
 

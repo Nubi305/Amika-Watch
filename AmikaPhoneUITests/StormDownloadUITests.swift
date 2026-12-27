@@ -32,10 +32,12 @@ final class StormDownloadUITests: XCTestCase {
     /// Past her voice's share of the line: her mind's own bytes are coming.
     static let mindBytesFrom = 5
 
-    /// The percent in "Downloading her mind: 42% of 2.5 GB" (MindDownloadText.progress); nil for any other line.
-    static func percent(_ line: String) -> Int? {
-        guard line.hasPrefix("Downloading her mind: "), let end = line.firstIndex(of: "%") else { return nil }
-        return Int(line[line.index(line.startIndex, offsetBy: "Downloading her mind: ".count)..<end])
+    /// The percent in "Downloading her mind: 42% of 2.5 GB" (MindDownloadText.progress), and once it is paused or
+    /// stopped "Paused at 42% of ..." or "Stopped at 42% of ..."; nil for any other line.
+    static func percent(_ line: String, stopped: Bool = false) -> Int? {
+        let starts = stopped ? ["Paused at ", "Stopped at ", "Downloading her mind: "] : ["Downloading her mind: "]
+        guard let start = starts.first(where: { line.hasPrefix($0) }), let end = line.firstIndex(of: "%") else { return nil }
+        return Int(line.dropFirst(start.count).prefix(upTo: end))
     }
 
     /// The control for the app's stall: the test runner, an app on the same simulator, fetches the first 100 MB of the
@@ -143,8 +145,9 @@ final class StormDownloadUITests: XCTestCase {
             return end("pause-did-not-stop-the-download")
         }
         if !resume.exists { ready = true; return end("ended-before-pause-took-effect") }
-        pausedAt = Self.percent(line())
-        print("STORM-BAR download paused at=\(pausedAt ?? -1) ms=\(ms())")
+        let pausedLine = line()
+        pausedAt = Self.percent(pausedLine, stopped: true)
+        print("STORM-BAR download paused at=\(pausedAt ?? -1) status=\"\(pausedLine)\" ms=\(ms())")
 
         resume.tap()
         guard poll(app, until: {

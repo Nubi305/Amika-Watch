@@ -78,6 +78,8 @@ CHECKUP_EXCUSED = {
     "mind answered in": "the stand-in on the Mac's processor, not her mind on an iPhone",
     "mind first token": "the stand-in on the Mac's processor, not her mind on an iPhone",
     "mind tokens per second": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "her turn, Send to first word": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "her turn, write speed": "the stand-in on the Mac's processor, not her mind on an iPhone",
     "main-thread hangs over 250 ms": "a busy shared Mac makes them; SCREENS-HANGS judges the longest one here, and the "
                                      "person's own phone decides this line",
 }
@@ -261,7 +263,9 @@ MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) r
 
 
 CHECKUP = re.compile(r'SCREENS-CHECKUP pass=(\S+) line="(.*)"')
-CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?: (?:-|[\d.]+)(?= ).*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
+# A "her turn" line names the way the turn was run after its check, in brackets (CheckupHerStage): not part of the name.
+CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?(?: \((?:cold|primed|warm|after 5 s away)\))?: (?:-|[\d.]+)(?= )"
+                         r".*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
 
 
 CHECKED_IN = ("none", "pack")  # the passes that run her checkup (StormScreensUITests.testCheckup)

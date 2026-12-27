@@ -937,6 +937,10 @@ struct LinkSimulation {
             noteMoment()
         }
         guard !step.otherTurn, !step.duplicate else { return }
+        if step.nothingKept {
+            watch.talk.handle(.nothingKept, now: now)
+            return
+        }
         // The end of a stopped turn (WatchViewModel's "interrupted" branch): what text came is kept, Talk is ready.
         if let chunk, chunk.error == "interrupted", chunk.textIsFinal, watch.textFinals == 0 {
             watch.shown += step.textDelta

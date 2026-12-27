@@ -240,8 +240,8 @@ def test_forget_that_in_the_episode_deletes_nothing_and_leaves_the_episode_on(st
     assert until and store.care_until() == until
 
 
-# The lead's rows: a flag at each of these hours of a fixed day; the first 7:10 at least 8 h after it is the due morning.
-ROWS = [((2, 0), 1), ((6, 30), 1), ((12, 0), 1), ((23, 30), 2)]
+# The lead's rows: a flag at each of these hours of a fixed day; the first 7:10 at least 6 h after it is the due morning.
+ROWS = [((1, 0), 0), ((2, 0), 1), ((6, 30), 1), ((12, 0), 1), ((23, 30), 1)]
 BASE = datetime(2026, 11, 18)
 
 
@@ -610,14 +610,14 @@ def test_a_phrase_starts_the_episode_until_the_morning(start, clients):
 
 
 def test_a_models_flag_makes_an_episode_no_longer(tmp_path):
-    """EVENING's phrase flag is due at 07:10. A model's flag less than 8 hours before that has its own morning, a day on."""
+    """EVENING's phrase flag is due at 07:10. A model's flag less than 6 hours before that has its own morning, a day on."""
     clock = SimpleNamespace(now=EVENING)
     store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: clock.now)
     try:
         due = _due()
         store.add_turn("a", "Hey", "Hi.", "Hi.", "talk")
         store.flag_turn("a")
-        clock.now = due - 7 * 3600
+        clock.now = due - 5 * 3600
         store.add_turn("b", "Hey", "Hi.", "Hi.", "talk")
         store.flag_turn("b", True)
         assert store.care_until() == due

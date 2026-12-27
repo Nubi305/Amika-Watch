@@ -26,7 +26,7 @@ public enum SpeaksFirstKind: String, Codable, Sendable, CaseIterable {
 public enum SpeaksFirstCheckIn {
     public static let text = "Thinking of you. I'm here whenever you want to talk."
     /// It rings at the person's morning slot at least this long after the flagged turn (else the morning after).
-    public static let minimumGap: TimeInterval = 8 * 3600
+    public static let minimumGap: TimeInterval = MemoryStore.checkInAfter
     /// A care episode lasts at least this long after its newest flagged turn (SpeaksFirstLedger.careEpisode).
     public static let episodeMinimum: TimeInterval = 2 * 3600
     /// With none booked by the morning it was due (her morning lines off, no notifications), she asks in her own reply:
@@ -250,7 +250,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         }
         // D-443: one check-in an episode, and it never vanishes. A second flag before the episode's check-in rang:
         // that one is cancelled with everything pending (SpeaksFirstBook), and the episode may book it again, at
-        // least 8 h after this newest flag (the plan's checkInSlot).
+        // least `minimumGap` after this newest flag (the plan's checkInSlot).
         if reading == .flagged && careHold, bookings.contains(where: { $0.kind == .checkIn && $0.fireDate > date }) {
             checkInEpisode = nil
         }
@@ -285,8 +285,9 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         watchFlags = Array(((watchFlags ?? []).filter { $0.id != flag.id } + [flag]).suffix(64))
         let said = min(Date(timeIntervalSince1970: flag.saidAt), now)
         if let last = care.startsEpisode ? started : lastFlaggedAt, said <= last { return false }
-        // a check-in that rang after the words was this flag's too: never two mornings for it (the lead, 2026-12-23)
-        let rung = bookings.contains { $0.kind == .checkIn && $0.fireDate <= now && $0.fireDate >= said }
+        // one that rang `minimumGap` or more after the words was this flag's too: never two mornings for it. Sooner, it was
+        // an earlier flag's alone, and this one's comes the morning after (the lead, 2026-12-23)
+        let rung = checkIns(for: said).contains { $0.fireDate <= now }
         let over = MemoryStore.careEnds(flaggedAt: said, calendar: calendar).addingTimeInterval(SpeaksFirstCheckIn.unansweredFor)
         turnEnded(.flagged, at: care.startsEpisode && !rung && now >= over ? now : said, counted: false, turnOnly: !care.startsEpisode,
                   fixedLine: care.answersWithTheFixedLine, turn: flag.id, calendar: calendar)
@@ -305,6 +306,11 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// booked by the plan, which goes at their next turn whatever it is; and she asks nothing herself.
     public var modelOnly: Bool { modelOnlyAt != nil && modelOnlyAt == lastFlaggedAt }
 
+    /// The check-ins, booked or rung, that a flag of `flagged` may count as its own: `minimumGap` or more after it.
+    private func checkIns(for flagged: Date) -> [SpeaksFirstBooking] {
+        bookings.filter { $0.kind == .checkIn && $0.fireDate >= flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap) }
+    }
+
     private var started: Date? { startedAt ?? (turnOnly == nil ? lastFlaggedAt : nil) }
 
     /// The care episode as their turns feel it (her replies, her hands): only that of a flag that starts one. What she starts
@@ -320,7 +326,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// Words said at `said` came after this episode's check-in rang (or, with none booked, from the morning it was due).
     private func saidOnceRung(_ said: Date, calendar: Calendar) -> Bool {
         guard let flagged = lastFlaggedAt else { return false }
-        if let rings = bookings.filter({ $0.kind == .checkIn && $0.fireDate > flagged }).map(\.fireDate).max() { return said > rings }
+        if let rings = checkIns(for: flagged).map(\.fireDate).max() { return said > rings }
         return said >= MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
     }
 
@@ -348,8 +354,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         if now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) { return true }
         if modelOnly {
             if careHold || checkInDue(calendar: calendar) { return true }
-            let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }.map(\.fireDate)
-            guard let rings = checkIns.max() else { return false }
+            guard let rings = checkIns(for: flagged).map(\.fireDate).max() else { return false }
             return rings > now || (lastTurnAt ?? flagged) <= rings
         }
         let (rings, answered, _) = checkInState(flagged: flagged, calendar: calendar)
@@ -369,7 +374,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// and whether they talked to her at all since then.
     private func checkInState(flagged: Date, calendar: Calendar) -> (rings: Date, answered: Bool, talked: Bool) {
         let last = lastTurnAt ?? flagged
-        if let rings = bookings.filter({ $0.kind == .checkIn && $0.fireDate > flagged }).map(\.fireDate).max() {
+        if let rings = checkIns(for: flagged).map(\.fireDate).max() {
             return (rings, !careHold && last > rings, !careHold && last > rings)
         }
         let due = MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
@@ -384,7 +389,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// it (one booked late does not count), she has not asked since the flag, and the episode's day is not over.
     public func askDue(at now: Date, calendar: Calendar = .current) -> Bool {
         guard let flagged = lastFlaggedAt, !modelOnly,
-              !bookings.contains(where: { $0.kind == .checkIn && $0.fireDate > flagged && !($0.late == true && $0.fireDate > now) })
+              !checkIns(for: flagged).contains(where: { !($0.late == true && $0.fireDate > now) })
         else { return false }
         let due = MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
         return asked(since: due) == nil && now >= due && now < due.addingTimeInterval(SpeaksFirstCheckIn.unansweredFor)
@@ -654,7 +659,7 @@ public struct SpeaksFirstCounts: Sendable, Equatable {
 /// crisis-reach's rule 3: `checkIn` (the app's). `nothing`: no word of hers at all.
 public enum SpeaksFirstAfterFlag: Sendable, Equatable {
     case nothing
-    /// One fixed check-in an episode (SpeaksFirstCheckIn), at the morning slot at least 8 h after the flag.
+    /// One fixed check-in an episode (SpeaksFirstCheckIn), at the first morning slot at least `minimumGap` after the flag.
     case checkIn
 }
 

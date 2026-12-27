@@ -1050,6 +1050,7 @@ public struct WakeSnippetAssembler: Sendable {
 
 /// Records what the user says after the wake phrase when the iPhone answers by itself (no Watch reachable):
 /// ends 1.5 s after speech stops, at `maxSeconds`, or with nothing when nobody speaks within `noSpeechSeconds`.
+/// It never ends before speech: the microphone's first moments and a click do not count as their first word.
 public struct UtteranceRecorder: Sendable {
     public enum Outcome: Sendable, Equatable {
         case recording
@@ -1058,19 +1059,33 @@ public struct UtteranceRecorder: Sendable {
     }
 
     public let sampleRate: Int
+    /// The most that is kept and sent on: from half a second before their first word.
     public var maxSeconds: Double = 10
-    public var noSpeechSeconds: Double = 5
+    /// Someone who says nothing: this long, then "I didn't catch that" (ship-fix, live hearing: was 5).
+    public var noSpeechSeconds: Double = 8
+    /// The microphone's first moments (its start, the tap on the glass) are never the start of speech.
+    public var settleSeconds: Double = 0.3
+    /// Sound shorter than this is a click, not a word: it does not start the turn, so the pause after it cannot
+    /// end it. On a real iPhone a click at the tap ended listening 1.6 s later, before anyone could speak.
+    public var shortestSpeechSeconds: Double = 0.2
+    /// Kept from before the first word, so its start is whole.
+    public var preRollSeconds: Double = 0.5
     private var vad: EnergyVAD
+    private let hangFrames: Int
     private var samples: [Int16] = []
     private var leftover: [Int16] = []
     private var heard = false
     private var finished = false
+    private var frames = 0
+    private var startedAtFrame = 0
+    private var keepFrom = 0
 
     public init(sampleRate: Int = AudioFormat.sampleRate) {  // the iPhone passes AudioFormat.uploadSampleRate (D-47)
         self.sampleRate = sampleRate
         var config = EnergyVAD.Config()
         config.hangFrames = 75  // 1.5 s of 20 ms frames, as the Watch Talk turn (spec 4.6)
         config.relearnFrames = .max  // a request is one long utterance: never mistake it for noise
+        hangFrames = config.hangFrames
         vad = EnergyVAD(config: config)
     }
 
@@ -1084,13 +1099,24 @@ public struct UtteranceRecorder: Sendable {
             let frame = Array(leftover[offset..<offset + size])
             offset += size
             samples.append(contentsOf: frame)
-            let event = vad.process(frame: frame)
-            if event == .speechStarted { heard = true }
+            frames += 1
             let seconds = Double(samples.count) / Double(sampleRate)
-            if heard, event == .speechEnded || seconds >= maxSeconds {
-                finished = true
-                return .done(samples)
+            // While the microphone settles the sound is kept but not judged.
+            let event = seconds <= settleSeconds ? nil : vad.process(frame: frame)
+            if event == .speechStarted {
+                heard = true
+                startedAtFrame = frames
+                // The gate says so a few frames after the sound began: the pre-roll is counted from there.
+                keepFrom = max(0, samples.count - vad.config.startFrames * size - Int(preRollSeconds * Double(sampleRate)))
             }
+            if heard, event == .speechEnded {
+                // The gate ends a sound 1.5 s after it stopped: what was sound is the rest.
+                let sounded = Double(frames - startedAtFrame - hangFrames) * Double(size) / Double(sampleRate)
+                if sounded >= shortestSpeechSeconds { return finish() }
+                heard = false  // a click: still waiting for their first word
+                keepFrom = 0
+            }
+            if heard, Double(samples.count - keepFrom) / Double(sampleRate) >= maxSeconds { return finish() }
             if !heard, seconds >= noSpeechSeconds {
                 finished = true
                 wipe()
@@ -1098,6 +1124,11 @@ public struct UtteranceRecorder: Sendable {
             }
         }
         return .recording
+    }
+
+    private mutating func finish() -> Outcome {
+        finished = true
+        return .done(Array(samples[keepFrom...]))
     }
 
     public mutating func wipe() {

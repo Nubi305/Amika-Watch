@@ -247,6 +247,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
     /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
     public private(set) var lastPrefillSeconds: Double = 0
+    /// speed-root: reading her prefix's tokens when the reply built it, and saving and reading back its state file.
+    private var lastPrefixBuildSeconds: Double?
+    private var lastPrefixSaveSeconds: Double?
     /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
     public private(set) var lastKeepSeconds: Double = 0
     /// The last reply ran in the second sequence or the side context (sideSequence: the learn call), leaving her
@@ -533,6 +536,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lastPrefixUse = .none
         lastRestoreSeconds = 0
         lastPrefillSeconds = 0
+        lastPrefixBuildSeconds = nil
+        lastPrefixSaveSeconds = nil
         lastReusedTokens = kept
         lastReplyTokens = []
         do {
@@ -561,7 +566,12 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                     if abortFlag.isSet { throw Aborted() }
                 } else {
                     llama_memory_clear(llama_get_memory(ctx), true)
+                    let buildStart = Date()
                     try decode(prefixTokens, from: 0, logitsAtEnd: false, ctx: ctx)
+                    llama_synchronize(ctx)
+                    lastPrefixBuildSeconds = Date().timeIntervalSince(buildStart)
+                    let saveStart = Date()
+                    defer { lastPrefixSaveSeconds = Date().timeIntervalSince(saveStart) }
                     if abortFlag.isSet { throw Aborted() }
                     // Read back what was just saved, so this reply runs on the same cell layout as every later
                     // restored one: past the sliding window's ring (1,536 cells) the live layout differs, and
@@ -693,12 +703,15 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// The reply's MindTurnRecord, from its counts and what this engine timed and knows.
     private func record(_ request: MindRequest, _ counts: MindCounts, llamaPrefillMs: Double, side: Bool,
                         stop: MindStop) -> MindTurnRecord {
-        MindTurnRecord(prefixCount: request.prefixCount, prefixUse: lastPrefixUse, promptTokens: counts.promptTokens,
+        var turn = MindTurnRecord(prefixCount: request.prefixCount, prefixUse: lastPrefixUse, promptTokens: counts.promptTokens,
                        cachedTokens: counts.cachedTokens, readTokens: counts.readTokens, generatedTokens: counts.generatedTokens,
                        keepMs: lastKeepSeconds * 1000, restoreMs: lastRestoreSeconds * 1000, prefillMs: lastPrefillSeconds * 1000,
                        llamaPrefillMs: llamaPrefillMs, firstTokenMs: counts.firstTokenMs,
                        decodeTokensPerSecond: counts.decodeTokensPerSecond, compute: _loaded ?? .cpu, metal: onMetal,
                        kvBytes: budget?.kvBytes ?? 0, sideSequence: side, stop: stop)
+        turn.prefixBuildMs = lastPrefixBuildSeconds.map { $0 * 1000 }
+        turn.prefixSaveMs = lastPrefixSaveSeconds.map { $0 * 1000 }
+        return turn
     }
 
     /// Cross-turn reuse: how many of `prompt`'s first tokens the KV already holds (the longest common prefix with the

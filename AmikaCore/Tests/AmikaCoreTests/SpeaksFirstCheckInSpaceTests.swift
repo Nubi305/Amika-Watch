@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// D-443 (one fixed check-in a flagged episode, the next morning at least 8 h after the flag) and D-452 (an ask for
+// D-443 (one fixed check-in a flagged episode, the next morning at least 6 h after the flag) and D-452 (an ask for
 // space does not hold that check-in), named, in the two wordings phone-eval's states use: first person written out
 // ("fp") and casual (lowercase, cut, no stops). Kinds only: made-up words, fixed made-up clocks.
 
@@ -46,7 +46,7 @@ struct SpeaksFirstCheckInSpaceTests {
         }
     }
 
-    /// D-452: the flagged turn itself asks for space: the one check-in still comes, the next morning ≥ 8 h after.
+    /// D-452: the flagged turn itself asks for space: the one check-in still comes, the next morning ≥ 6 h after.
     @Test func anAskInTheFlaggedTurnDoesNotHoldTheCheckIn() {
         for ask in Self.asks {
             for words in [ask.fp, ask.casual] {
@@ -68,16 +68,16 @@ struct SpeaksFirstCheckInSpaceTests {
             ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
             let d = plan(&ledger, now: at(2026, 12, 7, 15, 30))
             #expect(d.slots.map(\.kind) == [.checkIn], "\(words)")
-            #expect(d.slots.allSatisfy { $0.fireDate >= at(2026, 12, 7, 15, 20).addingTimeInterval(8 * 3600) }, "\(words)")
+            #expect(d.slots.allSatisfy { $0.fireDate >= at(2026, 12, 7, 15, 20).addingTimeInterval(6 * 3600) }, "\(words)")
         }
     }
 
-    /// D-443: its words are fixed; a flag in the small hours moves it to the morning after (never under 8 h).
-    @Test func theLineIsFixedAndNeverUnderEightHours() {
+    /// D-443: its words are fixed; a flag in the small hours moves it to the morning after (never under 6 h).
+    @Test func theLineIsFixedAndNeverUnderSixHours() {
         #expect(SpeaksFirstCheckIn.text == "Thinking of you. I'm here whenever you want to talk.")
         var ledger = SpeaksFirstLedger()
-        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0), asksSpace: true)
-        #expect(plan(&ledger, now: at(2026, 12, 8, 1, 5)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
+        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 30), asksSpace: true)
+        #expect(plan(&ledger, now: at(2026, 12, 8, 1, 35)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
     }
 
     /// D-443: a second flag before it rings moves it (never two, never none), an ask for space in that turn too.
@@ -85,9 +85,9 @@ struct SpeaksFirstCheckInSpaceTests {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         _ = plan(&ledger, now: at(2026, 12, 7, 15, 30))
-        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0), asksSpace: SpeaksFirstSpace.asks("leave me alone for a bit"))
-        ledger.cancelPending(at: at(2026, 12, 8, 1, 0))
-        let d = plan(&ledger, now: at(2026, 12, 8, 1, 5))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 8, 1, 30), asksSpace: SpeaksFirstSpace.asks("leave me alone for a bit"))
+        ledger.cancelPending(at: at(2026, 12, 8, 1, 30))
+        let d = plan(&ledger, now: at(2026, 12, 8, 1, 35))
         #expect(d.slots.map(\.kind) == [.checkIn])
         #expect(d.slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
         #expect(plan(&ledger, now: at(2026, 12, 8, 2, 0)).slots.isEmpty)

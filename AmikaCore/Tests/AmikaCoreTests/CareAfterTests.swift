@@ -187,13 +187,13 @@ struct CareAfterTests {
         #expect(care.segments == [BrainCrisisCare.fixed(BrainRules.careGentle[0])])
     }
 
-    @Test("A flag at night waits eight hours for its morning")
-    func eightHours() {
+    @Test("A flag at night waits six hours for its morning")
+    func sixHours() {
         let cal = newYork()
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 21, 0), calendar: cal) == at(2026, 12, 8, 7, 10))
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 8, 2, 0), calendar: cal) == at(2026, 12, 9, 7, 10))
-        #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 23, 10), calendar: cal) == at(2026, 12, 8, 7, 10))
-        #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 23, 11), calendar: cal) == at(2026, 12, 9, 7, 10))
+        #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 8, 1, 10), calendar: cal) == at(2026, 12, 8, 7, 10))
+        #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 8, 1, 11), calendar: cal) == at(2026, 12, 9, 7, 10))
     }
 
     // MARK: the lead, 2026-12-23: only the phrases start an episode
@@ -282,7 +282,7 @@ struct CareAfterTests {
         func said(_ id: String) throws { try store.addTurn(turnId: id, userText: "Hey", replyText: "Hi.", replyRaw: "Hi.") }
         try said("a")
         try store.flagTurn(turnId: "a")
-        clock.set(due - 7 * 3600)
+        clock.set(due - 5 * 3600)
         try said("b")
         try store.flagTurn(turnId: "b", turnOnly: true)
         #expect(store.careUntil() == due)
