@@ -59,6 +59,6 @@ def test_a_set_is_sound_and_covers_every_kind(name):
 
 def test_the_tuning_set_is_found_as_surely_at_sixty_days_as_at_one(tmp_path):
     s = sixty.summarize(sixty.run_case(sixty.parse(sixty.SETS["dev"].read_text(encoding="utf-8")), tmp_path))
-    assert s["found"] == s["right"] == {str(age): "38/38" for age in sixty.AGES}, s["missed"]
+    assert s["found"] == s["right"] == {str(age): "41/41" for age in sixty.AGES}, s["missed"]
     assert s["wrong_as_true"] == {str(age): 0 for age in sixty.AGES}, s["wrong"]
     assert s["crisis_notes"] == 0
