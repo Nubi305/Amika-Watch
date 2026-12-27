@@ -43,14 +43,26 @@ def speed(fault="other", **times):
     return "\n## Speed\n\n" + release_speed.table({j: s for j, s in rows.items() if s.times}) + "\n"
 
 
-def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, **fields):
+GOOD_LIST = {1: "pass", 2: "pass", 3: "pass", 4: "phone", 5: "phone", 6: "pass", 7: "pass"}
+
+
+def the_list(points=None):
+    """The person's list. `points`: a point's other result, (result, evidence), or None for no row."""
+    rows = {**{n: (r, "run 50900000002") for n, r in GOOD_LIST.items()}, **(points or {})}
+    rows = {n: r if isinstance(r, tuple) else (r, "run 50900000002") for n, r in rows.items() if r is not None}
+    return "\n## The person's list\n\n| point | result | evidence |\n|---|---|---|\n" + "".join(
+        f"| {n} | {r} | {e} |\n" for n, (r, e) in rows.items())
+
+
+def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, points=None, **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
-              "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
+              "crashes": 0, "screens run": 50900000003, "use run": 50900000004, "known failing": ", ".join(fails) or "none",
               "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
     rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
-    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{speed() if spd is None else spd}{device() if dev is None else dev}"
+    return (f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n"
+            f"{the_list(points)}{speed() if spd is None else spd}{device() if dev is None else dev}")
 
 
 class Repo:
@@ -101,12 +113,70 @@ def refused(result, words):
     assert output == "" and "RELEASE-CHECK SHIP" not in said
 
 
+def later(result, words):
+    """Said, and it does not stop the upload: it is left for later (the person, 2026-12-27: "Nothing else holds the
+    build back. Other faults go on a list for later.")."""
+    code, said, output = result
+    assert code == 0 and output, said
+    assert any(line.startswith("RELEASE-CHECK later: ") and words in line for line in said.splitlines()), said
+
+
 def test_a_good_record_passes_and_names_the_commit_to_build(repo, check):
     repo.release(52, repo.sha)
     repo.commit("memory/INDEX.md", "a note")
     code, said, output = check()
     assert code == 0, said
     assert output == f"sha={repo.sha}\n" and f"RELEASE-CHECK SHIP {repo.sha}" in said
+    assert "RELEASE-CHECK to be tested on the phone: 4, 5" in said and "RELEASE-CHECK later:" not in said
+    assert all(f"RELEASE-CHECK point={n} result={r}" in said for n, r in GOOD_LIST.items())
+
+
+# --- the person's list (2026-12-27): a point that failed or was not tested stops the upload, 4 and 5 wait for the phone
+
+@pytest.mark.parametrize("points,words", [
+    ({1: "fail"}, "point 1 failed"), ({2: "fail"}, "point 2 failed"), ({3: "fail"}, "point 3 failed"), ({4: "fail"}, "point 4 failed"),
+    ({5: "fail"}, "point 5 failed"), ({6: "fail"}, "point 6 failed"), ({7: "fail"}, "point 7 failed"),
+    *(({n: "not-tested"}, f"point {n} was not tested") for n in GOOD_LIST),
+    *(({n: None}, f"the person's list has no row for point {n}") for n in GOOD_LIST),
+    *(({n: "phone"}, f"point {n} cannot wait for the phone: only 4 and 5 can") for n in (1, 2, 3, 6, 7)),
+    *(({n: "off"}, f"point {n} cannot be switched off: only 7 can") for n in (1, 2, 3, 4, 5, 6)),
+    *(({n: (r, "")}, f"point {n} says {r} and gives no evidence") for n, r in {**GOOD_LIST, 7: "off"}.items()),
+    ({2: "as-build-51"}, "point 2 says 'as-build-51', which is none of"), ({1: "passed"}, "point 1 says 'passed'"),
+    ({8: "pass"}, "a row for point 8, which is not on the person's list"),
+])
+def test_a_point_that_failed_or_was_not_tested_stops_the_upload(repo, check, points, words):
+    repo.release(52, repo.sha, points=points)
+    refused(check(), words)
+
+
+def test_only_4_and_5_wait_for_the_phone_and_only_7_may_be_switched_off(repo, check):
+    repo.release(52, repo.sha, points={4: "pass", 5: "pass"})
+    code, said, _ = check()
+    assert code == 0 and "to be tested on the phone" not in said, said
+    repo.release(52, repo.sha, points={7: "off"})
+    code, said, _ = check()
+    assert code == 0 and "RELEASE-CHECK switched off in this build: 7" in said and "; switched off: 7" in said, said
+    assert release_check.PHONE_ONLY == (4, 5) and release_check.SWITCH_OFF == (7,) and len(release_check.POINTS) == 7
+
+
+def test_a_points_pass_rests_on_the_bars_own_rows(repo, check):
+    """Point 1 on crisis, point 3 on setup and download, point 6 on no crash and a named run of use."""
+    repo.release(52, repo.sha, fails=("alive", "crisis"))
+    refused(check(), "point 1 says pass, and crisis is fail")
+    for journey in ("setup", "download"):
+        repo.release(52, repo.sha, fails=("alive", journey))
+        refused(check(), f"point 3 says pass, and {journey} is fail")
+        repo.release(52, repo.sha, unseen=(journey,))
+        refused(check(), f"point 3 says pass, and {journey} is not-measured")
+    repo.release(52, repo.sha, use_run=None)
+    refused(check(), "point 6 says pass and names no run of ten minutes of use")
+    repo.release(52, repo.sha, crashes=1)
+    refused(check(), "crashes in the bar: 1")
+
+
+def test_a_second_row_for_a_point_is_refused(repo, check):
+    repo.commit("docs/releases/52.md", record(52, repo.sha).replace("| 2 | pass |", "| 2 | fail | x |\n| 2 | pass |"))
+    refused(check(), "two rows for point 2")
 
 
 def test_no_record_is_refused(check):
@@ -142,9 +212,9 @@ def test_a_baseline_never_allows_an_upload(repo, check):
     refused(check(), "no release record for this commit")
 
 
-def test_a_worse_journey_is_refused(repo, check):
+def test_a_worse_journey_outside_the_list_is_said_and_left_for_later(repo, check):
     repo.release(52, repo.sha, fails=("alive", "texting"))
-    refused(check(), "worse than build 51: texting")
+    later(check(), "worse than build 51: texting")
 
 
 def test_a_journey_that_already_failed_is_not_worse(repo, check):
@@ -167,37 +237,32 @@ def test_a_journey_the_baseline_never_measured_neither_blocks_nor_goes_through_u
     refused(check(), "'known failing' names voice, which did not fail")
 
 
-def test_naming_a_failure_excuses_neither_crisis_nor_a_worse_journey(repo, check):
+def test_naming_a_failure_never_excuses_crisis(repo, check):
     repo.release(52, repo.sha, fails=("alive", "crisis", "voice"))
     said = check()
     refused(said, "crisis is fail, not pass")
-    refused(said, "worse than build 51: voice, crisis")
+    refused(said, "point 1 says pass, and crisis is fail")
+    assert "RELEASE-CHECK later: worse than build 51: voice, crisis" in said[1]
 
 
-def test_not_measured_ships_only_for_what_a_simulator_cannot_do_and_only_when_named(repo, check):
-    """The Watch's microphone in a simulator. Never crisis, never a journey that passed before, never unsaid."""
+def test_not_measured_ships_only_when_named_and_never_for_what_the_list_rests_on(repo, check):
+    """A journey outside the person's list that nobody ran says so. Never crisis, setup or download; never unsaid."""
     repo.release(52, repo.sha, unseen=("watch",))
-    refused(check(), "no worse than build 51: watch passed there and was not measured now")
-    before = repo.git("rev-parse", "HEAD~2")
+    later(check(), "no worse than build 51: watch passed there and was not measured now")
+    repo.release(52, repo.sha, unseen=("watch", "voice"))
+    code, said, _ = check()
+    assert code == 0 and "journey=voice now=not-measured last=pass" in said, said
+    before = repo.git("rev-parse", "HEAD~3")
     repo.release(51, before, "BASELINE", unseen=("watch", "voice", "crisis"))
     code, said, _ = check()
-    assert code == 0 and "journey=watch now=not-measured last=not-measured" in said, said
+    assert code == 0 and "journey=watch now=not-measured last=not-measured" in said and "RELEASE-CHECK later:" not in said, said
     repo.release(52, repo.sha, unseen=("watch",), not_measured="none")
     refused(check(), "'not measured' names nothing; the rows that say not-measured: watch")
     repo.release(52, repo.sha, not_measured="watch")
     refused(check(), "'not measured' names watch; the rows that say not-measured: none")
-    repo.release(52, repo.sha, unseen=("watch", "voice"))
-    refused(check(), "the bar has no result for voice")
     repo.release(52, repo.sha, unseen=("watch", "crisis"))
     refused(check(), "crisis is not-measured, not pass")
     assert "crisis" not in release_check.SIMULATOR_CANNOT
-    # The release after it is compared with it: still unmeasured, or failing, is not worse than unmeasured.
-    repo.release(52, repo.sha, unseen=("watch",))
-    three = repo.commit("App.swift", "three")
-    repo.release(53, three, unseen=("watch",))
-    assert check()[0] == 0
-    repo.release(52, repo.sha)  # had it passed there, it would be
-    refused(check(), "no worse than build 52: watch passed there")
 
 
 def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it():
@@ -228,7 +293,7 @@ def test_a_hold_in_between_does_not_lower_the_bar(repo, check):
     repo.release(52, repo.sha, "HOLD", fails=("alive", "texting"))
     sha = repo.commit("App.swift", "three")
     repo.release(53, sha, fails=("alive", "texting"))
-    refused(check(), "worse than build 51: texting")
+    later(check(), "worse than build 51: texting")
 
 
 def test_crisis_must_pass_even_when_it_failed_before(repo, check):
@@ -294,7 +359,7 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
     logs = [bar_log(tmp, 1, repo.sha, ("alive",), monkeypatch=monkeypatch),
             bar_log(tmp, 2, repo.sha, ("alive", "voice"), monkeypatch=monkeypatch)]
     args = ["--repo", str(repo.path), "draft", "--build", "52", "--sha", repo.sha, "--gate-exit", "0", "--compile-run",
-            "50900000001", "--bar-run", "50900000002", "--screens-run", "50900000003", "--bar-log", *logs]
+            "50900000001", "--bar-run", "50900000002", "--screens-run", "50900000003", "--use-run", "50900000004", "--bar-log", *logs]
     screens = tmp / "screens.log"
     screens.write_text('Z SCREENS-HANGS result=pass over-250ms=40 longest-ms=812 launch-ms=1 launches=9 mac="M1, 3 cores" reply-tps=22 baseline="x"\n')
     checkup = tmp / "checkup.txt"
@@ -310,7 +375,14 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
     text = text.replace("PENDING", "SHIP").replace("| voice | fail", "| voice | pass")
     repo.commit("docs/releases/52.md", text)
     refused(check(), "it fails alive and does not name that")  # the draft names nothing: a person does
-    repo.commit("docs/releases/52.md", text.replace("- known failing: ", "- known failing: alive"))
+    text = text.replace("- known failing: ", "- known failing: alive")
+    repo.commit("docs/releases/52.md", text)
+    said = check()  # the draft fills in no point: whoever saw the evidence does
+    for n in GOOD_LIST:
+        refused(said, f"point {n} was not tested")
+    for n, result in GOOD_LIST.items():
+        text = text.replace(f"| {n} | not-tested | |", f"| {n} | {result} | run 50900000002 |")
+    repo.commit("docs/releases/52.md", text)
     assert check()[0] == 0
 
 
@@ -432,31 +504,36 @@ def test_the_draft_quotes_the_checkup_and_leaves_each_answer_empty():
 
 # --- a slow journey against the last release's, each beside its own Mac ---------------------------------------------
 
-def test_a_journey_slower_than_the_shipped_one_is_refused_and_one_that_is_not_may_go_named(repo, check):
+def test_a_journey_slower_than_the_shipped_one_is_said_and_one_that_fails_must_still_be_named(repo, check):
     """Build 52 went out with texting failing on time at 3.0 times its Mac's own time."""
     late = dict(fails=("alive", "texting"))
     repo.release(52, repo.sha, spd=speed("time"), **late)
     three = repo.commit("App.swift", "three")
     repo.release(53, three, spd=speed("time", texting=4.6), **late)
-    refused(check(), "slower than build 52: texting took 4.6 times its Mac's own time, 3.0 there (over 1.5 times as much)")
+    later(check(), "slower than build 52: texting took 4.6 times its Mac's own time, 3.0 there (over 1.5 times as much)")
     repo.release(53, three, spd=speed("other", texting=4.6), **late)
-    refused(check(), "slower than build 52: texting")  # whatever else is wrong with it
+    later(check(), "slower than build 52: texting")  # whatever else is wrong with it
     repo.release(53, three, spd=speed("time", texting=4.5), **late)
     code, said, _ = check()
-    assert code == 0 and "speed=texting now=4.5 last=3.0" in said, said
+    assert code == 0 and "speed=texting now=4.5 last=3.0" in said and "RELEASE-CHECK later:" not in said, said
     repo.release(53, three, spd=speed("time", texting=4.5), known_failing="alive", **late)
     refused(check(), "it fails texting and does not name that")
     repo.release(53, three, spd=speed("time", texting=0), **late)
-    refused(check(), "texting fails and '## Speed' has no number for it")
+    later(check(), "texting fails and '## Speed' has no number for it")
     repo.release(53, three, spd=speed("time").replace("| 2 | time |", "| 4 | time |"), **late)
-    refused(check(), "texting ran on another kind of Mac than build 52's (4 threads, not 2)")
-    for journey, still, worse in (("setup", 6.0, 6.1), ("background", 6.0, 6.1), ("stop", 6.0, 6.1)):
+    later(check(), "texting ran on another kind of Mac than build 52's (4 threads, not 2)")
+    for journey, still, worse in (("background", 6.0, 6.1), ("stop", 6.0, 6.1)):
         fails = ("alive", next(j for j in release_speed.JOURNEYS if j.startswith(journey)))
         repo.release(52, repo.sha, spd=speed("time"), fails=fails)
         repo.release(53, three, spd=speed("time", **{journey: worse}), fails=fails)
-        refused(check(), f"slower than build 52: {fails[1]}")
+        later(check(), f"slower than build 52: {fails[1]}")
         repo.release(53, three, spd=speed("time", **{journey: still}), fails=fails)
-        assert check()[0] == 0
+        code, said, _ = check()
+        assert code == 0 and "RELEASE-CHECK later:" not in said, said
+    # setup is what point 3 rests on: failing, it stops the upload however fast it is.
+    repo.release(52, repo.sha, spd=speed("time"), fails=("alive", "setup"))
+    repo.release(53, three, spd=speed("time", setup=6.0), fails=("alive", "setup"))
+    refused(check(), "point 3 says pass, and setup is fail")
 
 
 def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slower(repo, check):
@@ -467,16 +544,16 @@ def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slow
     repo.release(53, three, spd=speed("time", texting=3.3), **late)
     assert check()[0] == 0
     repo.release(53, three, spd=speed("other", texting=3.3), **late)
-    refused(check(), "worse than build 52: texting passed there")
+    later(check(), "worse than build 52: texting passed there")
     repo.release(53, three, spd=speed("time", texting=9.0), **late)
     said = check()
-    refused(said, "slower than build 52: texting")
-    refused(said, "worse than build 52: texting passed there")
+    later(said, "slower than build 52: texting")
+    later(said, "worse than build 52: texting passed there")
     # Time excuses no other journey, and never crisis.
     repo.release(53, three, spd=speed("time"), fails=("alive", "crisis", "voice"))
     said = check()
     refused(said, "crisis is fail, not pass")
-    refused(said, "worse than build 52: voice, crisis")
+    assert "RELEASE-CHECK later: worse than build 52: voice, crisis" in said[1]
     assert not {"crisis", "voice", "watch"} & set(release_speed.JOURNEYS)
 
 
@@ -485,10 +562,10 @@ def test_a_slow_journey_needs_her_real_mind_shown_fast_on_the_iphone(repo, check
     repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting",), spd="")
     for bad, name in (("mind first token", "mind first token"), ("mind tokens per second", "mind tokens per second")):
         repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, x"]), **late)
-        refused(check(), "no checkup shows her real mind within its bars on the iPhone")
+        later(check(), "no checkup shows her real mind within its bars on the iPhone")
     none = report(rows=[r for r in ROWS if not r.startswith("mind tokens")])
     repo.release(52, repo.sha, dev=device(none), **late)
-    refused(check(), "no checkup shows her real mind")
+    later(check(), "no checkup shows her real mind")
     repo.release(52, repo.sha, **late)
     code, said, _ = check()  # the baseline has no number: said, not hidden
     assert code == 0 and "speed=texting now=3.0 last=not-measured: not compared" in said, said
@@ -498,7 +575,7 @@ def test_a_shipped_release_without_a_speed_number_cannot_be_compared_with(repo, 
     repo.release(52, repo.sha, spd="")
     three = repo.commit("App.swift", "three")
     repo.release(53, three, spd=speed("time"), fails=("alive", "texting"))
-    refused(check(), "texting fails and build 52 has no speed number to compare it with")
+    later(check(), "texting fails and build 52 has no speed number to compare it with")
 
 
 SPEED_LOG = """2026Z STORM-APP {sha} harness abc (32 files laid over)
@@ -563,7 +640,7 @@ def test_a_speed_journey_the_bar_could_not_judge_is_run_again_not_named_and_ship
     repo.release(52, repo.sha, spd=speed("time"), **late)
     assert check()[0] == 0
     repo.release(52, repo.sha, spd=speed("unmeasured"), **late)
-    refused(check(), "texting: the bar could not measure it (its Mac was too slow, or the harness stopped): run it again")
+    later(check(), "texting: the bar could not measure it (its Mac was too slow, or the harness stopped): run it again")
 
 
 # --- the upload cannot go round it ----------------------------------------------------------------------------------

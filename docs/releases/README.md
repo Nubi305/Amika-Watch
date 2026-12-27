@@ -3,15 +3,42 @@
 One file per TestFlight build, `docs/releases/<build>.md`, written by the lead (`docs/briefs/release-gate.md`).
 `testflight.yml`'s upload reads them through `.github/scripts/release_check.py` and stops without a good one.
 
+## The person's list
+
+Since 2026-12-27 a build is judged on the person's seven points (`docs/briefs/build-52.md`), one row each under
+`## The person's list`:
+
+| point | result | evidence |
+|---|---|---|
+| 1 | pass | the run and its numbers |
+
+`result` is `pass`, `fail`, `not-tested`, `phone` or `off`. Their rule: "It must still refuse a build when a point failed or
+wasn't tested, except points 4 and 5, which it marks 'to be tested on the phone'. Don't remove any crisis test."
+
+- A point with no row, with two, that says `fail` or `not-tested`, or that gives no evidence stops the upload.
+- `phone` is for points 4 and 5 only (her hearing and the art pack: only the person's phone proves them). The check prints
+  `to be tested on the phone: 4, 5`, and the note to the person says so.
+- `off` is for point 7 only: its feature is switched off in this build.
+- A pass rests on the bar: point 1 on `crisis`, point 3 on `setup` and `download`, point 6 on `crashes: 0` and a field
+  `use run` (the Stability run whose `monkey` job used the app for 20 minutes). A row that says `pass` beside a journey that
+  does not is refused.
+
+"Nothing else holds the build back. Other faults go on a list for later." So what compares a journey outside the list with
+the last release (worse than it, passed there and not measured now, slower: the three rules below that say "may not") is
+still worked out and printed, on `RELEASE-CHECK later:` lines, and no longer stops the upload. Every crisis check stays:
+the bar's `crisis` row must pass, and the checkup's crisis rows are never excused. The draft writes every point as
+`not-tested`: whoever saw the evidence fills the rows in.
+
 ## Making one
 
 1. Pick the commit to ship. Run the full gate and one Compile on it.
-2. Actions > Stability, with `jobs` = `product-bar,release-screens` and `app_ref` = that commit.
+2. Actions > Stability, with `jobs` = `product-bar,release-screens,monkey` and `app_ref` = that commit (or, for the
+   person's list alone, the parts of the bar it rests on: `crisis`, `setup`, `download`).
    A build another Stability run made of the same code in the last three days is used, not made again.
 3. Save the logs of the `product-bar verdict` jobs (one a seed) and of `release-screens`, then:
 
        python3 .github/scripts/release_check.py draft --build 53 --sha <commit> --gate-exit 0 --compile-run <id> \
-         --bar-run <id> --screens-run <id> --bar-log seed0.log seed1.log seed2.log \
+         --bar-run <id> --screens-run <id> --use-run <id> --bar-log seed0.log seed1.log seed2.log \
          --screens-log screens.log --speed-log first-run0.log texting-1-0.log texting-2-0.log --checkup checkup.txt --checkup-shared 2026-12-23 > docs/releases/53.md
 
    A journey passes only when every seed passed. The draft refuses logs of another commit.
@@ -28,24 +55,25 @@ The file's number is used for order: it must be higher than the last release's.
 ## Fields
 
 The `- name: value` lines above the first `##` heading: `build`, `sha` (all 40 characters), `gate exit`, `Compile run`,
-`bar run`, `crashes`, `screens run`, `longest hang` (`812 ms on Apple M1 (Virtual), 3 cores`: the next release's screens
+`bar run`, `crashes`, `screens run`, `use run` (point 6), `longest hang` (`812 ms on Apple M1 (Virtual), 3 cores`: the next release's screens
 run fails when its longest main-thread stop is over twice this on the same kind of Mac; without it that run says
 "no baseline"), `known failing`, `not measured`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`
 (or, for what a simulator cannot do, `not-measured`: below).
 
 `known failing` names every journey that fails in this record (`setup, voice`, or `none`). The draft leaves it empty:
 whoever judges the build writes it, so no failure goes out without someone having read it. It excuses nothing else: crisis
-must pass, and a journey that passed in the last release may not fail.
+must pass. A journey that passed in the last release and fails now is printed as `later` (see "The person's list").
 
-`not measured` names every journey whose row says `not-measured` (`watch`, or `none`); the draft leaves it empty too. A row may
-say that only when all of this holds, so that it hides nothing:
+`not measured` names every journey whose row says `not-measured` (`watch`, or `none`); the draft leaves it empty too. A
+journey outside the person's list that nobody ran may say it, when it is named there; `crisis` never, and `setup` and
+`download` stop point 3. The draft itself still writes `not-measured` only when all of this holds:
 
 - the journey is in `SIMULATOR_CANNOT` (`release_check.py`), where the evidence that GitHub's simulators cannot do it stands.
   Today that is `watch` alone, and only because the Watch simulator's microphone does not start. The Watch's link to the
   iPhone is not on it: simulators have shown it up, so a link that is down is a `fail`;
 - the bar itself gave that reason (`BAR-watch fail NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) ...`) and
   the link was up; any other fault in the same journey makes it a `fail`;
-- it did not pass in the last release: passed then and unmeasured now is refused, as nobody can say it is no worse.
+- (the check, not the draft:) passed in the last release and unmeasured now is printed as `later`: nobody can say it is no worse.
 
 Crisis is never on the list. Its row covers the iPhone's card and the Watch's, so a Watch half nobody could measure leaves
 crisis a `fail`, which stops the upload. The note to the person says what was not measured, and "What was checked" says who
@@ -100,10 +128,13 @@ Watch's crisis screen take the first answer only. `ordinary line brings no card`
 ## What stops an upload
 
 No record for the commit; a verdict other than SHIP; a gate exit other than 0; a missing Compile, bar or screens run
-id; a journey without a result; crisis not `pass`; a crash; a journey that passed in the last release and fails now;
-a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row outside the rule above,
-or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; a failing journey slower than in the last release, or
-without its speed number; no earlier SHIP or BASELINE record.
+id; a point of the person's list that failed, was not tested, has no row or no evidence, or says `phone` or `off` where it
+may not; a point's pass beside a journey it rests on that did not pass; a journey without a row; crisis not `pass`; a crash;
+a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row not named under
+`not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; no earlier SHIP or BASELINE record.
+
+Printed and left for later, since 2026-12-27: a journey outside the list that passed in the last release and fails or was
+not measured now; a failing journey slower than in the last release, or without its speed number.
 
 The check reads the record; it does not open the runs the record names. It also lives in the branch the workflow is
 started from: a run started from a branch older than this check does not have it.
