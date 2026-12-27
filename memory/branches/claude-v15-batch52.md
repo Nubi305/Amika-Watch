@@ -1001,3 +1001,21 @@ Why: The person, 2026-12-27: 'Changing the upload step to my list of 7 is right.
 Build 52 Stability run `52167953688` (setup, download, release-screens, monkey on app `05f7c16ef`) is running with `run_wait3.sh`, which re-asks only cancelled jobs. Seen 2026-12-27 about 21:30 UTC.
 
 <!-- librarian {"since":"2026-12-27","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-27870 Build 52 point 2 stays refused by the upload check until the person answers
+Decision: the upload check refuses point 2 until the person decides whether build 52 ships with point 2 as build 51, or waits.
+Why: the person's two rules disagree on whether point 2 can ship (F-release-27812), and the person has not answered the question.
+
+<!-- librarian {"since":"2026-12-27","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27815 Build 52 upload check is written and refuses point 2 until the person answers
+`release_check.py` (the upload check on the person's list of 7) is pushed at 5c469fe72 on `claude/v15-build52`. Its scripts' tests pass (1267), and each of its 11 refusals was shown to bite. Point 2 is refused until the person answers whether build 52 ships with point 2 as build 51, or waits.
+
+<!-- librarian {"since":"2026-12-27","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27816 Build 52: pack v12 imports with build 52's own importer (9 targets kept); the disk is down to 142 MB after the lead's…
+Point 5 on this machine, the private pack never leaving it: ArtPackImport.run on amika-art-pack-v12.zip kept phone=21, phone-full=249 and seven watch targets of 21 files each. The throwaway test's second step failed on its own wrong path (it read current/layers/phone-full/manifest.json under the store's root: `The file doesn’t exist.`), so the kept manifest's clips were NOT read back this time; the importer itself threw nothing. Not shown here: the art on any screen (the simulator's screens run uses made-up art; the person's phone proves point 5). DISK: free space fell from 2.1 GB to 142 MB. The cause is /tmp/pytest-of-root (1.9 GB): pytest's kept temp folders of today's runs, pytest-15 alone 1.8G (the whole .github/scripts suite, 1267 tests). The person's rule stands (delete nothing; name the folder and its size and wait for their yes): asked 2026-12-27, not deleted. A full gate needs 2 GB free, so no gate can run here until then. Next time run the scripts' suite with --basetemp on a folder that one run reuses. ALSO: memory-max's branch adds 27 app files and 10909 lines on top of build 52's start (7522 of them one word list), 42 commits that are not notes: a whole memory feature set, not a small fix; the non-builder's check and the final crisis run must cover it.
+Title in full: Build 52: pack v12 imports with build 52's own importer (9 targets kept); the disk is down to 142 MB after the lead's test runs
+Why: Lead's check on 2026-12-27 in wt-b60 at 84eaef68f, whose app code is the same as claude/v15-build52's (git diff over AmikaCore, AmikaPhone, AmikaWatch, Shared is empty)
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
