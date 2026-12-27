@@ -350,3 +350,22 @@ Compile 51627259878: testE passed at AccessibilityXL, XXL and XXXL (840.949 seco
 Full gate on 028f5ddbe: exit 1 on aLongMessageCostsLittle alone (306.86529399998835 against a bar of 300.0, in the whole suite's run). The whole core suite alone on the same commit: exit 0. Every other step passed. Gates before it stopped on aStoreAtTheCapWithALongHistoryOpensQuickly and twice on aQuestionNoOneAnswersNeverKeepsTheNextTextUnread (its own 300 s, now 600 s; shown to fail with the guard taken out). No bar was changed. Last full gate with exit 0 in one run: 6c48d8a5c.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-22021 Calendar access uses the remembered answer, not EventKit's status
+Decision: PhoneCalendarAccess keeps the answer from the request and uses it for every calendar check, instead of reading EventKit's `authorizationStatus(for: .event)`.
+Why: Compile 51562499848 showed the Calendar line 'Not asked yet' after a real Don't Allow, and Compile 51585095433 kept 'never asked' for about 10 minutes after Allow Full Access; the next launch read it right.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["7874e387:L5670 agent","7874e387:L5704 agent","7874e387:L5682 agent"],"by":["claude-code"]} -->
+
+## D-22022 Drive time tries a 10 km place search before saying nothing was found
+Decision: when the 200 km Maps search returns nothing, she runs the 10 km search (the one place search that passes every time) before reporting that Maps found no place.
+Why: Compile 51562499848 showed 'Maps found no place' for drive time, while the 10 km place search passed in the same runs. Maps results varied between runs, so one pass is not proof.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["7874e387:L5552 agent","7874e387:L5494 agent","7874e387:L5704 agent"],"by":["claude-code"]} -->
+
+## F-ci-22004 Compile runs can wait with no Mac assigned; re-queue with rerun-failed-jobs
+Compile 51562499848 and 51585095433 had no Mac assigned by GitHub; the Apple job was dropped after about 15 minutes with conclusion cancelled. gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/rerun-failed-jobs (unverified) re-queued it; the third try got a Mac. Compile 51440908558 on claude/v15-batch69 had been queued since the evening before.
+
+<!-- librarian {"since":"2026-12-27","evidence":["7874e387:L5365 agent","7874e387:L5408 tool","7874e387:L5538 agent"],"by":["claude-code"]} -->
