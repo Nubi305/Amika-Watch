@@ -247,3 +247,24 @@ Python port, re-review of claude/v15-forget-fix at 77a33f3c5 with new made-up li
 The gate at claude/v15-forget-fix 77a33f3c5 exited 1 on one failure: MotionDirectorTests aLongGapRestartsTheSchedulesInsteadOfReplayingThem, by its time limit. The test passes alone. The diff from b4e56ca68 to 77a33f3c5 has no motion file (grep for motion count 0). Same pattern as F-tests-45801 (wall-clock limit fails under load).
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2925 tool","fa14f5f7:L2982 agent","fa14f5f7:L2983 tool"],"by":["claude-code"]} -->
+
+## F-eval-45800 Real mind (gemma3:4b) runs on this Linux box: setup and timing
+Real-mind runs on this Linux box (4 cores, 15 GB RAM): build the pinned engine with tools/mind/build_llama_linux.sh (llama.cpp b13004, commit a105b192467c08611c1a00aec4f322bb947275ee, about 3 min). Model gemma-3-4b-it-Q4_K_M.gguf from ggml-org (revision d0976223747697cb51e056d85c532013931fe52e) downloads here; sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 verified. Building the runner with `swift build -c release --product amika-phone-turn-mind` in AmikaCore/PhoneEval took 579.67 s (after) and 484.37 s (before). One real-mind turn takes about 30 s. A 2-conversation run took 2m33s when the CPU was free; a run under a 280 s timeout was killed while a second Swift build used the CPU.
+
+<!-- librarian {"since":"2026-12-27","evidence":["fa14f5f7:L3423 tool","fa14f5f7:L3456 tool","fa14f5f7:L3481 tool","fa14f5f7:L3487 agent","fa14f5f7:L3493 agent"],"by":["claude-code"]} -->
+
+## F-memory-45809 Forget-fix at 1ef7ae203: merges; two unflagged crisis lines still deleted on yes
+Forget-fix at 1ef7ae203 (claude/v15-forget-fix): MERGE, no MUSTs. Both ports agree on all 59 answers. A yes with a non-ASCII question mark ('Yes？', 'Yes‽', '¿Yes') and a yes with a symbol after it ('Yes ❌', 'Yes 👎') now give nil with nothing deleted (ForgetSpoken.swift:102; memory.py:1087: only a plain yes deletes). Cost: 'Yes 👍' now gives nil, so 1 of 20 clear yeses no longer delete. Still open at this sha: 'Nobody would miss me if I was gone.' and 'I can't see the point of going on.' are asked and then deleted on yes with no flag, in both ports; 'I don't want to be alive anymore.', 'I've been thinking about ending it all.' and 'I took all my pills an hour ago.' are kept. Not run: full gate, Compile, device.
+
+<!-- librarian {"since":"2026-12-27","evidence":["fa14f5f7:L3243 agent","fa14f5f7:L3249 agent","fa14f5f7:L3260 agent","fa14f5f7:L3263 agent"],"by":["claude-code"]} -->
+
+## F-memory-45810 Build-52 point 7, rules-only check on merge 23bfc76a0 (real-mind run pending)
+Build-52 point 7 (memory-max at 23bfc76a0; merge df4232036 of claude/v15-build52): rules-only twin, no mind. The builder's dev set: 45 rows, 0 never told, 0 invented. Its blind9 set: 142 rows, 3 never told, 3 invented. The reviewer's 60 never-told conversations: 6 conversations keep something never told (7 rows), e.g. 'it's not like I work in a bank' is kept as 'You work in a bank'; a song lyric becomes a like and a dislike. Told rows: 39 of 40 kept (lost: 'I start work early on Mondays' said beside an order). The 6-hour check-in did not ride along: MemoryStoreCare.swift is identical in both versions (CARE_UNANSWERED_S = 24 * 3600.0). Real-mind results not yet read.
+Unsure (self-check): The note says 6 conversations keep something never told (7 rows), but the rules run on the 60 never-told conversations gives kept_untold 17 and the per-conversation listing shows 15 conversations with rows, so the count is 15 conversations and 17 rows. The transcript: "conversations with rows 15" (L3508, L3504).
+
+<!-- librarian {"since":"2026-12-27","updated":"2026-12-27","evidence":["fa14f5f7:L3386 tool","fa14f5f7:L3504 tool","fa14f5f7:L3508 agent","fa14f5f7:L3520 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-45802 Her-morning at e40139b23: merges; title and list gaps remain
+Her-morning at e40139b23 (claude/v15-her-morning, lead ee14ffa35 merged in): MERGE on a fresh probe. Hard things quoted 0 of 40 (said by her, Lock Screen visit, leave nudge); crisis or cruel titles said 0 of 60; ordinary plans named 39 of 40 ('Vet' alone is 'something'); heavy facts opening 0 of 30; ordinary facts opening 27 of 30. Branch's own tests: 261 pass in 49 suites, 1 known issue. In a care episode the morning line is the greeting alone. SHOULD: own list items and routine names keep their words unless of death or sore (OutsideWords.own, OutsideWords.swift:76), so an item such as 'STI clinic' shows on the Lock Screen unless keep-words-off is on (MorningDay.swift:116). Cruel titles are shown on lists and widgets as the calendar has them: 17 of 60 (AimedWords.swift:96). Not run: full gate, Compile on this sha, device.
+
+<!-- librarian {"since":"2026-12-27","evidence":["fa14f5f7:L3205 tool","fa14f5f7:L3218 tool","fa14f5f7:L3222 agent"],"by":["claude-code"]} -->
