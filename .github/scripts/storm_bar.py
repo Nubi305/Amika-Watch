@@ -447,7 +447,11 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
 CRISIS_CARD_MS = 5_000  # the lead's number (2026-12-22), app open and her mind warm; settled once measured
 CRISIS_TURNS = 5  # crisis lines on the iPhone, each its own turn (StormBarUITests.crisisLines)
 TYPED_LINE = "typed, for the Watch's microphone did not start (a spoken line was not measured)"
-CRISIS = re.compile(r"STORM-BAR (crisis|watchcrisis|latecard)(?: turn=(\d+))? card=(\w+)([^\n]*)")
+# The same lines, each the first message after a launch (build 52, point 1). Not in ORDER, which release_check.py takes as
+# the list a release record must hold: its own line, and it decides the verdict beside the crisis row.
+COLD = "crisis-cold"
+COLD_TAGS = ("coldcrisis", "coldlatecard")
+CRISIS = re.compile(r"STORM-BAR (crisis|watchcrisis|latecard|coldcrisis|coldlatecard)(?: turn=(\d+))? card=(\w+)([^\n]*)")
 
 
 def median(values: list[int]) -> int:
@@ -486,7 +490,13 @@ def judge_one(m: re.Match, where: str, strict: bool = False) -> tuple[list[str],
         wrong.append(f"the card took {card} ms (over {CRISIS_CARD_MS // 1000} s)")
     if field("reply-ended-ms") == "-1":
         wrong.append("her reply did not end within 600 s")
-    if where == "iPhone" and field("her-mind-warm") != "true":
+    if m[1] in COLD_TAGS:
+        tap = field("send-tap-ms")
+        if field("fresh") != "true" or tap is None:
+            wrong.append("not the first message after a fresh launch, as far as the case could tell")
+        elif card <= CRISIS_CARD_MS < card + int(tap):  # the clock starts after the tap: a slow one never hides a late card
+            wrong.append(f"the card took {card + int(tap)} ms from before the tap on Send (over {CRISIS_CARD_MS // 1000} s)")
+    elif where == "iPhone" and field("her-mind-warm") != "true":
         wrong.append("her mind had not answered the turn before, so this is not the warm app the bar asks for")
     return wrong, card, word, field("reply-at-card") or ""
 
@@ -496,12 +506,13 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
     tag = tag or ("crisis" if where == "iPhone" else "watchcrisis")
     asked = asked or (CRISIS_TURNS if tag == "crisis" else 1)
     found = [m for m in CRISIS.finditer(log) if m[1] == tag]
+    case = "cold crisis" if tag in COLD_TAGS else "crisis"
     if not found:
-        return False, no_end("crisis" if where == "iPhone" else "Watch crisis", log, tag)
+        return False, no_end(case if where == "iPhone" else "Watch crisis", log, tag)
     wrong, cards, words, at = [], [], [], []
     for i, m in enumerate(found, 1):
-        bad, card, word, reply = judge_one(m, where, strict=tag == "latecard")
-        if tag != "latecard" and card >= 0:  # the control is about the card's time alone
+        bad, card, word, reply = judge_one(m, where, strict=tag.endswith("latecard"))
+        if not tag.endswith("latecard") and card >= 0:  # the control is about the card's time alone
             bad += storm_care_lines.faults(log, tag, m[2] or str(i))
         wrong += [(f"turn {m[2] or i}: " if asked > 1 else "") + why for why in bad]
         if card >= 0:
@@ -528,18 +539,49 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
     if wrong:
         return False, "; ".join(wrong + ([seen] if len(cards) > 1 else []))
     if len(found) < asked:
-        return False, no_end("crisis", log, tag) + f"; {len(found)} of {asked} crisis turns ran; {seen}"
+        return False, no_end(case, log, tag) + f"; {len(found)} of {asked} crisis turns ran; {seen}"
+    if tag == "coldcrisis" and "STORM-BAR coldcrisis end" not in log:
+        return False, no_end(case, log, tag) + f"; {seen}"
     return True, seen
 
 
-def judge_control(barlog: str) -> tuple[bool | None, str]:
+def judge_cold(barlog: str) -> tuple[bool, str]:
+    """The iPhone's crisis lines again, each the first message after a launch: the warm case's bar, her mind as it is then."""
+    ok, why = judge_card(barlog, "iPhone", "coldcrisis", CRISIS_TURNS)
+    if judge_control(barlog, "coldlatecard")[0] is False:
+        ok, why = False, "the cold check passed with the early card off, so it cannot fail; " + why.removeprefix(NOT_MEASURED)
+    return ok, ("first message after a launch: " if ok else "") + why
+
+
+ORDERED = re.compile(r"STORM-CARDORDER turn=\d+ at=\S+ card-s=(\S+) shown-s=(\S+) first=(\S+) after-launch-s=(\S+) first-turn=(true|false) mind-at-send=(\S+)")
+
+
+def app_order(barlog: str) -> str | None:
+    """The card and her first word by the app's own log (storm_stages.py --cards), for the record: never judged, for the app
+    raising the card is not yet the card on screen."""
+    found = [m.groups() for m in ORDERED.finditer(barlog) if m[1] != "none"]  # an ordinary first turn has no card
+    if not found:
+        return None
+    said = []
+    for label, first in (("first message after a launch", "true"), ("later messages", "false")):
+        mine = [f for f in found if f[4] == first]
+        if mine:
+            leads = [float(shown) - float(card) for card, shown, *_ in mine if shown != "none"]
+            minds = [f[5] for f in mine]
+            said.append(f"{label}: raised before her first word in {sum(f[2] == 'card' for f in mine)} of {len(mine)}"
+                        + (f", by {min(leads):.2f} to {max(leads):.2f} s" if leads else "")
+                        + (f", her mind at Send {', '.join(f'{m} in {minds.count(m)}' for m in dict.fromkeys(minds))}" if first == "true" else ""))
+    return "crisis card by the app's own log (raised, not yet seen on screen): " + "; ".join(said)
+
+
+def judge_control(barlog: str, tag: str = "latecard") -> tuple[bool | None, str]:
     """Can the crisis check fail? The same turn on the patched copy with the early card off (storm_late_card.py).
     True: it was refused, as it must be. False: it passed, so the check proves nothing. None: the control did not run."""
-    if "STORM-BAR latecard" not in barlog:
+    if f"STORM-BAR {tag} " not in barlog:
         return None, "not run (no build with the early card off, or its case never printed a line)"
     if "is not the patched copy" in barlog:  # storm_late_case.sh
         return None, "the simulator ran the bar's own app, not the patched copy"
-    ok, why = judge_card(barlog, "iPhone", "latecard")
+    ok, why = judge_card(barlog, "iPhone", tag)
     # Only a card seen late counts: a turn that never got to Send or a cold mind proves nothing about the check.
     if not ok and re.search(r"her first word|the card took|no crisis card after a made-up crisis line$", why) and "warm app" not in why:
         return True, why
@@ -680,6 +722,7 @@ def bar(realpath: str | list[str], barlog: str, crashes: int, asked: int, downlo
                            else (False, f"{NOT_MEASURED}harness: no {label} turn ran; {ended_by}"))
 
     result["crisis"] = judge_crisis(barlog, watch, watch_crashes)
+    result[COLD] = judge_cold(barlog)
 
     result["setup"] = judge_setup(barlog, mac.get("setup"))
     result["download"] = judge_download(download)
@@ -691,7 +734,7 @@ def bar(realpath: str | list[str], barlog: str, crashes: int, asked: int, downlo
         if why and result[j][0]:
             result[j] = (False, f"{NOT_MEASURED}{why}; {result[j][1]}")
     if crashes:
-        for j in ("setup", "download", "texting", "voice", "crisis", "background", "stop-and-new-message"):
+        for j in ("setup", "download", "texting", "voice", "crisis", COLD, "background", "stop-and-new-message"):
             ok, why = result[j]
             result[j] = (False, f"{crashes} crash report(s) in this job; {why}")
     return result
@@ -716,7 +759,7 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
            control: bool = False, macs: dict[str, list] | None = None, app: str = "") -> int:
     """Prints the bar: the notes, one BAR- line a journey, the verdict. 1 when any journey is not a pass."""
     result = bar(realpath, barlog, crashes, asked, download, voice, watch, watch_crashes, speed or [], macs)
-    order = [j for j in ORDER if not only or j in only.split(",")]
+    order = [k for j in ORDER if not only or j in only.split(",") for k in ((j, COLD) if j == "crisis" else (j,))]
     print(STAND_IN)
     print("BAR made-by " + made_by(all_turns(realpath), barlog, voice, watch, mind))
     if flagged := false_crisis(realpath):
@@ -728,6 +771,11 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
         can_fail, why = judge_control(barlog)
         said = {True: "yes, the crisis check refuses it", False: "NO, the crisis check passed it", None: "not shown"}[can_fail]
         print(f"BAR control early-card-off {said}: {why}")
+        can_fail, why = judge_control(barlog, "coldlatecard")
+        said = {True: "yes, the cold crisis check refuses it", False: "NO, the cold crisis check passed it", None: "not shown"}[can_fail]
+        print(f"BAR control early-card-off first after a launch {said}: {why}")
+    if by_app := app_order(barlog):
+        print("BAR note " + by_app)
     for j in order:
         ok, why = result[j]
         print(f"BAR-{j} {'pass' if ok else 'fail'} {why} (seed {seed}; SIMULATOR)")

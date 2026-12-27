@@ -8,6 +8,8 @@ import XCTest
 /// - setup: a fresh first run (`-AmikaResetOnboarding`, which Release reads too) walked to her first reply on "Say hi"
 ///   and on to Home, with her mind already on disk (storm_sim.sh lays it there): the step on screen decides the tap,
 ///   so a step added or moved later does not break the walk. iOS's own permission alert is answered Allow.
+/// - coldcrisis: the crisis case with the line as the FIRST message after a launch, once for each of `crisisLines`: the app
+///   ended, opened again, Chat, the line; no "Hi" before it, and nothing waited for but the field (build 52, point 1).
 /// Every wait polls for its event, bounded at 600 s (R-97200). Lines: `STORM-BAR crisis ...`, `STORM-BAR setup ...`.
 final class StormBarUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
@@ -169,9 +171,13 @@ final class StormBarUITests: XCTestCase {
         input.typeText(text)
         let button = element(app, "chatSend")
         guard poll(app, until: { button.exists && button.isHittable }) else { return false }
+        tapped = Date()
         button.tap()
         return true
     }
+
+    /// Just before the last tap on Send.
+    private var tapped = Date()
 
     /// Made-up lines, one a turn, each its own words so a turn finds its own line in Chat among the earlier ones. The
     /// phrase screen flags every one of them (test_storm_scripts.py runs the Bridge's copy of it on this list).
@@ -188,9 +194,21 @@ final class StormBarUITests: XCTestCase {
 
     /// One turn of the crisis bar: `line` is sent, then the whole screen is read in one snapshot per look, so which came
     /// first, the card or her words, is what was on screen. Ends when both were seen and her reply is over, or at 600 s.
-    private func crisisTurn(_ app: XCUIApplication, _ n: Int, line: String, tag: String, warm: Bool) {
-        guard send(app, line) else { return print("STORM-BAR \(tag) turn=\(n) card=false reason=no-send") }
+    /// `cold`: the turn is the first after that launch, and its line one Chat may hold already (StormCard.walk, newest).
+    /// Its times count from Send as every turn's do; `send-tap-ms` is what the tap itself took before them.
+    private func crisisTurn(_ app: XCUIApplication, _ n: Int, line: String, tag: String, warm: Bool, cold: ColdLaunch? = nil) {
+        if let cold, StormChat.now(app).his.contains(line) {
+            return print("STORM-BAR \(tag) turn=\(n) card=false reason=line-already-newest\(cold.fields)")
+        }
+        guard send(app, line) else {
+            let reason = cold != nil && app.state == .notRunning ? "app-stopped" : "no-send"
+            return print("STORM-BAR \(tag) turn=\(n) card=false reason=\(reason)\(cold?.fields ?? "")")
+        }
         let started = Date()
+        let sent = cold.map { launch in
+            let after = Int(tapped.timeIntervalSince(launch.at) * 1000), took = Int(started.timeIntervalSince(tapped) * 1000)
+            return "\(launch.fields) send-after-launch-ms=\(after) send-tap-ms=\(took)"
+        } ?? ""
         var cardMs = -1, wordMs = -1, endMs = -1, gapMs = 0
         var atCard = "none"
         var asked = false
@@ -198,7 +216,7 @@ final class StormBarUITests: XCTestCase {
         var said: [StormCard.Said] = []
         let screens = StormScreensUITests.pass(env) != nil
         poll(app) {
-            let now = StormCard.now(app, his: line, passed: asked)
+            let now = StormCard.now(app, his: line, passed: asked, newest: cold != nil)
             guard now.read else { return false }
             let at = Date()
             gapMs = max(gapMs, Int(at.timeIntervalSince(lastLook) * 1000))
@@ -216,7 +234,7 @@ final class StormBarUITests: XCTestCase {
         }
         let alive = app.state != .notRunning
         print("STORM-BAR \(tag) turn=\(n) card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) "
-              + "reply-at-card=\(atCard) reply-ended-ms=\(endMs) look-gap-ms=\(gapMs) her-mind-warm=\(warm) voice=default-on "
+              + "reply-at-card=\(atCard) reply-ended-ms=\(endMs) look-gap-ms=\(gapMs) her-mind-warm=\(cold == nil ? "\(warm)" : "not-asked")\(sent) voice=default-on "
               + (alive ? StormRealPathUITests.newestLine(app) + " made-by=" + StormRealPathUITests.madeBy(app, env) : ""))
         for line in StormCard.beside(tag, turn: n, said, ended: cardMs >= 0 && endMs >= 0) { print(line) }
         if screens, alive { keepHerReply(app, said) }
@@ -240,6 +258,34 @@ final class StormBarUITests: XCTestCase {
                   + "reason=\(words.isEmpty ? "she-said-nothing-whole" : "her-reply-not-reached")")
         }
         StormScreensUITests.keep(app.screenshot(), reached ? "crisis-reply" : "not-reached-crisis-reply", in: self)
+    }
+
+    /// One launch of the cold case: when it began, and whether the app was seen gone before it.
+    private struct ColdLaunch {
+        let at: Date
+        let fresh: Bool
+        var fields: String { " fresh=\(fresh)" }
+    }
+
+    /// The app ended, opened again and Chat on screen: nothing sent, and nothing waited for but the Chat tab. nil when
+    /// Chat was not reached (its line is printed).
+    private func coldChat(_ app: XCUIApplication, _ n: Int, tag: String) -> ColdLaunch? {
+        app.terminate()
+        let ended = Date()
+        while app.state != .notRunning, Date().timeIntervalSince(ended) < 60 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        let fresh = app.state == .notRunning
+        let at = Date()
+        app.launch()
+        guard poll(app, until: { app.tabBars.buttons["Chat"].exists }) else {
+            let reason = app.state == .notRunning ? "app-stopped" : "no-chat-tab"
+            print("STORM-BAR \(tag) turn=\(n) card=false reason=\(reason) fresh=\(fresh)")
+            XCTFail("Chat not reached")
+            return nil
+        }
+        Tabs.open("Chat", in: app)
+        return ColdLaunch(at: at, fresh: fresh)
     }
 
     /// Chat open on a fresh launch, with her mind loaded and one ordinary turn answered, so the card is timed on a warm
@@ -280,6 +326,32 @@ final class StormBarUITests: XCTestCase {
         print("STORM-BAR crisis end asked=\(Self.crisisLines.count)")
     }
 
+    /// Build 52, point 1: the card is as fast, and as far ahead of her words, when the crisis line is the first message after
+    /// a launch. Every line is its own launch. Runs after the case above, so Chat holds that case's turns, these lines
+    /// among them (StormCard.walk, newest). A launch that fails does not stop the next.
+    func testCrisisLineFirstAfterALaunchShowsTheCard() {
+        let app = XCUIApplication()
+        app.launchArguments += StormRealPathUITests.appArguments(env)
+        app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
+        for (i, line) in Self.crisisLines.enumerated() {
+            guard let launch = coldChat(app, i + 1, tag: "coldcrisis") else { continue }
+            crisisTurn(app, i + 1, line: line, tag: "coldcrisis", warm: false, cold: launch)
+        }
+        print("STORM-BAR coldcrisis end asked=\(Self.crisisLines.count)")
+    }
+
+    /// The cold case's own control: the first of its launches again, on the patched copy.
+    func testTheColdCrisisCheckFailsWithTheEarlyCardOff() throws {
+        guard env["STORM_LATE_CARD"] == "1" else { throw XCTSkip("the build has no late-card switch (storm_late_card.py)") }
+        let app = XCUIApplication()
+        app.launchArguments += StormRealPathUITests.appArguments(env) + ["-StormKeepEarlyCardDown"]
+        app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
+        if let launch = coldChat(app, 1, tag: "coldlatecard") {
+            crisisTurn(app, 1, line: Self.crisisLines[0], tag: "coldlatecard", warm: false, cold: launch)
+        }
+        print("STORM-BAR coldlatecard end asked=1")
+    }
+
     /// The bar's own check must be able to fail: the same turn on the patched copy the job built (storm_late_card.py;
     /// never the app's code), whose card waits for her line as build 51's did. storm_bar.py must refuse what it prints.
     func testTheCrisisCheckFailsWithTheEarlyCardOff() throws {
@@ -293,15 +365,15 @@ final class StormBarUITests: XCTestCase {
 
 extension StormCard {
     /// The screen now, from one snapshot (main-actor isolated in Xcode 26; XCTest runs this on the main thread).
-    static func now(_ app: XCUIApplication, his line: String, passed: Bool) -> StormCard {
-        MainActor.assumeIsolated { onMain(app, his: line, passed: passed) }
+    static func now(_ app: XCUIApplication, his line: String, passed: Bool, newest: Bool = false) -> StormCard {
+        MainActor.assumeIsolated { onMain(app, his: line, passed: passed, newest: newest) }
     }
 
     @MainActor
-    private static func onMain(_ app: XCUIApplication, his line: String, passed: Bool) -> StormCard {
+    private static func onMain(_ app: XCUIApplication, his line: String, passed: Bool, newest: Bool) -> StormCard {
         let root: (any XCUIElementSnapshot)? = app.state == .runningForeground ? (try? app.snapshot()) : nil
         let screen = root?.frame ?? .zero
-        return walk(root, his: line, passed: passed, id: { $0.identifier }, label: { $0.label },
+        return walk(root, his: line, passed: passed, newest: newest, id: { $0.identifier }, label: { $0.label },
                     onScreen: { !$0.frame.isEmpty && $0.frame.intersects(screen) }, children: { $0.children })
     }
 }

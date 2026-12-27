@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import storm_bar  # noqa: E402
 
 LOGS = {"setup": "bar", "crisis": "bar", "voice": "voice", "watch": "watch", "download": "download"}
-NAMES = {"setup": ("setup",), "crisis": ("crisis",), "voice": ("voice",), "watch": ("watch", "watchcrisis"), "download": ("download",)}
-JOURNEYS = {"texting": ("texting", "background", "stop-and-new-message")}
+NAMES = {"setup": ("setup",), "crisis": ("crisis", "coldcrisis"), "voice": ("voice",), "watch": ("watch", "watchcrisis"), "download": ("download",)}
+JOURNEYS = {"texting": ("texting", "background", "stop-and-new-message"), "crisis": ("crisis", storm_bar.COLD)}
 NO_LOG = "its Mac left no log"
 
 

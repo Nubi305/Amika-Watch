@@ -119,7 +119,7 @@ def bundle_of(text: str) -> str:
 
 
 def summary(text: str, frames: int = 25, dwarfs: dict[str, str] | None = None,
-            symbolizer: Symbolizer = atos) -> list[str]:
+            symbolizer: Symbolizer = atos, others: str = "") -> list[str]:
     """The report's lines to print, without the CRASH- prefixes' file name."""
     header, body = parse_ips(text)
     if not body:
@@ -150,6 +150,16 @@ def summary(text: str, frames: int = 25, dwarfs: dict[str, str] | None = None,
     if isinstance(faulting, int) and 0 <= faulting < len(threads):
         lines.append(f"thread {faulting} (crashed):")
         lines += [f"  {i} {frame_line(f, images, names)}" for i, f in enumerate((threads[faulting].get("frames") or [])[:frames])]
+    if others:  # what the rest of the app was doing with it: every other thread with such a frame
+        shown = 0
+        for n, thread in enumerate(threads):
+            said = [frame_line(f, images, names) for f in thread.get("frames") or []]
+            if n == faulting or not any(others.lower() in s.lower() for s in said):
+                continue
+            shown += 1
+            lines.append(f"thread {n}, also in {others} (queue {thread.get('queue') or 'none'}):")
+            lines += [f"  {i} {s}" for i, s in enumerate(said[:frames])]
+        lines.append(f"{shown} other thread(s) of {len(threads)} had a frame with '{others}' in it")
     if names:
         lines.append(f"symbolicated {len(names)} frame(s) with the build's dSYM")
     return lines
@@ -175,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--since", type=float, default=0)
     parser.add_argument("--newest", type=int, default=3)
     parser.add_argument("--frames", type=int, default=25)
+    parser.add_argument("--others", default="", help="print each other thread with a frame that holds this word too")
     args = parser.parse_args(argv)
     p = args.prefix
     found = reports(Path(args.dir), args.app, 10_000, args.since)
@@ -201,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         dwarfs.update(dsym_uuids(dsym))
     for path, text in texts:
         print(f"{p}REPORT {path.name}")
-        for line in summary(text, args.frames, dwarfs):
+        for line in summary(text, args.frames, dwarfs, others=args.others):
             print(f"{p} {line}")
     return 0
 

@@ -43,6 +43,17 @@ def test_an_ips_report_gives_the_exception_the_reason_and_the_crashed_thread():
     assert "idle" not in text  # only the thread that crashed
 
 
+def test_other_threads_in_the_same_part_are_shown_when_asked_for():
+    images = [{"name": "Amika"}, {"name": "AudioToolbox"}, {"name": "libsystem_kernel.dylib"}]
+    body = dict(BODY, usedImages=images, threads=[
+        {"queue": "com.apple.main-thread", "frames": [{"imageIndex": 2, "symbol": "mach_msg"}, {"imageIndex": 1, "symbol": "AudioQueueStop"}]},
+        {"frames": [{"imageIndex": 1, "symbol": "StopIO"}]}, {"frames": [{"imageIndex": 2, "symbol": "idle"}]}])
+    lines = summary(ips(body=body), others="audio")
+    assert "thread 0, also in audio (queue com.apple.main-thread):" in lines and "  1 AudioToolbox AudioQueueStop" in lines
+    assert "1 other thread(s) of 3 had a frame with 'audio' in it" in lines and not any("idle" in line for line in lines)
+    assert not any("also in" in line or "other thread" in line for line in summary(ips(body=body)))
+
+
 def test_frames_are_cut_at_the_limit():
     body = dict(BODY, threads=[{}, {"frames": [{"imageIndex": 0, "symbol": f"f{i}"} for i in range(40)]}])
     lines = summary(ips(body=body), frames=5)

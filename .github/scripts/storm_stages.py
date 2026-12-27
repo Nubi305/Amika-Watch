@@ -28,6 +28,14 @@ Her fixed prefix read ahead of the first message (MindGovernor.prime, D-27836), 
         next-turn-read="prompt=N cached=N read=N ..."
 `took-s` and `read` are `none` when it never ended (cut, or the app gone); `next-turn` is the first turn begun after it, whose
 `read=` is then their own words only. `STORM-PRIME none` for a build or a run without it.
+
+With --cards, only one line for each turn whose crisis card went up, or that was the first after a launch:
+    STORM-CARDORDER turn=N at=HH:MM:SS card-s=<s> shown-s=<s> first=card|word|none after-launch-s=<s> first-turn=true|false
+        mind-at-send=not-loaded|loading|loaded|ready
+Seconds from the turn's own begin, by the log's clock. A typed line the phrases flag has its card raised just before the
+turn begins (PhoneModel.phoneTurn: readNow, then TurnStages.begin), so card-s is a little under 0, and STORM-STAGES counts that
+`card-up` as the last mark of the turn before, with that turn's seconds. `card-up` is the app raising the card, not the card
+on screen. `ready`: her mind had also read her fixed prefix.
 """
 from __future__ import annotations
 
@@ -187,6 +195,61 @@ def primes(text: str, found: list[dict]) -> list[str]:
     return lines or ["STORM-PRIME none: no prime-in mark (the build does not read her prefix ahead, or it never could)"]
 
 
+RAISED_S = 1.0  # a card this close before a turn's begin is that turn's: the two are one call, with no wait between
+
+
+def cards(text: str) -> list[str]:
+    """The card and her first word of each crisis turn in the app's own order, and what her mind was at Send."""
+    out: list[dict] = []
+    launched, mind, first = None, "not-loaded", True
+    early: float | None = None  # a card raised, not yet known whose
+
+    def of_the_turn_before() -> None:
+        """The waiting card was raised while the last turn ran: by the model's verdict, or at its end."""
+        if early is not None and out and out[-1]["card"] is None:
+            out[-1]["card"] = (early - out[-1]["at"]) % 86400
+
+    for raw in text.splitlines():
+        at, stage = second(raw), re.search(r"STAGE (\S+)(?: t=(\S+))?", raw)
+        if at is None or not stage:
+            continue
+        name = stage[1]
+        if name == "launch":
+            of_the_turn_before()
+            launched, mind, first, early = at, "not-loaded", True, None
+        elif name == "card-up":
+            of_the_turn_before()
+            early = at
+        elif name == "turn" and stage[2] == "0.000":
+            card = None
+            if early is not None and (at - early) % 86400 <= RAISED_S:
+                card = -((at - early) % 86400)
+            else:
+                of_the_turn_before()
+            out.append({"at": at, "clock": raw.split()[1][:8], "launched": launched, "first": first, "mind": mind, "card": card, "shown": None})
+            first, early = False, None
+        elif name == "shown" and out and not first and out[-1]["shown"] is None:
+            out[-1]["shown"] = (at - out[-1]["at"]) % 86400
+        elif name in ("ahead-load", "engine-load"):
+            mind = "loading"
+        elif name in ("ahead-loaded", "engine-loaded"):
+            mind = "loaded"
+        elif name == "prime-read":
+            mind = "ready"
+    of_the_turn_before()
+    lines = []
+    for n, one in enumerate(out, 1):
+        if one["card"] is None and not one["first"]:
+            continue
+        card, shown = one["card"], one["shown"]
+        order = "none" if card is None and shown is None else "card" if shown is None or card is not None and card < shown else "word"
+        since = "none" if one["launched"] is None else f"{(one['at'] - one['launched']) % 86400:.1f}"
+        lines.append(f"STORM-CARDORDER turn={n} at={one['clock']} card-s={'none' if card is None else f'{card:.3f}'} "
+                     f"shown-s={'none' if shown is None else f'{shown:.3f}'} first={order} after-launch-s={since} "
+                     f"first-turn={str(one['first']).lower()} mind-at-send={one['mind']}")
+    return lines or ["STORM-CARDORDER none: no crisis card and no first turn after a launch in the app's log"]
+
+
 def holes(text: str) -> list[tuple[str, str, int, bool]]:
     """Silences over HOLE_S in the stage log: from, to, seconds, and whether an app launch ended it."""
     out, last = [], None
@@ -204,8 +267,12 @@ def holes(text: str) -> list[tuple[str, str, int, bool]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("log", type=Path)
+    parser.add_argument("--cards", action="store_true", help="only the STORM-CARDORDER lines")
     args = parser.parse_args(argv)
     text = args.log.read_text(errors="replace") if args.log.exists() else ""
+    if args.cards:
+        print("\n".join(cards(text)))
+        return 0
     found = turns(text)
     if not found:
         print("STORM-NOT-MEASURED stages: no \"STAGE turn\" line in the app's log (not launched with -AmikaProbeRealTurn, "

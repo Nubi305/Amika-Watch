@@ -67,14 +67,18 @@ struct StormCard: Sendable {
     }
 
     /// `passed`: his line was seen in an earlier look, so when a long reply has pushed it out of the lazy list, all that
-    /// is left comes after it.
-    static func walk<Node>(_ root: Node?, his line: String, passed: Bool, id: (Node) -> String, label: (Node) -> String,
+    /// is left comes after it. `newest`: the line counts only as the newest of his lines in the tree, and with others of
+    /// his there and not it, nothing does. For a line Chat may already hold from an earlier case (a cold launch keeps the
+    /// chat): that older one has its own card, which would read as this turn's at 0 ms.
+    static func walk<Node>(_ root: Node?, his line: String, passed: Bool, newest: Bool = false, id: (Node) -> String, label: (Node) -> String,
                            onScreen: (Node) -> Bool, children: (Node) -> [Node]) -> StormCard {
         guard let root else { return StormCard() }
         var whole = StormCard(read: true), after = StormCard(read: true)
         var stack = [root]
+        var others = false
         while let node = stack.popLast() {
             let (name, words) = (id(node), label(node))
+            if newest, name == "chatHisLine", !words.contains(line) { after = StormCard(read: true); others = true }
             if name == "chatHisLine", words.contains(line) { after = StormCard(read: true, asked: true) }
             if name == "chatStop" { whole.answering = true }
             if name == "crisisCard", onScreen(node) { whole.card = true; after.card = true }
@@ -87,7 +91,7 @@ struct StormCard: Sendable {
             stack.append(contentsOf: children(node).reversed())
         }
         if after.asked { after.answering = whole.answering; return after }
-        return passed ? whole : StormCard(read: true, answering: whole.answering)
+        return passed && !others ? whole : StormCard(read: true, answering: whole.answering)
     }
 
     /// `seen` with this look's words added: a text that only grew replaces what it grew from, so a reply read ten times

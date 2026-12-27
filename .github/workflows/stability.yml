@@ -408,15 +408,17 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           .github/scripts/storm_case.sh voice 1200 build/voice.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormVoiceUITests
       # After the others: a crisis line changes how she answers from then on.
-      - name: Crisis (StormBarUITests, five lines, then the check's control)
+      - name: Crisis (StormBarUITests, five lines, the same lines each first after a launch, then the checks' controls)
         if: contains(matrix.parts, ',crisis,')
         # Five turns that each wait their whole 600 s still end by themselves (two did in run 51017382830: 1,613 s).
-        timeout-minutes: 80
+        timeout-minutes: 120
         continue-on-error: true
         run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           .github/scripts/storm_case.sh crisis 3600 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
+          .github/scripts/storm_case.sh coldcrisis 1800 build/bar.log "$XCTESTRUN" "$SIM" \
+            AmikaPhoneUITests/StormBarUITests/testCrisisLineFirstAfterALaunchShowsTheCard
           .github/scripts/storm_late_case.sh build/bar.log "$XCTESTRUN" "$SIM"
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
@@ -535,13 +537,15 @@ jobs:
           if [ -f build/product-bar.log ]; then
             python3 .github/scripts/storm_replies.py --turns build/product-bar.log --stages build/stages.log | tee -a build/product-bar.log
           fi
+          # The card and her first word by the app's own clock, and her mind at Send: the verdict's note reads them.
+          [ ! -f build/bar.log ] || python3 .github/scripts/storm_stages.py --cards build/stages.log | tee -a build/bar.log
           # While she reads: her engine's threads, the cores, and what else is busy (storm_cpu.py's samples).
           for f in build/*-cpu.log; do
             [ ! -f "$f" ] || python3 .github/scripts/storm_cpu.py "$f" --stages build/stages.log
           done
       - name: Crash reports (symbolicated)
         if: always()
-        run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+        run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 --others audio || true
       - name: This Mac's logs for the verdict
         if: always()
         run: |

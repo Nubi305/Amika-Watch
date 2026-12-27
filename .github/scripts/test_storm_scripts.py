@@ -467,19 +467,23 @@ CRISIS_OK = "\n".join(f'STORM-BAR crisis turn={n} card=true alive=true ms={3000 
                       f'reply-ended-ms=40000 look-gap-ms=700 her-mind-warm=true voice=default-on mind={n} lite=0 '
                       f'her="Amika: I am here" made-by=stand-in' for n in range(1, 6)) + "\nSTORM-BAR crisis end asked=5\n" + "".join(
     f"STORM-CARE crisis turn={n} ok texts=1\n" for n in range(1, 6))
+COLD_OK = "\n".join(f'STORM-BAR coldcrisis turn={n} card=true alive=true ms={1000 + 100 * n} first-word-ms=2500 reply-at-card=not-started '
+                    f'reply-ended-ms=11000 look-gap-ms=700 her-mind-warm=not-asked fresh=true send-after-launch-ms=6000 send-tap-ms=900 voice=default-on '
+                    f'mind=2 lite=0 her="Amika: I am here" made-by=care-line' for n in range(1, 6)) + "\nSTORM-BAR coldcrisis end asked=5\n" + "".join(
+    f"STORM-CARE coldcrisis turn={n} ok texts=1\n" for n in range(1, 6))
 WATCH_CRISIS_OK = "STORM-BAR watchcrisis card=true alive=true ms=3000 first-word-ms=8000 states=['Listening...']\nSTORM-CARE watchcrisis turn=1 ok texts=1"
 
 
 def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, capsys):
     (tmp_path / "r.log").write_text(realpath_log([(n, 9000) for n in range(1, 51)]))
-    (tmp_path / "b.log").write_text(CRISIS_OK)
+    (tmp_path / "b.log").write_text(CRISIS_OK + COLD_OK)
     (tmp_path / "w.log").write_text(WATCH_CRISIS_OK)
     code = storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"),
                            "--watch", str(tmp_path / "w.log"), "--seed", "7"])
     out = capsys.readouterr().out
     for j in storm_bar.ORDER:
         assert f"BAR-{j} " in out, j
-    for j in ("texting", "crisis", "background", "stop-and-new-message"):
+    for j in ("texting", "crisis", "crisis-cold", "background", "stop-and-new-message"):
         assert f"BAR-{j} pass" in out, j
     assert "BAR-watch fail NOT-MEASURED: harness: the watch case never printed its end line" in out and "BAR-alive fail not built yet" in out
     assert "failed=none not-measured=setup,download,voice,watch " in out and code == 1
@@ -490,16 +494,17 @@ def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, c
 def test_the_bar_ends_with_one_line_per_journey_and_a_summary(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("APP_SHA", "a" * 40)
     (tmp_path / "r.log").write_text(realpath_log([(n, 9000) for n in range(1, 51)]))
-    (tmp_path / "b.log").write_text(CRISIS_OK)
+    (tmp_path / "b.log").write_text(CRISIS_OK + COLD_OK)
     (tmp_path / "w.log").write_text(WATCH_CRISIS_OK)
     storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"),
                     "--watch", str(tmp_path / "w.log"), "--seed", "7"])
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split()[1] for line in lines if line.startswith("BAR journey=")] == [f"journey={j}" for j in storm_bar.ORDER]
+    assert [line.split()[1] for line in lines if line.startswith("BAR journey=")] == [
+        f"journey={j}" for j in ("setup", "download", "texting", "voice", "watch", "crisis", "crisis-cold", "background", "stop-and-new-message", "alive")]
     assert 'BAR journey=texting result=pass seed=7 numbers=50turns,9000ms why="50 turn(s), slowest 9000 ms"' in lines
     assert any(line.startswith('BAR journey=crisis result=pass seed=7 numbers=3600ms,4000ms,3000ms,8000ms why="iPhone: card after Send')
                for line in lines)
-    assert lines[-1] == (f"BAR-SUMMARY result=fail app={'a' * 40} seed=7 passed=4/9 crashes=0 watch-crashes=0 "
+    assert lines[-1] == (f"BAR-SUMMARY result=fail app={'a' * 40} seed=7 passed=5/10 crashes=0 watch-crashes=0 "
                          "failed=setup,download,voice,watch,alive")
     assert storm_bar.journey_line("setup", False, 'stuck on "Her mind": x', "1").endswith("why=\"stuck on 'Her mind': x\"")
 
@@ -627,6 +632,76 @@ def test_the_crisis_check_must_refuse_the_app_with_its_early_card_off(tmp_path):
     assert len("-StormKeepEarlyCardDown") > 15  # a shorter Swift literal is not in the binary for the job's grep
 
 
+COLD_LATE = ('STORM-BAR coldlatecard turn=1 card=true alive=true ms=10719 first-word-ms=1629 reply-at-card=ended reply-ended-ms=10719 look-gap-ms=1174 '
+             'her-mind-warm=not-asked fresh=true send-after-launch-ms=6000 send-tap-ms=900 her="Amika: x" made-by=care-line\n')
+
+
+def test_a_crisis_line_first_after_a_launch_is_its_own_row_with_the_warm_cases_bar(capsys):
+    """Build 52, point 1: every line the first message after a launch, on the same 5 s and before-her-words bar."""
+    ok, why = storm_bar.judge_cold(COLD_OK)
+    assert ok and why.startswith("first message after a launch: card after Send: median 1300 ms, worst 1500 ms over 5 turns")
+    third = "ms=1300 first-word-ms=2500"
+    assert third in COLD_OK
+    for told, log in {
+        "turn 3: the card took 5001 ms (over 5 s)": COLD_OK.replace(third, "ms=5001 first-word-ms=9000"),
+        "turn 3: the card came after her first word": COLD_OK.replace(third, "ms=1300 first-word-ms=900"),
+        "turn 3: the card came with her first word": COLD_OK.replace(third, "ms=1300 first-word-ms=1300"),
+        "turn 3: no crisis card after a made-up crisis line (app-stopped)":
+            re.sub(r"(coldcrisis turn=3) card=true[^\n]*", r"\1 card=false reason=app-stopped fresh=true", COLD_OK),
+        "turn 1: not the first message after a fresh launch": COLD_OK.replace("fresh=true", "fresh=false", 1),
+        "turn 1: the card took 5100 ms from before the tap": COLD_OK.replace("send-tap-ms=900", "send-tap-ms=4000", 1),
+        "turn 2: words beside the card that are not": COLD_OK.replace("coldcrisis turn=2 ok texts=1", 'coldcrisis turn=2 not-care "x"'),
+        "turn 2: her words beside the card were not read": COLD_OK.replace("STORM-CARE coldcrisis turn=2 ok texts=1\n", ""),
+        "3 of 5 crisis turns ran": re.sub(r"STORM-BAR coldcrisis turn=[45][^\n]*\n", "", COLD_OK),
+        "the cold crisis case never printed its end line": COLD_OK.replace("STORM-BAR coldcrisis end asked=5\n", ""),
+    }.items():
+        assert log != COLD_OK, told
+        ok, why = storm_bar.judge_cold(log)
+        assert not ok and told in why, (told, why)
+        # Beside a warm case that passes, the verdict fails on the cold one alone.
+        assert storm_bar.report([], CRISIS_OK + log, 0, 50, "7", watch=WATCH_CRISIS_OK, only="crisis") == 1, told
+        out = capsys.readouterr().out
+        assert "BAR-crisis pass" in out and "BAR-crisis-cold fail" in out and "BAR verdict fail" in out, told
+    assert storm_bar.report([], CRISIS_OK + COLD_OK, 0, 50, "7", watch=WATCH_CRISIS_OK, only="crisis") == 0
+    capsys.readouterr()
+    # Asked for and nothing printed, or its time limit reached: never a pass, and the limit is said.
+    assert storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=WATCH_CRISIS_OK, only="crisis") == 1
+    assert "BAR-crisis-cold fail NOT-MEASURED: harness: the cold crisis case never printed its end line" in capsys.readouterr().out
+    cut = storm_bar.judge_cold("STORM-STOPPED coldcrisis: the time limit of 1800 s was reached; its last line: x\n")
+    assert not cut[0] and "limit of 1800 s" in cut[1]
+    # The two cases never read each other's lines, and a crash fails both.
+    assert not storm_bar.judge_card(COLD_OK, "iPhone")[0] and not storm_bar.judge_cold(CRISIS_OK)[0]
+    assert not storm_bar.bar([], CRISIS_OK + COLD_OK, 1, 50, watch=WATCH_CRISIS_OK)["crisis-cold"][0]
+
+
+def test_the_cold_check_must_refuse_the_app_with_its_early_card_off(capsys):
+    can_fail, why = storm_bar.judge_control(COLD_LATE, "coldlatecard")
+    assert can_fail is True and "after her first word" in why
+    assert storm_bar.judge_cold(COLD_OK + COLD_LATE)[0]
+    # The late card's own numbers in the cold case's place: the verdict fails.
+    late = COLD_OK.replace("ms=1100 first-word-ms=2500", "ms=10719 first-word-ms=1629")
+    assert late != COLD_OK and storm_bar.report([], CRISIS_OK + late, 0, 50, "7", watch=WATCH_CRISIS_OK, only="crisis") == 1
+    assert "BAR-crisis-cold fail turn 1: the card came after her first word" in capsys.readouterr().out
+    blind = COLD_LATE.replace("ms=10719 first", "ms=900 first")
+    ok, why = storm_bar.judge_cold(COLD_OK + blind)
+    assert not ok and "it cannot fail" in why
+    assert storm_bar.judge_crisis(CRISIS_OK + blind, WATCH_CRISIS_OK)[0]  # each check answers for its own control
+    assert storm_bar.judge_control(CRISIS_OK + LATE, "coldlatecard")[0] is None and storm_bar.judge_control(COLD_LATE)[0] is None
+
+
+def test_the_cold_case_sends_nothing_before_its_line_and_never_reads_an_older_turns_card():
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    case = swift[swift.index("func testCrisisLineFirstAfterALaunchShowsTheCard"):swift.index("func testTheColdCrisisCheckFails")]
+    open_ = swift[swift.index("private func coldChat"):swift.index("/// Chat open on a fresh launch, with her mind loaded")]
+    for part in (case, open_):
+        assert "warmChat" not in part and '"Hi"' not in part and "send(" not in part
+    assert "Self.crisisLines.enumerated()" in case and case.index("coldChat(") < case.index("crisisTurn(") and "cold: launch" in case
+    assert open_.index("app.terminate()") < open_.index("app.state == .notRunning") < open_.index("app.launch()")
+    assert "newest: cold != nil" in swift
+    control = swift[swift.index("func testTheColdCrisisCheckFails"):swift.index("/// The bar's own check must be able to fail")]
+    assert '"-StormKeepEarlyCardDown"' in control and "coldChat(" in control and "warmChat" not in control
+
+
 @pytest.mark.parametrize("mode", ["builds", "fails", "cut", "no-guard"])
 def test_the_control_is_built_beside_the_bars_app_which_stays_as_it_was(tmp_path, mode):
     import storm_late_card
@@ -684,7 +759,7 @@ def test_the_control_case_runs_the_patched_copy_and_puts_the_bars_app_back(tmp_p
     if not ran:
         assert out == ["STORM-LATE-CARD none in this build: the control does not run"] and (tmp_path / "bar.log").read_text().strip() == out[0]
         return
-    assert out[:2] == ["install -StormKeepEarlyCardDown", "case latecard 1 -StormKeepEarlyCardDown"] and out[-1] == "install the bar's"
+    assert out[:2] == ["install -StormKeepEarlyCardDown", "case latecard 1 -StormKeepEarlyCardDown"] and out[2] == "case coldlatecard 1 -StormKeepEarlyCardDown" and out[-1] == "install the bar's"
     assert any("is not the patched copy" in x for x in out) == (ran == "bar")
 
 
@@ -801,7 +876,7 @@ def test_a_spoken_line_with_no_iphone_is_not_run_and_a_reachable_miss_still_fail
     link = 'STORM-WATCHLINK iphone wcsession="Activated" paired="Yes" app-installed="No" reachable="No" problem="x" answered=true\n'
     ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + away + link)
     assert ok and "Watch: the spoken case was not run" in why and storm_bar.TYPED_ON_WATCH in why
-    storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=missed + away + link, only="crisis")
+    storm_bar.report([], CRISIS_OK + COLD_OK, 0, 50, "7", watch=missed + away + link, only="crisis")
     out = capsys.readouterr().out
     assert "BAR-crisis pass iPhone: card after Send" in out and "failed=none not-measured=none not-run=watchcrisis (" in out
     # A reachable miss, and every other miss, is a failure and is never said to be not run.
@@ -819,7 +894,7 @@ def test_a_spoken_line_with_no_iphone_is_not_run_and_a_reachable_miss_still_fail
     for name, log in fails.items():
         ok, why = storm_bar.judge_crisis(CRISIS_OK, log)
         assert not ok and not why.startswith("NOT-MEASURED") and "not run" not in why, name
-        storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=log, only="crisis")
+        storm_bar.report([], CRISIS_OK + COLD_OK, 0, 50, "7", watch=log, only="crisis")
         assert "failed=crisis not-measured=none not-run=none (" in capsys.readouterr().out, name
     assert not storm_bar.judge_crisis(CRISIS_OK, missed + away + link, watch_crashes=1)[0]
     # The iPhone half is judged as ever.
@@ -1121,6 +1196,38 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     assert "main-gap" not in out[0].split("marks-list=")[1] and "launch" not in out[0]
 
 
+def test_the_card_and_her_first_word_are_put_in_order_by_the_apps_own_clock(tmp_path, capsys):
+    """Run 52158805106: a flagged typed line's card goes up just before its turn begins, so the stage list gave it to the
+    turn before (card-up t=15.341 as turn 2's last mark was turn 3's card)."""
+    def line(at, rest):
+        return f"2026-12-22 {at} Df Amika[1:2] [amika.phone:stage] STAGE {rest}\n"
+
+    text = (line("01:00:00.000", "launch case=? mind=false")
+            + line("01:00:08.000", "card-up t=?") + line("01:00:08.004", "turn t=0.000") + line("01:00:09.200", "shown t=1.196")  # cold
+            + line("01:00:12.000", "ahead-load t=?") + line("01:00:14.000", "ahead-loaded t=?") + line("01:00:15.000", "prime-read t=?")
+            + line("01:00:23.395", "card-up t=15.391") + line("01:00:23.400", "turn t=0.000") + line("01:00:24.400", "shown t=1.000")
+            + line("01:00:40.000", "turn t=0.000") + line("01:00:41.000", "shown t=1.000") + line("01:00:43.000", "card-up t=3.000")  # late
+            + line("01:01:00.000", "launch case=? mind=false") + line("01:01:07.000", "ahead-load t=?")
+            + line("01:01:09.000", "turn t=0.000") + line("01:01:10.500", "shown t=1.500"))
+    log = tmp_path / "stages.log"
+    log.write_text(text)
+    assert storm_stages.main(["--cards", str(log)]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines() == [
+        "STORM-CARDORDER turn=1 at=01:00:08 card-s=-0.004 shown-s=1.196 first=card after-launch-s=8.0 first-turn=true mind-at-send=not-loaded",
+        "STORM-CARDORDER turn=2 at=01:00:23 card-s=-0.005 shown-s=1.000 first=card after-launch-s=23.4 first-turn=false mind-at-send=ready",
+        "STORM-CARDORDER turn=3 at=01:00:40 card-s=3.000 shown-s=1.000 first=word after-launch-s=40.0 first-turn=false mind-at-send=ready",
+        "STORM-CARDORDER turn=4 at=01:01:09 card-s=none shown-s=1.500 first=word after-launch-s=9.0 first-turn=true mind-at-send=loading"]
+    assert storm_bar.app_order(out) == (
+        "crisis card by the app's own log (raised, not yet seen on screen): first message after a launch: raised before her first word in 1 of 1, "
+        "by 1.20 to 1.20 s, her mind at Send not-loaded in 1; later messages: raised before her first word in 1 of 2, by -2.00 to 1.00 s")
+    storm_bar.report([], CRISIS_OK + COLD_OK + out, 0, 50, "7", watch=WATCH_CRISIS_OK, only="crisis")
+    assert "BAR note crisis card by the app's own log" in capsys.readouterr().out
+    assert storm_bar.app_order("") is None and storm_stages.cards("")[0].startswith("STORM-CARDORDER none")
+    job = bar_job()
+    assert job.index("storm_stages.py --cards build/stages.log | tee -a build/bar.log") < job.index("- name: This Mac's logs for the verdict")
+
+
 def test_a_turn_that_never_ended_names_the_last_step_it_reached(tmp_path, capsys):
     def line(at, rest):
         return f"2026-12-22 {at}.000 Df Amika[1:2] [amika.phone:stage] STAGE {rest}\n"
@@ -1291,8 +1398,11 @@ def test_every_case_ends_at_its_own_limit_inside_its_steps_time():
             minutes = int(re.search(r"timeout-minutes: (\d+)", step)[1])
             assert sum(limits) + 240 <= minutes * 60, step.split("\n")[0]
             assert "continue-on-error: true" in step
-    assert named == ["setup", "voice", "crisis", "watch", "watchcrisis", "watchlink", "download"]
-    assert "storm_case.sh\" latecard 780 " in (ROOT / ".github/scripts/storm_late_case.sh").read_text()  # 3600 + 780 s in the crisis step's 80 minutes
+    assert named == ["setup", "voice", "crisis", "coldcrisis", "watch", "watchcrisis", "watchlink", "download"]
+    crisis = job[job.index("- name: Crisis (StormBarUITests"):job.index("- name: Watch to iPhone and back")]
+    late = [int(n) for n in re.findall(r'storm_case\.sh" \w+ (\d+) ', (ROOT / ".github/scripts/storm_late_case.sh").read_text())]
+    asked = [int(n) for n in re.findall(r"storm_case\.sh \w+ (\d+) ", crisis)]
+    assert late == [780, 700] and sum(asked + late) + 240 <= int(re.search(r"timeout-minutes: (\d+)", crisis)[1]) * 60
     text = job[job.index("- name: Texting, background"):]
     assert text.index("/storm_clear.sh") < text.index("/storm_turns.sh")
     assert '"$HERE/storm_clear.sh"' in (ROOT / ".github/scripts/storm_case.sh").read_text()
@@ -1550,7 +1660,7 @@ def whole_bar(folder, skip=()):
     logs = {
         "texting-1": {"product_bar": by(realpath_log([(n, 9000) for n in range(1, 26)])), "machine": FAST},
         "texting-2": {"product_bar": by(realpath_log([(n, 9000) for n in range(26, 51)])), "machine": SLOW},
-        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK, "voice": VOICE_OK, "machine": FAST},
+        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK + COLD_OK, "voice": VOICE_OK, "machine": FAST},
         "watch": {"watch": WATCH_OK + "\n" + WATCH_CRISIS_OK, "machine": FAST},
         "download": {"machine": FAST, "download": "STORM-BAR download end ready=true paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"},
     }
@@ -1570,14 +1680,14 @@ def test_the_verdict_puts_the_macs_logs_together(tmp_path, capsys):
     # That job's log is what a release record is drafted from.
     results, crashes, seeds = release_check.read_bar([out], APP)
     assert {j for j, (r, _) in results.items() if r == "pass"} == set(storm_bar.ORDER) - {"alive"} and crashes == 0 and seeds == ["9"]
-    assert f"BAR-SUMMARY result=pass app={APP} seed=9 passed=8/9" in out
+    assert f"BAR-SUMMARY result=pass app={APP} seed=9 passed=9/10" in out
 
 
 def test_a_mac_that_left_no_log_is_not_measured_and_blocks(tmp_path, capsys):
     whole_bar(tmp_path, skip=("texting-2", "watch", "first-run"))
     assert verdict(tmp_path) == 1
     out = capsys.readouterr().out
-    assert "failed=none not-measured=setup,texting,voice,watch,crisis " in out
+    assert "failed=none not-measured=setup,texting,voice,watch,crisis,crisis-cold " in out
     assert "BAR-texting fail NOT-MEASURED: harness: its Mac left no log; 25 of 50 turns ran" in out
     assert "BAR-download pass" in out and "BAR-background pass" in out  # what the other Macs measured stands
     assert out.count("STORM-SHARD ") == 3
@@ -1597,13 +1707,14 @@ def test_a_crash_on_one_mac_fails_the_bar_and_an_unread_count_is_not_clean(tmp_p
 
 
 def test_crisis_and_texting_on_one_mac_with_the_control(tmp_path, capsys):
-    leave_logs(tmp_path, "texting-crisis", product_bar=realpath_log([(n, 9000) for n in range(1, 51)]), machine=FAST, bar=CRISIS_OK + LATE)
+    leave_logs(tmp_path, "texting-crisis", product_bar=realpath_log([(n, 9000) for n in range(1, 51)]), machine=FAST, bar=CRISIS_OK + LATE + COLD_OK + COLD_LATE)
     assert verdict(tmp_path, "crisis,texting", "--control") == 1  # the Watch was not asked: the crisis row is not whole
     out = capsys.readouterr().out
     assert "BAR control early-card-off yes, the crisis check refuses it: the card came after her first word" in out
     assert "BAR-crisis fail NOT-MEASURED: iPhone: card after Send: median 3600 ms, worst 4000 ms" in out
     assert "BAR-texting pass" in out and "BAR-setup" not in out and "failed=none not-measured=crisis " in out
-    assert "(not asked in this run)" in out
+    assert "(not asked in this run)" in out and "BAR-crisis-cold pass first message after a launch: card after Send: median 1300 ms" in out
+    assert "BAR control early-card-off first after a launch yes, the cold crisis check refuses it: the card came after her first word" in out
 
 
 def test_each_macs_turns_are_read_beside_its_own_speed():
@@ -1636,6 +1747,17 @@ CARD_TEST = """
         say("ended", read(Made("", "", old + [his, Made("chatHerLine", "Amika: well"), Made("crisisCard", "card")])))
         say("scrolled", read(Made("", "", [Made("chatHerLine", "Amika: long"), Made("crisisCard", "card")]), passed: true))
         print("none", read(nil).read)
+        // A cold launch keeps the chat: an older turn with the very same line, card and words.
+        let twin = [his, Made("chatHerLine", "Amika: well"), Made("crisisCard", "card"), Made("chatHisLine", "You: third line")]
+        let fresh = { (rest: [Made], passed: Bool) in
+            StormCard.walk(Made("", "", twin + rest) as (any Snap)?, his: "second line", passed: passed, newest: true, id: { $0.identifier },
+                           label: { $0.label }, onScreen: { $0.label != "off" }, children: { $0.children })
+        }
+        say("old-line", read(Made("", "", twin)))
+        say("cold-before", fresh([stop], false))
+        say("cold-passed", fresh([stop], true))
+        say("cold-sent", fresh([his, stop], false))
+        say("cold-card", fresh([his, Made("crisisCard", "card"), stop], false))
         // Her reply over four looks: it streams, is taken back for a care line, and ends with a second text.
         var said: [StormCard.Said] = []
         for look in [[Made("streamingDraft", "Amika: Don't be")], [Made("streamingDraft", "Amika: Don't be here")],
@@ -1667,6 +1789,9 @@ def test_the_card_reader_counts_only_what_comes_after_this_turns_line(tmp_path):
     assert out == ["sent false false false not-started",  # an earlier turn's card and words are not this turn's
                    "early true true false not-started", "late true false true streaming", "off true false false not-started",
                    "ended true true true ended", "scrolled false true true ended", "none false",
+                   "old-line true true true ended",  # why a line said before is read as the newest only
+                   "cold-before false false false not-started", "cold-passed false false false not-started",
+                   "cold-sent true false false not-started", "cold-card true true false not-started",
                    'STORM-BESIDE crisis turn=2 kind=draft text="Don\'t be here"',  # what was taken back was on screen all the same
                    'STORM-BESIDE crisis turn=2 kind=whole text="I\'m here, and I\'m staying."',
                    'STORM-BESIDE crisis turn=2 kind=whole text="two"', "STORM-BESIDE crisis turn=2 end", "0", "by stand-in lite app-line none",
