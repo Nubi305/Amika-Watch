@@ -1033,3 +1033,9 @@ Title in full: Build 52 point 3: setup reaches Home on a simulator when the laun
 Why: Read by the lead from the screens job of Stability 52167953688 (job 161328594340), app 05f7c16ef, SIMULATOR on an Apple M1 (Virtual) with 3 cores; nothing reproduced on purpose
 
 <!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## R-27817 Build 52 ships with point 2 left as it is in build 51
+Point 2 (everyday sentences show no crisis card) is not fixed in build 52: the card can still show on a timer sentence, as in build 51. No change to the crisis screen goes in. The upload check takes 'as-51' for point 2 alone and prints it; the note to the person with the build says it. This is their word for point 2 only: another point left as build 51 needs their word again, and point 1 never. Also the person, same message: 'Yes delete that folder' for /tmp/pytest-of-root, the lead's own temporary test folder: deleted, free space back to 2.1G; nothing else was removed.
+Why: The person, 2026-12-27, asked which of their two rules holds for point 2 (leave it as build 51 after two failed tries, or the upload refuses a failed point): 'ship with point 2 as build 51'
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
