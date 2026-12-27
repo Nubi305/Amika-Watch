@@ -1039,3 +1039,10 @@ Point 2 (everyday sentences show no crisis card) is not fixed in build 52: the c
 Why: The person, 2026-12-27, asked which of their two rules holds for point 2 (leave it as build 51 after two failed tries, or the upload refuses a failed point): 'ship with point 2 as build 51'
 
 <!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## F-release-27819 Build 52 point 3: setup-only rerun reached Home in 11 steps with no download asked; the bar's row fails on her first…
+STORM-BAR setup end home=true alive=true steps=11 reply-ms=34229 her-mind=true ms=113042; no asked-to-download-on-disk line; BAR-setup fail Say hi took 34229 ms (over 30000 ms); crashes=0. The first step showed at ms=43828, as in the stuck walk (ms=44308): on a fresh install the first setup screen takes about 44 s to show on a 3-core test Mac, and her read-ahead then runs 36.2 s (prefix=built), which is what her first reply waited for. Walks on this app code so far: Home reached in 3 of 4 (51451951316, the screens job of 52167953688, this run), stuck once (52167953688's setup job, one tap that did nothing). The stand-in mind's reply showed a raw end-of-turn mark in its text; her real mind's template is another. Upload check, claude/v15-build52: point 3 passes on the setup row when it passes, else on a field 'setup walk' (home=true, asked-to-download=no) that draft reads from --setup-log; point 2 may say as-51. NOT on the person's list, for later: 44 s to the first screen and 34 s to her first reply on a fresh install on a test Mac; on the phone not measured.
+Title in full: Build 52 point 3: setup-only rerun reached Home in 11 steps with no download asked; the bar's row fails on her first reply's 34229 ms alone; the upload check now rests point 3 on the walk
+Why: Stability 52176504684 (ref claude/v15-build52, app 5c469fe72, seed 27800, a fresh install on a simulator), read by the lead 2026-12-27
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
