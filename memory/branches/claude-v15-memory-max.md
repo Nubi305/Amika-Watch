@@ -446,3 +446,37 @@ First sight on six blind sets: .609, .846, .423, .414, .60, .522; blind4, never 
 Alarm talk (questions, orders, complaints, what she replied) is kept out by memory.py untold / _scrap / _after_an_order and MemoryToldHer.swift; an upgraded store is read once more (meta told = 2), so a habit from her own reply goes unless the held words say it. First sight on four sets by fresh subagents, rules only, never told / rows: blind5 8/165, blind6 6/158, blind7 7/165, blind8 2/138; blind9 3/142 on the final rules, untuned. Known .89, pronouns 0, invented tastes 3 on blind9 (bar 0 missed). When adding a pattern to these rules, compare told_in before and after over every other case file: a misplaced group once dropped a locker code and a birthday.
 
 <!-- librarian {"since":"2026-12-24","evidence":[],"by":["agent"]} -->
+
+## D-54327 A spoken yes deletes only when it is plain words; 'Forget it.' alone keeps the message
+Decision: A spoken yes deletes only if it holds plain letters, spaces and ordinary punctuation. Digits, other scripts and symbols (？, ❌, 👍 and similar) make it drop the question and delete nothing. 'Forget it.' alone after her question keeps the message and she says 'Okay, I'm keeping it.' 'Yes, forget it' stays a yes.
+Why: Fable review-67 MUSTs on the forget-fix branch: 'Yes, 42.', 'Yes 我爱你' and 'Forget that 8830' deleted content, and 'Forget it.' after her question deleted the message.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L7574 tool","87e2473a:L7578 agent","87e2473a:L7688 agent","87e2473a:L7805 agent","87e2473a:L7841 agent"],"by":["claude-code"]} -->
+
+## D-54328 memory-max: nothing said during a care episode counts as kept in the eval
+Decision: memory-max's scoring does not count against recall a question that only words said during a care episode could answer. The care messages are excluded from leak counts.
+Why: the lead's care rule: nothing said during a care episode is kept (the agent: 'I'm fitting the eval to the lead's care rule').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L8109 agent","87e2473a:L8110 agent","87e2473a:L8097 agent"],"by":["claude-code"]} -->
+
+## F-memory-54311 forget_spoken alone leaves the message in the learn hold; the brain also calls _forget_apply
+forget_spoken('Yes.') returns gone, but the message stays in the learn hold and is learned afterwards. The real brain drops it from the hold by calling `_forget_apply(done)`. The memory-max harness skipped that step, so 'Forget that.' scored as kept. Fixed in testkit/evals/amika_evals/character/memory_max.py (L8691).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L8675 tool","87e2473a:L8680 agent","87e2473a:L8690 agent","87e2473a:L8691 agent"],"by":["claude-code"]} -->
+
+## F-memory-54312 _Rule has no findall; use finditer
+Calling `_CALLED.findall(old.text)` on a `_Rule` in amika_brain/memory.py raised AttributeError: '_Rule' object has no attribute 'findall'. Use `m.group(1) for m in _CALLED.finditer(old.text)` instead.
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L8522 tool","87e2473a:L8526 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54313 memory_vectors.py name list must carry every store op the Swift parity replay calls (mark_care)
+The Swift parity replay failed with a recorded issue in MemoryParityTests until `mark_care` was added. Fix: `"mark_care"` added to the store op name list in tools/memory_vectors.py, plus a matching `case "mark_care"` and a `"mark_care": ["turn_id"]` argument entry in MemoryParityTests.swift. Same class as F-memory-54308 (flag_turn).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L8245 tool","87e2473a:L8259 tool","87e2473a:L8264 agent"],"by":["claude-code"]} -->
+
+## F-tests-54310 MotionDirectorTests aLongGapRestartsTheSchedulesInsteadOfReplayingThem went over its 60 s limit on the full gate
+On the full gate of claude/v15-forget-fix, `aLongGapRestartsTheSchedulesInsteadOfReplayingThem` in MotionDirectorTests hit its 60-second limit under load. Rerun alone it passed in 107 seconds. The next gate passed with it at exit 0 (Swift 5,313 tests in 877 suites).
+
+<!-- librarian {"since":"2026-12-27","evidence":["87e2473a:L7697 tool","87e2473a:L7702 agent","87e2473a:L7704 tool","87e2473a:L7826 tool"],"by":["claude-code"]} -->
