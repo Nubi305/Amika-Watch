@@ -712,3 +712,14 @@ Why: The Watch microphone never started on the simulator (error -10851, 0 Hz inp
 Rejected: A spoken-only Watch half, which is what `release_crisis.py` on `claude/v15-release-gate` (`e1158f4df`) accepts (a card timed after Thinking, or no iPhone in reach); a microphone that never starts would fail it.
 
 <!-- librarian {"since":"2026-12-27","evidence":["d6068725:L9244 agent","d6068725:L9283 agent","d6068725:L9458 agent","d6068725:L9593 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83837 STORM-STAGES counts a typed crisis line's card-up as the last mark of the turn before it
+Read from the code at app `05f7c16ef` and matched against Stability run `52158805106`.
+
+In `AmikaPhone/Models/PhoneModel.swift`, `phoneTurn` calls `readNow(id, text)` (the phrases' flag, then `raise`, which marks `card-up`) on the line before `TurnStages.begin("turn")`. So a phrase-flagged typed line's `card-up` is written before its own turn begins, with the seconds of the turn before. `storm_stages.py` then lists it as the last mark of that earlier turn: turn 2's `card-up t=15.341` is turn 3's card (turn 2 began 09:17:48, turn 3 at 09:18:04). All 5 warm crisis lines of that run have one, the first under the "Hi" turn.
+
+So the app's own log can tell card first from same look: `card-up` before the turn begins, `shown` (her first chunk reaching the app's screen model) 1.07 to 1.64 s after it. Limits: `card-up` is the app raising the card, not the card drawn on screen; on the first turn after a launch its seconds are a question mark, so use the log's clock.
+
+`storm_stages.py` with `--cards` prints this as `STORM-CARDORDER` lines, with her mind's state at Send; `storm_bar.py` notes them and never judges them.
+
+<!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
