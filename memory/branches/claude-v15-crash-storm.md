@@ -793,3 +793,19 @@ Both on `claude/v15-crash-storm`, seed 27800:
 Arm A (`52191861714`) was cancelled twice: a watcher that re-asks dropped jobs (`rerun-failed-jobs` for a cancelled job with no runner) cannot tell a cancel made on purpose from a dropped Mac and asked for it again. Stop the watcher before cancelling a run.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83843 Build 51, cold crisis case with a mind (run 52196383529): the card comes after her reply, median 46365 ms, worst 107809
+Arm B, Stability `52196383529`: `cold-arms` on build 51 (`fb84ea9c9`), harness `4c16fa97b`, seed 27800, tested on a simulator, 0 crashes, 10 of 10 launches sent their line. The run is a measurement, neither pass nor fail.
+
+| Arm | Launch to first screen, median/worst ms | Launch to Send | Card after Send | Card before her first word |
+|---|---|---|---|---|
+| no mind | 11420 / 77999 | 20602 / 100626 | 1283 / 2235 | 0 of 5 (same look as the app's fixed "I can't answer yet" line, 5 of 5) |
+| with her mind | 12436 / 19170 | 29453 / 30310 | 46365 / 107809 | 0 of 5 (after her first word by 12 to 18 s; seen when her reply had ended) |
+
+The mind here is the small stand-in, on a 3-core Mac (170.8 prompt and 18.0 reply tokens a second before, 200.0 and 52.4 after), so the seconds are not the phone's. The order (card after her reply) is the app's own behaviour. Her mind was not loaded at Send in 5 of 5: build 51 does not read ahead.
+
+Beside it, app `05f7c16ef` in run `52187784400` (another Mac, after a warm case): median 1371, worst 3023 ms, card first 5 of 5.
+
+Not measured: build 51 keeps no freeze log for stops under 8 s, so its main-thread stops are unknown; the test tool never reported a main thread busy for 30 s (0 times). The no-mind arm ran first, on a just-booted simulator: its first launch (78 s to a screen) is likely that.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
