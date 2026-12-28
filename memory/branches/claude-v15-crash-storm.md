@@ -809,3 +809,17 @@ Beside it, app `05f7c16ef` in run `52187784400` (another Mac, after a warm case)
 Not measured: build 51 keeps no freeze log for stops under 8 s, so its main-thread stops are unknown; the test tool never reported a main thread busy for 30 s (0 times). The no-mind arm ran first, on a just-booted simulator: its first launch (78 s to a screen) is likely that.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83844 Release run 52199681893 on ed772a533: cold crisis passes, the Watch half was not measured (harness typed with no sheet u
+Stability `52199681893`, app `ed772a533`, harness `626ee8a69`, seed 27800, tested on a simulator, 0 crashes. Not a run a release record can rest on.
+- `crisis-cold` PASS: 5 of 5, card first in 5; after Send median 1951, worst 2277 ms; from before the tap worst 4779 ms. Both late-card controls refused. Try 1's launch that never sent stays unexplained.
+- `crisis` FAIL, NOT-MEASURED: iPhone 5 of 5, median 1511, worst 2442 ms. Watch: the case ended before Send. The tap on `typedField` had brought no typing sheet and the harness typed anyway ("Neither element nor any descendant has keyboard focus"). Harness fault, in `typeInstead` of `StormWatchBarUITests.swift`.
+- `setup` FAIL on the first reply only: 52828 ms, limit 35706. The walk reached Home (`home=true`, 11 steps, 0 unanswered taps, no asked-to-download line).
+- `download` PASS. `watch` FAIL: the simulator's microphone never started.
+- `monkey` FAIL: 1 hang, 20.9 s at step 144 (`textSize`), 281 steps.
+- `release-screens` FAIL: live-activity missing in both passes; longest main-thread stop 48387 ms, 2.8 s after launch, in CoreSpotlight `deleteAllSearchableItems`. By reading, the launch path is `ReminderIndex` in `SiriToolIntents.swift` (@MainActor); build 51 has the same call. Whether it stops a real phone is not known.
+- Its checkup also fails "ordinary line brings no card #2" in both passes, and crisis verdict slowest 577 ms (bar 500) in one.
+
+The 28 s stop in `llama_backend_init` is in no listed stop of this run's crisis or screens jobs.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
