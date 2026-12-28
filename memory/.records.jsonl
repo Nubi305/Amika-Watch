@@ -9125,7 +9125,7 @@
 {"t":"block","branch":"claude/v15-watch-link","start":31200,"via":"handoff","at":"2026-12-20T22:36:28.991Z"}
 {"t":"block","branch":"claude/v15-crash-shield","session":"f944ee1c","start":33600,"via":"taken","at":"2026-12-20T22:56:06.894Z","top":{"D":33613,"F-build":33601,"F-ci":33602,"F-crash-shield":33612,"F-merge":33600,"F-tests":33602,"F-tools":33602,"F-ui-tests":33602}}
 {"t":"block","branch":"claude/v15-crash-proof","session":"b81a74c1","start":75100,"via":"taken","at":"2026-12-20T23:09:13.348Z","top":{"D":75110,"F-build":75102,"F-crash":75107,"F-tests":75101}}
-{"t":"block","branch":"claude/v15-crash-storm","session":"d6068725","start":83800,"via":"taken","at":"2026-12-20T23:19:16.585Z","top":{"D":83836,"F-build":83802,"F-ci":83812,"F-crash":83802,"F-crash-storm":83844,"F-crisis":83800,"F-general":83803,"F-tests":83801,"F-tools":83807,"F-watch":83800,"R":83801}}
+{"t":"block","branch":"claude/v15-crash-storm","session":"d6068725","start":83800,"via":"taken","at":"2026-12-20T23:19:16.585Z","top":{"D":83836,"F-build":83802,"F-ci":83812,"F-crash":83802,"F-crash-storm":83845,"F-crisis":83800,"F-general":83803,"F-tests":83801,"F-tools":83807,"F-watch":83800,"R":83801}}
 {"t":"block","branch":"claude/v15-store-ready","start":89600,"via":"handoff","at":"2026-12-20T23:28:37.952Z"}
 {"t":"block","branch":"claude/v15-watch-link","session":"9e13c75c","start":31200,"via":"taken","at":"2026-12-20T23:45:05.125Z","top":{"D":31214,"F-build":31201,"F-ci":31200,"F-gate":31202,"F-merge":31200,"F-tests":31201,"F-tools":31201}}
 {"t":"block","branch":"claude/v15-checkup","start":52700,"via":"handoff","at":"2026-12-21T02:25:16.682Z"}

@@ -823,3 +823,10 @@ Stability `52199681893`, app `ed772a533`, harness `626ee8a69`, seed 27800, teste
 The 28 s stop in `llama_backend_init` is in no listed stop of this run's crisis or screens jobs.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83845 The crisis row is asked for again as Stability 52222820806 (ed772a533); push the REQUEST.md commit alone
+Stability `52222820806`: `run: crisis,watch` on `ed772a5339cd786c6ad66df8af4dd69a3db5fb66`, seed 27800, because run `52199681893` did not measure the Watch half of the crisis row. The harness now types on the Watch only once the typing sheet is up (gate 43 exit 0); this run is its first Mac compile.
+
+The harness commit (marked `[skip ci]`) and the REQUEST.md commit went up in one push. GitHub looks at the last commit's message only and at the files of the whole push, so ordinary CI (`52222820785`) started too, and was cancelled. Push the harness first, then the REQUEST.md commit in a push of its own.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
