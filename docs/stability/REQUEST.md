@@ -61,3 +61,5 @@ run: crisis app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
 run: cold-arms app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
 - 2026-12-28 build 52, point 1, arm B: the same cold case on build 51's app fb84ea9c9, no mind and then her mind, on one Mac; the harness prints who wrote a reply as not-known there (that app has no CareReply) and that app keeps no log of short stops, on the harness at 4c16fa97b, one seed
 run: cold-arms app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
+- 2026-12-28 build 52, the run its release record is meant to be written from, on the lead's commit ed772a533 (memory-max joined; the stage log's engine line off the main thread): crisis warm and first after a launch with both late-card controls, the Watch half, setup with the second tap, download, the release screens and the monkey, on the harness at 626ee8a69, one seed
+run: crisis,watch,setup,download,release-screens,monkey app: ed772a5339cd786c6ad66df8af4dd69a3db5fb66 seed: 27800
