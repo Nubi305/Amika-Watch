@@ -41,12 +41,6 @@ Per the lead's rule, as restated by the assistant at L456: never push during a m
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
-## R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-Until the lead says the macOS runners have cleared: put `[skip ci]` on intermediate pushes, dispatch ci.yml only for a deciding run, and use the Intel runner only for a measurement needed now. Linux workflows (character, amika-brain) are not affected. Keep the runs already queued.
-Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->
-
 ## R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
 The user, 2026-12-05: "From now on, start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it prints into the worker's first message."
 
@@ -77,11 +71,6 @@ Test waits poll for their event and never use a fixed few-second wait: each wait
 Lead's instruction for round 4: 'If nothing does, propose the smallest change ... and send it to me; don't edit phone-turn's or phone-mind's files.' Send the lead the change; the lead decides and merges it.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2944 tool","169e526f:L3191 agent"],"by":["claude-code"]} -->
-
-## R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-From the lead, as relayed in a cross-session message: for the Apple-only raw loads at AmikaPhone/Services/WakeVerifier.swift:78 and AmikaWatch/Services/AudioManager.swift:703, the lead's words were 'do not edit them. Send me the exact replacement lines as a patch in a message.' The lead routes them to phone-amika and watch-real, which compile them on the Mac.
-
-<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7246 tool"],"by":["claude-code"]} -->
 
 ## R-2200 After a flagged turn Amika sends one fixed check-in, never written by her model
 Rule as the assistant stated it at L1783 and L1951, crediting crisis-reach's rule and the lead's rule: after a flagged turn, Amika may say one fixed check-in, never written by her model. The exact line is `Thinking of you. I'm here whenever you want to talk.` It comes once per flagged stretch (from the first flag until a turn the full crisis screen reads as clear), at her morning slot after quiet hours and at least 8 hours after the flag; if that morning is too soon it waits for the next morning. It is not sent if the person talks to her after the flag (a booked one is cancelled with its notification), if her Morning line is off, or while a Mac is handling her moments. It counts toward her two lines a day. A second flag during the hold starts no second line. Delete All clears the hold. The lead's and crisis-reach's own words are not in this transcript; only the assistant's restatements are shown. Related decision: D-2204.
@@ -158,11 +147,6 @@ The lead's instruction to workers: "Gate: check_all.sh takes over 30 min, so giv
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool"],"by":["claude-code"]} -->
 
-## R-41700 Crash lint must stay at 0 on alive-phone code
-The lead's crash lint `.github/scripts/lint_crash.py` is now in the gate and must stay at 0 on the worker's code. The lead's words (26b92e056): "Its crash lint (`.github/scripts/lint_crash.py`) is now in the gate and must stay at 0 on your code."
-
-<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L926 tool"],"by":["claude-code"]} -->
-
 ## R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
 The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that she's not just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever, like a real companion or real assistant."
 
@@ -190,11 +174,6 @@ Why: The person's own words, 2026-12-21.
 Lead, as relayed in a cross-session message: "A render thread that sleeps needs an ALLOWED entry with why it can't hang main, like MainStallWatch's, so prefer a CADisplayLink- or timer-driven loop." The crash lint (`.github/scripts/lint_crash.py`) must stay at 0 on worker code.
 
 <!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool"],"by":["claude-code"]} -->
-
-## R-32900 Lead's crash lint must stay at 0 after a merge
-After merging the lead's base, run `python3 .github/scripts/lint_crash.py`. It must report 0 crash classes outside the allow-list. The lead requires this in its own words: "keeping its new crash lint at 0" (relayed at L795). Last run: 0 in 463 files on 5642cbc2f.
-
-<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent","065c717f:L811 agent","065c717f:L812 tool"],"by":["claude-code"]} -->
 
 ## R-32901 Lead's do-not: no wrist tap or wave during a care episode or the check-in window
 Lead's rule, as relayed in a cross-session message: "Do-not: no wrist tap or wave during a care episode or the check-in window after a flagged turn." Add these after the current step, each gated (R-28900). Related: R-2200 (the fixed check-in).

@@ -1501,3 +1501,32 @@ Linux, this container, pause set of 224 Talks (Kokoro stock voices). End of turn
 **Retired 2026-12-19:** Its 25 -> 4 cut claim came from the 2 s cap, not from Smart Turn; replaced by the restated finding on the Smart Turn cei
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent","claude-code"]} -->
+
+## R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
+Until the lead says the macOS runners have cleared: put `[skip ci]` on intermediate pushes, dispatch ci.yml only for a deciding run, and use the Intel runner only for a measurement needed now. Linux workflows (character, amika-brain) are not affected. Keep the runs already queued.
+Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
+
+**Retired 2026-12-28:** An order between agents; its work is over
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-28","evidence":["984b05f9:L6085 tool"],"by":["claude-code","agent"]} -->
+
+## R-32900 Lead's crash lint must stay at 0 after a merge
+After merging the lead's base, run `python3 .github/scripts/lint_crash.py`. It must report 0 crash classes outside the allow-list. The lead requires this in its own words: "keeping its new crash lint at 0" (relayed at L795). Last run: 0 in 463 files on 5642cbc2f.
+
+**Retired 2026-12-28:** An order between agents; its work is over
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-28","evidence":["065c717f:L795 agent","065c717f:L811 agent","065c717f:L812 tool"],"by":["claude-code","agent"]} -->
+
+## R-41700 Crash lint must stay at 0 on alive-phone code
+The lead's crash lint `.github/scripts/lint_crash.py` is now in the gate and must stay at 0 on the worker's code. The lead's words (26b92e056): "Its crash lint (`.github/scripts/lint_crash.py`) is now in the gate and must stay at 0 on your code."
+
+**Retired 2026-12-28:** An order between agents; its work is over
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-28","evidence":["81242ab8:L926 tool"],"by":["claude-code","agent"]} -->
+
+## R-63900 Apple-only files with raw byte loads are not edited by phone-memory
+From the lead, as relayed in a cross-session message: for the Apple-only raw loads at AmikaPhone/Services/WakeVerifier.swift:78 and AmikaWatch/Services/AudioManager.swift:703, the lead's words were 'do not edit them. Send me the exact replacement lines as a patch in a message.' The lead routes them to phone-amika and watch-real, which compile them on the Mac.
+
+**Retired 2026-12-28:** An order between agents; its work is over
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-28","evidence":["2b5c70e6:L7246 tool"],"by":["claude-code","agent"]} -->

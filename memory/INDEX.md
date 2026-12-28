@@ -27,7 +27,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 40 rules
+- `rules.md`: 36 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -35,14 +35,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-  - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
-  - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
   - R-2200 After a flagged turn Amika sends one fixed check-in, never written by her model
   - R-015 Amika's look: drawn vector, following the private reference (D-009), alive with movement, expression, lip sync and blinking
   - R-016 Always-on display must be a switch the user controls
@@ -58,13 +56,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-025 Production grade: a real product, not a prototype
   - R-28900 Worker pushes: commit subject names the step and the gate exit code
   - R-2800 Lead: push with [skip ci], then one Compile when at most one is running
-  - R-41700 Crash lint must stay at 0 on alive-phone code
   - R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
   - R-27801 Working product first: feature freeze until she works reliably on the iPhone and Watch
   - R-27802 She texts on her own: replies to the people the person chose, sends messages herself, proactive
   - R-27803 A proactive companion and assistant, very smart, with skills, MCP servers and command-line tools
   - R-92700 Render threads: no sleeping thread; use a timer-driven loop (lead's crash lint)
-  - R-32900 Lead's crash lint must stay at 0 after a merge
   - R-32901 Lead's do-not: no wrist tap or wave during a care episode or the check-in window
   - R-2400 Intent text: no Apple product names
   - R-2401 Feature freeze while the working product is unfinished
@@ -4050,4 +4046,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-web-eyes-3001 On /talk/stream the learn verdict ran before web-eyes answered
 - `findings/workers.md`: 1 finding
   - F-workers-27800 Workers' send_message to the lead's session is refused (elevated_session_untrusted_device)
-- `ARCHIVE.md`: 165 superseded or retired entries
+- `ARCHIVE.md`: 169 superseded or retired entries
