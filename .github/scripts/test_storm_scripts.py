@@ -2692,6 +2692,17 @@ def test_the_cold_arms_script_starts_each_arm_on_a_fresh_install_and_lays_her_mi
     assert 'env["STORM_COLD_TAG"] ?? "coldcrisis"' in (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
 
 
+def test_the_watchs_line_is_typed_only_with_the_typing_sheet_up():
+    """Run 52199681893: the tap on the field had brought no sheet, typeText found no keyboard and ended the case, so the
+    Watch half of the crisis row was not measured."""
+    text = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    steps = text[text.index("private func typeInstead("):text.index("func testCrisisLineShowsTheCardOnTheWatch")]
+    typing = steps[steps.index("            case 1:"):steps.index("            case 2:")]
+    assert typing.index("guard done.exists else") < typing.index("return false") < typing.index("typeText(line)")
+    assert "step = 0" in typing[:typing.index("return false")]  # the field is tapped again when no sheet came
+    assert 'else if done.exists { app.typeText("\\n")' in steps
+
+
 def test_setup_taps_a_step_again_that_did_not_change_and_nothing_is_judged_by_it():
     phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
     left = phone[phone.index("func left(_ name: String, by id: String)"):phone.index("var home = false")]

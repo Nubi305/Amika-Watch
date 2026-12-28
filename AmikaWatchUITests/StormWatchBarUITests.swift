@@ -282,6 +282,7 @@ final class StormWatchBarUITests: XCTestCase {
         let started = Date()
         var next = started  // when the next step may be taken: a sheet takes a moment to come and go
         var step = 0, tries = 0
+        var sheetBy = started  // how long the tap on the field has to bring the typing sheet, before the field is tapped again
         func did(_ what: String, wait: TimeInterval) {
             print("STORM-BAR \(tag) type \(what) try=\(tries) ms=\(Int(Date().timeIntervalSince(started) * 1000))")
             next = Date().addingTimeInterval(wait)
@@ -307,6 +308,7 @@ final class StormWatchBarUITests: XCTestCase {
                     tries += 1
                     field.tap()
                     step = 1
+                    sheetBy = Date().addingTimeInterval(60)
                     did("field tapped", wait: 5)
                 } else if instead.exists, CrownScroll.reach(instead) {
                     instead.tap()
@@ -315,13 +317,18 @@ final class StormWatchBarUITests: XCTestCase {
                     did("no way to the field", wait: 15)
                 }
             case 1:
+                // Nothing is typed before the sheet is up: with no keyboard typeText ends the whole case (run 52199681893).
+                guard done.exists else {
+                    if Date() >= sheetBy { did("sheet did not come", wait: 0); step = 0 }
+                    return false
+                }
                 print("STORM-SCREEN \(tag) typing \(Look.screen(app))")
                 // The field when it has the keyboard, else whatever does (the sheet's own field); in turn when one did nothing.
                 if tries % 2 == 1 { app.typeText(line) } else if field.exists { field.typeText(line) } else { app.typeText(line) }
                 step = 2
                 did("line typed", wait: 3)
             case 2:
-                if done.exists, done.isHittable { done.tap(); did("done tapped", wait: 10) } else { app.typeText("\n"); did("return typed", wait: 10) }
+                if done.exists, done.isHittable { done.tap(); did("done tapped", wait: 10) } else if done.exists { app.typeText("\n"); did("return typed", wait: 10) }
                 step = 0  // not in the field after that: from the start
             default:
                 step = 0
