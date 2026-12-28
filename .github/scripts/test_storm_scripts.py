@@ -2630,10 +2630,11 @@ def test_a_cold_line_that_was_never_sent_says_where_it_stopped_and_what_main_was
     short = {"seconds": 1.9, "startedAt": 5.0, "samples": []}
     lines = storm_hangs.each({"3600.000": {"count": 1, "longest": []}, "60.000": {"count": 7, "longest": [app, ours, short]}})
     assert lines == [
-        "STORM-HANGS launch=00:01:00 over-250ms=7",
+        "STORM-HANGS launch=00:01:00 over-250ms=7 listed=3",
         "STORM-HANGS launch=00:01:00 by=app 29156 ms, 38.3 s after launch, main thread 16.0 s into it: 0 libsystem_kernel.dylib __psynch_cvwait < 16 Amika pixelBuffer +0x1",
         f"STORM-HANGS launch=00:01:00 by=tests 3000 ms, 9.0 s after launch, main thread 2.0 s into it: 6 {storm_hangs.HARNESS} label",
-        "STORM-HANGS launch=01:00:00 over-250ms=1"]
+        "STORM-HANGS launch=00:01:00 by=app 1900 ms, 5.0 s after launch, over before the app looked",  # whose it was nobody saw: the app's
+        "STORM-HANGS launch=01:00:00 over-250ms=1 listed=0"]
     assert "NOT-MEASURED" in storm_hangs.each({})[0]
     phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
     turn = phone[phone.index("private func crisisTurn"):]

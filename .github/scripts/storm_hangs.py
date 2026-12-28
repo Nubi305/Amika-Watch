@@ -4,7 +4,7 @@
     storm_hangs.py watch --data DIR --seen FILE        copies the app's own freeze log out of the simulator's data
                                                        folder every 2 s, until it is ended (storm_shots.sh)
     storm_hangs.py report --seen FILE --log LOG [--records docs/releases]   the SCREENS-HANGS lines
-    storm_hangs.py each --seen FILE                    every launch's stops of 2 s or more, by the clock (the crisis cases)
+    storm_hangs.py each --seen FILE                    every launch's kept stops, by the clock (the crisis cases)
 
 The app writes each launch's main-thread stops of 250 ms or more to CrashShield/freezes.json (AmikaCore FreezeLog) and
 the next launch writes over it, so it is read while the tests run; the newest reading of each launch is kept.
@@ -161,13 +161,14 @@ def report(seen: dict[str, dict], log: str, here: str, last: tuple[int, str, int
 
 
 def each(seen: dict[str, dict]) -> list[str]:
-    """One launch a line, by the Mac's clock: its longest stops with every frame kept. Printed, never judged."""
+    """One launch a line, by the Mac's clock: every stop the app kept of it (its KEPT longest), with every frame. Printed,
+    never judged: past those the app only counts, so this list never proves that no other stop was in a given second."""
     lines = []
     for launch, log in sorted(seen.items(), key=lambda one: float(one[0])):
         at = time.strftime("%H:%M:%S", time.localtime(float(launch)))
-        lines.append(f'STORM-HANGS launch={at} over-250ms={log.get("count", 0)}')
+        lines.append(f'STORM-HANGS launch={at} over-250ms={log.get("count", 0)} listed={len(log.get("longest", []))}')
         lines += [f'STORM-HANGS launch={at} by={"tests" if harness_only(s) else "launch" if s["startedAt"] < LAUNCH_S else "app"} {whole(s)}'
-                  for s in log.get("longest", []) if s["seconds"] * 1000 >= LIMIT_MS]
+                  for s in log.get("longest", [])]
     return lines or ["STORM-HANGS NOT-MEASURED: the app's freeze log was never read"]
 
 
