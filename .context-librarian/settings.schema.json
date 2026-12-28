@@ -247,7 +247,7 @@
         "off",
         "alternate"
       ],
-      "description": "Gives an agent that your agent starts the project's rules and how to look a note up. \"alternate\" gives it to every other one, to compare.",
+      "description": "Gives an agent that your agent starts the project's rules and how to look a note up, and keeps the closing lines of its report for a search to list, as not checked. \"alternate\" gives the rules to every other one, to compare; \"off\" does neither.",
       "default": "on"
     },
     "goldfish": {
@@ -530,6 +530,60 @@
         "stopCheck": {
           "type": "boolean",
           "description": "When the agent stops with items open on its own task list, asks it once to finish them or say why not.",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "proof": {
+      "type": "boolean",
+      "description": "A rule, decision or finding an agent saves names what it rests on (--proof): a command it ran, a test, a file, a commit, a page it fetched, a helper's report, your words. It is looked up on this machine, with no model, and a note with nothing real behind it is saved and marked \"(not checked)\" wherever it is shown.",
+      "default": false
+    },
+    "gate": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "The merge check: git takes changed code into a guarded branch only when it passed the tests, somebody read the result, and somebody who didn't build it looked at it. gate on sets this and puts its git hooks in. Only the project's own file counts. false takes it out of each clone at its next update; gate off, out of one.",
+          "default": false
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The branches it guards. Not set: the home branch."
+        },
+        "test": {
+          "type": "string",
+          "description": "The command that runs the project's tests, for gate test. Changed here, it counts from the next gate on or update. Not set: none: gate on asks for it."
+        },
+        "release": {
+          "type": "string",
+          "description": "The longer run of gate test --release. Not set: the same command as gate.test."
+        },
+        "releaseBranches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Branches that take a push only of code that passed that run. Not set: none."
+        },
+        "notCode": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files that are no code, as git's patterns: a change to them alone goes in without a test or a review. The notes never count as code.",
+          "default": [
+            "docs/**",
+            "**/*.md"
+          ]
+        },
+        "review": {
+          "type": "boolean",
+          "description": "false asks for no review, for somebody who works alone.",
           "default": true
         }
       },
