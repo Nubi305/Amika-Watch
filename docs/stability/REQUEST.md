@@ -59,3 +59,5 @@ run: crisis app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
 run: crisis app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
 - 2026-12-28 build 52, point 1, arm A (and the same launches with her mind, second, on the same Mac): the cold case with no mind on the phone, to see whether the stops at launch come from reading her mind ahead, on the harness at 4c16fa97b, one seed
 run: cold-arms app: 05f7c16eff4ebdb8c47df3a6db986f86e1e47a30 seed: 27800
+- 2026-12-28 build 52, point 1, arm B: the same cold case on build 51's app fb84ea9c9, no mind and then her mind, on one Mac; the harness prints who wrote a reply as not-known there (that app has no CareReply) and that app keeps no log of short stops, on the harness at 4c16fa97b, one seed
+run: cold-arms app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
