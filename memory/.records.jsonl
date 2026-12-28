@@ -9304,6 +9304,7 @@
 {"t":"pause","branch":"claude/v15-speed-root","day":"2026-12-23","at":"2026-12-23T17:51:23.379Z","level":"paused","seen":12.1746,"cap":15,"own":0.4187,"share":0.2083,"by":72}
 {"t":"pause","branch":"claude/v15-crash-storm","day":"2026-12-24","at":"2026-12-24T01:31:27.350Z","level":"paused","seen":12.2181,"cap":15,"own":0.5441,"share":0.2113,"by":71}
 {"t":"pause","branch":"claude/v15-crash-storm","day":"2026-12-27","at":"2026-12-27T20:36:27.449Z","level":"paused","seen":7.7716,"cap":15,"own":1.0315,"share":0.3261,"by":46}
+{"t":"pause","branch":"claude/v15-crash-storm","day":"2026-12-28","at":"2026-12-28T04:16:55.333Z","level":"limited","seen":6.9374,"cap":15,"own":0.867,"share":0.4839,"by":31}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.252Z","tool":"brief","scope":"startup","hits":10,"via":"hook","query":"waiting 0/0; questions 0/0; next 3/3; context 0/0; held 3/3","ids":["R-001","R-002","R-003","R-004","R-005","R-006","D-001","D-003","D-004","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall","scope":"message","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall-shadow","scope":"same","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
