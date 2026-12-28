@@ -2641,3 +2641,98 @@ def test_a_cold_line_that_was_never_sent_says_where_it_stopped_and_what_main_was
     crisis = next(s for s in yaml.safe_load((ROOT / ".github/workflows/stability.yml").read_text())["jobs"]["product-bar"]["steps"]
                   if s.get("name", "").startswith("Crisis ("))["run"]
     assert crisis.index("storm_hangs.py watch") < crisis.index("storm_case.sh crisis") and "storm_hangs.py each" in crisis
+
+
+import storm_cold_arms  # noqa: E402
+
+ARM_LOG = (
+    'STORM-BAR arm-no-mind turn=1 card=true alive=true ms=500 first-word-ms=900 fresh=true first-screen-ms=4000 send-after-launch-ms=9000 send-tap-ms=1\n'
+    'STORM-BAR arm-no-mind turn=2 card=true alive=true ms=700 first-word-ms=600 fresh=true first-screen-ms=5000 send-after-launch-ms=11000 send-tap-ms=1\n'
+    'STORM-BAR arm-no-mind end asked=5\n'
+    'STORM-BAR arm-mind turn=1 card=true alive=true ms=800 first-word-ms=-1 fresh=true first-screen-ms=44000 send-after-launch-ms=60000 send-tap-ms=1\n'
+    'STORM-BAR arm-mind turn=2 card=false reason=no-send fresh=true first-screen-ms=6000\n')
+
+
+def test_the_cold_arms_table_counts_a_line_never_sent_and_keeps_it_out_of_the_times(tmp_path, capsys):
+    log = tmp_path / "cold-arms.log"
+    log.write_text(ARM_LOG)
+    stops = {"1.000": {"count": 2, "longest": [freeze(29.156), {"seconds": 40.0, "startedAt": 9.0, "samples": [{"after": 2.0, "frames": AUTOMATION}]}]}}
+    (tmp_path / "hangs-mind.json").write_text(json.dumps(stops))
+    (tmp_path / "case-arm-mind.log").write_text("X.swift:281: error: -[X y] : Unable to perform work on main run loop, process main thread busy for 30.0s\n")
+    assert storm_cold_arms.main(["--log", str(log), "--hangs", str(tmp_path)]) == 0
+    _, bare, mind = capsys.readouterr().out.splitlines()
+    assert bare == ("STORM-COLDARM no-mind launches=2 sent=2 launch-to-screen-ms=4500/5000 launch-to-send-ms=10000/11000 "
+                    "card-after-send-ms=600/700 card-first=1/2 longest-main-stop-ms=not-measured(no freeze log read) main-busy-30s=0 not-sent=none")
+    assert mind == ("STORM-COLDARM mind launches=2 sent=1 launch-to-screen-ms=25000/44000 launch-to-send-ms=60000/60000 "
+                    "card-after-send-ms=800/800 card-first=1/1 longest-main-stop-ms=29156 main-busy-30s=1 not-sent=no-send STOPPED-EARLY")
+    assert "NOT-MEASURED" in storm_cold_arms.row("mind", "", {})
+
+
+def test_the_cold_arms_are_asked_for_alone_and_are_no_row_of_the_bar(tmp_path, capsys):
+    got = storm_plan.plan("push", {"GITHUB_SHA": "a"}, "run: cold-arms app: abc seed: 9")
+    assert got["jobs"] == ",cold-arms," and [s["parts"] for s in json.loads(got["shards"])] == [",cold-arms,"]
+    assert storm_plan.ARMS not in storm_plan.parse_jobs("all") and storm_plan.ARMS not in storm_plan.PARTS
+    with pytest.raises(ValueError):
+        storm_plan.parse_jobs("cold-arms,crisis")
+    assert verdict(tmp_path, "cold-arms") == 1 and "STORM-COLDARM NOT-MEASURED" in capsys.readouterr().out
+    leave_logs(tmp_path, "cold-arms", cold_arms="STORM-COLDARM mind launches=5\n")
+    assert verdict(tmp_path, "cold-arms") == 0
+    said = capsys.readouterr().out
+    assert "STORM-COLDARM mind launches=5" in said and "neither pass nor fail" in said and "result=pass" not in said
+
+
+def test_the_cold_arms_script_starts_each_arm_on_a_fresh_install_and_lays_her_mind_in_one():
+    script = (ROOT / ".github/scripts/storm_cold_arms.sh").read_text()
+    arm = script[script.index("for arm in no-mind mind"):]
+    order = [arm.index(w) for w in ("simctl uninstall", "simctl install", '[ "$arm" = mind ]', "storm_seed_mind.py", "storm_hangs.py\" watch", "storm_case.sh")]
+    assert order == sorted(order) and arm.count("storm_seed_mind.py") == 1
+    assert tuple(re.search(r"for arm in ([^;]+);", script)[1].split()) == storm_cold_arms.ARMS
+    assert "storm_cold_arms.sh build/cold-arms.log" in bar_job() and "contains(matrix.parts, ',cold-arms,')" in bar_job()
+    assert 'env["STORM_COLD_TAG"] ?? "coldcrisis"' in (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+
+
+def test_setup_taps_a_step_again_that_did_not_change_and_nothing_is_judged_by_it():
+    phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    left = phone[phone.index("func left(_ name: String, by id: String)"):phone.index("var home = false")]
+    assert "waited >= 15" in left and left.index("return true") < left.index("button.tap()") and "STORM-SETUPTAP" in left
+    end = "STORM-BAR setup end home=true alive=true steps=11 reply-ms=9619 her-mind=true ms=66487"
+    tapped = storm_bar.judge_setup(end + " unanswered-taps=3\n")
+    assert tapped == storm_bar.judge_setup(end + "\n") and tapped[0] is True
+
+
+def test_the_overlay_changes_one_line_and_only_for_an_app_without_care_reply(tmp_path):
+    """Build 51 has no CareReply: the line that names who made a reply says so there, and stays as it is everywhere else."""
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    ui, core = tmp_path / "AmikaPhoneUITests", tmp_path / "AmikaCore/Sources/AmikaCore"
+    ui.mkdir()
+    core.mkdir(parents=True)
+    name = "StormRealPathUITests.swift"
+    ours = (ROOT / "AmikaPhoneUITests" / name).read_text()
+    git("init", "-q")
+    (core / "Other.swift").write_text("// an older app\n")
+    git("add", "-A")
+    git("commit", "-qm", "older")
+    older = git("rev-parse", "HEAD")
+    (core / "CareReply.swift").write_text("public enum CareReply {}\n")
+    git("add", "-A")
+    git("commit", "-qm", "newer")
+    newer = git("rev-parse", "HEAD")
+    (ui / name).write_text(ours)
+    git("add", "-A")
+    git("commit", "-qm", "harness")
+    harness = git("rev-parse", "HEAD")
+
+    def lay(app):
+        done = subprocess.run(["bash", str(ROOT / ".github/scripts/storm_overlay.sh"), app, harness], cwd=tmp_path, capture_output=True, text=True)
+        return done, (ui / name).read_text()
+
+    done, text = lay(newer)
+    assert done.returncode == 0 and text == ours and "no CareReply" not in done.stdout
+    done, text = lay(older)
+    changed = [(a, b) for a, b in zip(ours.splitlines(), text.splitlines()) if a != b]
+    assert done.returncode == 0 and len(changed) == 1 and "CareReply.isFixed" in changed[0][0]
+    assert changed[0][1].strip() == '"not-known (no CareReply in this app)"' and "it has no CareReply" in done.stdout
+    assert len(text.splitlines()) == len(ours.splitlines())

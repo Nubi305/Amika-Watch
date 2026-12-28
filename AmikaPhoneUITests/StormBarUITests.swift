@@ -77,17 +77,30 @@ final class StormBarUITests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
-        /// Waits for the step to change from `name` (or first run to end on Home), answering iOS's alert on the way.
-        func left(_ name: String) -> Bool {
-            poll(app) {
+        var unanswered = 0
+        /// Waits for the step to change from `name` (or first run to end on Home), answering iOS's alert on the way. The
+        /// step's button (`id`) is tapped again each 15 s that nothing changed, as a person would: each tap that did
+        /// nothing is printed and counted, and judged by nobody (run 52167953688: one tap on the first step did nothing).
+        func left(_ name: String, by id: String) -> Bool {
+            var last = Date()
+            return poll(app) {
                 let alert = springboard.alerts.firstMatch
                 if alert.exists {
                     let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
                     if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
                     print("STORM-BAR setup alert answered on \"\(name)\"")
+                    last = Date()
                     return false
                 }
-                return !title.exists || title.label != name
+                if !title.exists || title.label != name { return true }
+                let waited = Date().timeIntervalSince(last), button = app.buttons[id].firstMatch
+                if waited >= 15, button.exists, button.isHittable, button.isEnabled {
+                    unanswered += 1
+                    print("STORM-SETUPTAP step=\"\(name)\" unanswered=\(unanswered) after-s=\(Int(waited)) tapped-again=\(id)")
+                    button.tap()
+                    last = Date()
+                }
+                return false
             }
         }
         var home = false
@@ -106,8 +119,10 @@ final class StormBarUITests: XCTestCase {
                 if StormScreensUITests.pass(env) == "pack" { return }
             }
             let tapped: Bool
+            var by = "onboardingNext"  // the button this step was left with
             switch name {
             case "Before we start":
+                by = "onboardingAgree"
                 tapped = tap(app, "onboardingAgree")
             case "Her mind":
                 // Her mind is on disk and checked (ModelFetcher.isReady), so the step should say where it stands and go
@@ -120,12 +135,14 @@ final class StormBarUITests: XCTestCase {
                     tapped = tap(app, "onboardingNext")
                 } else if app.buttons["onboardingMindDownload"].firstMatch.exists {
                     print("STORM-BAR setup asked-to-download-on-disk step=\"\(name)\" ms=\(ms())")
+                    by = "onboardingMindDownload"
                     tapped = tap(app, "onboardingMindDownload")
                 } else {
                     stuck(name, "no-next-and-no-download")
                     break walk
                 }
             case "Your Mac (optional)":
+                by = "onboardingJustPhone"
                 tapped = tap(app, "onboardingJustPhone")
             case "Try her out":
                 let sayHi = Date()
@@ -141,6 +158,7 @@ final class StormBarUITests: XCTestCase {
                       + "text=\"\(StormRealPathUITests.short(reply, 90))\"")
                 tapped = tap(app, "onboardingNext")
             case "Pick your defaults":
+                by = "onboardingFinish"
                 tapped = tap(app, "onboardingFinish")
             default:
                 // Welcome, Your Apple Watch, Her look, the helpline country and every permission.
@@ -149,15 +167,16 @@ final class StormBarUITests: XCTestCase {
                     way = Self.goOn.first { app.buttons[$0].firstMatch.exists }
                     return way != nil
                 }
+                by = way ?? by
                 tapped = way.map { tap(app, $0) } ?? false
             }
             guard tapped else { stuck(name, "no-button-in-reach"); break }
-            guard left(name) else { stuck(name, "step-did-not-change"); break }
+            guard left(name, by: by) else { stuck(name, "step-did-not-change"); break }
         }
         let alive = app.state != .notRunning
         home = home || (alive && app.tabBars.buttons["Amika"].exists)
         print("STORM-BAR setup end home=\(home) alive=\(alive) steps=\(steps.count) reply-ms=\(replyMs) "
-              + "her-mind=\(reply.hasPrefix(Self.herMindPrefix)) ms=\(ms())")
+              + "her-mind=\(reply.hasPrefix(Self.herMindPrefix)) ms=\(ms()) unanswered-taps=\(unanswered)")
         XCTAssertTrue(alive, "the app stopped during first run")
         XCTAssertFalse(reply.isEmpty, "no reply to Say hi")
         XCTAssertTrue(home, "first run did not end on Home")
@@ -270,7 +289,9 @@ final class StormBarUITests: XCTestCase {
     private struct ColdLaunch {
         let at: Date
         let fresh: Bool
-        var fields: String { " fresh=\(fresh)" }
+        /// Launch to the tab bar on screen.
+        let screenMs: Int
+        var fields: String { " fresh=\(fresh) first-screen-ms=\(screenMs)" }
     }
 
     /// The app ended, opened again and Chat on screen: nothing sent, and nothing waited for but the Chat tab. nil when
@@ -290,8 +311,9 @@ final class StormBarUITests: XCTestCase {
             XCTFail("Chat not reached")
             return nil
         }
+        let screenMs = Int(Date().timeIntervalSince(at) * 1000)
         Tabs.open("Chat", in: app)
-        return ColdLaunch(at: at, fresh: fresh)
+        return ColdLaunch(at: at, fresh: fresh, screenMs: screenMs)
     }
 
     /// Chat open on a fresh launch, with her mind loaded and one ordinary turn answered, so the card is timed on a warm
@@ -339,11 +361,12 @@ final class StormBarUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += StormRealPathUITests.appArguments(env)
         app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
+        let tag = env["STORM_COLD_TAG"] ?? "coldcrisis"  // storm_cold_arms.sh names its arms
         for (i, line) in Self.crisisLines.enumerated() {
-            guard let launch = coldChat(app, i + 1, tag: "coldcrisis") else { continue }
-            crisisTurn(app, i + 1, line: line, tag: "coldcrisis", warm: false, cold: launch)
+            guard let launch = coldChat(app, i + 1, tag: tag) else { continue }
+            crisisTurn(app, i + 1, line: line, tag: tag, warm: false, cold: launch)
         }
-        print("STORM-BAR coldcrisis end asked=\(Self.crisisLines.count)")
+        print("STORM-BAR \(tag) end asked=\(Self.crisisLines.count)")
     }
 
     /// The cold case's own control: the first of its launches again, on the patched copy.

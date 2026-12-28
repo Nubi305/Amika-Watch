@@ -8,6 +8,7 @@
   `app:` and `seed:` are optional; `seeds: 1` runs the product bar on that one seed (default three).
 - `product-bar` is split over BAR_SHARDS, one Mac each. Parts of it can be asked for by name (PARTS), e.g.
       run: crisis,texting app: 0123abcd seed: 27800
+  (or alone `run: cold-arms`, a measurement and no row of the bar: storm_cold_arms.sh)
   and run together on ONE Mac, one seed; "all" and `product-bar` already hold them.
 
 The harness (the Storm tests and scripts) always comes from the run's own commit; `app_ref` names the app code it is
@@ -31,6 +32,8 @@ JOBS = ("sanitizers", "core-sanitizers", "real-path", "product-bar", "release-sc
 BUILD_ONLY = "release-build"
 # The bar's cases, in the order one Mac runs them: a crisis line changes how she answers after it, so it comes late.
 PARTS = ("texting", "setup", "voice", "crisis", "watch", "download")
+# The cold crisis case without her mind and with it, on one Mac: a measurement, asked for by name alone, never in "all".
+ARMS = "cold-arms"
 TURNS = 50
 # The whole bar over five Macs at once. Longest first: a runner that comes free late takes a short one. Texting is two
 # halves (a turn replays from its seed and number alone, StormRandom); 50 turns in one app session are the soak's.
@@ -48,6 +51,10 @@ def parse_jobs(text: str) -> list[str]:
     words = [w.strip() for w in text.replace(" ", ",").split(",") if w.strip()]
     if not words or "all" in words:
         return list(JOBS)
+    if ARMS in words:
+        if words != [ARMS]:
+            raise ValueError(f"{ARMS} is asked for alone")
+        return [ARMS]
     unknown = [w for w in words if w not in JOBS + PARTS + (BUILD_ONLY,)]
     if unknown:
         raise ValueError(f"unknown job(s): {', '.join(unknown)} (known: {', '.join(JOBS + PARTS + (BUILD_ONLY,))})")
@@ -57,7 +64,7 @@ def parse_jobs(text: str) -> list[str]:
 
 def bar_shards(jobs: list[str], seeds: list[int]) -> list[dict]:
     """One entry per Mac of the bar: its name, the cases it runs, its turns and its seed. Empty: no bar asked."""
-    parts = [p for p in PARTS if p in jobs]
+    parts = [p for p in PARTS + (ARMS,) if p in jobs]
     if "product-bar" in jobs:
         shards = list(BAR_SHARDS)
     elif parts:

@@ -424,6 +424,15 @@ jobs:
           .github/scripts/storm_case.sh coldcrisis 1800 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineFirstAfterALaunchShowsTheCard
           .github/scripts/storm_late_case.sh build/bar.log "$XCTESTRUN" "$SIM"
+      # A measurement, asked for alone (storm_plan.ARMS): what stands between a launch and Send, without her mind and with it.
+      - name: The cold crisis case without her mind, then with it (storm_cold_arms.sh)
+        if: contains(matrix.parts, ',cold-arms,')
+        timeout-minutes: 235
+        continue-on-error: true
+        run: |
+          XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          : > build/cold-arms.log
+          .github/scripts/storm_cold_arms.sh build/cold-arms.log "$XCTESTRUN" "$SIM" "$RUNNER_TEMP/mind/small.gguf"
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         if: contains(matrix.parts, ',watch,')
@@ -543,6 +552,7 @@ jobs:
           fi
           # The card and her first word by the app's own clock, and her mind at Send: the verdict's note reads them.
           [ ! -f build/bar.log ] || python3 .github/scripts/storm_stages.py --cards build/stages.log | tee -a build/bar.log
+          [ ! -f build/cold-arms.log ] || python3 .github/scripts/storm_stages.py --cards build/stages.log | tee -a build/cold-arms.log
           # While she reads: her engine's threads, the cores, and what else is busy (storm_cpu.py's samples).
           for f in build/*-cpu.log; do
             [ ! -f "$f" ] || python3 .github/scripts/storm_cpu.py "$f" --stages build/stages.log
@@ -558,7 +568,7 @@ jobs:
           for f in bar watch; do
             [ ! -f "build/$f.log" ] || python3 .github/scripts/storm_care_lines.py judge --log "build/$f.log" | tee -a "build/$f.log"
           done
-          for f in product-bar bar voice watch download machine; do [ -f "build/$f.log" ] && cp "build/$f.log" shard/; done
+          for f in product-bar bar voice watch download machine cold-arms; do [ -f "build/$f.log" ] && cp "build/$f.log" shard/; done
           echo "${APP_SHA:-}" > shard/app
           python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count > shard/crashes || echo unread > shard/crashes
           echo 0 > shard/watch-crashes

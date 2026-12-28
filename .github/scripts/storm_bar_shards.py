@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import storm_bar  # noqa: E402
+import storm_plan  # noqa: E402
 
 LOGS = {"setup": "bar", "crisis": "bar", "voice": "voice", "watch": "watch", "download": "download"}
 NAMES = {"setup": ("setup",), "crisis": ("crisis", "coldcrisis"), "voice": ("voice",), "watch": ("watch", "watchcrisis"), "download": ("download",)}
@@ -36,6 +37,12 @@ def main(argv: list[str] | None = None) -> int:
     if not shards:
         print(f"BAR no shard has the seed {a.seed}")
         return 1
+    if all(s["parts"].strip(",") == storm_plan.ARMS for s in shards):
+        found = [line for s in shards for line in storm_bar.read(str(a.logs / f"storm-bar-{a.seed}-{s['shard']}" / "cold-arms.log")).splitlines()
+                 if line.startswith("STORM-COLDARM")]
+        print("\n".join(found or [f"STORM-COLDARM NOT-MEASURED: {NO_LOG}"]))
+        print("BAR no row was asked for: the cold arms are a measurement, neither pass nor fail")
+        return 0 if found else 1
     texts = {"bar": "", "voice": "", "watch": "", "download": ""}
     realpath: list[str] = []
     speeds: list[str] = []
