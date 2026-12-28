@@ -767,3 +767,20 @@ Main-thread stops in the app's freeze log, first launch after install (warm case
 For arms A and B: stop 1 can lengthen arm `mind` on `05f7c16ef` and build 51 has no such call, so a difference there is not by itself the read-ahead.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## D-83836 The cold crisis bar stays: 5000 ms counted from before the tap on Send, whoever stopped the main thread
+The lead offered (2026-12-28) to judge a cold launch over 5 s from before the tap on its after-Send time when every main-thread stop in that window is the tests' own. Rejected for now; `crisis-cold` in `storm_bar.py` keeps its count, and run `52187784400` stays a fail.
+
+Why, from that run's own log:
+- Turn 2 (5021 ms, launch 08:27:29): the only stop of 2 s or more, the tests' 2771 ms, ran 29.4 to 32.2 s after launch. The app began the turn at 37.5 s and the tap took 3415 ms, so the tap began at 34.1 s or later. The stop was not in the window, so nothing shows whose the slow tap was.
+- Turn 5 (8087 ms, launch 08:30:09): the tests' stops at 18.2 and 20.8 s do lie across the tap (from 20.0 s or later, to about 25.1 s). There the lead's reading fits.
+- The app's freeze log lists only its 4 longest stops of a launch (`FreezeLog.kept`), and turn 2's launch counted 20 of 250 ms or more. So it can never prove that no stop of the app's was in the window.
+
+Done instead: `storm_hangs.py each` prints every kept stop, not only those of 2 s or more, with `listed=` beside the count.
+
+What could change it: a count that takes away only the seconds the tests' own listed stops held the main thread inside the window, unknown time still counting against the app. It would still have failed turn 2.
+
+Arm A (run `52191861714`) was cancelled before a Mac took its build, as the lead asked. Arm B is `52196383529`; compare it with app `ed772a533`.
+Why: The evidence covers one of the two slow launches, and the log cannot show the absence of an app stop.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
