@@ -12,17 +12,25 @@ struct DefaultTapTiesTests {
     typealias T = MemoryStoreForgetTests
     typealias P = HeadingOnePropertyTests
 
+    /// A restatement in the person's own words: their "his dog" is somebody else's, now that what is theirs is kept as
+    /// "Their dog" and never as a guessed "His dog".
+    static func asTheySayIt(_ row: String) -> String {
+        row.replacingOccurrences(of: #"\b(His|Her)\b"#, with: "My", options: .regularExpression)
+            .replacingOccurrences(of: #"\b(his|her)\b"#, with: "my", options: .regularExpression)
+    }
+
     /// One seeded store: the fact, its own words said again whole, and every generated row as a turn and as a fact.
     static func store(_ c: P.Case) throws -> (MemoryStore, String) {
         let store = try T.store(T.Clock(T.noon))
         _ = try store.learnInferred([.string(c.fact)], at: T.noon - 9000)
         var at = T.noon - 8000
-        for (i, row) in (c.never + c.always).enumerated() {
+        for (i, row) in (c.never + c.always.map(Self.asTheySayIt)).enumerated() {
             try store.addTurn(turnId: "r\(i)", userText: row, replyText: "Okay.", replyRaw: "Okay.", at: at)
             at += 10
         }
-        try store.addTurn(turnId: "whole", userText: c.fact.uppercased() + "  ", replyText: "Okay.", replyRaw: "Okay.", at: at)
-        let key = try #require(try store.facts().first { $0.text == c.fact }?.key)
+        let kept = MemoryTold.theyLine(c.fact)  // as she keeps it: they, no guessed pronoun
+        try store.addTurn(turnId: "whole", userText: kept.uppercased() + "  ", replyText: "Okay.", replyRaw: "Okay.", at: at)
+        let key = try #require(try store.facts().first { $0.text == kept }?.key)
         return (store, key)
     }
 
@@ -34,7 +42,7 @@ struct DefaultTapTiesTests {
             let (store, key) = try Self.store(c)
             let plan = try #require(try store.forgetPlan(key: key))
             let sources = Set(try store.sourceTurns(ofKey: key))
-            let fold = MemoryStore.fold(c.fact)
+            let fold = MemoryStore.fold(MemoryTold.theyLine(c.fact))
             let before = Dictionary(uniqueKeysWithValues: try store.read("SELECT turn_id, user_text FROM turns")
                 .compactMap { r in r[0].text.map { ($0, r[1].text ?? "") } })
             for line in plan.lines {

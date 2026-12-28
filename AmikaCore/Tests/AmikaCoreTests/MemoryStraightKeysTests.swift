@@ -51,7 +51,7 @@ struct MemoryStraightKeysTests {
         let store = try Self.open(try Self.copy())
         defer { store.close() }
         let keys = Dictionary(try store.facts().map { ($0.text, $0.key) }, uniquingKeysWith: { a, _ in a })
-        #expect(keys["He said: \"You’re allergic, I remember now.\""] == MemoryRules.keyFor("You’re allergic, I remember now.", "diet"))
+        #expect(keys["They said: \"You’re allergic, I remember now.\""] == MemoryRules.keyFor("You’re allergic, I remember now.", "diet"))
         #expect(keys[Self.lines[5]] == MemoryRules.keyFor(Self.lines[5], "life"))
         #expect(try store.facts().count == 7)
         #expect(try store.threads().count == 3)
@@ -134,8 +134,8 @@ struct MemoryStraightKeysTests {
         }
         let store = try Self.open(path)
         defer { store.close() }
-        #expect(try store.facts().filter { $0.kind == "person" }.map { [$0.key, $0.text] } == [["person:o'neil", "O'Neil is his old boss."]])
-        #expect(try store.history().map { [$0.key, $0.text] } == [["person:o'neil", "O’Neil is his boss."]])
+        #expect(try store.facts().filter { $0.kind == "person" }.map { [$0.key, $0.text] } == [["person:o'neil", "O'Neil is their old boss."]])
+        #expect(try store.history().map { [$0.key, $0.text] } == [["person:o'neil", "O’Neil is their boss."]])
         #expect(try store.people().map { [$0.name, $0.relation] } == [["o'neil", "old boss"]])
         _ = try store.learnFrom("My boss O’Neil is strict.", at: Self.start + Self.day)
         #expect(try store.facts().filter { $0.kind == "person" }.map(\.key) == ["person:o'neil"])

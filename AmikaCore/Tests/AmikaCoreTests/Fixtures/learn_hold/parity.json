@@ -27,19 +27,19 @@
    "facts": [
     [
      "favorite:colour",
-     "His favorite colour is teal."
+     "Their favorite colour is teal."
     ],
     [
      "named:dog",
-     "His dog is called Max."
+     "Their dog is called Max."
     ],
     [
      "named:sister",
-     "His sister is called Priya."
+     "Their sister is called Priya."
     ],
     [
      "person:priya",
-     "Priya is his sister."
+     "Priya is their sister."
     ]
    ]
   },
@@ -122,7 +122,7 @@
    "facts": [
     [
      "named:dog",
-     "His dog is called Max."
+     "Their dog is called Max."
     ]
    ]
   },
@@ -151,7 +151,7 @@
    "facts": [
     [
      "named:cat",
-     "His cat is called Juniper."
+     "Their cat is called Juniper."
     ]
    ]
   },
@@ -211,7 +211,7 @@
    "facts": [
     [
      "named:dog",
-     "His dog is called Max."
+     "Their dog is called Max."
     ]
    ]
   },
@@ -264,7 +264,7 @@
    "facts": [
     [
      "named:dog",
-     "His dog is called Max."
+     "Their dog is called Max."
     ]
    ]
   },
@@ -299,11 +299,11 @@
    "facts": [
     [
      "named:boss",
-     "His boss is called Dana."
+     "Their boss is called Dana."
     ],
     [
      "person:dana",
-     "Dana is his boss."
+     "Dana is their boss."
     ]
    ]
   },

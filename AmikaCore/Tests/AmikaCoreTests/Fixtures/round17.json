@@ -675,13 +675,13 @@
   "true": [
    {
     "said": "I live in north London.",
-    "expect": "He said he lives in or comes from north London.",
+    "expect": "They said they live in or come from north London.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from north London."
+       "They said they live in or come from north London."
       ]
      ],
      "name": ""
@@ -689,13 +689,13 @@
    },
    {
     "said": "I live in south Wales.",
-    "expect": "He said he lives in or comes from south Wales.",
+    "expect": "They said they live in or come from south Wales.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from south Wales."
+       "They said they live in or come from south Wales."
       ]
      ],
      "name": ""
@@ -703,13 +703,13 @@
    },
    {
     "said": "I live in east Leeds.",
-    "expect": "He said he lives in or comes from east Leeds.",
+    "expect": "They said they live in or come from east Leeds.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from east Leeds."
+       "They said they live in or come from east Leeds."
       ]
      ],
      "name": ""
@@ -717,13 +717,13 @@
    },
    {
     "said": "I live in west Cork.",
-    "expect": "He said he lives in or comes from west Cork.",
+    "expect": "They said they live in or come from west Cork.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from west Cork."
+       "They said they live in or come from west Cork."
       ]
      ],
      "name": ""
@@ -731,13 +731,13 @@
    },
    {
     "said": "I live in central Bristol.",
-    "expect": "He said he lives in or comes from central Bristol.",
+    "expect": "They said they live in or come from central Bristol.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from central Bristol."
+       "They said they live in or come from central Bristol."
       ]
      ],
      "name": ""
@@ -745,13 +745,13 @@
    },
    {
     "said": "I live in northern Ireland.",
-    "expect": "He said he lives in or comes from northern Ireland.",
+    "expect": "They said they live in or come from northern Ireland.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from northern Ireland."
+       "They said they live in or come from northern Ireland."
       ]
      ],
      "name": ""
@@ -759,13 +759,13 @@
    },
    {
     "said": "I live in southern Spain.",
-    "expect": "He said he lives in or comes from southern Spain.",
+    "expect": "They said they live in or come from southern Spain.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from southern Spain."
+       "They said they live in or come from southern Spain."
       ]
      ],
      "name": ""
@@ -773,13 +773,13 @@
    },
    {
     "said": "I live in eastern Europe.",
-    "expect": "He said he lives in or comes from eastern Europe.",
+    "expect": "They said they live in or come from eastern Europe.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from eastern Europe."
+       "They said they live in or come from eastern Europe."
       ]
      ],
      "name": ""
@@ -787,13 +787,13 @@
    },
    {
     "said": "I live in western Australia.",
-    "expect": "He said he lives in or comes from western Australia.",
+    "expect": "They said they live in or come from western Australia.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from western Australia."
+       "They said they live in or come from western Australia."
       ]
      ],
      "name": ""
@@ -801,13 +801,13 @@
    },
    {
     "said": "I live in north-east England.",
-    "expect": "He said he lives in or comes from north-east England.",
+    "expect": "They said they live in or come from north-east England.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from north-east England."
+       "They said they live in or come from north-east England."
       ]
      ],
      "name": ""
@@ -815,13 +815,13 @@
    },
    {
     "said": "I live in north-west Scotland.",
-    "expect": "He said he lives in or comes from north-west Scotland.",
+    "expect": "They said they live in or come from north-west Scotland.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from north-west Scotland."
+       "They said they live in or come from north-west Scotland."
       ]
      ],
      "name": ""
@@ -829,13 +829,13 @@
    },
    {
     "said": "I live in south-east London.",
-    "expect": "He said he lives in or comes from south-east London.",
+    "expect": "They said they live in or come from south-east London.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from south-east London."
+       "They said they live in or come from south-east London."
       ]
      ],
      "name": ""
@@ -843,13 +843,13 @@
    },
    {
     "said": "I live in south-west Manchester.",
-    "expect": "He said he lives in or comes from south-west Manchester.",
+    "expect": "They said they live in or come from south-west Manchester.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from south-west Manchester."
+       "They said they live in or come from south-west Manchester."
       ]
      ],
      "name": ""
@@ -857,13 +857,13 @@
    },
    {
     "said": "I live in greater London.",
-    "expect": "He said he lives in or comes from greater London.",
+    "expect": "They said they live in or come from greater London.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from greater London."
+       "They said they live in or come from greater London."
       ]
      ],
      "name": ""
@@ -871,13 +871,13 @@
    },
    {
     "said": "I live in inner Dublin.",
-    "expect": "He said he lives in or comes from inner Dublin.",
+    "expect": "They said they live in or come from inner Dublin.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from inner Dublin."
+       "They said they live in or come from inner Dublin."
       ]
      ],
      "name": ""
@@ -885,13 +885,13 @@
    },
    {
     "said": "I live in outer Hebrides.",
-    "expect": "He said he lives in or comes from outer Hebrides.",
+    "expect": "They said they live in or come from outer Hebrides.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from outer Hebrides."
+       "They said they live in or come from outer Hebrides."
       ]
      ],
      "name": ""
@@ -899,13 +899,13 @@
    },
    {
     "said": "I'm from north Wales.",
-    "expect": "He said he lives in or comes from north Wales.",
+    "expect": "They said they live in or come from north Wales.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from north Wales."
+       "They said they live in or come from north Wales."
       ]
      ],
      "name": ""
@@ -913,13 +913,13 @@
    },
    {
     "said": "I'm from central Bristol.",
-    "expect": "He said he lives in or comes from central Bristol.",
+    "expect": "They said they live in or come from central Bristol.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from central Bristol."
+       "They said they live in or come from central Bristol."
       ]
      ],
      "name": ""
@@ -927,13 +927,13 @@
    },
    {
     "said": "I'm from west Cork.",
-    "expect": "He said he lives in or comes from west Cork.",
+    "expect": "They said they live in or come from west Cork.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from west Cork."
+       "They said they live in or come from west Cork."
       ]
      ],
      "name": ""
@@ -941,13 +941,13 @@
    },
    {
     "said": "I'm from east London.",
-    "expect": "He said he lives in or comes from east London.",
+    "expect": "They said they live in or come from east London.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from east London."
+       "They said they live in or come from east London."
       ]
      ],
      "name": ""
@@ -955,13 +955,13 @@
    },
    {
     "said": "I'm from south Devon.",
-    "expect": "He said he lives in or comes from south Devon.",
+    "expect": "They said they live in or come from south Devon.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from south Devon."
+       "They said they live in or come from south Devon."
       ]
      ],
      "name": ""
@@ -969,13 +969,13 @@
    },
    {
     "said": "I'm from greater Manchester.",
-    "expect": "He said he lives in or comes from greater Manchester.",
+    "expect": "They said they live in or come from greater Manchester.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from greater Manchester."
+       "They said they live in or come from greater Manchester."
       ]
      ],
      "name": ""
@@ -983,13 +983,13 @@
    },
    {
     "said": "I've moved to east Leeds.",
-    "expect": "He lives in east Leeds (he moved there).",
+    "expect": "They live in east Leeds (they moved there).",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He lives in east Leeds (he moved there)."
+       "They live in east Leeds (they moved there)."
       ]
      ],
      "name": ""
@@ -997,13 +997,13 @@
    },
    {
     "said": "I've moved to north London.",
-    "expect": "He lives in north London (he moved there).",
+    "expect": "They live in north London (they moved there).",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He lives in north London (he moved there)."
+       "They live in north London (they moved there)."
       ]
      ],
      "name": ""
@@ -1011,13 +1011,13 @@
    },
    {
     "said": "I've moved to central Oslo.",
-    "expect": "He lives in central Oslo (he moved there).",
+    "expect": "They live in central Oslo (they moved there).",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He lives in central Oslo (he moved there)."
+       "They live in central Oslo (they moved there)."
       ]
      ],
      "name": ""
@@ -1025,13 +1025,13 @@
    },
    {
     "said": "I live in Easter Island.",
-    "expect": "He said he lives in or comes from Easter Island.",
+    "expect": "They said they live in or come from Easter Island.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from Easter Island."
+       "They said they live in or come from Easter Island."
       ]
      ],
      "name": ""
@@ -1039,13 +1039,13 @@
    },
    {
     "said": "I'm from Easter Ross.",
-    "expect": "He said he lives in or comes from Easter Ross.",
+    "expect": "They said they live in or come from Easter Ross.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from Easter Ross."
+       "They said they live in or come from Easter Ross."
       ]
      ],
      "name": ""
@@ -1053,13 +1053,13 @@
    },
    {
     "said": "I live in Christmas Common.",
-    "expect": "He said he lives in or comes from Christmas Common.",
+    "expect": "They said they live in or come from Christmas Common.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from Christmas Common."
+       "They said they live in or come from Christmas Common."
       ]
      ],
      "name": ""
@@ -1067,13 +1067,13 @@
    },
    {
     "said": "I come from Christmas Island.",
-    "expect": "He said he lives in or comes from Christmas Island.",
+    "expect": "They said they live in or come from Christmas Island.",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He said he lives in or comes from Christmas Island."
+       "They said they live in or come from Christmas Island."
       ]
      ],
      "name": ""
@@ -1081,13 +1081,13 @@
    },
    {
     "said": "I've moved to Easter Island.",
-    "expect": "He lives in Easter Island (he moved there).",
+    "expect": "They live in Easter Island (they moved there).",
     "got": {
      "facts": [
       [
        "home",
        "core",
-       "He lives in Easter Island (he moved there)."
+       "They live in Easter Island (they moved there)."
       ]
      ],
      "name": ""
@@ -2389,7 +2389,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Leeds."
+       "They said they live in or come from Leeds."
       ]
      ],
      "name": ""
@@ -2403,7 +2403,7 @@
       [
        "name",
        "core",
-       "His name is Tobin."
+       "Their name is Tobin."
       ]
      ],
      "name": "Tobin"
@@ -2417,7 +2417,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Cork."
+       "They said they live in or come from Cork."
       ]
      ],
      "name": ""
@@ -2431,7 +2431,7 @@
       [
        "work",
        "core",
-       "About his work, he said: \"I work at Halden, the 'fun' place\""
+       "About their work, they said: \"I work at Halden, the 'fun' place\""
       ]
      ],
      "name": ""
@@ -2445,7 +2445,7 @@
       [
        "home",
        "core",
-       "He lives in Oslo (he moved there)."
+       "They live in Oslo (they moved there)."
       ]
      ],
      "name": ""
@@ -2459,7 +2459,7 @@
       [
        "name",
        "core",
-       "His name is Kofi."
+       "Their name is Kofi."
       ]
      ],
      "name": "Kofi"
@@ -2473,7 +2473,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Truro."
+       "They said they live in or come from Truro."
       ]
      ],
      "name": ""
@@ -2487,7 +2487,7 @@
       [
        "name",
        "core",
-       "His name is Ines."
+       "Their name is Ines."
       ]
      ],
      "name": "Ines"
@@ -2501,7 +2501,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Galway."
+       "They said they live in or come from Galway."
       ]
      ],
      "name": ""
@@ -2515,7 +2515,7 @@
       [
        "work",
        "core",
-       "About his work, he said: \"I work at Spoke, the bike shop 'with a view'\""
+       "About their work, they said: \"I work at Spoke, the bike shop 'with a view'\""
       ]
      ],
      "name": ""
@@ -2529,7 +2529,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Dundee."
+       "They said they live in or come from Dundee."
       ]
      ],
      "name": ""
@@ -2543,7 +2543,7 @@
       [
        "name",
        "core",
-       "His name is Osei."
+       "Their name is Osei."
       ]
      ],
      "name": "Osei"
@@ -2565,7 +2565,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Halifax."
+       "They said they live in or come from Halifax."
       ]
      ],
      "name": ""
@@ -2579,7 +2579,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Bristol."
+       "They said they live in or come from Bristol."
       ]
      ],
      "name": ""
@@ -2593,7 +2593,7 @@
       [
        "name",
        "core",
-       "His name is Mabel."
+       "Their name is Mabel."
       ]
      ],
      "name": "Mabel"
@@ -2607,7 +2607,7 @@
       [
        "work",
        "core",
-       "About his work, he said: \"I work at Halden, it's 'fine'\""
+       "About their work, they said: \"I work at Halden, it's 'fine'\""
       ]
      ],
      "name": ""
@@ -2621,7 +2621,7 @@
       [
        "home",
        "core",
-       "He lives in Leeds (he moved there)."
+       "They live in Leeds (they moved there)."
       ]
      ],
      "name": ""
@@ -2635,7 +2635,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Cork."
+       "They said they live in or come from Cork."
       ]
      ],
      "name": ""
@@ -2649,7 +2649,7 @@
       [
        "name",
        "core",
-       "His name is Tobin."
+       "Their name is Tobin."
       ]
      ],
      "name": "Tobin"
@@ -2663,7 +2663,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Oslo."
+       "They said they live in or come from Oslo."
       ]
      ],
      "name": ""
@@ -2677,7 +2677,7 @@
       [
        "name",
        "core",
-       "His name is Rhiannon."
+       "Their name is Rhiannon."
       ]
      ],
      "name": "Rhiannon"
@@ -2691,7 +2691,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Truro."
+       "They said they live in or come from Truro."
       ]
      ],
      "name": ""
@@ -2713,7 +2713,7 @@
       [
        "work",
        "core",
-       "About his work, he said: \"I work at Spoke, 'two wheels good'\""
+       "About their work, they said: \"I work at Spoke, 'two wheels good'\""
       ]
      ],
      "name": ""
@@ -2727,7 +2727,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Galway."
+       "They said they live in or come from Galway."
       ]
      ],
      "name": ""
@@ -2741,7 +2741,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Perth."
+       "They said they live in or come from Perth."
       ]
      ],
      "name": ""
@@ -2755,7 +2755,7 @@
       [
        "name",
        "core",
-       "His name is Kofi."
+       "Their name is Kofi."
       ]
      ],
      "name": "Kofi"
@@ -2769,7 +2769,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Leeds."
+       "They said they live in or come from Leeds."
       ]
      ],
      "name": ""
@@ -2783,7 +2783,7 @@
       [
        "home",
        "core",
-       "He said he lives in or comes from Bristol."
+       "They said they live in or come from Bristol."
       ]
      ],
      "name": ""
@@ -3013,7 +3013,7 @@
       [
        "name",
        "core",
-       "His name is Tobin."
+       "Their name is Tobin."
       ]
      ],
      "name": "Tobin"
@@ -3027,7 +3027,7 @@
       [
        "name",
        "core",
-       "His name is Mabel."
+       "Their name is Mabel."
       ]
      ],
      "name": "Mabel"
@@ -3041,7 +3041,7 @@
       [
        "name",
        "core",
-       "His name is Osei."
+       "Their name is Osei."
       ]
      ],
      "name": "Osei"
@@ -3055,7 +3055,7 @@
       [
        "name",
        "core",
-       "His name is Kofi."
+       "Their name is Kofi."
       ]
      ],
      "name": "Kofi"
@@ -3069,7 +3069,7 @@
       [
        "name",
        "core",
-       "His name is Ines."
+       "Their name is Ines."
       ]
      ],
      "name": "Ines"
@@ -3083,7 +3083,7 @@
       [
        "name",
        "core",
-       "His name is Rhiannon."
+       "Their name is Rhiannon."
       ]
      ],
      "name": "Rhiannon"
@@ -3097,7 +3097,7 @@
       [
        "name",
        "core",
-       "His name is Bo."
+       "Their name is Bo."
       ]
      ],
      "name": "Bo"
@@ -3111,7 +3111,7 @@
       [
        "name",
        "core",
-       "His name is Leo."
+       "Their name is Leo."
       ]
      ],
      "name": "Leo"
@@ -3125,7 +3125,7 @@
       [
        "name",
        "core",
-       "His name is Ama."
+       "Their name is Ama."
       ]
      ],
      "name": "Ama"
@@ -3139,7 +3139,7 @@
       [
        "name",
        "core",
-       "His name is Nora."
+       "Their name is Nora."
       ]
      ],
      "name": "Nora"
@@ -3153,7 +3153,7 @@
       [
        "name",
        "core",
-       "His name is Tom."
+       "Their name is Tom."
       ]
      ],
      "name": "Tom"
@@ -3167,7 +3167,7 @@
       [
        "name",
        "core",
-       "His name is Pip."
+       "Their name is Pip."
       ]
      ],
      "name": "Pip"
@@ -3181,7 +3181,7 @@
       [
        "name",
        "core",
-       "His name is Sam."
+       "Their name is Sam."
       ]
      ],
      "name": "Sam"
@@ -3195,7 +3195,7 @@
       [
        "name",
        "core",
-       "His name is Jo."
+       "Their name is Jo."
       ]
      ],
      "name": "Jo"
@@ -3209,7 +3209,7 @@
       [
        "name",
        "core",
-       "His name is Ade."
+       "Their name is Ade."
       ]
      ],
      "name": "Ade"
@@ -3223,7 +3223,7 @@
       [
        "name",
        "core",
-       "His name is Femi."
+       "Their name is Femi."
       ]
      ],
      "name": "Femi"
@@ -3237,7 +3237,7 @@
       [
        "name",
        "core",
-       "His name is Zoe."
+       "Their name is Zoe."
       ]
      ],
      "name": "Zoe"
@@ -3251,7 +3251,7 @@
       [
        "name",
        "core",
-       "His name is Alex."
+       "Their name is Alex."
       ]
      ],
      "name": "Alex"
@@ -3265,7 +3265,7 @@
       [
        "name",
        "core",
-       "His name is Max."
+       "Their name is Max."
       ]
      ],
      "name": "Max"
@@ -3279,7 +3279,7 @@
       [
        "name",
        "core",
-       "His name is Kit."
+       "Their name is Kit."
       ]
      ],
      "name": "Kit"
@@ -3293,7 +3293,7 @@
       [
        "name",
        "core",
-       "His name is Mo."
+       "Their name is Mo."
       ]
      ],
      "name": "Mo"
@@ -3307,7 +3307,7 @@
       [
        "name",
        "core",
-       "His name is Ana."
+       "Their name is Ana."
       ]
      ],
      "name": "Ana"
@@ -3321,7 +3321,7 @@
       [
        "name",
        "core",
-       "His name is Eli."
+       "Their name is Eli."
       ]
      ],
      "name": "Eli"
@@ -3335,7 +3335,7 @@
       [
        "name",
        "core",
-       "His name is Ivo."
+       "Their name is Ivo."
       ]
      ],
      "name": "Ivo"
@@ -3349,7 +3349,7 @@
       [
        "name",
        "core",
-       "His name is Uma."
+       "Their name is Uma."
       ]
      ],
      "name": "Uma"
@@ -3363,7 +3363,7 @@
       [
        "name",
        "core",
-       "His name is Ola."
+       "Their name is Ola."
       ]
      ],
      "name": "Ola"
@@ -3377,7 +3377,7 @@
       [
        "name",
        "core",
-       "His name is Raf."
+       "Their name is Raf."
       ]
      ],
      "name": "Raf"
@@ -3391,7 +3391,7 @@
       [
        "name",
        "core",
-       "His name is Teo."
+       "Their name is Teo."
       ]
      ],
      "name": "Teo"
@@ -3405,7 +3405,7 @@
       [
        "name",
        "core",
-       "His name is Noa."
+       "Their name is Noa."
       ]
      ],
      "name": "Noa"
@@ -3419,7 +3419,7 @@
       [
        "name",
        "core",
-       "His name is Ben."
+       "Their name is Ben."
       ]
      ],
      "name": "Ben"

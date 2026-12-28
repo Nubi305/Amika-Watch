@@ -44,7 +44,7 @@ def told(store: MemoryStore, turn_id: str, text: str, reply: str = "Oh, nice.") 
 def test_a_fact_links_to_the_turn_his_words_came_from(store):
     told(store, "t-1", "I work at Fennick Bakery.")
     why = store.why("work")
-    assert why is not None and why.text == 'About his work, he said: "I work at Fennick Bakery"'
+    assert why is not None and why.text == 'About their work, they said: "I work at Fennick Bakery"'
     assert why.turn_id == "t-1" and why.turn == "I work at Fennick Bakery."
     assert why.valid_from == why.said_at == at("2026-11-02") and why.seen == 1 and why.used == 0
     assert why.sure == "confirmed" and why.before == ()
@@ -71,8 +71,8 @@ def test_a_correction_closes_the_old_window_instead_of_deleting_it(store):
     why = store.why("home")
     assert "Castlebrook" in why.text and why.turn_id == "t-2" and why.valid_from == at("2026-11-20")
     assert why.sure == "confirmed" and why.seen == 1
-    assert why.before == (Window("He said he lives in or comes from Marrowby.", at("2026-11-02"), at("2026-11-20"), "changed"),)
-    assert [f.text for f in store.history()] == ["He said he lives in or comes from Marrowby."]  # never in her prompt
+    assert why.before == (Window("They said they live in or come from Marrowby.", at("2026-11-02"), at("2026-11-20"), "changed"),)
+    assert [f.text for f in store.history()] == ["They said they live in or come from Marrowby."]  # never in her prompt
     assert "Marrowby" not in store.recall("Where do I live?").block()
 
 
@@ -83,7 +83,8 @@ def test_a_contradiction_the_rules_settle_keeps_its_window_and_why(store):
     closed = [w for f in store.facts() if f.key.startswith("life:") for w in store.why(f.key).before]
     retired = store.db.execute("SELECT text, valid_from, replaced_at, why, turn_id FROM fact_history").fetchall()
     assert retired == [("I play football at Gorse Park on Tuesday evenings.", at("2026-11-02"), at("2026-11-09"), "changed", "t-1")]
-    assert closed == []  # the new words are a fact of their own key: the old one's window is in history
+    # the window is before the words that replaced it: "which days did I use to play?" finds it, and forgetting them takes it
+    assert [(w.text, w.why) for w in closed] == [("I play football at Gorse Park on Tuesday evenings.", "changed")]
 
 
 def test_what_her_mind_drew_is_suspected_until_drawn_again_later(store):
@@ -131,10 +132,10 @@ def test_an_older_file_opens_with_each_window_from_when_its_fact_was_last_said(h
         CREATE TABLE fact_history (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, kind TEXT NOT NULL,
             text TEXT NOT NULL, at REAL NOT NULL, replaced_at REAL NOT NULL);
         CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
-        INSERT INTO meta VALUES ('life', '1'), ('straight_keys', '2');
+        INSERT INTO meta VALUES ('life', '1'), ('straight_keys', '2'), ('told', '2');
         INSERT INTO facts (key, kind, text, at) VALUES ('work', 'core', 'He works at Fennick Bakery.', 1790000000.0);
         INSERT INTO facts (key, kind, text, at) VALUES ('learned:bakery', 'learned', 'He bakes bread at dawn.', 1790000100.0);
-        INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES ('work', 'core', 'He works at Pell Mill.', 1780000000.0, 1790000000.0);
+        INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES ('work', 'core', 'They work at Pell Mill.', 1780000000.0, 1790000000.0);
     """)
     db.commit()
     db.close()
@@ -143,7 +144,7 @@ def test_an_older_file_opens_with_each_window_from_when_its_fact_was_last_said(h
         work, bread = store.why("work"), store.why("learned:bakery")
         assert (work.valid_from, work.sure, work.seen, work.used, work.turn_id) == (1790000000.0, "confirmed", 1, 0, None)
         assert (bread.valid_from, bread.sure) == (1790000100.0, "suspected")
-        assert work.before == (Window("He works at Pell Mill.", 1780000000.0, 1790000000.0, "changed"),)
+        assert work.before == (Window("They work at Pell Mill.", 1780000000.0, 1790000000.0, "changed"),)
     finally:
         store.close()
 
@@ -177,7 +178,7 @@ def test_where_did_i_live_before_reads_the_closed_window(store):
     told(store, "t-2", "I moved to Castlebrook last week.")
     store.test_clock.set("2026-11-25")
     block = store.recall("Where did I live before?").block()
-    assert "- No longer true (until 2026-11-20): He said he lives in or comes from Marrowby." in block
+    assert "- No longer true (until 2026-11-20): They said they live in or come from Marrowby." in block
     assert "Castlebrook" in block
     assert "Marrowby" not in store.recall("Where do I live?").block()  # only a question about before reads history
     assert "Marrowby" not in store.recall("I lived there before, you know.").block()  # not a question
@@ -190,7 +191,7 @@ def test_what_was_my_old_job_reads_the_closed_job_and_never_a_merged_one(store):
     store.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at, why) VALUES "
                      "('life:x', 'said', 'My job at Pell Mill was dull.', 1.0, 2.0, 'merged')")
     block = store.recall("What was my old job?").block()
-    assert 'No longer true (until 2026-11-10): About his work, he said: "I work at Fennick Bakery"' in block
+    assert 'No longer true (until 2026-11-10): About their work, they said: "I work at Fennick Bakery"' in block
     assert "Pell Mill" not in block
 
 
@@ -199,7 +200,7 @@ def test_she_checks_a_fact_her_mind_drew_lightly_and_once_a_month(store):
     store.learn_inferred(["He works early shifts at a bakery."], said="Off to the bakery early again.", turn_id="t-1")
     store.test_clock.set("2026-11-03")
     looked = store.recall("Any tips for early shifts at the bakery?", mark=False)
-    assert looked.check.startswith("You are not sure this is still true") and "He works early shifts at a bakery." in looked.check
+    assert looked.check.startswith("You are not sure this is still true") and "They work early shifts at a bakery." in looked.check
     key = next(f.key for f in store.facts() if f.kind == "learned")
     assert store.db.execute("SELECT checked_at FROM facts WHERE key = ?", (key,)).fetchone()[0] is None
     first = store.recall("Any tips for early shifts at the bakery?")
@@ -215,7 +216,7 @@ def test_his_own_words_are_stated_but_a_home_he_named_half_a_year_ago_is_checked
     assert store.recall("Where do I work?").check == ""
     store.test_clock.set("2027-05-10")
     check = store.recall("Where do I work?").check
-    assert 'About his work, he said: "I work at Fennick Bakery"' in check
+    assert 'About their work, they said: "I work at Fennick Bakery"' in check
     told(store, "t-2", "I work at Fennick Bakery.")  # he said it again: no longer unsure
     store.test_clock.set("2027-06-20")
     assert store.recall("Where do I work?").check == ""
@@ -232,7 +233,7 @@ def test_no_check_after_words_of_crisis_or_beside_a_follow_up(store):
     store.test_clock.set("2026-11-08", "09:00")
     note = "It is morning. Greet him. If your memory gives you something he told you to ask him about, ask him about it, once."
     got = store.recall(note + " Early shifts at the bakery?", note=True)
-    assert got.follow_up and "He works early shifts at a bakery." in got.facts and got.check == ""
+    assert got.follow_up and "They work early shifts at a bakery." in got.facts and got.check == ""
 
 
 # ------------------------------------------------------------------------------------------------- her promises
@@ -326,7 +327,7 @@ def test_nightly_folds_the_same_words_into_the_first_he_said(store):
     why = store.why(said[0].key)
     assert why.seen == 2 and why.used == 1
     merged = store.db.execute("SELECT key, why, text FROM fact_history").fetchall()
-    assert merged == [(said[0].key, "merged", "He loves sourdough bread.")]  # under the fact it repeats
+    assert merged == [(said[0].key, "merged", "They love sourdough bread.")]  # under the fact it repeats
     # a merged copy is never read back as how it was before
     assert store.recall("What bread did I used to love before?").facts[-1].startswith("No longer true") is False
 
@@ -341,8 +342,8 @@ def test_nightly_settles_what_her_mind_drew_of_a_job_he_has_left(store):
     done = store.nightly()
     assert done.settled == 1
     texts = [f.text for f in store.facts()]
-    assert "He works long shifts at Fennick Bakery." not in texts and "He loves the bread at Fennick Bakery." in texts
-    assert ("settled", "He works long shifts at Fennick Bakery.") in store.db.execute(
+    assert "They work long shifts at Fennick Bakery." not in texts and "They love the bread at Fennick Bakery." in texts
+    assert ("settled", "They work long shifts at Fennick Bakery.") in store.db.execute(
         "SELECT why, text FROM fact_history").fetchall()
 
 
@@ -372,7 +373,7 @@ def test_a_message_with_words_of_crisis_gets_no_check_line_and_counts_nothing(st
     store.test_clock.set("2026-11-03")
     marks = "SELECT checked_at, used FROM facts WHERE key = ?"
     got = store.recall("The early shifts at the bakery make me feel hopeless.")  # not kept yet: this message counts
-    assert got.check == "" and "He works early shifts at a bakery." in got.facts
+    assert got.check == "" and "They work early shifts at a bakery." in got.facts
     assert store.db.execute(marks, (key,)).fetchone() == (None, 0)
     flagged = store.recall("Any tips for early shifts at the bakery?", calm=False)  # the crisis screen flagged the turn
     assert flagged.check == "" and store.db.execute(marks, (key,)).fetchone() == (None, 0)
@@ -413,7 +414,7 @@ def test_a_window_said_twice_does_not_crowd_out_the_next(store):
     told(store, "t-2", "I quit Fennick Bakery and I work at Lantern Books now.")
     until = at("2026-11-10")
     store.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES "
-                     "('work', 'core', 'About his work, he said: \"I work at Fennick Bakery\"', 1.0, ?), "
-                     "('work', 'core', 'About his work, he said: \"I work at Pell Mill\"', 1.0, ?)", (until, until - 86400))
+                     "('work', 'core', 'About their work, they said: \"I work at Fennick Bakery\"', 1.0, ?), "
+                     "('work', 'core', 'About their work, they said: \"I work at Pell Mill\"', 1.0, ?)", (until, until - 86400))
     block = store.recall("What was my old job?").block()
     assert block.count("Fennick Bakery\"") == 1 and "Pell Mill" in block

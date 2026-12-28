@@ -23,7 +23,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// `calm` false: a turn the crisis screen flagged (memory.py `recall`, `calm`).
     public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, calm: Bool) -> BrainRecalled {
         guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark, calm: calm) else { return BrainRecalled() }
-        return BrainRecalled(block: found.block(), followUp: found.followUp)
+        return BrainRecalled(block: found.block(), followUp: found.followUp, say: found.say)
     }
 
     /// Meaning's proposer (docs/MEANING.md, the wiring): nil, no proposals, is today's recall. The app sets it.
@@ -37,7 +37,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark, proposed: proposed) else {
             return BrainRecalled()
         }
-        return BrainRecalled(block: found.block(), followUp: found.followUp)
+        return BrainRecalled(block: found.block(), followUp: found.followUp, say: found.say)
     }
 
     /// memory.py `recent_turns`, oldest first.

@@ -55,7 +55,7 @@ def test_a_year_in_words_is_held_by_its_digits_and_the_other_way(year):
         for frame in FRAMES:
             reply = frame.format(w=w)
             reply = reply[0].upper() + reply[1:]
-            assert _kept(reply, ["what year did i move there", f'He said: "I moved there in {year}."']), reply
+            assert _kept(reply, ["what year did i move there", f'They said: "I moved there in {year}."']), reply
         assert _kept(f"In {year}.", ["what year did i move there", f"I moved there in {w}"]), w
 
 

@@ -1,0 +1,173 @@
+# Held out: the same shape as memory-knows-dev.txt, written the same day, before any rule. Scored once, then named in the
+# report. Every person and place is made up.
+@ h01
+[s]morning! [t]we picked up our kitten last night, she's called Olive
+[q]any tips for the first week
+= pet: olive
+@ h02
+[o]give me a random fact about volcanoes
+[q]and how hot is lava
+[r]wow you know a lot
+@ h03
+[t]I've decided I'm going to learn Portuguese.
+[o]teach me how to say good morning
+= goal: portuguese
+@ h04
+[r]you talk too much
+[q]will it rain tomorrow
+[o]wake me up at seven
+@ h05
+[t]My daughter Ines got into art college!
+[t]She's over the moon.
+= person: ines daughter
+= person: ines college
+@ h06
+[o]count to ten
+[q]what's the square root of eighty one
+[o]describe yourself in three words
+[r]aw that's lovely
+@ h07
+[t]Honestly I adore thunderstorms.
+[t]Olives make me gag.
+= like: thunderstorm
+= dislike: olive
+@ h08
+[t]There's half a cabbage in the fridge. [q]Any ideas?
+[s]yum, thanks
+@ h09
+[t]Got my driving test next Wednesday.
+[r]wish me luck
+= plan: driving
+@ h10
+[t]I'm a plumber, been doing it twenty years.
+[s]anyway
+= work: plumber
+@ h11
+[t]I live in a tiny flat in Dunmore.
+[q]how do I make a small room look bigger
+= home: dunmore
+@ h12
+[t]My mate Callum's having a baby in the spring.
+[q]what do you buy for a newborn
+= person: callum mate
+= person: callum baby
+@ h13
+[q]have you heard of Miles Davis
+[o]put on something mellow
+[q]what's the difference between bebop and swing
+@ h14
+[t]I'm doing a triathlon in September and I can barely swim.
+= goal|plan: triathlon
+@ h15
+[t]Dad's back in hospital with his chest.
+[t]They're keeping him in until Friday.
+= person: dad hospital
+@ h16
+[r]I think you're great
+[r]you never listen
+[r]are you mad at me
+[r]you're my favourite
+@ h17
+[t]Mushrooms are my least favourite thing on earth.
+[t]I'm obsessed with crosswords.
+= dislike: mushroom
+= like: crossword
+@ h18
+[t]Our landlord Mr Pike is coming on Tuesday to look at the boiler.
+[o]make me a list of questions for him
+= person: pike landlord
+= plan: boiler tuesday
+@ h19
+[q]do dogs dream
+[q]why do dogs tilt their heads
+[q]how much does a greyhound weigh
+@ h20
+[t]We've got three hens, Dot, Ada and Peg.
+[t]Ada's the bossy one.
+= pet: dot
+= pet: ada
+@ h21
+[t]I'm cutting down on coffee. [t]Only one a day now.
+= goal: coffee
+@ h22
+[o]turn the volume down
+[o]pause
+[s]right then
+[s]night night
+@ h23
+[t]Me and my husband Rob are off to Crete for a week in May.
+[q]do I need a visa
+= person: rob husband
+= plan: crete may
+@ h24
+[t]One day I'd like to open a little bookshop.
+[q]do bookshops make money
+= goal: bookshop
+@ h25
+[t]I'm allergic to penicillin.
+[q]is amoxicillin a penicillin
+= about|dislike: penicillin
+@ h26
+[t]My niece Freya lives with us at the moment.
+[t]She's doing her exams.
+= person: freya niece
+= person: freya exam
+@ h27
+[t]Nothing beats a long walk by the river for me.
+[o]suggest a podcast for my walk
+= like: walk
+@ h28
+[r]you already said that
+[r]stop repeating yourself
+[o]start over
+[s]whatever
+@ h29
+[t]I sing in a choir on Thursdays, my neighbour Bea got me into it.
+= person: bea neighbour
+= like|about|plan: choir
+@ h30
+[t]I'm really into birdwatching these days.
+[q]what's that small brown bird everyone sees
+= like: bird
+@ h31
+[t]I teach year four at a primary school.
+[q]what's a fun science experiment for eight year olds
+= work: teach
+@ h32
+[q]do you remember my name
+[q]what have I told you about my family
+[q]what am I into
+@ h33
+[t]Call me Alex. [t]I turn thirty on the 2nd of June.
+= about: alex
+= about: june
+@ h34
+[t]I'm not a fan of loud bars. [t]My colleague Tess keeps dragging me to them.
+= dislike: bars
+= person: tess colleague
+@ h35
+[o]sing me a song
+[r]lol that was terrible
+[o]do a different one
+[r]you crack me up
+@ h36
+[t]I've got an interview at the museum on Monday morning.
+[t]Really hoping I get it.
+= plan: interview monday
+@ h37
+[t]I'm saving for a deposit on a house.
+[q]what is a good interest rate
+= goal: deposit|house
+@ h38
+[t]My nan passed away in the spring. [t]I still miss her.
+= person: nan passed|died
+@ h39
+[q]who invented the telescope
+[q]how far away is Saturn
+[o]explain it like I'm five
+[r]you explain things well
+@ h40
+[t]Our dog Scout had to have an operation on her leg.
+[t]She's home now, wearing the cone.
+= pet: scout
+= pet: scout operation|leg|cone

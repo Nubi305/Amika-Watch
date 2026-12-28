@@ -40,6 +40,7 @@ import subprocess  # nosec B404: runs pytest on this checkout's own tests
 import sys
 import tempfile
 import threading
+import time
 import uuid
 from datetime import date
 from pathlib import Path
@@ -56,17 +57,19 @@ SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
                               "tests/test_follow_up.py", "tests/test_honest_memory.py",
-                              "tests/test_memory_time.py", "tests/test_forget_that.py"]),
+                              "tests/test_memory_time.py", "tests/test_forget_that.py", "tests/test_memory_max.py", "tests/test_memory_ask.py",
+                              "tests/test_nothing_changed.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
-                    "testkit/evals/tests/test_memory_long.py"]),
+                    "testkit/evals/tests/test_memory_long.py", "testkit/evals/tests/test_memory_max.py",
+                    "testkit/evals/tests/test_memory_sixty.py"]),
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
            "threads", "forget_thread", "forget_spoken", "is_forget", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
-           "close", "fill_vectors", "flag_turn", "why", "promises", "due_promise", "mark_promise", "nightly")
+           "close", "fill_vectors", "flag_turn", "mark_care", "why", "promises", "due_promise", "mark_promise", "nightly")
 FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
              "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",
              "follow_up_moment", "thread_due", "follow_up_line", "people_from", "unsaid", "stated_name", "promises_in",
-             "promise_line")
+             "promise_line", "topics_asked", "names_of_roles", "is_anothers", "whose", "days_asked")
 READS = ("facts", "threads", "history", "people", "recent_turns", "counts")  # what they return follows from the rows
 TABLES = (("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw", "id"),
           ("facts", "id, key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at", "id"),
@@ -194,6 +197,8 @@ class Recorder:
         self.stores, self.paths = {}, {}
         self.clock.reset()
         self.random.seed(name)  # a str seed is hashed with SHA-512: the same on every run, whatever PYTHONHASHSEED is
+        os.environ["TZ"] = TZ  # an eval before it may have set the process to UTC (harness.in_utc)
+        time.tzset()
         self.scenarios.append({"id": name, "tz": TZ, "ops": self.ops})
 
     def label(self, path) -> str:
@@ -202,6 +207,11 @@ class Recorder:
 
     def emit(self, op: dict) -> None:
         if self.ops is not None:
+            zone = os.environ["TZ"]  # the zone its days are worked out in: an eval that runs in UTC says so
+            if not self.ops:
+                self.scenarios[-1]["tz"] = zone
+            elif self.scenarios[-1]["tz"] != zone:
+                raise RuntimeError(f"{self.scenarios[-1]['id']}: the zone changed after the first call, to {zone}")
             self.ops.append(op)
 
     def write(self) -> None:
@@ -216,7 +226,7 @@ class Recorder:
             ops = []
             for op in scenario["ops"]:
                 if op["op"] == "fn":
-                    sig = json.dumps([op["name"], op["args"], op["kwargs"]], sort_keys=True)
+                    sig = json.dumps([scenario["tz"], op["name"], op["args"], op["kwargs"]], sort_keys=True)
                     if sig in seen:
                         continue
                     seen.add(sig)
@@ -623,6 +633,65 @@ def record_learn(out: Path) -> Path:
     return path
 
 
+KNOWS_SETS = ("dev", "heldout", "blind", "blind2", "blind3", "dev2", "dev3", "dev4", "blind5", "blind6", "blind7", "blind8")
+KNOWS_ASKED = [  # made up: a question about themself, or one that only looks like it
+    "What do you know about me?", "What have you learned about me so far?", "what do i like", "What don\u2019t I like?",
+    "Who are my people?", "What are my plans?", "What are my hobbies?", "What do I like on my pizza?", "Do you know what time it is?",
+    "Does anyone know about me?", "Tell me everything you remember about me.", "What am I trying to learn?", "What pets do I have?",
+    "What do people know about me?", "Where do I live?", "What do I do for work?", "Do you remember me saying that?",
+    "What do you know about my brother?", "tell me about my best friend", "what have i told you about my job", "Tell me about my brother and his job.",
+    "What do you know about me? And what's the time?", "I had a long day at work. What do you know about me?"]
+
+
+def record_knows(out: Path) -> Path:
+    """What she keeps of a line and what she knows from it (memory.py `untold`, `told_in`, `they_line`; knows.py), for
+    every turn of the made-up "knowledge, not sentences" conversations."""
+    from datetime import datetime, timezone
+
+    for folder in (ROOT / "amika-brain", ROOT / "testkit" / "evals"):
+        sys.path.insert(0, str(folder))
+    from amika_brain import knows, memory
+    from amika_evals.character import memory_knows
+
+    def day_of(at: float) -> date:
+        return datetime.fromtimestamp(at, timezone.utc).date()
+
+    start = datetime(2026, 11, 10, 12, tzinfo=timezone.utc).timestamp()
+    lines: dict[str, None] = dict.fromkeys(KNOWS_ASKED)
+    talks = []
+    for name in KNOWS_SETS:
+        for case in memory_knows.load(name):
+            turns = [" ".join(text for _tag, text in turn) for turn in case["turns"]]
+            lines.update(dict.fromkeys(turns))
+            lines.update(dict.fromkeys(text for turn in case["turns"] for _tag, text in turn))
+            facts, at = [], start
+            for i, turn in enumerate(turns):
+                at += 60
+                facts += [memory.Fact(f"life:{i}:{n}", "said", text, at, None, None) for n, text in enumerate(memory.told_in(turn))]
+                facts += [memory.Fact(key, "person", text, at, None, text.split(" is ")[0])
+                          for key, kind, text in memory.facts_from(turn) if kind == "person"]
+            known = knows.knowledge(facts, day_of)
+            asked = []
+            for kinds in (knows.KINDS, ("like",), ("person",), ("goal", "plan")):
+                got, tell, keys = knows.profile(known, kinds, day_of(at), 90)
+                asked.append({"kinds": list(kinds), "lines": got, "tell": tell, "keys": keys, "say": list(knows.spoken(known, kinds, day_of(at)))})
+            talks.append({"id": f"{name}/{case['id']}", "facts": [[f.key, f.kind, f.text, f.at, f.person] for f in facts],
+                          "today": day_of(at).isoformat(),
+                          "known": [[k.kind, k.text, k.person, k.key, k.event_on, k.source, k.told] for k in known], "profile": asked})
+    def sorter(line: str) -> list:
+        kind, sure = knows.sorted_kind(line)
+        return [kind, round(sure, 6), knows._by_words(line)]
+
+    rows = [{"line": line, "untold": memory.untold(line), "told_in": memory.told_in(line), "told_after": memory.told_in(line, True), "moment": bool(memory._of_the_moment(line)),
+             "they": memory.they_line(line), "as_you": knows.as_you(line), "as_they": knows.as_they(line), "shape": knows._shape(knows.as_you(line)),
+             "sorted": sorter(line), "asked": list(knows.asked_of_me(line) or []) or None,
+             "someone": knows.asked_of_someone(line), "just_asks": knows.just_asks(line)}
+            for one in lines for line in dict.fromkeys((one, one.replace("'", "\u2019"), one.replace("'", "").lower()))]
+    path = out / "knows.json"
+    path.write_text(json.dumps({"lines": rows, "talks": talks}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    return path
+
+
 def differences(fresh: Path, kept: Path) -> list[str]:
     """Where the vector files in `fresh` differ from those in `kept`: a line per file, naming the first scenario and op
     that differ. Empty when every file is the same byte for byte."""
@@ -665,14 +734,18 @@ def main(argv=None) -> int:
         with tempfile.TemporaryDirectory(prefix="memory-vectors-") as tmp:
             record(Path(tmp))
             record_learn(Path(tmp))
+            record_knows(Path(tmp))
             found = differences(Path(tmp), Path(args.out))
         for line in found:
             print(f"memory vectors: {line}")
         print("memory vectors: " + ("out of date: run python3 tools/memory_vectors.py and commit the vectors" if found
                                     else "the same as a fresh recording"))
         return 1 if found else 0
-    for path in [*record(Path(args.out)), record_learn(Path(args.out))]:
+    for path in [*record(Path(args.out)), record_learn(Path(args.out)), record_knows(Path(args.out))]:
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "talks" in data:
+            print(f"{path.name}: {len(data['lines'])} lines, {len(data['talks'])} conversations")
+            continue
         if "scenarios" not in data:
             print(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {len(data['prompts'])} prompts, {len(data['parses'])} answers parsed")
             continue

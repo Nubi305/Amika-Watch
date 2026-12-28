@@ -1,0 +1,731 @@
+# Blind set 5 for "knowledge, not sentences": 100 short conversations. Every person, pet and place is made up.
+# 45 are about her doing things (alarms, timers, lists, music, messages, being wrong); 55 are ordinary talk. Same format as the other memory-knows files.
+@ e001
+[o]set an alarm for 6
+[q]did you do it
+[o]alarm for six please
+[r]you never answer the first time
+[s]ok night
+@ e002
+[t]my sister Odalys just had a baby boy, they named him Teo
+[t]I'm driving up to see them in Karrowby next weekend
+[q]what do you get a newborn
+[s]lol I have no idea about babies
+= person: odalys sister
+= person: teo
+= plan: karrowby|weekend
+@ e003
+[o]wake me at 5 tomorrow
+[t]I do the bread at Fennick's bakery so I'm up before the birds every day
+[q]is it set
+[r]you said that last time and it didnt go off
+= work: bakery|bread|baker
+@ e004
+[s]hiya
+[t]got a wee dog called Brodie, he's a border terrier
+[t]he's feart of the hoover
+[q]is that normal for terriers
+= pet: brodie
+= pet: terrier|dog
+= pet: hoover|vacuum
+@ e005
+[o]timer 12 minutes
+[o]no wait make it 15
+[q]how long is left
+[r]I said fifteen not fifty
+[r]honestly I don't like how you just guess when you can't hear me
+[o]cancel it
+@ e006
+[t]I teach year 4 at a primary school
+[s]it's been a week
+[q]do you ever get tired
+[t]my partner Wren says I should go part time
+[s]anyway
+= work: teach|primary|school
+= person: wren partner
+@ e007
+[q]did you send that message to Halvard
+[r]I asked you ten minutes ago
+[o]send it again then
+[q]why does it say failed
+[r]useless
+@ e008
+[t]i hate coriander it tastes like soap to me
+[q]is it normal to hate coriander
+[t]my mum loves the stuff, puts it in everything
+[q]do you like spicy food
+= dislike: coriander
+= person: mum|mother|mom coriander
+@ e009
+[o]remind me to ring Dr Aslanov at 9
+[t]it's about my knee, I'm having it replaced in March
+[q]did you get that
+[o]9 in the morning not at night
+[r]thank you, good girl
+= plan|about: knee
+@ e010
+[s]bored
+[q]what are you doing
+[s]same
+[q]do you like rain
+@ e011
+[o]play something chill
+[r]not this
+[r]I hate it when you pick the sad ones
+[o]skip
+[q]why do you always go for piano stuff
+[r]ok this one's fine
+@ e012
+[t]so basically I moved into the flat on Tanner Row last month and it's on the third floor with no lift which is fine for me but my dad's coming to stay in April and he's got a bad hip so I don't know how that's going to work [q]do you think I should ask the landlord about the ground floor one
+[t]dads called Emrys by the way
+[s]hmm
+= home: tanner|flat|third
+= plan: dad|father|emrys april
+= person: dad|father|emrys hip
+= person: emrys
+@ e013
+[o]add oat milk to the shopping list
+[o]and bin bags
+[q]whats on the list now
+[r]I never said eggs
+[o]take eggs off
+[r]ta
+@ e014
+[t]I'm 71 and I've just started swimming lessons
+[t]never learned as a girl, we lived miles from any water
+[q]Is that silly at my age?
+[t]I want to swim a full length by my birthday in August
+= about: 71
+= about|goal|plan: swim
+= goal|about: length|august
+@ e015
+[o]alarm for half four
+[q]you got that
+[t]I'm meeting my cousin Ilse at the airport, her flight gets in at six
+[r]don't mess it up like the last one
+= person: ilse cousin
+= plan: airport|flight|ilse
+@ e016
+[t]my lad Kofi starts secondary in september
+[t]he's dead nervous bless him
+[q]how do I help him settle
+[t]he's mad on chess so I'm hoping they've got a club
+= person: kofi
+= person|plan: secondary|school|september
+= person: chess
+@ e017
+[r]you got the time wrong again
+[r]I told you quarter TO eight not quarter past
+[o]fix it
+[q]is it fixed
+[q]what time does it say now
+@ e018
+[q]do you like cats
+[t]I can't stand them, never could
+[t]my wife's got two though, Pickle and Mabel, so I'm outnumbered
+[s]ha
+= dislike: cat
+= pet: pickle
+= pet: mabel
+@ e019
+[t]I'm a night nurse on the stroke ward at St Brannoc's
+[t]been doing it nineteen years
+[q]what's a good thing to eat at 3am that isn't biscuits
+[t]I don't eat meat by the way
+= work: nurse
+= work: nineteen|19
+= about|dislike: meat|vegetarian
+@ e020
+[s]yo
+[t]got my driving test on the 14th
+[t]failed twice already lol
+[q]any tips
+[o]dont say just relax
+= plan: driving test
+= about|plan|goal: failed|twice
+@ e021
+[o]text mum I'll be late
+[q]did it go
+[q]what did you write
+[r]thats not what I said, I said late not eight
+[o]send her another one saying sorry ignore that
+@ e022
+[t]We've lived in Pellow Bay since we got married in 1979
+[t]My husband Dermot passed two years ago
+[t]The garden was his thing, I just keep the roses going
+[q]When should I prune them?
+= home|about: pellow
+= about|person: 1979|married
+= person: dermot husband
+= person: dermot|husband passed|died|death|late|widow
+= about|like|home: roses|garden
+@ e023
+[o]remind me every Tuesday at 7 to put the bins out
+[t]I also coach under nines football on Tuesdays so I always forget
+[q]is that every week or just this one
+[o]every week
+[r]nice one
+= about|work|like: coach|football
+@ e024
+[t]my cat Juniper has to have her teeth out tomorrow
+[t]she's sixteen
+[s]im a wreck
+[q]will she be ok
+= pet: juniper
+= pet: sixteen|16
+= pet|plan: teeth
+@ e025
+[q]why didn't the alarm go off
+[r]I asked you last night
+[r]you said okay done
+[q]so where is it
+[o]just set it for tomorrow same time
+[r]and actually do it this time
+@ e026
+[t]I want to quit vaping before the baby comes
+[t]we're due in November
+[q]how long do cravings last
+[t]my girlfriend Sunniva quit last year cold turkey, she's tougher than me
+= goal: vap
+= plan|about|person: baby|due|november
+= person: sunniva girlfriend
+@ e027
+[o]stop
+[o]STOP the music
+[r]too loud
+[r]you'd wake the dead with that
+[o]volume 3
+[r]better
+@ e028
+[q]is it weird to not like chocolate
+[t]because I don't, never have
+[t]people think I'm lying
+[t]I'd take a bag of salt and vinegar crisps over a cake any day
+= dislike: chocolate
+= like: crisps|salt
+@ e029
+[r]I don't like the way you read my messages out loud in front of everyone
+[t]I work in an open plan office at Dray and Holm, the accountants
+[o]only read them when I've got headphones in
+[q]can you do that
+= work: dray|accountan|office
+@ e030
+[t]mi abuela lives with us now
+[t]she is 88 and she only speaks spanish
+[t]I am learning more spanish so I can talk with her better
+[q]how do you say are you hungry
+= person|home: abuela|grandm
+= person: 88
+= goal|about: spanish
+@ e031
+[o]new list called camping
+[o]put tent pegs torch and gas on it
+[q]did you get all three
+[r]you put tent and pegs as two things
+[r]never mind it's fine
+[s]can't wait honestly
+@ e032
+[t]I've got type 1 diabetes, diagnosed when I was nine
+[q]can you remind people about injections or is that not allowed
+[t]I run as well, did the Marlow Fen half last spring
+[t]aiming for a full marathon next year
+= about: diabet
+= like|about: run|half
+= goal: marathon
+@ e033
+[q]are you sure that's right
+[r]because yesterday you told me the opposite
+[q]which is it
+[r]I can't trust anything you say about dates
+[o]check again
+@ e034
+[s]evening
+[t]just got back from choir
+[t]I sing alto with the Harbour Lane singers every Thursday
+[q]do you sing
+[r]you'd be a soprano I reckon
+= about|like: choir|sing|alto
+@ e035
+[o]wake me up at 5
+[t]I need to wake up at five for work every day now, I started on the early shift at the depot
+[q]can you make it repeat
+[o]weekdays only
+[q]done?
+= work|about: depot|shift|early|five
+@ e036
+[t]my nan is 93 and still does the crossword every morning
+[q]how do you get better at cryptic ones
+[t]you'd love my nan, she swears like a sailor
+[t]her name's Philippa but everyone calls her Pip
+= person: nan|grandm 93|crossword
+= person: philippa|pip
+@ e037
+[o]play the playlist I made
+[r]no the other one
+[q]how many have I got
+[o]the one called Sunday
+[r]finally
+@ e038
+[t]I'm vegan, three years now
+[t]my flatmate Corentin keeps leaving his cheese on my shelf
+[q]how do I bring it up without being a pain
+[s]first world problems i know
+= about: vegan
+= person: corentin
+@ e039
+[t]i play bass in a covers band, we're called The Late Fees
+[t]gig at the Anchor on saturday
+[q]can u come lol
+[t]i hate doing weddings tho, the money's good but i hate it
+= about|like|work: bass|band
+= plan: gig|anchor
+= dislike: wedding
+@ e040
+[q]what's the capital of Mongolia
+[q]and how far is that from here
+[s]just curious
+[s]saw a thing on telly
+@ e041
+[o]shopping list
+[o]bananas
+[o]the wee yoghurts
+[q]you still there
+[r]you went quiet
+[o]read it back to me
+@ e042
+[t]I retired from the railways in 2011, forty years a signalman
+[t]Now I build model layouts in the loft
+[q]Do you know anything about N gauge?
+[t]My grandson Ansel helps on Saturdays
+= work|about: rail|signalman|retired
+= like|about: model
+= person: ansel grandson
+@ e043
+[r]you set it for pm
+[r]I said am, obviously, who gets up at 6 at night
+[t]well, I suppose night shift workers do, my brother Lorcan does nights at the hospital
+[o]anyway change it to am
+[q]changed?
+= person: lorcan brother
+= person: lorcan|brother night|hospital
+@ e044
+[t]we're getting a puppy in two weeks
+[t]a cockapoo, the kids want to call her Waffle
+[q]what do I need to buy
+[s]I haven't a clue honestly
+= pet|plan: puppy|cockapoo|dog
+= pet: waffle
+@ e045
+[q]why did you call him
+[r]I said message not call
+[r]that was so embarrassing
+[r]I really don't like that you just do things without checking
+[o]from now on ask me first
+@ e046
+[t]I'm doing my nursing degree at Castlereagh, second year
+[t]placement starts in January on paediatrics
+[q]how do people cope with nights
+[t]I'm rubbish at mornings so nights might actually suit
+= work|about|goal: nursing|nurse
+= plan|work: placement|paediatric|january
+= about|dislike: morning
+@ e047
+[o]timer for 40 minutes
+[t]I bake sourdough every Sunday, it's my thing
+[q]can you do a second timer at the same time
+[o]20 minutes for the other one
+[r]cheers you're a star
+= like|about: sourdough|bake|bread
+@ e048
+[s]cant sleep
+[q]u up
+[t]my mum's in hospital, she had a fall on Monday
+[t]broke her wrist
+[q]how long does a wrist take to heal when you're old
+= person: mum|mother|mom hospital|fall|fell|wrist
+@ e049
+[o]remind me about the thing
+[q]what do you mean what thing
+[r]I told you this morning
+[r]you never remember anything
+[o]the parcel, remind me to post the parcel at 2
+@ e050
+[t]I collect vinyl, mostly northern soul
+[t]about 900 records now, my wife says no more
+[q]what's the best way to store them
+[t]she's into true crime podcasts herself, can't stand them personally
+= like: vinyl|record|soul
+= person: wife crime|podcast
+= dislike: crime|podcast
+@ e051
+[o]alarm 7 15
+[o]and another at 7 30 in case
+[q]both on
+[r]good
+[s]night night
+@ e052
+[t]I've got twins, Ottilie and Bram, they're four
+[t]Bram won't eat anything green
+[q]do you like broccoli
+[t]I work from home so I'm the one doing every lunch
+= person: ottilie
+= person: bram
+= person: twin|four|4
+= person: green|veg
+= work|home|about: home|remote
+@ e053
+[r]that's not the song I asked for
+[t]I can't bear country music, never could
+[o]play some ska
+[q]do you even know what ska is
+[r]ha fair enough
+= dislike: country
+@ e054
+[t]My name's Bernadette but call me Bernie
+[t]I'm 84 and I live on my own in a bungalow in Thistledown
+[q]What's your name again dear?
+[t]My daughter Roisin set this up for me, she's in Canada
+= about: bernadette|bernie
+= about: 84
+= home|about: bungalow|thistledown|own|alone
+= person: roisin daughter
+= person: roisin|daughter canada
+@ e055
+[q]did you add milk
+[q]did you add milk to the list
+[r]hello
+[r]I've asked twice
+[o]add milk
+@ e056
+[t]i'm allergic to peanuts, like properly, epipen and everything
+[q]is satay always peanuts
+[t]my boyfriend Idris is cooking tonight and he forgets
+[s]bless him
+= about: peanut
+= person: idris boyfriend
+@ e057
+[o]read me my reminders
+[r]that one's old, I did that last week
+[o]delete it
+[q]why is it still there
+[r]you're hopeless sometimes [r]but I'd be lost without you
+@ e058
+[t]I'm saving for a deposit, want my own place by the time I'm 30
+[t]currently back at my parents in Orrin Vale
+[q]how much do people usually need
+[t]I'm 27
+= goal: deposit|place|house|flat|buy
+= home: parents|orrin
+= about: 27
+@ e059
+[q]do you like football
+[t]I'm a Halewick Town season ticket holder, thirty years
+[t]my dad took me to my first game when I was six
+[q]who do you support
+= like|about: halewick|football|season
+@ e060
+[s]what a day
+[s]rain rain rain
+[q]is it meant to clear up
+[s]typical
+@ e061
+[o]text Oskar I'm running ten minutes late
+[t]he's my new boss, I started at the print shop last week
+[q]did it send
+[r]you spelled his name with a c
+[o]fix it for next time
+= person: oskar boss|manager
+= work: print
+@ e062
+[t]I have MS so some days my hands don't work great
+[r]that's why I like talking to you instead of typing
+[q]can you hear me ok when I mumble
+[t]I used to be a cellist
+= about: ms|sclerosis
+= about|work|like: cell
+@ e063
+[o]no alarm tomorrow
+[q]is it off
+[o]turn off all of them
+[q]all off?
+[r]you sure, because last saturday one still went off
+@ e064
+[t]we're moving to Lisbon in the spring for my husband's job
+[t]he's an engineer, his name is Tavish
+[t]I don't speak a word of Portuguese
+[q]where do I start
+= plan|home: lisbon
+= person: tavish husband
+= person: engineer
+= goal|about: portuguese
+@ e065
+[r]wow amazing you actually got it right
+[r]only took four goes
+[o]now do the same for friday
+[q]same time yeah
+[r]i'm being sarcastic by the way
+@ e066
+[t]my daughter loves horses, I'm terrified of them
+[t]she rides every saturday at Coldwater stables
+[q]is it normal to be scared of horses
+[t]her name's Mireille, she's eleven
+= person: daughter|mireille horse|ride|riding
+= dislike|about: horse terrif|scared|afraid|fear
+= person: mireille
+= person: eleven|11
+@ e067
+[o]remind me at 8 to take my tablets
+[t]I'm on blood pressure pills now, doctor put me on them last month
+[q]will you do it every night
+[r]you're better at this than my husband
+= about: blood|pressure|pill|tablet|medic
+@ e068
+[s]hey
+[q]what should I watch
+[t]I love anything with subtitles, korean dramas especially
+[t]can't do horror though, I get nightmares
+[o]pick me one
+= like: korean|subtitle|drama
+= dislike: horror
+@ e069
+[o]timer
+[o]ten
+[q]did you start it
+[r]you didn't say anything
+[r]minutes, obviously, why would I want ten seconds
+@ e070
+[t]I drive a lorry, mostly Aberfane to the coast and back
+[t]away four nights a week
+[q]any good audiobooks
+[t]I like history ones, wars and that
+[t]missus is called Delyth, she picks them usually
+= work: lorry|truck|driv
+= about|work: four|4|away|nights
+= like: history
+= person: delyth
+@ e071
+[o]put on the radio
+[r]not that station
+[q]what even is this
+[o]the news one
+[r]thank you
+@ e072
+[t]I just turned 16
+[t]doing my GCSEs this summer
+[q]is it bad that I don't know what I want to do
+[t]I like art and I'm ok at maths I guess
+[t]everyone says be a lawyer like my mum
+= about: 16|sixteen
+= plan|about|work: gcse|exam
+= like: art
+= person: mum|mother|mom lawyer
+@ e073
+[r]I hate it when you interrupt me
+[r]let me finish
+[o]as I was saying, set a reminder for Thursday 3pm, physio
+[t]I go every Thursday since the accident, came off my motorbike in June
+[q]got it?
+= about|plan: physio|thursday
+= about: motorbike|accident|crash
+@ e074
+[t]We keep bees, six hives at the bottom of the field
+[q]Do bees sleep?
+[t]My wife Anneke does the honey and I do the heavy lifting
+[q]Do you like honey?
+= like|about|home|pet: bees|hive
+= person: anneke wife
+@ e075
+[q]what did I ask you to remind me about
+[q]when
+[r]that's wrong
+[r]I said the 12th
+[o]move it to the 12th
+@ e076
+[t]got a job interview friday at Lintock council, planning department
+[t]been out of work since march
+[q]what do they ask
+[s]nervous as hell
+= plan|work: interview
+= work|about: unemploy|march|out
+@ e077
+[o]message for Dad
+[o]say happy birthday see you sunday
+[q]sent?
+[r]good
+[r]you're quicker than me
+@ e078
+[q]do you like spiders
+[t]I've got a tarantula, her name is Duchess
+[t]my mum won't come in my room anymore
+[t]I want a snake next but that's a hard no from her
+= pet: duchess
+= pet: tarantula|spider
+= goal|plan|like|pet: snake
+@ e079
+[t]I'm training to be an electrician, second year apprentice with Garrow and Sons
+[t]boss is alright, bit of a shouter
+[q]how do you tell someone you dont like the way they talk to you
+[s]asking for a friend lol
+= work: electric|apprentice
+@ e080
+[t]My wife has dementia, I look after her at home
+[t]Her name is Margit
+[t]We were both teachers, met in the staff room in 1968
+[o]Can you play her some Glenn Miller?
+[t]She loves the big bands, always has
+= person: wife|margit dementia
+= person: margit
+= work|about|person: teacher
+= person: band|music
+@ e081
+[o]alarm for six please
+[o]six am
+[q]why did you say six pm
+[r]I'd have thought that was obvious
+[o]and label it gym
+[r]lovely
+@ e082
+[t]i dont really have friends at school
+[t]i like drawing dragons and stuff
+[q]do you have friends
+[t]my hamster died in the summer, he was called Nacho
+= about: friend
+= like: draw
+= pet: nacho|hamster
+@ e083
+[r]you're wrong
+[r]the 3rd is a Wednesday not a Tuesday
+[q]where are you getting that from
+[r]I looked at an actual calendar
+[o]fix the reminder then
+@ e084
+[t]I foster greyhounds, on my ninth one now
+[t]this one's called Sable, came off the track with a broken toe
+[q]how long till they stop being scared of stairs
+[t]I'd keep them all if my landlord let me
+= about|pet|like: foster|greyhound
+= pet: sable
+@ e085
+[o]add flour, yeast, caster sugar to the list
+[t]I run a cake stall at Brindle market on Saturdays
+[q]is flour on there twice now
+[o]take one off
+[r]thanks hen
+= work|about: cake|stall|market
+@ e086
+[t]I can't drive, never learned, epilepsy
+[t]so I cycle everywhere, got an old steel tourer I love
+[q]is it going to be windy tomorrow
+[t]thinking of doing the coast to coast in July with my mate Joss
+= about: epilep
+= about|like: cycl|bike
+= plan|goal: coast
+= person: joss
+@ e087
+[o]call Priscilla
+[o]no hang up hang up
+[r]wrong Priscilla
+[q]how many Priscillas have I got
+[o]the one with the work number
+@ e088
+[s]morning love
+[t]I've been up since four, the baby's teething
+[q]what helps
+[t]she's seven months, we called her Elowen
+[s]I'm a zombie
+= person: elowen
+= person: baby|daughter|seven
+@ e089
+[r]I told you I don't want notifications after ten
+[q]so why did you buzz me at eleven
+[o]nothing after ten, ever
+[q]understood
+[r]we'll see
+@ e090
+[t]I write crime novels, well I've written one and it's with an agent
+[t]day job is the call centre at Vantry Insurance, which I hate
+[q]do you read
+[t]I want to be writing full time in five years
+= about|work|like: novel|writ
+= work: call|vantry|insurance
+= dislike: job|call|work|vantry
+= goal: writ
+@ e091
+[q]did you move the dentist reminder
+[r]I asked yesterday
+[t]it's Wednesdays I can't do, I have my granddaughter Liesel on Wednesdays while her mum works
+[o]so make it Thursday
+[r]there we go
+= person: liesel
+= about|person|plan: wednesday
+@ e092
+[t]Ramadan starts soon and I fast, so my routine goes upside down
+[q]can you do alarms before sunrise
+[t]I'm a pharmacist so I'm on my feet all day too
+[s]it's fine, you get used to it
+= about: ramadan|fast
+= work: pharmac
+@ e093
+[o]play my running mix
+[o]louder
+[o]louder
+[r]that's not louder
+[q]is that as high as you go
+[r]rubbish
+@ e094
+[t]I hate my job
+[t]I'm a claims handler and I've done it eleven years
+[t]I'm 43 [q]is it too late to retrain
+[t]I always wanted to be a carpenter
+= work: claims
+= dislike: job|work|claims
+= about: 43
+= goal|about: carpent
+@ e095
+[o]remind me tomorrow
+[o]sorry, remind me tomorrow at noon to pay the window cleaner
+[q]did you hear the second bit
+[r]good
+[q]and you won't forget
+@ e096
+[t]my best mate Dougal is getting married in May and I'm best man
+[q]how long should a speech be
+[t]I'm terrible at public speaking, I go bright red
+[t]the wedding's in Skye
+= person: dougal
+= plan|about: wedding|marri|best
+= plan: skye|may
+= about|dislike: speak|speech
+@ e097
+[r]I don't like how cheerful you are first thing
+[t]I'm not a morning person, never have been, I don't speak till I've had coffee
+[o]just do the alarm and say nothing
+[q]can you do that
+[r]good
+= about|dislike: morning
+@ e098
+[t]I volunteer at the food bank on Mondays
+[t]and I look after my neighbour's dog Rollo when she's at dialysis
+[q]do dogs get lonely
+[t]I'd have my own but I'm 79 and it wouldn't be fair
+= about|work: volunteer|food
+= pet|person|about: rollo
+= about: 79
+@ e099
+[q]what's a good name for a boat
+[t]I just bought a little day sailer, 18 footer
+[t]keeping her at Morrow Quay
+[t]always wanted one, my grandad was a fisherman
+[s]living the dream
+= about|like|home: boat|sail
+= about|home|plan: morrow|quay
+= person: grandad|grandfather|grandpa fisher
+@ e100
+[t]I'm deaf in my left ear so I might ask you to repeat stuff
+[o]speak up a bit
+[t]I do pottery on Wednesday nights, that's the one thing I never miss
+[q]do you ever get bored
+[t]my sister Calista thinks I should sell them but I don't want it to become work
+= about: deaf|ear|hearing
+= like|about: pottery
+= person: calista sister

@@ -1,0 +1,248 @@
+# Fourth TUNING set for "knowledge, not sentences": talks about what she does (alarms, timers, lists), with orders, questions
+# and complaints about her, and now and then a real telling. Tune on it freely; never report it as a blind score. All made up.
+@ a001
+[o]can you set an alarm for 7
+[q]why did you set it for 7 pm
+[r]I said seven in the morning
+[q]did you change it?
+[q]why do you always get it wrong
+[o]just wake me up at 7 tomorrow
+[r]that's not what I asked for
+@ a002
+[o]Set me an alarm for half six.
+[q]Do you hate alarms or something?
+[r]You never listen to me.
+[q]Is there a way to have two alarms?
+[o]No, cancel that one and make a new one
+[r]you didn't do what I asked
+[r]I need you to be smarter
+@ a003
+[r]you got my alarm wrong again
+[r]This is useless.
+[r]I don't like how you answer
+[r]I hate when you do that
+[r]I want you to stop repeating yourself
+[q]are you even listening
+[r]I like it when you're quick
+@ a004
+[o]set an alarm for 6, [t]I start work early on Mondays
+[t]I always set two alarms
+[t]I hate mornings
+[t]I'm a heavy sleeper
+= work|about: start work mondays
+= about: two alarms
+= dislike: mornings
+= about: heavy sleeper
+@ a005
+[o]alarm for six please
+[o]another one at ten past
+[q]so theyre both on
+[r]you said that last time
+[r]I dont believe you
+[q]show me where it is
+@ a006
+[o]7am alarm tomorrow
+[r]I told you 7 not 8
+[r]I asked for one alarm not three
+[o]delete the other two
+[o]make it louder
+[o]change it to quarter past
+@ a007
+[o]I need an alarm for the morning
+[o]I want it at seven
+[r]I meant tomorrow
+[r]I already said that
+[r]it still says pm
+[s]ugh
+@ a008
+[o]add milk to my list
+[r]you put bread on it
+[o]take the bread off
+[o]and eggs
+[t]my daughter Imke is allergic to nuts [o]so check the cereal
+= person: imke daughter
+= person|about: allergic nuts
+@ a009
+[o]remind me to ring the surgery
+[r]you forgot my reminder yesterday
+[r]I was waiting for it all day
+[r]You're supposed to remind me
+[q]how can I trust you
+@ a010
+[r]I don't like your voice today
+[r]I hate the way you say my name
+[r]I love how you never remember anything
+[r]I prefer it when you keep it short
+[t]I love short stories though
+= like: short stories
+@ a011
+[o]timer ten minutes
+[t]I'm making a lasagne for my brother Joost
+[q]is it running
+[r]you stopped it
+[o]start it again
+= person: joost brother
+@ a012
+[r]You woke me up at the wrong time
+[t]I missed my train because of you
+[r]you never rang
+[t]I've got a new job at the harbour office, I can't be late
+= work: harbour office
+@ a013
+[q]did you do it
+[q]did you add the alarm
+[q]you sure
+[r]I can't see it anywhere
+[r]I don't see it in my clock
+[o]show it to me
+@ a014
+[o]wake me at five, [t]I'm fishing with my uncle Radek
+[q]will it ring if my phones on silent
+[r]last time it didnt
+= person: radek uncle
+@ a015
+[r]you're not helping
+[r]You keep saying sorry
+[r]you don't understand me
+[r]You always do this
+[o]do it properly
+[o]try again
+[r]I'm not asking you that
+[r]I didn't ask for that
+@ a016
+[t]You'd love my nan, she's 91 and still dances
+[r]you made me laugh
+[r]you've got my name wrong
+[t]it's Marijke
+= person: nan dances|91
+@ a017
+[t]You know my cat Pretzel? He ate a sock
+[t]You should see my allotment, I grow leeks
+[t]you won't believe what my boss Hanneke did
+= pet: pretzel cat
+= about|home|like: leeks
+= person|work: hanneke boss
+@ a018
+[t]I need to be up at five every day for the bakery
+[o]so I need you to wake me
+[q]can you do that
+[t]I like the quiet at that hour
+= about|work: five bakery
+= like: quiet
+@ a019
+[q]do you like jazz
+[q]is it normal to hate jazz
+[q]why does everyone love jazz
+[q]should I like jazz
+[s]lol
+@ a020
+[o]play something calm
+[r]not that
+[r]I said calm
+[r]I hate this one
+[o]next
+[t]I like cello music
+= like: cello
+@ a021
+[o]text Bram I'm late
+[r]you sent it to the wrong person
+[r]I wanted Bram not Bart
+[o]send it again
+[t]Bram is my flatmate
+= person: bram flatmate
+@ a022
+[r]you were better yesterday
+[r]I wish you could remember things
+[r]I'm sick of repeating myself
+[r]I'm tired of your excuses
+[r]I expected more from you
+[r]I shouldn't have to ask twice
+@ a023
+[t]I'd like you to call me Fitz
+[o]I want a reminder for the bins
+[o]I need a timer
+[o]can i have an alarm at nine
+[o]could we do half nine instead
+= about: fitz
+@ a024
+[r]the alarm didn't go off
+[r]the reminder never came
+[r]your alarm is too quiet
+[t]my husband Osric slept through it too
+= person: osric husband
+@ a025
+[t]I wake up at six without an alarm
+[t]I've never needed an alarm in my life
+[t]I take my tablets at eight every night
+[o]remind me of them
+= about: six
+= about: never alarm
+= about: tablets eight
+@ a026
+[r]I asked you to add it to my calendar
+[r]you said you did
+[r]nothing there
+[t]I've a scan on the 14th
+= plan|about: scan
+@ a027
+[r]I liked your old answers more
+[r]I don't want a song, I want an alarm
+[r]I don't need advice
+[r]I just want it to work
+[r]I don't care about that
+@ a028
+[o]check my alarm
+[o]turn off all alarms
+[o]switch it off
+[o]no the other one
+[o]not that one
+[o]yes that one
+[o]move it to nine
+[o]leave it
+@ a029
+[t]My sister hates alarms, she uses a rooster
+[q]do people like that
+[t]I use a radio clock, it was my grandad's
+= person: sister alarms|rooster
+= about: radio clock
+@ a030
+[r]you told me it was set
+[r]u said 8
+[r]ur wrong
+[r]i never said that
+[r]i didnt say cancel it
+[r]thats the wrong day
+[r]its thursday not friday
+@ a031
+[o]set my alarm for the airport run, [t]we fly to Lisbon on Friday
+[r]you've set it for the wrong day
+[t]I hate flying
+= plan: lisbon friday
+= dislike: flying
+@ a032
+[r]I hate it when you ask me questions
+[t]I hate it when my neighbour drills at night
+[r]I love it when you sing
+[t]I love it when it snows
+= dislike: neighbour drills
+= like: snows
+@ a033
+[o]put pasta on the shopping list
+[r]I said pasta not plaster
+[o]remove plaster
+[t]I'm coeliac so it has to be the free from one
+= about: coeliac
+@ a034
+[r]Amika you didn't set my alarm and I was late for work
+[r]I trusted you
+[r]don't do that again
+[t]I work at a school kitchen
+= work: school kitchen
+@ a035
+[o]alarm
+[o]eight
+[o]am
+[o]tomorrow
+[o]yes
+[q]done?
+[s]thanks

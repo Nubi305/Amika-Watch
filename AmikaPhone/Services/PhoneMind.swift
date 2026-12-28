@@ -128,9 +128,16 @@ final class PhoneMind: @unchecked Sendable {
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         // speed-root: what this build of llama.cpp uses on this CPU (NEON, DOTPROD, ...), her threads and the cores,
         // once, on the Release probe's stage log (no sink on a device build: nothing is made or written).
+        // Off the main thread (build 52, point 1): systemInfo starts llama's backend, and this init runs on the main
+        // thread. On a test Mac that stopped a first launch for 28 s (Stability 52187784400: main thread in
+        // ggml_metal_library_init under this line). A build with no stage log never asked for it, and still does not.
         if TurnStages.started() != nil {
-            let info = MindLlamaEngine.systemInfo.replacingOccurrences(of: "\n", with: " ")
-            TurnStages.mark("engine-build", "threads=\(policy.threads(thermal: .nominal)) cores=\(ProcessInfo.processInfo.activeProcessorCount) \(info)")
+            let threads = policy.threads(thermal: .nominal)
+            let cores = ProcessInfo.processInfo.activeProcessorCount
+            DispatchQueue.global(qos: .utility).async {
+                let info = MindLlamaEngine.systemInfo.replacingOccurrences(of: "\n", with: " ")
+                TurnStages.mark("engine-build", "threads=\(threads) cores=\(cores) \(info)")
+            }
         }
         let center = NotificationCenter.default
         let governor = governor

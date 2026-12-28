@@ -117,7 +117,7 @@ struct MemoryParityTests {
     static func json(_ day: MemoryDay?) -> MemoryJSON { day.map { .object(["date": .string($0.iso)]) } ?? .null }
     static func json(_ r: MemoryRecall) -> MemoryJSON {
         .object(["facts": .array(r.facts.map { .string($0) }), "moments": .array(r.moments.map { .string($0) }),
-                 "follow_up": .string(r.followUp), "check": .string(r.check), "block": .string(r.block())])
+                 "follow_up": .string(r.followUp), "check": .string(r.check), "say": strings(r.say), "block": .string(r.block())])
     }
     static func strings(_ list: [String]) -> MemoryJSON { .array(list.map { .string($0) }) }
 
@@ -221,6 +221,9 @@ struct MemoryParityTests {
                             "left": .number(Double(f.left)), "turns": list(f.turns), "texts": list(f.texts)])
         case "flag_turn":
             return strings(try store.flagTurn(turnId: a.str("turn_id") ?? "").ids)
+        case "mark_care":
+            try store.markCare(turnId: a.str("turn_id") ?? "")
+            return .null
         case "due_thread":
             return try store.dueThread(today: day(a["today"])).map(json) ?? .null
         case "mark_asked":
@@ -281,7 +284,7 @@ struct MemoryParityTests {
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
         "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
         "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
-        "forget_thread": ["at"], "forget_spoken": ["text", "at", "turn_id", "before", "care"], "is_forget": ["text", "at"], "flag_turn": ["turn_id"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
+        "forget_thread": ["at"], "forget_spoken": ["text", "at", "turn_id", "before", "care"], "is_forget": ["text", "at"], "flag_turn": ["turn_id"], "mark_care": ["turn_id"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
         "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
         "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark", "calm"], "fill_vectors": ["limit"],
         // module functions
@@ -291,6 +294,7 @@ struct MemoryParityTests {
         "facts_from": ["user_text"], "thread_of": ["chunk", "said_on"], "opens_with_greeting": ["message"],
         "follow_up_moment": ["message"], "thread_due": ["thread", "today"], "follow_up_line": ["thread", "today"],
         "people_from": ["user_text", "known"], "unsaid": ["text", "said", "initial"], "stated_name": ["user_text"],
+        "topics_asked": ["message"], "names_of_roles": ["text"], "is_anothers": ["text"], "whose": ["text"], "days_asked": ["message", "today"],
     ]
 
     static func function(_ name: String, _ a: Args, zone: TimeZone) -> MemoryJSON? {
@@ -336,6 +340,13 @@ struct MemoryParityTests {
             return .array(R.peopleFrom(a.str("user_text") ?? "", known: known).map { .array([.string($0.name), .string($0.relation)]) })
         case "unsaid": return strings(R.unsaid(a.str("text") ?? "", said: a.str("said") ?? "", initial: a.bool("initial") ?? false))
         case "stated_name": return .string(R.statedName(a.str("user_text") ?? ""))
+        case "topics_asked": return strings(R.topicsAsked(a.str("message") ?? "").sorted())
+        case "names_of_roles": return .array(R.namesOfRoles(a.str("text") ?? "").map { .array([.string($0.role), .string($0.name)]) })
+        case "is_anothers": return .bool(R.isAnothers(a.str("text") ?? ""))
+        case "whose": return .string(R.whose(a.str("text") ?? ""))
+        case "days_asked":
+            guard let today = day(a["today"]) else { return nil }
+            return R.daysAsked(a.str("message") ?? "", today: today).map { .array([json($0.first), json($0.last)]) } ?? .null
         default: return nil
         }
     }

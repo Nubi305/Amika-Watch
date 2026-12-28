@@ -1,0 +1,276 @@
+# Third blind set for "knowledge, not sentences": 40 short conversations, written by a separate writer who had not seen the
+# rules, the code or the other sets' cases. Every person, pet and place is made up. Do not tune on it before its first score.
+# Same format as memory-knows-blind.txt (its header explains the tags and the "= kind: words" lines).
+@ e01
+[s]hiya [s]just got in, soaked
+[t]bus never came so i walked back from the garden centre, im on the tills there four days a week
+[t]cannot stand the christmas music they put on though, honestly it goes right through me
+[q]is it meant to rain tmrw
+= work: tills|garden centre
+= dislike: christmas music
+@ e02
+[q]do you know anything about axolotls
+[q]like are they hard to look after
+[r]ok that was actually a good answer
+[o]set a timer for 12 mins for the pasta
+@ e03
+[t]So my daughter Philippa rang last night and she's expecting, due in April, which makes me a grandad at 71 if you can believe it [s]I had a little cry I don't mind telling you [t]She's up in Carrowmoor with her husband Desmond, he drives the gritters
+[o]Remind me to ring her back Sunday
+= person: philippa, daughter|expecting|april
+= about: 71
+= person: desmond, husband|gritters
+@ e04
+[s]yo
+[s]bored af
+[t]got my theory test on the 14th n i havent opened the book once lol
+[o]quiz me on road signs
+[r]nah thats too easy
+= plan: theory, 14th
+@ e05
+[t]we had to put a lock on the bin because Biscuit keeps getting in it, he's a beagle, he's nine and he's got no shame
+[q]can dogs eat parsnip
+[t]my other one, Mrs Tibbs, she just watches him from the stairs like cats do
+= pet: biscuit, beagle|nine|bin
+= pet: tibbs
+@ e06
+[s]morning
+[s]didnt sleep great, that wind
+[s]there's half a lasagne in the fridge so that's lunch sorted
+[q]what's the time in Sydney right now
+@ e07
+[t]I used to love sushi like I'd have it every friday
+[s]lol anyway
+[t]went right off it after that dodgy place in Penwick, can't even look at sushi now
+[t]its ramen all the way for me these days
+= dislike: sushi, off it|can't even look
+= like: ramen
+@ e08
+[t]ok so um I'm driving so I'm just gonna talk, I start at the new place on Monday, it's a dental lab, I'll be making crowns and bridges and stuff, and I'm kind of freaking out because my last job was at a tire shop
+[o]tell me something calming
+[r]you have a nice voice for this
+[t]oh and I gotta be up at like five thirty cause it's all the way out in Harlan Falls
+= work|plan: dental lab
+@ e09
+[q]who won the cup final in 1987
+[r]hm thought so
+[q]and do people still play bagatelle
+[r]you know a lot dont you
+@ e10
+[t]trying to pack in the fags again, day 6
+[s]climbing the walls here
+[t]my wife says I'm like a bear, she's called Noreen by the way, thirty four years she's put up with me
+[t]chewing gum gives me wind so that's out
+[o]say something encouraging every morning at 8 will you
+= goal: fags
+= person: wife, noreen
+@ e11
+[t]my roommate Tavish is moving out at the end of the month and im low key relieved
+[t]he never once did the dishes, i hate a dirty sink, like it genuinely ruins my day
+[q]is 900 a lot for a studio
+= person: tavish, roommate|moving out
+= dislike: dirty sink
+@ e12
+[t]I'm allergic to penicillin, I should probably tell you that
+[t]Also I wear hearing aids so if I don't answer the watch straight away that's why dear
+[q]can you make yourself any louder
+[r]Oh that's much better
+= about: allergic, penicillin
+= about: hearing aids
+@ e13
+[t]Flying out to see my brother Anselm on the 3rd, first time in six years
+[q]how early do you need to be at the airport for international
+[t]actually hang on they've moved it, the flight's the 9th now
+[t]he runs a dive shop out there, always was the brave one
+= plan: 9th
+= person: anselm, brother
+= person: dive shop
+@ e14
+[s]if i won the lottery id buy a lighthouse
+[s]like a proper one with the stairs
+[q]how much is a lighthouse
+[r]haha ok maybe not then
+@ e15
+[t]im a second year nursing student n im on placement on the stroke ward til feb
+[s]my feet are DEAD
+[t]coffee is basically my blood type, love it love it love it, but dont talk to me about energy drinks theyre rank
+[o]wake me at 5.45
+= work: nursing
+= work|plan: placement|stroke ward
+= like: coffee
+= dislike: energy drinks
+@ e16
+[t]We exchanged on the bungalow yesterday
+[t]moving day is the 22nd of March, down to Sandlow Bay, after forty one years in this house
+[q]does the post office still do that redirect thing
+[s]I'm all of a dither
+= home|plan: sandlow bay|22nd
+@ e17
+[q]do you like jazz
+[r]ha fair enough
+[q]what about cheese, what's the best cheese
+[r]thats a very safe answer
+[t]I don't really do cheese tbh, texture thing
+= dislike: cheese, texture
+@ e18
+[t]my sister's bloke is mad on fishing, never shuts up about carp
+[s]was stuck next to him all through dinner
+[t]she's called Ottilie, my sister, she's a midwife and she's the funny one
+[r]you'd get on with her
+= person: ottilie, sister|midwife
+@ e19
+[s]hey its me again
+[t]so good news the scan came back clear, my knee's just arthritis not anything torn, but I've got to do these exercises twice a day and I'm supposed to swim, which, I do not swim
+[o]remind me at 10 and 4 to do my knee
+[t]its the left one
+= about: knee, arthritis
+@ e20
+[t]saving for a camper van, got £3,200 so far
+[q]whats 3200 as a percent of 11000
+[t]me and my mate Corwin want to do the whole coast in it
+[t]he cant drive so that's gonna be on me
+= goal: camper van
+= person: corwin, mate
+@ e21
+[o]tell me a joke
+[r]terrible
+[o]another one
+[r]ok that one got me
+@ e22
+[t]I work nights at the bakery so mornings are my evening if that makes sense
+[t]well I did, they've put me on days since last week, so I'm on the day shift at the bakery now
+[s]I feel like a human being again
+[t]and I'm getting into birdwatching of all things, saw a goldcrest this morning, tiny little thing, made my whole week
+= work: bakery, day
+= like: birdwatching
+@ e23
+[t]names Marguerite but everyone calls me Mags
+[t]im 58, two grown up boys, live on my own in a flat over a chip shop in Tolbrook and yes it does smell
+[q]what should I call you
+[r]thats a lovely name
+= about: mags|marguerite
+= about: 58
+= person: boys
+= home: tolbrook|chip shop
+@ e24
+[s]ughhhh mondays
+[t]my boss gave me the whole warehouse inventory to do by myself AGAIN
+[t]im a forklift driver not an accountant
+[s]whatever
+[o]play something loud
+= work: forklift
+@ e25
+[t]teaching myself the accordion, dont laugh
+[r]you laughed
+[t]want to be able to play one whole song by my mum's 80th which is in june
+[t]shes from a long line of accordion players and she thinks i gave up as a kid because i was lazy, which, true
+[q]how many buttons has it got on the left
+= goal: accordion, teaching
+= plan|person: 80th, june
+@ e26
+[t]the hamster escaped again
+[t]Professor Nibbles, found him in my shoe [s]my mom screamed so loud omg
+[t]also i got into the robotics club, we meet tuesdays after school, im so hyped
+[q]how do you spell pneumatic
+= pet: nibbles
+= plan|about|work|like|goal: robotics
+@ e27
+[s]what would you do if you were a bird
+[s]I'd just go sit on people's cars
+[r]you're weird, I like it
+[s]right, bed
+@ e28
+[t]Turned vegetarian in January, doing alright with it
+[t]well, I say that, I packed it in last week, had a bacon roll and never looked back, I eat meat again now
+[s]don't tell my niece
+[o]add sausages to the shopping list
+= about|like: eat meat|bacon roll
+@ e29
+[t]Since the divorce I've been going to this pottery class on Thursdays and honestly it's the best bit of my week [t]made a bowl, it leaks [q]can you fix a leaky glaze
+[t]Rosalind who runs it says I've got good hands, she's a hoot, we went for a drink after last time
+= like|plan: pottery
+= about: divorce
+= person: rosalind
+@ e30
+[t]i dont drink btw, three years sober in may
+[s]so no im not going to the pub thing
+[t]cant be doing with crowds anyway never could
+[q]got any ideas for a quiet friday
+= about: sober|don't drink|dont drink
+= dislike: crowds
+@ e31
+[t]We're in Eastmere at the minute but the lease is up in August [t]Update, landlord's selling, we've signed for a place in Dunhollow and we get the keys Friday
+[s]absolute chaos here, boxes everywhere
+[t]my partner Idris is thrilled, he's got a shed at last
+= home|plan: dunhollow
+= person: idris, partner
+@ e32
+[q]is marmite good for you
+[q]who even invented it
+[s]my flatmates eating it out the jar with a spoon
+[s]grim
+@ e33
+[t]I got diagnosed type 2 diabetic back in the fall so I gotta watch the sugar
+[t]Which is a shame cause there ain't nothing I like better than my late wife's peach cobbler recipe
+[t]I drove trucks for thirty years, never ate a vegetable, so I guess that's on me
+[o]Remind me to check my sugar at 7
+[r]You're a patient gal
+= about: diabetic
+= like: peach cobbler
+= about|person: late wife
+= about|work: trucks
+@ e34
+[t]got a date sat!!! her names Juniper we met at the climbing wall
+[s]im gonna throw up
+[q]is a tie too much
+[t]shes a vet nurse so ive hidden the fact i killed a cactus
+= plan: date, sat
+= person: juniper
+= person: vet nurse
+@ e35
+[t]ok random but i really want to learn sign language, theres a deaf lad started on our site and nobody talks to him
+[t]im a scaffolder so its not exactly a chatty job anyway
+[q]is bsl the same as american
+[r]cheers thats useful
+= goal: sign language
+= work: scaffolder
+@ e36
+[t]Can't bear the heat, never could, give me a frosty morning and a flask any day
+[t]my son Lachlan wants me out in Spain with them for the summer and I've said not on your life
+[q]How hot does it get there in July
+[s]Good grief
+= dislike: heat
+= like: frosty morning
+= person: lachlan, son
+@ e37
+[t]the parrot has learned the microwave beep
+[t]shes called Duchess shes an african grey and shes going to outlive me
+[t]also signed up for the half marathon in october, no idea why, i currently get puffed on the stairs
+[o]make me a running plan
+[r]whoa slow down, that's a lot
+= pet: duchess
+= plan|goal: half marathon
+@ e38
+[t]my interview got pushed to thursday, its for the library assistant one
+[s]fingers crossed
+[t]been out of work since the cannery shut so i kinda need it [t]grandma's praying for me, she raised me so she takes it all very seriously
+[o]ask me some interview questions
+= plan: interview, thursday
+= about|work: out of work|cannery
+= about|person: grandma|raised me
+@ e39
+[s]alright
+[t]not a big telly person me, but them old submarine films, I could watch them till the cows come home
+[t]grandson Kip thinks I'm mad, he's six, he's just lost his first tooth
+[s]kettles boiling hang on
+[q]where were we
+= like: submarine
+= person: kip, grandson|six|tooth
+@ e40
+[t]olives, no. just no
+[t]dentist is on the 28th and im dreading it
+[q]do olives grow in england
+[t]i'm a bit scared of needles if im honest, always have been, fainted at school once
+[s]anyway night x
+= dislike: olives, just no
+= plan: dentist, 28th
+= about|dislike: needles

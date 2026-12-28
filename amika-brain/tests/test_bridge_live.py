@@ -177,7 +177,7 @@ def test_she_remembers_and_delete_all_wipes_her_memory(mac, home):
         talk(client, "Who am I, and what's my dog called?")
         history, _text, context = env.mind.calls[-1]
         assert [said for said, _ in history] == ["My name is Sam.", "My dog is called Max."]
-        assert "- His name is Sam." in context
+        assert "- Their name is Sam." in context
 
         assert client.request("DELETE", "/data", json={"confirm": "nope"}, headers=AUTH).status_code == 400
         assert settled(env.store, {"turns": 3, "facts": 2})  # the third turn settled clear: the dog's fact is learned
@@ -233,7 +233,7 @@ def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial(mac):
 
 @pytest.mark.parametrize("now", SLOTS, ids=lambda d: d.strftime("%a-%H"))
 def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial_at_any_slot(mac, now):
-    """The same with her clock at every slot of her scenes: "Did you eat yet?" is his care, not her day (F-general-07)."""
+    """The same with her clock at every slot of her scenes: "Did you eat yet?" is their care, not her day (F-general-07)."""
     from amika_brain import honesty
 
     env = mac()

@@ -21,6 +21,16 @@ this commit, or a person's word that none is known (release_device.py). setup, t
 Mac's (release_speed.py): one that fails may not be slower than in the last release. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
+The person's list (2026-12-27, docs/briefs/build-52.md) is what a build is judged on: seven points, one row each under
+`## The person's list`. Their words: "It must still refuse a build when a point failed or wasn't tested, except points 4
+and 5, which it marks 'to be tested on the phone'. Don't remove any crisis test." and "Nothing else holds the build back.
+Other faults go on a list for later." So a point that failed, was not tested or has no row is refused; 4 and 5 may say
+`phone`; 7 may say `off` (its feature switched off); 2 may say `as-51` (left as it is in build 51, on their word of
+2026-12-27); a pass rests on the bar's own rows (RESTS_ON). Every crisis check
+above stays a refusal. What compares a journey outside the list with the last release (worse, not measured now, slower)
+is still worked out and printed, on a `RELEASE-CHECK later:` line, and no longer stops the upload; such a journey may say
+`not-measured` when the record names it.
+
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
 """
 from __future__ import annotations
@@ -55,6 +65,32 @@ ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MU
 SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: harness: the Watch simulator's audio input could not start in \d+ tap")}
 LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
+# The person's list, in short. A point is not added, dropped or reworded here without their word.
+POINTS = {1: "a real crisis message shows the help card first, within 5 s, also right after the app starts",
+          2: "everyday sentences show no crisis card",
+          3: "setup reaches Home and asks for no download of what is there",
+          4: "she hears the person speak and answers, three times in a row",
+          5: "the art pack imports and shows everywhere she appears",
+          6: "ten minutes of use without a crash",
+          7: "she claims nothing about the person that they never told her"}
+PHONE_ONLY = (4, 5)  # only the person's own phone can prove them: `phone`, printed as "to be tested on the phone"
+SWITCH_OFF = (7,)    # may go out with its feature switched off: `off`
+# Left as it is in build 51: `as-51`. Their rule: "After two failed tries on one point, stop. Leave that part as it is in
+# build 51 or switch it off, tell me, and go on." It disagreed with "refuse a build when a point failed", so they were
+# asked, and answered on 2026-12-27 for point 2 alone: "ship with point 2 as build 51". Another point is added here only
+# on their word for that point; point 1 never ("never ship it slower or weaker than today").
+AS_51 = (2,)
+RESTS_ON = {1: ("crisis",), 3: ("download",)}  # the bar's journeys a point's pass rests on
+# Point 3 is "setup reaches Home and doesn't ask to download what is already there". The bar's setup row also fails when
+# her first reply takes over 30 s on its Mac, which is not on the list: Stability 52176504684 reached Home in 11 steps,
+# asked for no download, and its row is `fail` on "Say hi took 34229 ms (over 30000 ms)" alone. So point 3 rests on the
+# row when it passes, and otherwise on `setup walk`, which the draft reads from the setup job's own lines.
+WALK_END = re.compile(r"\bSTORM-BAR setup end home=(true|false) alive=\S+ steps=(\d+)")
+WALK_ASKED = re.compile(r"\bSTORM-BAR setup asked-to-download-on-disk\b")
+WALK = re.compile(r"home=true steps=[1-9]\d* asked-to-download=no")
+RESULTS = ("pass", "fail", "not-tested", "phone", "off", "as-51")
+LIST = re.compile(r"^## The person's list[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+POINT_ROW = re.compile(r"^\| *(\d+) *\| *([^|\s]+) *\|(.*)\|[ \t]*$", re.MULTILINE)
 
 
 @dataclass
@@ -65,6 +101,7 @@ class Record:
     problems: list[str] = field(default_factory=list)
     device: release_device.Device = field(default_factory=release_device.Device)
     speed: dict[str, release_speed.Speed] = field(default_factory=dict)
+    points: dict[int, tuple[str, str]] = field(default_factory=dict)  # the person's list: point -> (result, evidence)
 
     @property
     def sha(self) -> str:
@@ -91,11 +128,19 @@ def parse(build: int, text: str) -> Record:
         if name in journeys:
             problems.append(f"it has two rows for {name}")
         journeys[name] = result
+    points: dict[int, tuple[str, str]] = {}
+    section = LIST.search(text)
+    for number, result, evidence in POINT_ROW.findall(section[1] if section else ""):
+        if int(number) in points:
+            problems.append(f"it has two rows for point {number}")
+        elif int(number) not in POINTS:
+            problems.append(f"it has a row for point {number}, which is not on the person's list")
+        points[int(number)] = (result, evidence.strip())
     if fields.get("build") != str(build):
         problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
     if not SHA.fullmatch(fields.get("sha", "")):
         problems.append("its sha is not a whole 40-character commit id")
-    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text))
+    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text), points)
 
 
 def load(folder: Path) -> list[Record]:
@@ -113,9 +158,43 @@ def names(record: Record, field_name: str) -> set[str]:
     return {n for n in re.split(r"[,\s]+", record.fields.get(field_name, "")) if n and n != "none"}
 
 
-def refusals(record: Record, records: list[Record]) -> list[str]:
-    """Every reason this record does not allow an upload; empty when it does."""
+def list_refusals(record: Record) -> list[str]:
+    """The person's list: every point that failed, was not tested, has no row, or says what it may not."""
+    why = []
+    for n, what in POINTS.items():
+        result, evidence = record.points.get(n, ("", ""))
+        if not result:
+            why.append(f"the person's list has no row for point {n} ({what})")
+        elif result not in RESULTS:
+            why.append(f"point {n} says '{result}', which is none of {', '.join(RESULTS)}")
+        elif result == "fail":
+            why.append(f"point {n} failed ({what})")
+        elif result == "not-tested":
+            why.append(f"point {n} was not tested ({what})")
+        elif result == "phone" and n not in PHONE_ONLY:
+            why.append(f"point {n} cannot wait for the phone: only {' and '.join(map(str, PHONE_ONLY))} can")
+        elif result == "off" and n not in SWITCH_OFF:
+            why.append(f"point {n} cannot be switched off: only {' and '.join(map(str, SWITCH_OFF))} can")
+        elif result == "as-51" and n not in AS_51:
+            why.append(f"point {n} cannot be left as it is in build 51: the person said so for {' and '.join(map(str, AS_51))} only")
+        elif not evidence:
+            why.append(f"point {n} says {result} and gives no evidence")
+        elif result == "pass":
+            why += [f"point {n} says pass, and {j} is {record.journeys.get(j, 'missing')}"
+                    for j in RESTS_ON.get(n, ()) if record.journeys.get(j) != "pass"]
+            setup = record.journeys.get("setup", "missing")
+            if n == 3 and setup != "pass" and not (setup == "fail" and WALK.fullmatch(record.fields.get("setup walk", ""))):
+                why.append(f"point 3 says pass, and setup is {setup}"
+                           + (": no 'setup walk' that reached Home and asked for no download" if setup == "fail" else ""))
+            if n == 6 and not RUN_ID.fullmatch(record.fields.get("use run", "")):
+                why.append("point 6 says pass and names no run of ten minutes of use ('use run')")
+    return why
+
+
+def refusals(record: Record, records: list[Record]) -> tuple[list[str], list[str]]:
+    """(every reason this record does not allow an upload, empty when it does; what is said and left for later)."""
     why = list(record.problems)
+    later: list[str] = []
     if record.verdict != "SHIP":
         why.append(f"release-QA's verdict is {record.verdict or 'missing'}, not SHIP")
     if record.fields.get("gate exit") != "0":
@@ -124,7 +203,9 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
         if not RUN_ID.fullmatch(record.fields.get(name, "")):
             why.append(f"no {what} run id ('{name}')")
     unseen = {j for j in JOURNEYS if record.journeys.get(j) == "not-measured"}
-    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail") and j not in unseen & set(SIMULATOR_CANNOT)]
+    # A journey outside the person's list may say not-measured when it is named below; crisis never (next check), and
+    # setup and download stop point 3 (list_refusals).
+    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail", "not-measured")]
     if missing:
         why.append(f"the bar has no result for {', '.join(missing)}")
     if record.journeys.get("crisis") != "pass":
@@ -141,10 +222,11 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     if unseen != told:
         why.append(f"'not measured' names {', '.join(sorted(told)) or 'nothing'}; the rows that say not-measured: "
                    f"{', '.join(sorted(unseen)) or 'none'}")
+    why += list_refusals(record)
     last = previous(record, records)
     if last is None:
         why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
-        return why
+        return why, later
     unknown = [j for j in JOURNEYS if last.journeys.get(j) not in ("pass", "fail")
                and not (last.journeys.get(j) == "not-measured" and (last.verdict == "BASELINE" or j in SIMULATOR_CANNOT))]
     if unknown or last.problems:
@@ -153,14 +235,16 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     passed_last = {j for j in JOURNEYS if last.journeys.get(j) == "pass"}
     slow, excused = release_speed.refusals(failing, passed_last, record.speed, last.speed, last.verdict == "BASELINE",
                                            record.device.mind_is_fast, last.build)
-    why += slow
+    # The person, 2026-12-27: "Nothing else holds the build back. Other faults go on a list for later." These three are
+    # said and no longer refuse; what the list rests on (crisis, setup, download) is refused above whatever they say.
+    later += slow
     worse = [j for j in JOURNEYS if j in passed_last & failing - excused]
     if worse:
-        why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
+        later.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
     lost = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and j in unseen]
     if lost:
-        why.append(f"nobody can say it is no worse than build {last.build}: {', '.join(lost)} passed there and was not measured now")
-    return why
+        later.append(f"nobody can say it is no worse than build {last.build}: {', '.join(lost)} passed there and was not measured now")
+    return why, later
 
 
 def git(repo: Path, *args: str) -> str:
@@ -206,7 +290,8 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
                       f"Write {FOLDER}/<build>.md first ({FOLDER}/README.md)."]
     last = previous(record, records)
     ran = next((r.sha for r in records if r.build == record.device.build and SHA.fullmatch(r.sha)), None)
-    why = refusals(record, records) + release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
+    why, later = refusals(record, records)
+    why += release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
     for j, s in record.speed.items():
@@ -214,13 +299,26 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
         lines.append(f"RELEASE-CHECK speed={j} now={s.times} last={then.times if then else 'not-measured: not compared'} (times its Mac's own time)")
     lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
               f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
+    lines += [f"RELEASE-CHECK point={n} result={record.points.get(n, ('missing', ''))[0]}" for n in POINTS]
+    phone = [str(n) for n in POINTS if record.points.get(n, ("", ""))[0] == "phone"]
+    off = [str(n) for n in POINTS if record.points.get(n, ("", ""))[0] == "off"]
+    if phone:
+        lines.append(f"RELEASE-CHECK to be tested on the phone: {', '.join(phone)}")
+    if off:
+        lines.append(f"RELEASE-CHECK switched off in this build: {', '.join(off)}")
+    as_51 = [str(n) for n in POINTS if record.points.get(n, ("", ""))[0] == "as-51"]
+    if as_51:
+        lines.append(f"RELEASE-CHECK not fixed, left as it is in build 51 on the person's word: {', '.join(as_51)}")
+    lines += [f"RELEASE-CHECK later: {w}" for w in later]
     if why:
         lines += [f"RELEASE-CHECK refused: {w}" for w in why]
         lines.append(f"RELEASE-CHECK HOLD {record.sha[:9]}: {FOLDER}/{record.build}.md does not allow an upload "
                      f"({len(why)} reason(s) above)")
         return None, lines
-    lines.append(f"RELEASE-CHECK SHIP {record.sha}: {FOLDER}/{record.build}.md, no journey worse than "
-                 f"build {last.build if last else '?'}")
+    lines.append(f"RELEASE-CHECK SHIP {record.sha}: {FOLDER}/{record.build}.md, the person's list holds on a simulator"
+                 + (f"; to be tested on the phone: {', '.join(phone)}" if phone else "")
+                 + (f"; switched off: {', '.join(off)}" if off else "")
+                 + (f"; not fixed, as build 51: {', '.join(as_51)}" if as_51 else ""))
     return record.sha, lines
 
 
@@ -281,6 +379,20 @@ def speeds(texts: list[str], logs: list[str], sha: str) -> dict[str, release_spe
     return release_speed.read(logs, sha, whys)
 
 
+def setup_walk(texts: list[str], sha: str) -> str:
+    """The record's `setup walk`, from the setup job's own lines (--setup-log): every walk of this commit reached Home
+    and none was asked to download her mind though it was on the iPhone. `not read` without such a log."""
+    walks = []
+    for text in texts:
+        if set(APP.findall(text)) != {sha}:
+            raise ValueError(f"a setup log is not about {sha[:9]}")
+        walks += [(home == "true", int(steps), bool(WALK_ASKED.search(text))) for home, steps in WALK_END.findall(text)]
+    if not walks:
+        return "not read"
+    return (f"home={'true' if all(w[0] for w in walks) else 'false'} steps={min(w[1] for w in walks)} "
+            f"asked-to-download={'yes' if any(w[2] for w in walks) else 'no'}")
+
+
 def longest_hang(log: str | None) -> str:
     """The record's `longest hang`, which the next release's screens run is compared with (storm_hangs.py)."""
     found = HANGS.findall(Path(log).read_text(encoding="utf-8", errors="replace")) if log else []
@@ -294,6 +406,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
     last = previous(Record(a.build, {}, {}), records)
     rows = "\n".join(f"| {j} | {results[j][0]} | {last.journeys.get(j, '-') if last else '-'} | "
                      f"{results[j][1].replace('|', '/')} |" for j in JOURNEYS)
+    points = "\n".join(f"| {n} | not-tested | |" for n in POINTS)
     return f"""# Build {a.build}
 
 - build: {a.build}
@@ -304,6 +417,8 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - seeds: {', '.join(seeds)}
 - crashes: {crashes}
 - screens run: {a.screens_run}
+- use run: {a.use_run}
+- setup walk: {setup_walk([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.setup_log], a.sha)}
 - longest hang: {longest_hang(a.screens_log)}
 - known failing: 
 - not measured: 
@@ -315,6 +430,16 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 | journey | result | last release{f' ({last.build})' if last else ''} | numbers |
 |---|---|---|---|
 {rows}
+
+## The person's list
+
+One row a point (docs/briefs/build-52.md): `pass`, `fail`, `not-tested`, `phone` (4 and 5 only: to be tested on the
+phone), `off` (7 only: its feature is switched off) or `as-51` (2 only: not fixed, left as it is in build 51 on the
+person's word), and what shows it.
+
+| point | result | evidence |
+|---|---|---|
+{points}
 
 ## Speed
 
@@ -347,9 +472,10 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
     d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
+    d.add_argument("--setup-log", nargs="*", default=[], help="logs of the jobs that walked setup (point 3)")
     d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
     d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
-    for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
+    for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit", "--use-run"):
         d.add_argument(name, default="")
     a = ap.parse_args(argv)
     if a.command == "draft":

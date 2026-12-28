@@ -140,7 +140,7 @@ public final class Channel {
         case "start":
             let made = try pieces.turn(try need(mind, op), try need(memory, op), persona, userName, city, options, settings,
                                    r["max_turns"]?.int ?? 12)
-            try made.startLearning(r["learn"]?.bool ?? false)
+            try made.startLearning(r["learn"]?.bool ?? false, asksTheMind: r["learn_call"]?.bool ?? false)
             brain = made
             router = nil
             return ["max_turns": .number(Double(made.maxTurns)), "pieces": ["turn": .string(made.name)]]
@@ -198,6 +198,8 @@ public final class Channel {
             return ["count": .number(Double(try need(memory, op).learnFrom(r["text"]?.string ?? "", at: r["at"]?.double ?? at)))]
         case "facts":
             return ["facts": .array(try need(memory, op).facts().map(\.json))]
+        case "profile":
+            return ["items": .array(try need(memory, op).profile())]
         case "history":
             return ["facts": .array(try need(memory, op).history().map(\.json))]
         case "threads":

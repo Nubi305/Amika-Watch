@@ -9,7 +9,7 @@ from amika_brain.persona import Segment
 
 LINE = Segment("I'd rather not guess. Tell me?", "casual_neutral")
 TIER_TWO = pytest.mark.skipif(not hasattr(recall_care, "cut"), reason="tier 2 is not on this tree")
-GROUND = recall_care.Ground(["Tell me again what my dog loves most?", 'He said: "Biscuit goes mad for the beach."'])
+GROUND = recall_care.Ground(["Tell me again what my dog loves most?", 'They said: "Biscuit goes mad for the beach."'])
 
 
 @TIER_TWO
