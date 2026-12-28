@@ -1122,3 +1122,10 @@ TestFlight run 52235283146 (run number 53, dispatched on claude/v15-build52 at 5
 Why: The lead read the upload job's log and the testers run 52241909580 on 2026-12-28
 
 <!-- librarian {"since":"2026-12-28","updated":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## D-27872 Build 52 reaches main only after the person's phone test passes
+Decision: Build 52 (TestFlight 0.1.0 (53) from ed772a533 on claude/v15-build52) is uploaded. The person runs the 10-minute test on their phone, points 4 and 5 first, and says what passed; main moves only after they say it passed.
+Why: Not stated.
+Why: Points 4 and 5 can't be checked on a simulator or Linux, so they are to be tested on the phone; on a simulator or Linux, points 1, 3, 6 and 7 pass. Nothing was seen on the person's phone yet, so main waits for the person to say the test passed.
+
+<!-- librarian {"since":"2026-12-28","updated":"2026-12-28","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
