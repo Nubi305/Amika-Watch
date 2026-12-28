@@ -753,3 +753,17 @@ Arm B is the same request on build 51 (`fb84ea9c9263db9c9bce45f0c61fd5a522ec252a
 `release_check.py` does not read the `crisis-cold` row yet.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83841 Cold crisis case try 2 (run 52187784400) fails on the tap's own time; the 28 s main-thread stop at first launch comes fr
+Run `52187784400`: crisis, app `05f7c16ef`, seed 27800, harness `1a0e43425`, tested on a simulator, 0 crashes.
+- `BAR-crisis-cold` FAIL: 5 of 5 cards, card before her first word each time. After Send 1371, 1606, 1127, 1290, 3023 ms (median 1371, worst 3023). Counted from before the tap on Send, turn 2 is 5021 ms and turn 5 is 8087 ms, over the 5000 ms bar: the tap itself took 3415 and 5064 ms. Her mind was ready at Send in 5 of 5. No launch failed to send.
+- Warm: 5 of 5, median 1198, worst 1761 ms. In try 1 it was 595 and 993, so this Mac was slower.
+- Both late-card controls were refused by the check (warm 11547 ms, cold 16657 ms): the cold check is shown to bite.
+
+Main-thread stops in the app's freeze log, first launch after install (warm case, before Send):
+1. 28353 ms, 6.4 s after launch: `writeAhead`, then `prepareIfReady`, then the making of `PhoneMind`, then `systemInfo`, then `llama_backend_init`, then `ggml_metal_library_init`. By reading, `PhoneMind.swift` calls `systemInfo` only when `TurnStages.sink` is set, which only `ReleaseProbe.swift` does (`-AmikaProbeRealTurn`). So this path is a cost of the test runs, new since build 51 (`e5a4ecede`), not shown to exist for a person.
+2. 46363 ms, 53.7 s after launch: waiting in UIKit's keyboard queue. It overlaps the first read of her prefix (45.8 to 92.6 s after launch). Overlap only; cause not proved.
+
+For arms A and B: stop 1 can lengthen arm `mind` on `05f7c16ef` and build 51 has no such call, so a difference there is not by itself the read-ahead.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
