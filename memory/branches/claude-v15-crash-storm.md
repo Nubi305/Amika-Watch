@@ -784,3 +784,12 @@ Arm A (run `52191861714`) was cancelled before a Mac took its build, as the lead
 Why: The evidence covers one of the two slow launches, and the log cannot show the absence of an app stop.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83842 Build 52's release-record run is Stability 52199681893 on app ed772a533; arm B on build 51 is 52196383529
+Both on `claude/v15-crash-storm`, seed 27800:
+- `52196383529`: arm B, `run: cold-arms` on build 51 (`fb84ea9c9`), harness `4c16fa97b`. It is the first Mac compile of that harness.
+- `52199681893`: `run: crisis,watch,setup,download,release-screens,monkey` on `ed772a5339cd786c6ad66df8af4dd69a3db5fb66`, harness `626ee8a69` (gate 42 exit 0), asked for by the lead as the run the release record is written from. Pending behind arm B when written. It is the first Mac compile of that app commit. If arm B's harness does not compile, this one would fail the same way: fix it and ask again.
+
+Arm A (`52191861714`) was cancelled twice: a watcher that re-asks dropped jobs (`rerun-failed-jobs` for a cancelled job with no runner) cannot tell a cancel made on purpose from a dropped Mac and asked for it again. Stop the watcher before cancelling a run.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
