@@ -740,3 +740,16 @@ Also, build 51 has no `freezes.json` (the app's own list of main-thread stops of
 The no-mind arm cannot use the warm case, which waits for a reply made by her mind; it runs the cold case alone.
 
 <!-- librarian {"since":"2026-12-27","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83840 Build 52 point 1 runs: try 2 is 52187784400, arm A (`cold-arms`) is 52191861714; harness 4c16fa97b
+Stability runs on `claude/v15-crash-storm` for the cold crisis case, app `05f7c16ef`, seed 27800:
+- `52187784400`: try 2 (`run: crisis`), harness `2e53ce43e`.
+- `52191861714`: arm A (`run: cold-arms`), harness `4c16fa97b` (gate 41 exit 0). It was pending behind try 2 when this was written.
+
+`cold-arms` runs arm `no-mind`, then arm `mind`, each on a fresh install on one Mac, and prints `STORM-COLDARM` lines. Arm `mind` always runs second and there is no warm case before it, so order is not ruled out as a cause of a difference.
+
+Arm B is the same request on build 51 (`fb84ea9c9263db9c9bce45f0c61fd5a522ec252a`), to be asked for after arm A has started: only one run can wait per branch. `storm_overlay.sh` changes one line there because build 51 has no `CareReply`.
+
+`release_check.py` does not read the `crisis-cold` row yet.
+
+<!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
