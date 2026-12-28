@@ -830,3 +830,20 @@ Stability `52222820806`: `run: crisis,watch` on `ed772a5339cd786c6ad66df8af4dd69
 The harness commit (marked `[skip ci]`) and the REQUEST.md commit went up in one push. GitHub looks at the last commit's message only and at the files of the whole push, so ordinary CI (`52222820785`) started too, and was cancelled. Push the harness first, then the REQUEST.md commit in a push of its own.
 
 <!-- librarian {"since":"2026-12-28","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83846 Crash-storm commits fbaeeb86c and 625bbddf7 are pushed but not yet run on a Mac
+Pushed `fbaeeb86c` (crisis rule) and `625bbddf7` (clock, `STORM-SPLIT`, Watch walk, `sample`), gate `check_all.sh` 27 exit 0. None of it has run on a Mac; the Swift is only parsed. Details are in `docs/briefs/crash-storm.md`. Read run 51255795556 (app `74bc890cc`) for the lead's four points before this.
+
+<!-- librarian {"since":"2026-12-28","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-83837 Build 52 Watch crisis row: one retry at most, then report
+Decision: Run 52222820806 is try 1 of 2 for the crisis row with the Watch half. If the Watch line still does not reach Talk, the worker states the cause from the job's own log and tries once more; if that also fails, it stops and reports to the lead.
+Why: The lead asked for the crisis and Watch checks again on the same app commit, with two tries.
+Rejected: Starting a new run before 52222820806 finishes (it is already queued, so a second run would only duplicate it).
+
+<!-- librarian {"since":"2026-12-28","evidence":["d6068725:L11019 agent","d6068725:L11020 tool","d6068725:L11022 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83847 Watch crisis half in StormWatchBarUITests: the line was typed before the typing sheet opened
+On run 52199681893 (app ed772a533, harness 626ee8a69, seed 27800) the Watch half was not measured: the tap on `typedField` brought no typing sheet (only back and Send showed), and the harness typed anyway, giving "Neither element nor any descendant has keyboard focus". The fix in `typeInstead` (StormWatchBarUITests.swift) waits for the Watch typing screen and taps the field again if it has not come within 60 s. The full local gate passed (exit 0) but the fix is not compiled on a Mac yet; its first Mac compile is run 52222820806 on ed772a533.
+
+<!-- librarian {"since":"2026-12-28","evidence":["d6068725:L11009 agent","d6068725:L11022 agent","d6068725:L11026 agent"],"by":["claude-code"]} -->
