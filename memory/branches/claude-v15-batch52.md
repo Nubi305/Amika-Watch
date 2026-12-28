@@ -1129,3 +1129,13 @@ Why: Not stated.
 Why: Points 4 and 5 can't be checked on a simulator or Linux, so they are to be tested on the phone; on a simulator or Linux, points 1, 3, 6 and 7 pass. Nothing was seen on the person's phone yet, so main waits for the person to say the test passed.
 
 <!-- librarian {"since":"2026-12-28","updated":"2026-12-28","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27830 Build 52 upload check holds the head on claude/v15-build52
+On claude/v15-build52 the upload check holds the head, because the record names the commit before the tool update. Build 53 was uploaded before that. The same code can be uploaded again from `547f16d50`.
+
+<!-- librarian {"since":"2026-12-28","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-27801 Librarian tool copy is 0.2.0+dff08c80f8 on five branches
+The tool's copy is `0.2.0+dff08c80f8` on claude/epic-brown-wgr4lg, claude/v15-build52, claude/v15-crash-storm, claude/v15-batch52 and claude/v15-batch68. It was updated with update, sync and doctor (no FAIL on each) and pushed with [skip ci]; no run was started and main was not moved.
+
+<!-- librarian {"since":"2026-12-28","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
